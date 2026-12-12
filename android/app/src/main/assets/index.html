@@ -210,6 +210,14 @@ body:not([data-st="blue"]):not(.gold) #home .tile:focus i{color:#fff}
 
 #home .hic,#home .hero .btns{display:none!important}
 #home .hero p{margin-bottom:0}
+
+.ostat{display:grid;grid-template-columns:repeat(4,1fr);gap:1vw;margin-bottom:1vw}
+.ostat div{text-align:center;padding:1.2vw;border-radius:1.2vw;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1)}
+.ostat b{display:block;font-size:3vw;color:var(--p)}.ostat span{font-size:1.2vw;opacity:.8}
+.obar{display:grid;grid-template-columns:12vw 1fr 3vw;align-items:center;gap:.6vw;margin:.35vw 0;font-size:1.15vw}
+.obar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.obar i{height:.8vw;border-radius:1vw;background:var(--c);display:block;min-width:.5vw}.obar b{text-align:left}
+.otab{width:100%;border-collapse:collapse;font-size:1.1vw}.otab th,.otab td{padding:.5vw;border-bottom:1px solid rgba(255,255,255,.08);text-align:right}.otab th{color:var(--p)}
+@media (orientation:portrait){.ostat{grid-template-columns:repeat(2,1fr)}.ostat b{font-size:7vw}.ostat span,.obar,.otab{font-size:2.8vw}.obar{grid-template-columns:28vw 1fr 8vw}}
 </style>
 </head>
 <body>
@@ -282,6 +290,19 @@ function openDiag(){let L=[];try{L=JSON.parse(A.getPref("diagLog")||"[]")}catch(
  $("pTitle").textContent="📋 سجل الأخطاء";
  $("pBody").innerHTML=`<div class="srow" style="margin-bottom:1vw"><span class="q">المجموع ${L.length}</span><span class="q">🌐 سيرفر ${sv_}</span><span class="q">📱 تطبيق ${ap}</span><button class="gbtn sbtn" onclick="A.setPref('diagLog','[]');openDiag()">🗑 مسح السجل</button><button class="gbtn sbtn" onclick="openSettings()">رجوع للإعدادات</button></div>`+
  (L.length?L.map(x=>`<div class="scard" style="margin-bottom:.7vw"><h4 style="font-size:1.4vw">${esc(x.who)} — ${esc(x.ch)}</h4><p>${esc(x.why)}</p><p style="direction:ltr;text-align:left;font-size:1vw">${esc(x.d||"")} ${esc(x.t)} • ${esc(x.code)}${x.http?" • HTTP "+x.http:""}<br>${esc((x.url||"").slice(0,120))}</p></div>`).join(""):'<p style="opacity:.7">لا توجد أخطاء مسجلة.</p>');show("page")}
+let srvStat={ok:0,total:0,bad:[]};let admN=0,admT=0;
+function admTap(){const n=Date.now();admN=n-admT<800?admN+1:1;admT=n;if(admN>=5){admN=0;if(st("adm",false)){sv("adm",false);toast("تم إخفاء أدوات الإدارة");openSettings();return}
+ const c=prompt("🔐 رمز الإدارة");if(c=="3300"){sv("adm",true);sessionStorage.onCode=c;toast("✅ وضع الإدارة");openSettings()}else if(c)toast("❌ رمز خاطئ")}}
+function openOnline(code){code=code||sessionStorage.onCode;if(!code){code=prompt("الرقم السري");if(!code)return}
+ const t=A.httpGet("https://kazzaz.site/sapro/stats.php?code="+encodeURIComponent(code)+"&_="+Date.now());let j=null;try{j=JSON.parse(t)}catch(e){}
+ if(!j||!j.ok){sessionStorage.removeItem("onCode");toast(t?"❌ رقم خاطئ":"تعذّر الاتصال بالسيرفر");return}sessionStorage.onCode=code;
+ const bar=(o)=>{const m=Math.max(1,...Object.values(o));return Object.entries(o).map(([k,v])=>`<div class="obar"><span>${esc(k)}</span><i style="width:${v/m*100}%"></i><b>${v}</b></div>`).join("")||'<p style="opacity:.6">لا يوجد</p>'};
+ $("pTitle").textContent="📡 المتصلون الآن";
+ $("pBody").innerHTML=`<div class="ostat"><div><b>${j.online}</b><span>متصل الآن</span></div><div><b>${Object.keys(j.channels).length}</b><span>قناة تُشاهد</span></div><div><b>${Object.keys(j.countries).length}</b><span>دولة</span></div><div><b style="color:${srvStat.bad.length?"#f97316":"#22c55e"}">${srvStat.ok}/${srvStat.total}</b><span>سيرفر يعمل</span></div></div>
+ ${srvStat.bad.length?`<p style="color:#f97316">⚠️ سيرفرات متوقفة: ${esc(srvStat.bad.join("، "))}</p>`:""}
+ <div class="sgrid" style="grid-template-columns:1fr 1fr!important"><div class="scard" style="--c:#2f9bff"><div class="shd"><span class="sic">📺</span><h4>حسب القناة</h4></div>${bar(j.channels)}</div><div class="scard" style="--c:#22c55e"><div class="shd"><span class="sic">🌍</span><h4>حسب الدولة</h4></div>${bar(j.countries)}</div></div>
+ <div class="scard" style="--c:#a855f7;margin-top:1.2vw"><div class="shd"><span class="sic">🖥</span><h4>الأجهزة المتصلة</h4><button class="gbtn sbtn" style="margin-inline-start:auto" onclick="openOnline()">⟳ تحديث</button></div>
+ <table class="otab"><tr><th>IP</th><th>الدولة</th><th>القناة</th><th>الإصدار</th><th>منذ</th></tr>${j.list.map(r=>`<tr><td style="direction:ltr">${esc(r.ip)}</td><td>${esc(r.cn||r.cc||"-")}</td><td>${esc(r.ch)}</td><td>${esc(r.v)}</td><td>${r.mins} د</td></tr>`).join("")}</table></div>`;show("page")}
 function fmtMB(b){return (b/1048576).toFixed(1)+" MB"}
 function openRecs(){if(!A.listRecordings){toast("غير مدعوم");return}const L=JSON.parse(A.listRecordings()),stt=(A.recStatus()||"").split("|");
  $("pTitle").textContent="⏺ التسجيلات";
@@ -302,6 +323,7 @@ function loadAll(manual){const url=st("cfgUrl",DEF_URL);if(manual||!cacheOk)toas
   data={live:[],radio:[],movies:[],series:[]};
   (cfg.channels||[]).forEach(c=>(data[c.section]||=[]).push(c));
   const errs=[];const SRC=[...(cfg.sources||[])];if(!SRC.some(x=>x.section=="radio"))SRC.push({name:"راديو",url:"https://kazzaz.site/sat1000/pl_radio.m3u",section:"radio"});SRC.filter(s=>s.on!==false).forEach(s=>{const t=A.httpGet(s.url),l=t?parseM3U(t,s.section):[];if(l.length)(data[s.section]||=[]).push(...l);else errs.push(s.name)});
+  srvStat={ok:SRC.filter(s=>s.on!==false).length-errs.length,total:SRC.filter(s=>s.on!==false).length,bad:errs.slice()};
   if(errs.length)for(const k in old)if(!(data[k]||[]).length&&(old[k]||[]).length)data[k]=old[k];
   const total=Object.values(data).reduce((a,x)=>a+x.length,0);
   if(total&&A.writeCache)A.writeCache("data",JSON.stringify(data));
@@ -355,7 +377,7 @@ function play(x){if(!x)return;let r=st("recent",[]).filter(y=>y.url!=x.url);r.un
 function quickPlay(){const x=st("last",null)||data.live[0];x?play(x):toast("لا توجد قنوات بعد")}
 function openPay(){$("pTitle").textContent=cfg.priceText||"السعر";$("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.paymentInfo||"لا توجد معلومات حالياً")}</div>`+(cfg.contactUrl?`<br><button class="gbtn fill sbtn" onclick="A.openUrl('${esc(cfg.contactUrl)}')">تواصل معنا</button>`:"");show("page")}
 function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";const sty=st("style","")||cfg.style||"blue";
- $("pBody").innerHTML=`<div class="shero"><img src="logo_inf.jpg"><div><b>${esc(cfg.appName||"SAT 1000 TV")}</b><small>الإصدار ${esc(A.versionName())} • ${Object.values(data).reduce((a,x)=>a+x.length,0)} قناة</small></div></div>
+ $("pBody").innerHTML=`<div class="shero" tabindex="0" onclick="admTap()"><img src="logo_inf.jpg"><div><b>${esc(cfg.appName||"SAT 1000 TV")}</b><small>الإصدار ${esc(A.versionName())} • ${Object.values(data).reduce((a,x)=>a+x.length,0)} قناة</small></div></div>
  <div class="ssec">🎬 المشاهدة</div><div class="sgrid">
  <div class="scard" style="--c:#2f9bff"><div class="shd"><span class="sic">📶</span><h4>جودة البث</h4></div><p>الحالية: ${({auto:"تلقائي",low:"منخفضة 480p",mid:"متوسطة 720p",high:"عالية"})[curQ()]}</p><div class="srow">${[["auto","تلقائي"],["low","منخفضة"],["mid","متوسطة"],["high","عالية"]].map(([k,t])=>`<button class="gbtn sbtn ${curQ()==k?"fill":""}" onclick="sv('quality','${k}');toast('الجودة: ${t}');openSettings()">${t}</button>`).join("")}</div></div>
  <div class="scard" style="--c:#22c55e"><div class="shd"><span class="sic">🚀</span><h4>فحص سرعة الإنترنت</h4></div><p id="spRes">اضغط لقياس سرعة التحميل</p><button class="gbtn fill sbtn" id="spBtn" onclick="runSpeed()">🚀 فحص السرعة</button></div>
@@ -369,7 +391,8 @@ function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";cons
  <div class="ssec">👑 المميزات المدفوعة <span class="vipb">VIP</span></div><div class="sgrid">
  <div class="scard" style="--c:#ef4444"><div class="shd"><span class="sic">⏺</span><h4>التسجيل <span class="vipb">👑 مدفوع</span></h4></div>${st("recOn",false)?`<p>مفعّل — التسجيلات محفوظة على هذا الجهاز فقط</p><div class="srow"><button class="gbtn fill sbtn" onclick="openRecs()">📁 عرض التسجيلات</button><button class="gbtn sbtn" onclick="if(A.recStop)A.recStop();sv('recOn',false);toast('تم إيقاف التسجيل');openSettings()">⛔ إيقاف الميزة</button></div>`:`<p>🔒 ميزة مدفوعة — أدخل رمز الاشتراك لتفعيلها</p><div class="srow"><input id="recCode" type="password" inputmode="numeric" placeholder="رمز الاشتراك" style="max-width:14vw"><button class="gbtn sbtn" onclick="if($('recCode').value=='9900'){sv('recOn',true);toast('✅ تم تفعيل التسجيل');openSettings()}else toast('❌ رقم خاطئ')">🔓 تفعيل</button></div>`}</div>
  <div class="scard" style="--c:#f97316"><div class="shd"><span class="sic">🛠</span><h4>وضع تشخيص الأخطاء <span class="vipb">👑 مدفوع</span></h4></div>${st("diag",false)?`<p>مفعّل: يظهر سبب أي خطأ في القناة (سيرفر أم تطبيق)</p><div class="srow"><button class="gbtn fill sbtn" onclick="openDiag()">📋 سجل الأخطاء</button><button class="gbtn sbtn" onclick="sv('diag',false);toast('تم إيقاف التشخيص');openSettings()">⛔ إيقاف</button></div>`:`<p>🔒 ميزة مدفوعة — أدخل رمز الاشتراك لتفعيلها</p><div class="srow"><input id="diagCode" type="password" inputmode="numeric" placeholder="رمز الاشتراك" style="max-width:14vw"><button class="gbtn sbtn" onclick="if($('diagCode').value=='9900'){sv('diag',true);toast('✅ تم تفعيل التشخيص');openSettings()}else toast('❌ رقم خاطئ')">🔓 تفعيل</button></div>`}</div>
- <div class="scard" style="--c:#d9b44a"><div class="shd"><span class="sic">🔄</span><h4>التحديثات</h4></div><p>الإصدار الحالي <b class="ver">${esc(A.versionName())}</b></p><button class="gbtn fill sbtn" onclick="checkUpd()">🔄 التحقق من التحديثات</button></div>
+${st("adm",false)?` <div class="scard" style="--c:#06b6d4"><div class="shd"><span class="sic">📡</span><h4>المتصلون والسيرفرات <span class="vipb">🔒 إدارة</span></h4></div><p>عدد المتصلين بالقنوات والـIP والدولة والسيرفرات العاملة</p><div class="srow"><input id="onCode" type="password" inputmode="numeric" placeholder="الرقم السري" style="max-width:14vw"><button class="gbtn fill sbtn" onclick="openOnline($('onCode').value)">📡 عرض</button></div></div>
+`:""} <div class="scard" style="--c:#d9b44a"><div class="shd"><span class="sic">🔄</span><h4>التحديثات</h4></div><p>الإصدار الحالي <b class="ver">${esc(A.versionName())}</b></p><button class="gbtn fill sbtn" onclick="checkUpd()">🔄 التحقق من التحديثات</button></div>
  </div>
 `;show("page")}
 const STYLES=[["blue", "أزرق", "#2f9bff"], ["gold", "ذهبي", "#d9b44a"], ["purple", "بنفسجي", "#a855f7"], ["green", "أخضر", "#22c55e"], ["red", "أحمر", "#ef4444"], ["cyan", "سماوي", "#06b6d4"], ["pink", "وردي", "#ec4899"]];

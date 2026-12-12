@@ -18,6 +18,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        Presence.channel = ""
         if (openGroups && ::web.isInitialized) { openGroups = false; web.evaluateJavascript("showGroups()", null) }
     }
 
@@ -37,6 +38,7 @@ class MainActivity : AppCompatActivity() {
         web.webViewClient = WebViewClient()
         web.addJavascriptInterface(Bridge(), "Android")
         web.loadUrl("file:///android_asset/index.html")
+        Presence.start(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { web.evaluateJavascript("onBack()", null) }
         })

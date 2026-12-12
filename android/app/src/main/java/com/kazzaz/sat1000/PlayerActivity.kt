@@ -218,6 +218,8 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun playCurrent() {
         val c = list[idx]
+        Presence.channel = c.name
+        Thread { Presence.ping(getSharedPreferences("sat", MODE_PRIVATE).getString("devId", "") ?: "") }.start()
         val side = if (c.url.startsWith("file:")) java.io.File(android.net.Uri.parse(c.url).path!!).let { java.io.File(it.parentFile, it.nameWithoutExtension + ".audio.ts") } else null
         player?.apply {
             if (side != null && side.exists() && side.length() > 0) {
