@@ -79,7 +79,6 @@ body.gold .tile:focus i,body.gold .tile.sel i{color:#ffe08a}
   <div class="btns"><button class="gbtn fill" onclick="quickPlay()">▶ تشغيل سريع</button><button class="gbtn" onclick="loadAll(true)">⟳ تحديث السيرفرات</button></div></div>
  <div class="cap"><span id="capTxt">القنوات المباشرة</span></div>
  <div class="menu" id="menu"></div>
- <div class="foot"><span>🏠 <b id="footName">SAT 1000 TV</b></span><span id="clock"></span><span>💛 مشاهدة ممتعة</span></div>
 </div>
 <div id="list" class="scr">
  <div class="bar"><button class="gbtn" onclick="show('home')">→ رجوع</button><input class="search" id="q" placeholder="بحث..." oninput="renderItems()"><h1 id="lTitle" style="margin:0;font-size:2.2vw"></h1></div>
@@ -108,7 +107,7 @@ function applyCfg(){const c=cfg.colors||{},r=document.documentElement.style;
  c.primary&&r.setProperty("--p",c.primary);c.bg1&&r.setProperty("--b1",c.bg1);c.bg2&&r.setProperty("--b2",c.bg2);c.card&&r.setProperty("--card",c.card);c.text&&r.setProperty("--t",c.text);
  document.body.classList.toggle("gold",(st("style","")||cfg.style||"blue")=="gold");
  if(cfg.backgroundImage)document.body.style.backgroundImage=`linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("${cfg.backgroundImage}")`;
- $("appName").textContent=$("footName").textContent=cfg.appName||"SAT 1000 TV";$("wTitle").textContent=cfg.welcomeTitle||"";$("wText").textContent=cfg.welcomeText||"";
+ $("appName").textContent=cfg.appName||"SAT 1000 TV";$("wTitle").textContent=cfg.welcomeTitle||"";$("wText").textContent=cfg.welcomeText||"";
  $("priceBtn").textContent=cfg.priceText||"سعر التطبيق وطريقة الدفع";$("priceBtn").hidden=!cfg.priceText&&!cfg.paymentInfo;
  $("notice").hidden=!cfg.notice;$("notice").firstChild.textContent=cfg.notice||"";
  const secs=ORDER.filter(s=>(cfg.sections?.[s]?.on)!==false);
