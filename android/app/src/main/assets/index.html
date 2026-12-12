@@ -287,7 +287,7 @@ $("items").addEventListener("contextmenu",e=>{const b=e.target.closest(".item,.c
 function toggleFav(x){let f=st("favs",[]);const has=f.some(y=>y.url==x.url);f=has?f.filter(y=>y.url!=x.url):[x,...f];sv("favs",f);toast(has?"حُذف من المفضلة":"أُضيف للمفضلة");renderItems()}
 function play(x){if(!x)return;let r=st("recent",[]).filter(y=>y.url!=x.url);r.unshift(x);sv("recent",r.slice(0,50));const c=st("counts",{});c[x.url]=(c[x.url]||0)+1;sv("counts",c);sv("last",x);
  let list=(shown&&shown.includes(x))?shown:[x];let idx=list.indexOf(x);if(list.length>300){const a=Math.max(0,idx-150);list=list.slice(a,a+300);idx-=a}
- if(A.playList)A.playList(JSON.stringify(list.map(y=>({u:y.url,n:cleanName(y.name).nm,l:y.logo||""}))),idx);else A.play(x.url,x.name)}
+ if(A.playList)A.playList(JSON.stringify(list.map(y=>{const c=cleanName(y.name);return{u:y.url,n:c.nm,l:y.logo||"",q:c.q,g:y.group||""}})),idx);else A.play(x.url,x.name)}
 function quickPlay(){const x=st("last",null)||data.live[0];x?play(x):toast("لا توجد قنوات بعد")}
 function openPay(){$("pTitle").textContent=cfg.priceText||"السعر";$("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.paymentInfo||"لا توجد معلومات حالياً")}</div>`+(cfg.contactUrl?`<br><button class="gbtn fill sbtn" onclick="A.openUrl('${esc(cfg.contactUrl)}')">تواصل معنا</button>`:"");show("page")}
 function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";const sty=st("style","")||cfg.style||"blue";

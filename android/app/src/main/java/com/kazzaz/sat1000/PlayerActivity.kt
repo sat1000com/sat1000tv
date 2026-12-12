@@ -29,13 +29,17 @@ import kotlin.math.abs
 
 class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
-    private data class Ch(val url: String, val name: String, val logo: String)
+    private data class Ch(val url: String, val name: String, val logo: String, val q: String = "", val g: String = "")
     private val list = mutableListOf<Ch>()
     private var idx = 0
     private lateinit var osd: LinearLayout
     private lateinit var osdLogo: ImageView
     private lateinit var osdName: TextView
     private lateinit var osdNum: TextView
+    private lateinit var osdTags: LinearLayout
+    private lateinit var osdNow: TextView
+    private lateinit var osdNav: TextView
+    private lateinit var osdIni: TextView
     private val h = Handler(Looper.getMainLooper())
     private val hide = Runnable { osd.animate().alpha(0f).setDuration(300).withEndAction { osd.visibility = View.GONE } }
 
@@ -46,25 +50,14 @@ class PlayerActivity : AppCompatActivity() {
         val view = PlayerView(this)
         root.addView(view)
         val d = resources.displayMetrics.density
-        osd = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding((18 * d).toInt(), (12 * d).toInt(), (24 * d).toInt(), (12 * d).toInt())
-            background = GradientDrawable().apply { cornerRadius = 18 * d; setColor(0xCC0B1030.toInt()); setStroke((2 * d).toInt(), 0xFFD9B44A.toInt()) }
-            visibility = View.GONE
-        }
-        osdNum = TextView(this).apply { setTextColor(0xFFD9B44A.toInt()); textSize = 26f; setPadding(0, 0, (14 * d).toInt(), 0) }
-        osdLogo = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        osdName = TextView(this).apply { setTextColor(Color.WHITE); textSize = 24f; setPadding((14 * d).toInt(), 0, 0, 0) }
-        osd.addView(osdNum)
-        osd.addView(osdLogo, LinearLayout.LayoutParams((64 * d).toInt(), (64 * d).toInt()))
-        osd.addView(osdName)
-        root.addView(osd, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { setMargins((24 * d).toInt(), (24 * d).toInt(), 0, 0) })
+        osd = buildOsd(d)
+        root.addView(osd, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply { setMargins((40 * d).toInt(), 0, (40 * d).toInt(), (28 * d).toInt()) })
         setContentView(root)
         view.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
 
         intent.getStringExtra("list")?.let {
             val a = JSONArray(it)
-            for (i in 0 until a.length()) { val o = a.getJSONObject(i); list.add(Ch(o.getString("u"), o.optString("n"), o.optString("l"))) }
+            for (i in 0 until a.length()) { val o = a.getJSONObject(i); list.add(Ch(o.getString("u"), o.optString("n"), o.optString("l"), o.optString("q"), o.optString("g"))) }
             idx = intent.getIntExtra("idx", 0)
         }
         if (list.isEmpty()) { val u = intent.getStringExtra("url") ?: return finish(); list.add(Ch(u, intent.getStringExtra("title") ?: "", "")) }
@@ -99,17 +92,80 @@ class PlayerActivity : AppCompatActivity() {
         playCurrent()
     }
 
+    private fun tag(text: String, bg: Int, stroke: Int, fg: Int): TextView {
+        val d = resources.displayMetrics.density
+        return TextView(this).apply {
+            this.text = text; setTextColor(fg); textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding((12 * d).toInt(), (3 * d).toInt(), (12 * d).toInt(), (3 * d).toInt())
+            background = GradientDrawable().apply { cornerRadius = 8 * d; setColor(bg); if (stroke != 0) setStroke((2 * d).toInt(), stroke) }
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = (10 * d).toInt() }
+        }
+    }
+
+    private fun buildOsd(d: Float): LinearLayout {
+        val gold = 0xFFD9B44A.toInt()
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding((22 * d).toInt(), (16 * d).toInt(), (22 * d).toInt(), (12 * d).toInt())
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xEE1A2A4A.toInt(), 0xEE0B1428.toInt())).apply { cornerRadius = 22 * d; setStroke((2 * d).toInt(), 0x8855AAFF.toInt()) }
+            visibility = View.GONE
+        }
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        // brand + logo column
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        val inf = ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_inf.jpg"))) } catch (_: Exception) {}; scaleType = ImageView.ScaleType.FIT_CENTER }
+        brand.addView(inf, LinearLayout.LayoutParams((110 * d).toInt(), (48 * d).toInt()))
+        brand.addView(TextView(this).apply { text = "SAT 1000 TV"; setTextColor(0xFFDDE3EE.toInt()); textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD) })
+        val lbox = FrameLayout(this).apply { background = GradientDrawable().apply { cornerRadius = 14 * d; setColor(0x55000000); setStroke((2 * d).toInt(), gold) } }
+        osdLogo = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt()) }
+        osdIni = TextView(this).apply { setTextColor(gold); textSize = 30f; gravity = Gravity.CENTER; setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        lbox.addView(osdIni, FrameLayout.LayoutParams(-1, -1)); lbox.addView(osdLogo, FrameLayout.LayoutParams(-1, -1))
+        brand.addView(lbox, LinearLayout.LayoutParams((110 * d).toInt(), (72 * d).toInt()).apply { topMargin = (8 * d).toInt() })
+        top.addView(brand)
+        // number circle
+        osdNum = TextView(this).apply {
+            setTextColor(gold); textSize = 34f; gravity = Gravity.CENTER; setTypeface(typeface, android.graphics.Typeface.BOLD)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF1B2233.toInt()); setStroke((3 * d).toInt(), gold) }
+        }
+        top.addView(osdNum, LinearLayout.LayoutParams((92 * d).toInt(), (92 * d).toInt()).apply { marginStart = (16 * d).toInt(); marginEnd = (20 * d).toInt() })
+        // info column
+        val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        osdName = TextView(this).apply { setTextColor(Color.WHITE); textSize = 24f; setTypeface(typeface, android.graphics.Typeface.BOLD); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        osdTags = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt()) }
+        osdNow = TextView(this).apply { setTextColor(0xFFE8ECF5.toInt()); textSize = 17f }
+        val bar = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.RIGHT_LEFT, intArrayOf(gold, 0xFF6B5B2E.toInt())).apply { cornerRadius = 4 * d } }
+        info.addView(osdName); info.addView(osdTags); info.addView(osdNow)
+        info.addView(bar, LinearLayout.LayoutParams(-1, (5 * d).toInt()).apply { topMargin = (8 * d).toInt() })
+        top.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
+        box.addView(top)
+        box.addView(View(this).apply { setBackgroundColor(0x33FFFFFF) }, LinearLayout.LayoutParams(-1, (1 * d).toInt()).apply { topMargin = (12 * d).toInt(); bottomMargin = (8 * d).toInt() })
+        osdNav = TextView(this).apply { setTextColor(0xFFDDE3EE.toInt()); textSize = 15f; gravity = Gravity.CENTER }
+        box.addView(osdNav, LinearLayout.LayoutParams(-1, -2))
+        return box
+    }
+
+    private fun initials(n: String): String = n.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase().ifEmpty { "TV" }
+
     private fun showOsd(c: Ch) {
         h.removeCallbacks(hide)
+        val n = list.size
         osdNum.text = String.format("%02d", idx + 1)
-        osdName.text = c.name
+        osdName.text = String.format("%02d | %s", idx + 1, c.name)
+        osdTags.removeAllViews()
+        if (c.q.isNotEmpty()) osdTags.addView(tag(c.q, 0x33000000, 0xFFD9B44A.toInt(), 0xFFD9B44A.toInt()))
+        osdTags.addView(tag("● بث مباشر", 0xFFD32F2F.toInt(), 0, Color.WHITE))
+        if (c.g.isNotEmpty()) osdTags.addView(tag(c.g, 0x33000000, 0x66FFFFFF, Color.WHITE))
+        val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
+        osdNow.text = "الآن: بث مباشر • الساعة $now"
+        val prev = list[(idx - 1 + n) % n]; val next = list[(idx + 1) % n]
+        osdNav.text = if (n > 1) String.format("◀ %02d | %s     •     %s | %02d ▶", (idx - 1 + n) % n + 1, prev.name, next.name, (idx + 1) % n + 1) else ""
+        osdIni.text = initials(c.name)
         osdLogo.setImageDrawable(null)
-        osdLogo.visibility = if (c.logo.isEmpty()) View.GONE else View.VISIBLE
         if (c.logo.startsWith("http")) Thread {
             try {
                 val bmp = URL(c.logo).openStream().use { BitmapFactory.decodeStream(it) }
-                runOnUiThread { if (list[idx] == c) osdLogo.setImageBitmap(bmp) }
-            } catch (_: Exception) { runOnUiThread { osdLogo.visibility = View.GONE } }
+                runOnUiThread { if (list[idx] == c && bmp != null) { osdLogo.setImageBitmap(bmp); osdIni.text = "" } }
+            } catch (_: Exception) {}
         }.start()
         osd.alpha = 1f; osd.visibility = View.VISIBLE
         h.postDelayed(hide, 3000)
