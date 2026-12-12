@@ -41,14 +41,18 @@ class MainActivity : AppCompatActivity() {
         fun httpGet(url: String): String = try {
             var conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 10000; conn.readTimeout = 20000
-            conn.setRequestProperty("User-Agent", "SAT1000TV/1.0")
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) SAT1000TV")
             conn.instanceFollowRedirects = true
             val code = conn.responseCode
             if (code in 300..399) {
                 val loc = conn.getHeaderField("Location"); conn.disconnect()
                 conn = URL(loc).openConnection() as HttpURLConnection
             }
-            if (conn.responseCode == 200) conn.inputStream.bufferedReader().use { it.readText() } else ""
+            if (conn.responseCode == 200) {
+                var b = conn.inputStream.use { it.readBytes() }
+                if (b.size > 2 && b[0] == 0x1f.toByte() && b[1] == 0x8b.toByte()) b = java.util.zip.GZIPInputStream(b.inputStream()).use { it.readBytes() }
+                String(b, Charsets.UTF_8).removePrefix("\uFEFF")
+            } else ""
         } catch (e: Exception) { "" }
 
         @JavascriptInterface

@@ -96,8 +96,9 @@ function loadAll(manual){const url=st("cfgUrl",DEF_URL);toast("جارِ التح
   if(!txt){cfg=st("cfgCache",cfg);if(manual)toast("تعذّر الاتصال، يتم استخدام النسخة المحفوظة")}
   data={live:[],radio:[],movies:[],series:[]};
   (cfg.channels||[]).forEach(c=>(data[c.section]||=[]).push(c));
-  (cfg.sources||[]).filter(s=>s.on!==false).forEach(s=>{const t=A.httpGet(s.url);if(t)(data[s.section]||=[]).push(...parseM3U(t,s.section))});
-  if(applyCfg()){if(document.querySelector("#lock.on,#page.on"))show("home");if(manual)toast("تم تحديث السيرفرات")}},50)}
+  const errs=[];(cfg.sources||[]).filter(s=>s.on!==false).forEach(s=>{const t=A.httpGet(s.url),l=t?parseM3U(t,s.section):[];if(l.length)(data[s.section]||=[]).push(...l);else errs.push(s.name)});
+  const total=Object.values(data).reduce((a,x)=>a+x.length,0);
+  if(applyCfg()){if(document.querySelector("#lock.on,#page.on"))show("home");if(manual||errs.length)toast(errs.length?"تعذّر تحميل: "+errs.join("، "):"تم تحميل "+total+" قناة")}},50)}
 function itemsOf(s){if(s=="recent")return st("recent",[]);if(s=="favorites")return st("favs",[]);
  if(s=="top"){const cnt=st("counts",{}),all=[].concat(...Object.values(data));return all.filter(x=>cnt[x.url]).sort((a,b)=>cnt[b.url]-cnt[a.url]).slice(0,60)}return data[s]||[]}
 function openSec(s){if(s=="settings")return openSettings();cur=s;curGroup="الكل";$("q").value="";$("lTitle").textContent=cfg.sections?.[s]?.title||s;
