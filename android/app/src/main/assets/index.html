@@ -414,12 +414,13 @@ function openSec(s){if(s=="settings")return openSettings();cur=s;$("q").value=""
  $("groups").innerHTML=gs.map(g=>`<button class="grp" data-g="${esc(g)}"><span class="fl">${FLAGS[g]||"📺"}</span><span class="nm">${esc(cus().ren?.["g:"+g]||g)}</span><span class="ct">${gcnt[g]}</span><span class="ar">‹</span></button>`).join("");
  $("list").classList.add("gmode");curGroup=null;
  $("lTitle").textContent=`${cfg.sections?.[s]?.title||s} • ${gs.length-1} مجموعة  |  كل القنوات ${gall.filter(x=>!x.virt).length}`;
- show("list");enterGroup(gs.includes("سوريا")?"سوريا":gs[0])}
+ show("list");enterGroup((()=>{const lg=st("lastGrp_"+s,"");return gs.includes(lg)?lg:(gs.includes("سوريا")?"سوريا":gs[0])})())}
 const preloaded=new Set();
 function prefetchGroup(g){const L=[...new Set(gall.filter(x=>(g=="الكل"||(x.group||"عام")==g)&&x.logo).map(x=>x.logo))].slice(0,400);
  L.forEach(u=>{if(preloaded.has(u))return;preloaded.add(u);const im=new Image();im.decoding="async";im.src=u});
  if(A.prefetchLogos)setTimeout(()=>A.prefetchLogos(JSON.stringify(L)),300)}
-function enterGroup(g){prefetchGroup(g);curGroup=g;$("list").classList.remove("gmode");document.querySelectorAll(".grp").forEach(x=>x.classList.toggle("on",x.dataset.g==g));renderItems();setTimeout(()=>(document.querySelector(".card")||{}).focus?.(),60)}
+function enterGroup(g){prefetchGroup(g);curGroup=g;$("list").classList.remove("gmode");document.querySelectorAll(".grp").forEach(x=>x.classList.toggle("on",x.dataset.g==g));renderItems();const lu=st("lastUrl_"+cur,"");sv("lastGrp_"+cur,g);
+ setTimeout(()=>{let el=null;if(lu){const i=shown.findIndex(x=>x.url==lu);if(i>=0)el=document.querySelector(`.card[data-i="${i}"]`)}el=el||document.querySelector(".card");if(el){el.focus({preventScroll:true});el.scrollIntoView({block:"center",behavior:"instant"})}},60)}
 $("groups").addEventListener("click",e=>{const b=e.target.closest(".grp");if(b)enterGroup(b.dataset.g)});
 let shown=[];
 function renderItems(){if(curGroup==null)return;const q=$("q").value.trim().toLowerCase(),favs=st("favs",[]).map(f=>f.url);
@@ -444,7 +445,7 @@ $("items").addEventListener("keydown",e=>{if((e.key=="Enter"||e.keyCode==23)&&!e
 $("items").addEventListener("keyup",e=>{if(e.key=="Enter"||e.keyCode==23){if(pressT=="down"&&!holdFired){const b=e.target.closest(".item,.card");if(b)play(shown[b.dataset.i])}pressT=null}});
 $("items").addEventListener("contextmenu",e=>{const b=e.target.closest(".item,.card");if(b){e.preventDefault();toggleFav(shown[b.dataset.i])}});
 function toggleFav(x){let f=st("favs",[]);const has=f.some(y=>y.url==x.url);f=has?f.filter(y=>y.url!=x.url):[x,...f];sv("favs",f);toast(has?"حُذف من المفضلة":"أُضيف للمفضلة");renderItems()}
-function play(x){if(!x)return;let r=st("recent",[]).filter(y=>y.url!=x.url);r.unshift(x);sv("recent",r.slice(0,50));const c=st("counts",{});c[x.url]=(c[x.url]||0)+1;sv("counts",c);sv("last",x);
+function play(x){if(!x)return;if(cur&&$("list").classList.contains("on"))sv("lastUrl_"+cur,x.url);let r=st("recent",[]).filter(y=>y.url!=x.url);r.unshift(x);sv("recent",r.slice(0,50));const c=st("counts",{});c[x.url]=(c[x.url]||0)+1;sv("counts",c);sv("last",x);
  let list=(shown&&shown.includes(x))?shown:[x];let idx=list.indexOf(x);if(list.length>300){const a=Math.max(0,idx-150);list=list.slice(a,a+300);idx-=a}
  if(A.playList)A.playList(JSON.stringify(list.map(y=>{const c=cleanName(y.name);return{u:y.url,n:c.nm,l:y.logo||"",q:c.q,g:y.group||""}})),idx);else A.play(x.url,x.name)}
 function quickPlay(){const x=st("last",null)||data.live[0];x?play(x):toast("لا توجد قنوات بعد")}
@@ -511,6 +512,12 @@ function menuDo(k){const el=menuTarget;if(!el||k=="close")return closeMenu();con
   else if(k=="del"){if(!confirm("إخفاء هذه القناة؟ (تستعيدها من الإعدادات)"))return;(C.hidden||=[]).push("c:"+x.url)}
   else{const o=shown.map(y=>y.url);(C.corder||={})[curGroup]=moveIn(o,x.url,k)}
   if(k!="fav")cusSave(C);closeMenu();const keep=curGroup,qv=$("q").value;openSec(cur);enterGroup(keep);$("q").value=qv;renderItems()}}
+// remember focused channel
+document.addEventListener("focusin",e=>{const c=e.target.closest?.(".card");if(c&&cur&&shown[c.dataset.i])sv("lastUrl_"+cur,shown[c.dataset.i].url)});
+// long press UP -> jump to top of the current list
+document.addEventListener("keydown",e=>{if(e.keyCode!=38||!e.repeat||!$("list").classList.contains("on")||$("emenu").classList.contains("on"))return;
+ e.preventDefault();e.stopImmediatePropagation();const inG=document.activeElement?.closest?.(".grp");
+ const t=inG?document.querySelector(".grp"):document.querySelector(".card");if(t&&document.activeElement!==t){t.focus({preventScroll:true});(inG?$("groups"):$("items")).scrollTop=0}},true);
 // D-pad navigation
 document.addEventListener("keydown",e=>{const k={37:"l",38:"u",39:"r",40:"d"}[e.keyCode];if(!k||document.activeElement?.tagName=="INPUT"&&(k=="l"||k=="r"))return;
  const H=innerHeight;const els=[...document.querySelectorAll($("emenu").classList.contains("on")?"#emenu button":".scr.on button:not([hidden]),.scr.on input")].filter(x=>{if(!x.offsetParent)return false;const r=x.getBoundingClientRect();return r.bottom>-H&&r.top<2*H});const a=document.activeElement;if(!els.includes(a)){els[0]?.focus();return}
