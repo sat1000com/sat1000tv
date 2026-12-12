@@ -42,6 +42,47 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var osdIni: TextView
     private lateinit var hint: TextView
     private lateinit var recBtn: TextView
+    private var subView: TextView? = null
+    private var translator: com.google.mlkit.nl.translate.Translator? = null
+    private var trSrc = ""
+    private val langId by lazy { com.google.mlkit.nl.languageid.LanguageIdentification.getClient() }
+    private fun transOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("trans", "false") == "true"
+    private fun ensureSub() {
+        if (subView != null) return
+        val d = resources.displayMetrics.density
+        subView = TextView(this).apply {
+            setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER; visibility = View.GONE
+            setShadowLayer(4f, 0f, 0f, Color.BLACK); setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
+            background = GradientDrawable().apply { cornerRadius = 10 * d; setColor(0xAA000000.toInt()) }
+        }
+        (window.decorView.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as FrameLayout)
+            .addView(subView, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins((40 * d).toInt(), 0, (40 * d).toInt(), (60 * d).toInt()) })
+    }
+    private val subHide = Runnable { subView?.visibility = View.GONE }
+    private fun showSub(t: String) { ensureSub(); subView!!.text = t; subView!!.visibility = View.VISIBLE; h.removeCallbacks(subHide); h.postDelayed(subHide, 6000) }
+    private fun onCaption(txt: String) {
+        if (!transOn()) { pv?.subtitleView?.visibility = View.VISIBLE; return }
+        pv?.subtitleView?.visibility = View.GONE
+        if (txt.isEmpty()) return
+        langId.identifyLanguage(txt).addOnSuccessListener { code ->
+            val src = com.google.mlkit.nl.translate.TranslateLanguage.fromLanguageTag(if (code == "und") "en" else code) ?: com.google.mlkit.nl.translate.TranslateLanguage.ENGLISH
+            if (src == com.google.mlkit.nl.translate.TranslateLanguage.ARABIC) { showSub(txt); return@addOnSuccessListener }
+            if (translator == null || trSrc != src) {
+                translator?.close(); trSrc = src
+                translator = com.google.mlkit.nl.translate.Translation.getClient(com.google.mlkit.nl.translate.TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(com.google.mlkit.nl.translate.TranslateLanguage.ARABIC).build())
+                showSub("⏳ جارِ تجهيز الترجمة...")
+                translator!!.downloadModelIfNeeded(com.google.mlkit.common.model.DownloadConditions.Builder().build())
+            }
+            val tr = translator!!
+            tr.downloadModelIfNeeded().continueWithTask { tr.translate(txt) }.addOnSuccessListener { showSub(it) }.addOnFailureListener { showSub(txt) }
+        }
+    }
+    private fun toggleTrans() {
+        val on = !transOn(); getSharedPreferences("sat", MODE_PRIVATE).edit().putString("trans", if (on) "true" else "false").apply()
+        val hasText = player?.currentTracks?.groups?.any { it.type == androidx.media3.common.C.TRACK_TYPE_TEXT } == true
+        Toast.makeText(this, if (on) (if (hasText) "💬 الترجمة الفورية إلى العربية: مفعّلة" else "💬 الترجمة مفعّلة — هذه القناة لا ترسل نصاً مرافقاً") else "💬 الترجمة: متوقفة", Toast.LENGTH_LONG).show()
+        if (!on) { subView?.visibility = View.GONE; pv?.subtitleView?.visibility = View.VISIBLE }
+    }
     private lateinit var recRow: TextView
     private var leftDown = 0L; private var leftFired = false
     private fun recRowText() { if (::recRow.isInitialized) recRow.text = when { !recOn() -> "👑 تسجيل (ميزة مدفوعة)"; !Recorder.active -> "⏺ تسجيل هذه القناة"; Recorder.paused -> "▶ استكمال التسجيل  (مطوّلة: إنهاء)"; else -> "⏸ إيقاف مؤقت للتسجيل  (مطوّلة: إنهاء)" } }
@@ -175,7 +216,7 @@ class PlayerActivity : AppCompatActivity() {
             val q = getSharedPreferences("sat", MODE_PRIVATE).getString("quality", "\"auto\"")?.trim('"') ?: "auto"
             parameters = buildUponParameters().apply {
                 when (q) { "low" -> setMaxVideoSize(854, 480).setMaxVideoBitrate(1_200_000); "mid" -> setMaxVideoSize(1280, 720).setMaxVideoBitrate(3_000_000); "high" -> setForceHighestSupportedBitrate(true) }
-            }.setPreferredAudioLanguages("ar", "en").setTunnelingEnabled(false)
+            }.setPreferredAudioLanguages("ar", "en").setPreferredTextLanguages("en", "fr", "ar", "tr", "de", "es").setSelectUndeterminedTextLanguage(true).setTunnelingEnabled(false)
                 .setExceedAudioConstraintsIfNecessary(true).setAllowAudioMixedMimeTypeAdaptiveness(true).build()
         }
         val ex = androidx.media3.extractor.DefaultExtractorsFactory().setTsExtractorFlags(
@@ -190,6 +231,10 @@ class PlayerActivity : AppCompatActivity() {
                 override fun onPlayerError(error: PlaybackException) {
                     if (!retried) { retried = true; p.prepare(); p.play(); return }
                     if (diagOn()) diagReport(error) else Toast.makeText(this@PlayerActivity, "تعذّر تشغيل البث", Toast.LENGTH_LONG).show()
+                }
+                override fun onCues(cueGroup: androidx.media3.common.text.CueGroup) {
+                    val txt = cueGroup.cues.mapNotNull { it.text?.toString() }.joinToString(" ").replace(Regex("\\s+"), " ").trim()
+                    onCaption(txt)
                 }
                 override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
                     retried = false
@@ -329,6 +374,16 @@ class PlayerActivity : AppCompatActivity() {
             nextFocusDownId = View.generateViewId().also { chList.id = it }
         }
         panel.addView(recRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (10 * d).toInt() })
+        val trRow = TextView(this).apply {
+            textSize = 17f; setTextColor(Color.WHITE); isFocusable = true; gravity = Gravity.CENTER
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+            val normal = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0x332F9BFF); setStroke((2 * d).toInt(), 0xFF2F9BFF.toInt()) }
+            val focus = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0xAA2F9BFF.toInt()); setStroke((3 * d).toInt(), Color.WHITE) }
+            background = normal; setOnFocusChangeListener { _, f -> background = if (f) focus else normal }
+            text = "💬 ترجمة فورية للعربية (تشغيل/إيقاف)"
+            setOnClickListener { toggleTrans() }
+        }
+        panel.addView(trRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (10 * d).toInt() })
         panel.addView(chList, LinearLayout.LayoutParams(-1, 0, 1f))
         return panel
     }
@@ -428,6 +483,7 @@ class PlayerActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { change(1); return true }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { showList(); return true }
             KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> { nextAudio(); return true }
+            KeyEvent.KEYCODE_CAPTIONS, KeyEvent.KEYCODE_PROG_GREEN, KeyEvent.KEYCODE_PROG_YELLOW -> { toggleTrans(); return true }
             KeyEvent.KEYCODE_MEDIA_RECORD, KeyEvent.KEYCODE_PROG_RED, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_ASSIST -> { recToggle(); return true }
             KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_PROG_BLUE -> { recStop(); return true }
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
@@ -453,5 +509,5 @@ class PlayerActivity : AppCompatActivity() {
     private fun bgEnabled() = getSharedPreferences("sat", MODE_PRIVATE).getString("bg", "false") == "true"
     override fun onStop() { super.onStop(); if (!bgEnabled() || isFinishing) player?.pause() }
     override fun onStart() { super.onStart(); player?.play() }
-    override fun onDestroy() { h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() { translator?.close(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }
