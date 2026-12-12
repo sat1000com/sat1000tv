@@ -302,7 +302,9 @@ class PlayerActivity : AppCompatActivity() {
         osdLogo.setImageDrawable(null)
         if (c.logo.startsWith("http")) Thread {
             try {
-                val bmp = URL(c.logo).openStream().use { BitmapFactory.decodeStream(it) }
+                val f = java.io.File(cacheDir, "logo_" + c.logo.hashCode().toString(16))
+                if (!f.exists()) URL(c.logo).openStream().use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                val bmp = BitmapFactory.decodeFile(f.path)
                 runOnUiThread { if (list[idx] == c && bmp != null) { osdLogo.setImageBitmap(bmp); osdIni.text = "" } }
             } catch (_: Exception) {}
         }.start()

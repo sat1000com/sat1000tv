@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
         web.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.settings.cacheMode = android.webkit.WebSettings.LOAD_CACHE_ELSE_NETWORK
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.setBackgroundColor(0xFF07051A.toInt())
         web.webViewClient = WebViewClient()
@@ -81,6 +82,9 @@ class MainActivity : AppCompatActivity() {
             val sec = (System.nanoTime() - t0) / 1e9
             String.format(java.util.Locale.US, "%.1f", bytes * 8 / sec / 1_000_000)
         } catch (e: Exception) { "" }
+
+        @JavascriptInterface fun writeCache(name: String, text: String) { try { java.io.File(filesDir, "c_$name.json").writeText(text) } catch (_: Exception) {} }
+        @JavascriptInterface fun readCache(name: String): String = try { java.io.File(filesDir, "c_$name.json").let { if (it.exists()) it.readText() else "" } } catch (_: Exception) { "" }
 
         @JavascriptInterface fun getPref(k: String): String? = prefs.getString(k, null)
         @JavascriptInterface fun setPref(k: String, v: String) { prefs.edit().putString(k, v).apply() }
