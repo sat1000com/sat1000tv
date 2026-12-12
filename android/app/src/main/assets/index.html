@@ -150,6 +150,10 @@ body.gold .tile:focus i,body.gold .tile.sel i{color:#ffe08a}
 .sbar{width:30vw;height:.5vh;background:#ffffff22;border-radius:1vh;overflow:hidden;margin-top:1vh}.sbar div{height:100%;width:0;background:linear-gradient(90deg,#2f9bff,var(--p));animation:ld 2.6s ease-in-out forwards}
 @keyframes ld{to{width:100%}}
 #splash.out{opacity:0;pointer-events:none}
+
+.chcol{overflow:hidden}.items{flex:1 1 auto;min-height:0;overflow-y:auto;grid-template-rows:none}
+.card{min-height:15.5vw;max-height:15.5vw;flex-shrink:0}
+@media (orientation:portrait){.card{min-height:30vw;max-height:30vw}}
 </style>
 </head>
 <body>
