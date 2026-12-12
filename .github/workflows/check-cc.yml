@@ -1,0 +1,23 @@
+name: Check captions
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "M3U playlist URL", required: true, default: "https://kazzaz.site/sapro/playlists/pl_world_ok.m3u" }
+jobs:
+  cc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - env: { PL: "${{ github.event.inputs.url }}" }
+        run: |
+          curl -sSL -m 60 -A "Mozilla/5.0" "$PL" -o pl.m3u || true
+          if [ "$(grep -c '#EXTINF' pl.m3u)" -lt 100 ]; then curl -sSL -m 60 -A "Mozilla/5.0" https://kazzaz.site/sat1000/pl_world.m3u -o pl.m3u; fi
+          awk '/^#EXTINF/{n=$0; sub(/^[^,]*,/,"",n); g=""; if (match($0,/group-title="[^"]*"/)) g=substr($0,RSTART+13,RLENGTH-14); next} /^[^#]/ && NF {print g "\t" n "\t" $0}' pl.m3u | tr -d '\r' | grep -i 'm3u8' > list.tsv
+          echo "HLS channels: $(wc -l < list.tsv)"
+          chk() { IFS=$'\t' read -r g n u <<< "$1"; b=$(curl -s -L -m 8 --connect-timeout 5 -A "Mozilla/5.0" "$u" | head -c 20000);
+            cc=""; echo "$b" | grep -q 'CLOSED-CAPTIONS="' && cc="CC608"; echo "$b" | grep -q 'TYPE=SUBTITLES' && cc="$cc SUBS";
+            [ -n "$cc" ] && printf '%s\t%s\t%s\n' "$cc" "$g" "$n"; true; }
+          export -f chk
+          tr '\n' '\0' < list.tsv | xargs -0 -P 48 -I{} bash -c 'chk "$@"' _ {} > cc.tsv
+          echo "WITH_CAPTIONS: $(wc -l < cc.tsv)"
+          sort -t$'\t' -k2,2 cc.tsv | awk -F'\t' '{print "CH|" $2 "|" $3 "|" $1}'
