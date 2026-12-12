@@ -66,6 +66,35 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun openUrl(u: String) {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Exception) {}
         }
+        @JavascriptInterface
+        fun installUpdate(url: String) {
+            Thread {
+                try {
+                    val f = java.io.File(cacheDir, "update.apk")
+                    var conn = URL(url).openConnection() as HttpURLConnection
+                    conn.instanceFollowRedirects = true
+                    if (conn.responseCode in 300..399) conn = URL(conn.getHeaderField("Location")).openConnection() as HttpURLConnection
+                    val total = conn.contentLength.toLong()
+                    var done = 0L; var last = -1
+                    conn.inputStream.use { inp -> f.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) { val n = inp.read(buf); if (n < 0) break; out.write(buf, 0, n); done += n
+                            val pct = if (total > 0) (done * 100 / total).toInt() else -1
+                            if (pct != last) { last = pct; runOnUiThread { web.evaluateJavascript("updProgress($pct)", null) } } }
+                    } }
+                    runOnUiThread {
+                        if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                            web.evaluateJavascript("updProgress(-2)", null); return@runOnUiThread
+                        }
+                        val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
+                        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                } catch (e: Exception) { runOnUiThread { web.evaluateJavascript("updProgress(-3)", null) } }
+            }.start()
+        }
+
         @JavascriptInterface fun exit() { runOnUiThread { finish() } }
     }
 }

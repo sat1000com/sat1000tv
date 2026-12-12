@@ -114,12 +114,16 @@ function applyCfg(){const c=cfg.colors||{},r=document.documentElement.style;
  const secs=ORDER.filter(s=>(cfg.sections?.[s]?.on)!==false);
  $("menu").innerHTML=secs.map((s,i)=>`<button class="tile${i?"":" sel"}" data-s="${s}" onclick="openSec('${s}')"><i>${ICONS[s]}</i><b>${esc(cfg.sections?.[s]?.title||s)}</b></button>`).join("");
  if(cfg.maintenance){$("lockMsg").textContent=cfg.maintenanceMsg||"صيانة";show("lock");return false}
- if(cfg.minVersion&&verNum(A.versionName())<verNum(cfg.minVersion)){$("lockMsg").innerHTML="يوجد تحديث إلزامي للتطبيق<br><br>"+(cfg.updateUrl?`<button class="gbtn fill" onclick="A.openUrl('${esc(cfg.updateUrl)}')">تحميل التحديث</button>`:"");show("lock");return false}
+ if(cfg.minVersion&&verNum(A.versionName())<verNum(cfg.minVersion)){$("lockMsg").innerHTML="يوجد تحديث إلزامي للتطبيق<br><br>"+(cfg.updateUrl?`<button class="gbtn fill" onclick="maybeUpdate(true)">تحديث الآن</button>`:"");show("lock");return false}
  if(cfg.requireCode&&!(cfg.codes||[]).includes(st("code",""))){askCode();return false}
  maybeUpdate();return true}
-function maybeUpdate(){if(!cfg.latestVersion||!cfg.updateUrl||verNum(A.versionName())>=verNum(cfg.latestVersion))return;if(st("skipVer","")==cfg.latestVersion)return;
+function maybeUpdate(force){if(!force&&(!cfg.latestVersion||!cfg.updateUrl||verNum(A.versionName())>=verNum(cfg.latestVersion)||st("skipVer","")==cfg.latestVersion))return;
  $("pTitle").textContent="تحديث جديد "+cfg.latestVersion;
- $("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.changelog||"يتوفر إصدار جديد من التطبيق")}</div><br><button class="gbtn fill sbtn" onclick="A.openUrl('${esc(cfg.updateUrl)}')">تحميل التحديث من بلدنا</button><button class="gbtn sbtn" onclick="sv('skipVer',cfg.latestVersion);show('home')">لاحقاً</button>`;show("page")}
+ $("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.changelog||"يتوفر إصدار جديد من التطبيق")}</div><br><button class="gbtn fill sbtn" id="updBtn" onclick="doUpdate()">⬇ تحديث الآن</button><div id="updBar" style="height:1vw;background:#222;border-radius:1vw;margin:1vw 0;overflow:hidden;display:none"><div id="updFill" style="height:100%;width:0;background:var(--p)"></div></div><span id="updTxt"></span><button class="gbtn sbtn" onclick="sv('skipVer',cfg.latestVersion);show('home')">لاحقاً</button>`;show("page")}
+function doUpdate(){if(!A.installUpdate)return A.openUrl(cfg.updateUrl);$("updBtn").disabled=true;$("updBar").style.display="block";$("updTxt").textContent="جارِ التحميل...";A.installUpdate(cfg.updateUrl)}
+function updProgress(p){if(p>=0){$("updFill").style.width=p+"%";$("updTxt").textContent="جارِ التحميل "+p+"%"}
+ else if(p==-2){$("updTxt").textContent="فعّل «السماح بالتثبيت» ثم اضغط تحديث الآن مرة أخرى";$("updBtn").disabled=false}
+ else if(p==-3){$("updTxt").textContent="فشل التحميل، حاول مرة أخرى";$("updBtn").disabled=false}}
 function askCode(){$("pTitle").textContent="تفعيل التطبيق";$("pBody").innerHTML=`<p>أدخل كود التفعيل</p><input id="codeIn"><button class="gbtn fill sbtn" onclick="checkCode()">تفعيل</button><button class="gbtn sbtn" onclick="openPay()">طريقة الدفع</button>`;show("page");document.querySelector("#page .bar button").hidden=true}
 function checkCode(){const v=$("codeIn").value.trim();if((cfg.codes||[]).includes(v)){sv("code",v);document.querySelector("#page .bar button").hidden=false;toast("تم التفعيل");show("home")}else toast("كود غير صحيح")}
 function loadAll(manual){const url=st("cfgUrl",DEF_URL);toast("جارِ التحميل...");
@@ -164,6 +168,6 @@ document.addEventListener("keydown",e=>{const k={37:"l",38:"u",39:"r",40:"d"}[e.
   if((k=="l"&&dx>=-2)||(k=="r"&&dx<=2)||(k=="u"&&dy>=-2)||(k=="d"&&dy<=2))continue;const d=(k=="l"||k=="r")?Math.abs(dx)+Math.abs(dy)*3:Math.abs(dy)+Math.abs(dx)*3;if(d<bd){bd=d;best=el}}
  if(best){e.preventDefault();document.querySelectorAll(".tile.sel").forEach(t=>t.classList.remove("sel"));best.focus();best.scrollIntoView({block:"nearest",inline:"nearest"})}});
 function onBack(){if($("home").classList.contains("on")||$("lock").classList.contains("on"))A.exit();else if(!document.querySelector("#page .bar button").hidden)show("home")}
-applyCfg();loadAll(false);
+applyCfg();loadAll(false);setInterval(()=>{const t=A.httpGet(st("cfgUrl",DEF_URL));try{const c=JSON.parse(t);if(c.latestVersion!=cfg.latestVersion){cfg.latestVersion=c.latestVersion;cfg.changelog=c.changelog;cfg.updateUrl=c.updateUrl;maybeUpdate()}}catch(e){}},1800000);
 </script>
 </body></html>
