@@ -41,6 +41,28 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var osdNav: TextView
     private lateinit var osdIni: TextView
     private lateinit var hint: TextView
+    private lateinit var recBtn: TextView
+    private val recTick = object : Runnable { override fun run() { updateRec(); h.postDelayed(this, 1000) } }
+    private fun updateRec() {
+        if (!::recBtn.isInitialized) return
+        recBtn.text = when {
+            !Recorder.active -> "⏺ تسجيل"
+            Recorder.paused -> "⏸ متوقف • ${Recorder.bytes / 1048576} MB"
+            else -> "🔴 REC ${(System.currentTimeMillis() - Recorder.startedAt) / 60000}:${String.format(java.util.Locale.US, "%02d", (System.currentTimeMillis() - Recorder.startedAt) / 1000 % 60)} • ${Recorder.bytes / 1048576} MB"
+        }
+    }
+    private fun recToggle() {
+        when {
+            !Recorder.active -> { val c = list[idx]; val f = Recorder.start(this, c.url, c.name); Toast.makeText(this, "⏺ بدأ التسجيل: ${f.name}", Toast.LENGTH_SHORT).show() }
+            Recorder.paused -> { Recorder.paused = false; Toast.makeText(this, "▶ استكمال التسجيل", Toast.LENGTH_SHORT).show() }
+            else -> { Recorder.paused = true; Toast.makeText(this, "⏸ إيقاف مؤقت للتسجيل", Toast.LENGTH_SHORT).show() }
+        }
+        updateRec()
+    }
+    private fun recStop() {
+        if (!Recorder.active) return
+        Recorder.stop(); Toast.makeText(this, "⏹ حُفظ التسجيل في: التسجيلات", Toast.LENGTH_LONG).show(); updateRec()
+    }
     private var pv: PlayerView? = null
     private fun maybeHint() {
         val sp = getSharedPreferences("sat_hint", MODE_PRIVATE)
@@ -76,6 +98,14 @@ class PlayerActivity : AppCompatActivity() {
         }
         root.addView(hint, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins((20 * d).toInt(), 0, (20 * d).toInt(), (24 * d).toInt()) })
         maybeHint()
+        recBtn = TextView(this).apply {
+            textSize = 15f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            background = GradientDrawable().apply { cornerRadius = 20 * d; setColor(0xCC000000.toInt()); setStroke((2 * d).toInt(), 0xFFD32F2F.toInt()) }
+            setOnClickListener { recToggle() }; setOnLongClickListener { recStop(); true }
+        }
+        root.addView(recBtn, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, (18 * d).toInt(), (18 * d).toInt(), 0) })
+        recTick.run()
         setContentView(root)
         view.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
 
@@ -84,6 +114,7 @@ class PlayerActivity : AppCompatActivity() {
             for (i in 0 until a.length()) { val o = a.getJSONObject(i); list.add(Ch(o.getString("u"), o.optString("n"), o.optString("l"), o.optString("q"), o.optString("g"))) }
             idx = intent.getIntExtra("idx", 0)
         }
+        intent.getStringExtra("file")?.let { list.add(Ch(android.net.Uri.fromFile(java.io.File(it)).toString(), java.io.File(it).nameWithoutExtension, "")) }
         if (list.isEmpty()) { val u = intent.getStringExtra("url") ?: return finish(); list.add(Ch(u, intent.getStringExtra("title") ?: "", "")) }
 
         val rf = androidx.media3.exoplayer.DefaultRenderersFactory(this)
@@ -325,6 +356,8 @@ class PlayerActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { change(1); return true }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { showList(); return true }
             KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> { nextAudio(); return true }
+            KeyEvent.KEYCODE_MEDIA_RECORD, KeyEvent.KEYCODE_PROG_RED, KeyEvent.KEYCODE_MENU -> { recToggle(); return true }
+            KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_PROG_BLUE -> { recStop(); return true }
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
                 if (event.repeatCount == 0) arrow(1)
                 else if (event.repeatCount == 3 && event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) { h.removeCallbacks(single); taps = 0; openGroups() }

@@ -240,6 +240,12 @@ function runSpeed(){if(!A.speedTest){toast("غير مدعوم");return}$("spBtn"
  setTimeout(()=>{const v=parseFloat(A.speedTest(cfg.speedTestUrl||"https://speed.cloudflare.com/__down?bytes=25000000"));$("spBtn").disabled=false;
  if(!v){$("spRes").textContent="تعذّر الفحص";return}const rec=v<3?["low","منخفضة"]:v<8?["mid","متوسطة"]:["high","عالية"];
  $("spRes").innerHTML=`السرعة: <b class="ver">${v} Mbps</b> • المقترح: ${rec[1]} <button class="gbtn sbtn" onclick="sv('quality','${rec[0]}');openSettings()">تطبيق</button>`},50)}
+function fmtMB(b){return (b/1048576).toFixed(1)+" MB"}
+function openRecs(){if(!A.listRecordings){toast("غير مدعوم");return}const L=JSON.parse(A.listRecordings()),stt=(A.recStatus()||"").split("|");
+ $("pTitle").textContent="⏺ التسجيلات";
+ $("pBody").innerHTML=(stt[0]?`<div class="scard" style="margin-bottom:1vw"><h4>${stt[0]=="rec"?"🔴 جارِ التسجيل":"⏸ التسجيل متوقف مؤقتاً"}: ${esc(stt[1])}</h4><p>${fmtMB(+stt[2])}</p><div class="srow">${stt[0]=="rec"?`<button class="gbtn sbtn" onclick="A.recPause(true);openRecs()">⏸ إيقاف مؤقت</button>`:`<button class="gbtn fill sbtn" onclick="A.recPause(false);openRecs()">▶ استكمال</button>`}<button class="gbtn sbtn" onclick="A.recStop();setTimeout(openRecs,300)">⏹ إنهاء وحفظ</button></div></div>`:"")+
+ (L.length?L.map(r=>`<div class="scard" style="margin-bottom:.8vw;flex-direction:row;align-items:center;gap:1vw"><div style="flex:1"><h4 style="font-size:1.4vw">${r.rec?"🔴 ":""}${esc(r.n)}</h4><p>${fmtMB(r.s)} • ${new Date(r.t).toLocaleString("ar")}</p></div><button class="gbtn fill sbtn" onclick="A.playRecording('${esc(r.n)}')">▶ تشغيل</button><button class="gbtn sbtn" onclick="if(confirm('حذف التسجيل؟')){A.deleteRecording('${esc(r.n)}');openRecs()}">🗑 حذف</button></div>`).join(""):'<p style="opacity:.7">لا توجد تسجيلات بعد. أثناء مشاهدة قناة اضغط زر ⏺ تسجيل أعلى الشاشة.</p>');
+ show("page")}
 function checkUpd(){toast("جارِ التحقق...");setTimeout(()=>{try{const c=JSON.parse(A.httpGet(st("cfgUrl",DEF_URL)));Object.assign(cfg,{latestVersion:c.latestVersion,changelog:c.changelog,updateUrl:c.updateUrl})}catch(e){}
  if(cfg.latestVersion&&cfg.updateUrl&&verNum(A.versionName())<verNum(cfg.latestVersion))maybeUpdate(true);else toast("لديك أحدث إصدار ✔")},50)}
 function doUpdate(){if(!A.installUpdate)return A.openUrl(cfg.updateUrl);$("updBtn").disabled=true;$("updBar").style.display="block";$("updTxt").textContent="جارِ التحميل...";A.installUpdate(cfg.updateUrl)}
@@ -314,6 +320,7 @@ function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";cons
  <div class="scard"><h4>🎧 التشغيل في الخلفية</h4><p>استمرار الصوت عند الخروج من التطبيق أو إطفاء الشاشة</p><div class="srow"><button class="gbtn sbtn ${st("bg",false)?"fill":""}" onclick="sv('bg',true);toast('تم تشغيل الميزة');openSettings()">✅ تشغيل</button><button class="gbtn sbtn ${st("bg",false)?"":"fill"}" onclick="sv('bg',false);toast('تم إيقاف الميزة');openSettings()">⛔ إيقاف</button></div></div>
  <div class="scard"><h4>📶 جودة البث</h4><p>الحالية: ${({auto:"تلقائي",low:"منخفضة 480p",mid:"متوسطة 720p",high:"عالية"})[curQ()]}</p><div class="srow">${[["auto","تلقائي"],["low","منخفضة"],["mid","متوسطة"],["high","عالية"]].map(([k,t])=>`<button class="gbtn sbtn ${curQ()==k?"fill":""}" onclick="sv('quality','${k}');toast('الجودة: ${t}');openSettings()">${t}</button>`).join("")}</div></div>
  <div class="scard"><h4>🚀 فحص سرعة الإنترنت</h4><p id="spRes">اضغط لقياس سرعة التحميل</p><button class="gbtn fill sbtn" id="spBtn" onclick="runSpeed()">🚀 فحص السرعة</button></div>
+ <div class="scard"><h4>⏺ التسجيلات</h4><p>تسجيلات القنوات محفوظة على هذا الجهاز فقط</p><button class="gbtn fill sbtn" onclick="openRecs()">📁 عرض التسجيلات</button></div>
  <div class="scard"><h4>🔄 التحديثات</h4><p>الإصدار الحالي <b class="ver">${esc(A.versionName())}</b></p><button class="gbtn fill sbtn" onclick="checkUpd()">🔄 التحقق من التحديثات</button></div>
  </div>`;show("page")}
 const CAPS={live:"القنوات المباشرة",radio:"محطات الراديو",recent:"شاهدت مؤخراً",movies:"أحدث الأفلام",series:"المسلسلات",favorites:"قنواتك المفضلة",top:"الأكثر مشاهدة",settings:"إعدادات التطبيق"};

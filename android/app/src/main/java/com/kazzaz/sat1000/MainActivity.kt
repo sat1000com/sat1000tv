@@ -97,6 +97,21 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }
 
+        @JavascriptInterface fun listRecordings(): String {
+            val a = org.json.JSONArray()
+            Recorder.dir(this@MainActivity).listFiles()?.sortedByDescending { it.lastModified() }?.forEach {
+                a.put(org.json.JSONObject().put("n", it.name).put("s", it.length()).put("t", it.lastModified()).put("rec", Recorder.active && Recorder.file == it))
+            }
+            return a.toString()
+        }
+        @JavascriptInterface fun deleteRecording(n: String) { val f = java.io.File(Recorder.dir(this@MainActivity), n); if (Recorder.file == f) Recorder.stop(); f.delete() }
+        @JavascriptInterface fun playRecording(n: String) {
+            startActivity(Intent(this@MainActivity, PlayerActivity::class.java).putExtra("file", java.io.File(Recorder.dir(this@MainActivity), n).path))
+        }
+        @JavascriptInterface fun recStatus(): String = if (Recorder.active) (if (Recorder.paused) "paused" else "rec") + "|" + Recorder.channel + "|" + Recorder.bytes else ""
+        @JavascriptInterface fun recPause(p: Boolean) { Recorder.paused = p }
+        @JavascriptInterface fun recStop() { Recorder.stop() }
+
         @JavascriptInterface fun writeCache(name: String, text: String) { try { java.io.File(filesDir, "c_$name.json").writeText(text) } catch (_: Exception) {} }
         @JavascriptInterface fun readCache(name: String): String = try { java.io.File(filesDir, "c_$name.json").let { if (it.exists()) it.readText() else "" } } catch (_: Exception) { "" }
 
