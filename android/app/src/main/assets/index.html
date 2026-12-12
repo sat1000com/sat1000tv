@@ -273,7 +273,11 @@ function openSec(s){if(s=="settings")return openSettings();cur=s;$("q").value=""
  $("list").classList.add("gmode");curGroup=null;
  $("lTitle").textContent=`${cfg.sections?.[s]?.title||s} • ${gs.length-1} مجموعة  |  كل القنوات ${gall.length}`;
  show("list");enterGroup(gs.length>1&&s=="live"?gs[1]:"الكل")}
-function enterGroup(g){curGroup=g;$("list").classList.remove("gmode");document.querySelectorAll(".grp").forEach(x=>x.classList.toggle("on",x.dataset.g==g));renderItems();setTimeout(()=>(document.querySelector(".card")||{}).focus?.(),60)}
+const preloaded=new Set();
+function prefetchGroup(g){const L=[...new Set(gall.filter(x=>(g=="الكل"||(x.group||"عام")==g)&&x.logo).map(x=>x.logo))].slice(0,400);
+ L.forEach(u=>{if(preloaded.has(u))return;preloaded.add(u);const im=new Image();im.decoding="async";im.src=u});
+ if(A.prefetchLogos)setTimeout(()=>A.prefetchLogos(JSON.stringify(L)),300)}
+function enterGroup(g){prefetchGroup(g);curGroup=g;$("list").classList.remove("gmode");document.querySelectorAll(".grp").forEach(x=>x.classList.toggle("on",x.dataset.g==g));renderItems();setTimeout(()=>(document.querySelector(".card")||{}).focus?.(),60)}
 $("groups").addEventListener("click",e=>{const b=e.target.closest(".grp");if(b)enterGroup(b.dataset.g)});
 let shown=[];
 function renderItems(){if(curGroup==null)return;const q=$("q").value.trim().toLowerCase(),favs=st("favs",[]).map(f=>f.url);

@@ -83,6 +83,20 @@ class MainActivity : AppCompatActivity() {
             String.format(java.util.Locale.US, "%.1f", bytes * 8 / sec / 1_000_000)
         } catch (e: Exception) { "" }
 
+        private val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+        @JavascriptInterface fun prefetchLogos(json: String) {
+            try {
+                val a = org.json.JSONArray(json)
+                for (i in 0 until a.length()) {
+                    val u = a.getString(i)
+                    if (!u.startsWith("http")) continue
+                    val f = java.io.File(cacheDir, "logo_" + u.hashCode().toString(16))
+                    if (f.exists()) continue
+                    pool.execute { try { val t = java.io.File(f.path + ".tmp"); URL(u).openStream().use { inp -> t.outputStream().use { inp.copyTo(it) } }; t.renameTo(f) } catch (_: Exception) {} }
+                }
+            } catch (_: Exception) {}
+        }
+
         @JavascriptInterface fun writeCache(name: String, text: String) { try { java.io.File(filesDir, "c_$name.json").writeText(text) } catch (_: Exception) {} }
         @JavascriptInterface fun readCache(name: String): String = try { java.io.File(filesDir, "c_$name.json").let { if (it.exists()) it.readText() else "" } } catch (_: Exception) { "" }
 
