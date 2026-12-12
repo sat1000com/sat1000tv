@@ -364,7 +364,7 @@ function openSec(s){if(s=="settings")return openSettings();cur=s;$("q").value=""
  $("groups").innerHTML=gs.map(g=>`<button class="grp" data-g="${esc(g)}"><span class="fl">${FLAGS[g]||"📺"}</span><span class="nm">${esc(g)}</span><span class="ct">${gcnt[g]}</span><span class="ar">‹</span></button>`).join("");
  $("list").classList.add("gmode");curGroup=null;
  $("lTitle").textContent=`${cfg.sections?.[s]?.title||s} • ${gs.length-1} مجموعة  |  كل القنوات ${gall.filter(x=>!x.virt).length}`;
- show("list");enterGroup(gs[0])}
+ show("list");enterGroup(gs.includes("سوريا")?"سوريا":gs[0])}
 const preloaded=new Set();
 function prefetchGroup(g){const L=[...new Set(gall.filter(x=>(g=="الكل"||(x.group||"عام")==g)&&x.logo).map(x=>x.logo))].slice(0,400);
  L.forEach(u=>{if(preloaded.has(u))return;preloaded.add(u);const im=new Image();im.decoding="async";im.src=u});
