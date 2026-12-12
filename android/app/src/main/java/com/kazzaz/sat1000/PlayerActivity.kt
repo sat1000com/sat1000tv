@@ -44,7 +44,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var recBtn: TextView
     private lateinit var recRow: TextView
     private var leftDown = 0L; private var leftFired = false
-    private fun recRowText() { if (::recRow.isInitialized) recRow.text = when { !Recorder.active -> "⏺ تسجيل هذه القناة"; Recorder.paused -> "▶ استكمال التسجيل  (مطوّلة: إنهاء)"; else -> "⏸ إيقاف مؤقت للتسجيل  (مطوّلة: إنهاء)" } }
+    private fun recRowText() { if (::recRow.isInitialized) recRow.text = when { !recOn() -> "🔒 تسجيل (يحتاج تفعيل)"; !Recorder.active -> "⏺ تسجيل هذه القناة"; Recorder.paused -> "▶ استكمال التسجيل  (مطوّلة: إنهاء)"; else -> "⏸ إيقاف مؤقت للتسجيل  (مطوّلة: إنهاء)" } }
     private var diagView: TextView? = null
     private fun diagOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("diag", "false") == "true"
     private fun diagReport(e: PlaybackException) {
@@ -91,7 +91,17 @@ class PlayerActivity : AppCompatActivity() {
             else -> "🔴 REC ${(System.currentTimeMillis() - Recorder.startedAt) / 60000}:${String.format(java.util.Locale.US, "%02d", (System.currentTimeMillis() - Recorder.startedAt) / 1000 % 60)} • ${Recorder.bytes / 1048576} MB"
         }
     }
+    private fun recOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("recOn", "false") == "true"
+    private fun askRecCode(then: () -> Unit) {
+        val et = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "الرقم السري"; gravity = Gravity.CENTER }
+        android.app.AlertDialog.Builder(this).setTitle("🔒 ميزة التسجيل غير مفعّلة").setMessage("أدخل الرقم السري لتفعيل التسجيل")
+            .setView(et).setPositiveButton("تفعيل") { _, _ ->
+                if (et.text.toString() == "9900") { getSharedPreferences("sat", MODE_PRIVATE).edit().putString("recOn", "true").apply(); recBtn.visibility = View.VISIBLE; Toast.makeText(this, "✅ تم تفعيل التسجيل", Toast.LENGTH_SHORT).show(); then() }
+                else Toast.makeText(this, "❌ رقم خاطئ", Toast.LENGTH_SHORT).show()
+            }.setNegativeButton("إلغاء", null).show()
+    }
     private fun recToggle() {
+        if (!recOn()) { askRecCode { recToggle() }; return }
         when {
             !Recorder.active -> { val c = list[idx]; val f = Recorder.start(this, c.url, c.name); Toast.makeText(this, "⏺ بدأ التسجيل: ${f.name}", Toast.LENGTH_SHORT).show() }
             Recorder.paused -> { Recorder.paused = false; Toast.makeText(this, "▶ استكمال التسجيل", Toast.LENGTH_SHORT).show() }
@@ -131,7 +141,7 @@ class PlayerActivity : AppCompatActivity() {
         chPanel = buildList(d)
         root.addView(chPanel, FrameLayout.LayoutParams((360 * d).toInt(), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END))
         hint = TextView(this).apply {
-            text = "🎮  OK: قائمة القنوات   •   ▲▼: تغيير القناة   •   ◀▶ مرتين: تأخير/تقديم   •   ▶ مطوّلة: المجموعات   •   ◀ مطوّلة 8ث: تسجيل/إنهاء   •   ◀▶ مرة: مسار الصوت"
+            text = "🎮  OK: قائمة القنوات   •   ▲▼: تغيير القناة   •   ◀▶ مرتين: تأخير/تقديم   •   ▶ مطوّلة: المجموعات   •   ◀▶ مرة: مسار الصوت"
             setTextColor(Color.WHITE); textSize = 13f; gravity = Gravity.CENTER; visibility = View.GONE
             setPadding((18 * d).toInt(), (10 * d).toInt(), (18 * d).toInt(), (10 * d).toInt())
             background = GradientDrawable().apply { cornerRadius = 14 * d; setColor(0xDD0B1030.toInt()); setStroke((1 * d).toInt(), 0xFFD9B44A.toInt()) }
@@ -144,6 +154,7 @@ class PlayerActivity : AppCompatActivity() {
             background = GradientDrawable().apply { cornerRadius = 20 * d; setColor(0xCC000000.toInt()); setStroke((2 * d).toInt(), 0xFFD32F2F.toInt()) }
             setOnClickListener { recToggle() }; setOnLongClickListener { recStop(); true }
         }
+        if (!recOn()) recBtn.visibility = View.GONE
         root.addView(recBtn, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, (18 * d).toInt(), (18 * d).toInt(), 0) })
         recTick.run()
         setContentView(root)
@@ -428,7 +439,8 @@ class PlayerActivity : AppCompatActivity() {
                     h.removeCallbacks(single); taps = 0
                     val held = event.eventTime - leftDown
                     if (held >= 8000) { leftFired = true; if (Recorder.active) recStop() else { recToggle() } }
-                    else if (held >= 1000) recBtn.text = (if (Recorder.active) "⏹ إنهاء التسجيل بعد " else "⏺ يبدأ التسجيل بعد ") + "${(8000 - held + 999) / 1000} ث"
+                    else if (!recOn()) { }
+                    else if (held >= 1000 && recOn()) recBtn.text = (if (Recorder.active) "⏹ إنهاء التسجيل بعد " else "⏺ يبدأ التسجيل بعد ") + "${(8000 - held + 999) / 1000} ث"
                 }
                 return true
             }
