@@ -19,6 +19,13 @@ jobs:
         with:
           name: SAT1000TV-apk
           path: android/app/build/outputs/apk/release/*.apk
+      - name: Verify signature
+        env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
+        run: |
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          APK=$(ls android/app/build/outputs/apk/release/*.apk)
+          echo "APK  cert: $($AS verify --print-certs $APK | grep 'SHA-256' | head -1)"
+          echo "KEY  cert: $(keytool -list -v -keystore android/app/release.jks -storepass "$KEY_PASS" -alias sat1000 | grep 'SHA256:')"
       - run: cp android/app/build/outputs/apk/release/*.apk SAT1000TV.apk
       - uses: actions/upload-artifact@v6
         with: { name: upload-to-kazzaz, path: SAT1000TV.apk }
