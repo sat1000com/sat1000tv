@@ -196,6 +196,17 @@ body{background:radial-gradient(ellipse at 70% 0%,rgba(40,120,255,.35),transpare
 
 .vipb{display:inline-block;font-size:.95vw;font-weight:800;padding:.15vw .7vw;border-radius:2vw;color:#1b1300;background:linear-gradient(90deg,#f7d774,#d9a93a);box-shadow:0 0 .8vw rgba(247,215,116,.5);vertical-align:middle}
 @media (orientation:portrait){.vipb{font-size:2.4vw}}
+
+body:not([data-st="blue"]):not(.gold) #home .tile{border-color:color-mix(in srgb,var(--ac) 60%,transparent);box-shadow:inset 0 0 1.2vw color-mix(in srgb,var(--ac) 25%,transparent)}
+body:not([data-st="blue"]):not(.gold) #home .tile i{color:var(--ac)}
+body:not([data-st="blue"]):not(.gold) #home .tile i svg{filter:drop-shadow(0 0 .6vw var(--ac))}
+body:not([data-st="blue"]):not(.gold) #home .tile:focus,body:not([data-st="blue"]):not(.gold) #home .tile.sel{border-color:var(--ac);background:linear-gradient(color-mix(in srgb,var(--ac) 35%,#0b1020),#0b1020);box-shadow:0 0 2.2vw var(--ac)}
+body:not([data-st="blue"]):not(.gold) #home .tile:focus i{color:#fff}
+.stygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.6vw}
+.stysw{display:flex;align-items:center;gap:.5vw;justify-content:center;padding:.6vw .4vw;border-radius:1vw;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);color:#fff;font-size:1.1vw;font-weight:700}
+.stysw i{width:1.4vw;height:1.4vw;border-radius:50%;background:var(--sw);box-shadow:0 0 .8vw var(--sw)}
+.stysw.on,.stysw:focus{border-color:var(--sw);background:color-mix(in srgb,var(--sw) 25%,transparent)}
+@media (orientation:portrait){.stysw{font-size:2.8vw}.stysw i{width:3.4vw;height:3.4vw}}
 </style>
 </head>
 <body>
@@ -244,7 +255,7 @@ function parseM3U(txt,section){const out=[];let meta=null;for(const raw of txt.s
 function verNum(v){return String(v||"0").split(".").map(Number).reduce((a,n)=>a*1000+(n||0),0)}
 function applyCfg(){const c=cfg.colors||{},r=document.documentElement.style;
  c.primary&&r.setProperty("--p",c.primary);c.bg1&&r.setProperty("--b1",c.bg1);c.bg2&&r.setProperty("--b2",c.bg2);c.card&&r.setProperty("--card",c.card);c.text&&r.setProperty("--t",c.text);
- document.body.classList.toggle("gold",(st("style","")||cfg.style||"blue")=="gold");
+ {const sk=st("style","")||cfg.style||"blue";document.body.classList.toggle("gold",sk=="gold");document.body.dataset.st=sk;const S=STYLES.find(x=>x[0]==sk)||STYLES[0];document.documentElement.style.setProperty("--ac",S[2])}
  if(cfg.backgroundImage)document.body.style.backgroundImage=`linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("${cfg.backgroundImage}")`;
  $("appName").textContent=cfg.appName||"SAT 1000 TV";$("wTitle").textContent=cfg.welcomeTitle||"";$("wText").textContent=cfg.welcomeText||"";
  $("priceBtn").textContent=cfg.priceText||"سعر التطبيق وطريقة الدفع";$("priceBtn").hidden=!cfg.priceText&&!cfg.paymentInfo;
@@ -348,7 +359,7 @@ function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";cons
  <div class="scard" style="--c:#a855f7"><div class="shd"><span class="sic">🎧</span><h4>التشغيل في الخلفية</h4></div><p>استمرار الصوت عند الخروج من التطبيق أو إطفاء الشاشة</p><div class="srow"><button class="gbtn sbtn ${st("bg",false)?"fill":""}" onclick="sv('bg',true);toast('تم تشغيل الميزة');openSettings()">✅ تشغيل</button><button class="gbtn sbtn ${st("bg",false)?"":"fill"}" onclick="sv('bg',false);toast('تم إيقاف الميزة');openSettings()">⛔ إيقاف</button></div></div>
  </div>
  <div class="ssec">🎨 المظهر والبيانات</div><div class="sgrid">
- <div class="scard" style="--c:#f59e0b"><div class="shd"><span class="sic">🎨</span><h4>ستايل الواجهة</h4></div><p>اختر ألوان الواجهة الرئيسية</p><div class="srow"><button class="gbtn sbtn ${sty=="blue"?"fill":""}" onclick="sv('style','blue');applyCfg();openSettings()">🔵 أزرق</button><button class="gbtn sbtn ${sty=="gold"?"fill":""}" onclick="sv('style','gold');applyCfg();openSettings()">🟡 ذهبي</button></div></div>
+ <div class="scard" style="--c:#f59e0b"><div class="shd"><span class="sic">🎨</span><h4>ستايل الواجهة</h4></div><p>7 ألوان للواجهة الرئيسية</p><div class="stygrid">${STYLES.map(([k,t,c])=>`<button class="stysw ${sty==k?"on":""}" style="--sw:${c}" onclick="sv('style','${k}');applyCfg();openSettings()"><i></i>${t}</button>`).join("")}</div></div>
  <div class="scard" style="--c:#14b8a6"><div class="shd"><span class="sic">🗂️</span><h4>البيانات</h4></div><p>المفضلة: ${st("favs",[]).length} • السجل: ${st("recent",[]).length}</p><div class="srow"><button class="gbtn sbtn" onclick="sv('recent',[]);toast('تم مسح السجل');openSettings()">🕘 مسح السجل</button><button class="gbtn sbtn" onclick="sv('favs',[]);toast('تم مسح المفضلة');openSettings()">⭐ مسح المفضلة</button></div></div>
  <div class="scard" style="--c:#3b82f6"><div class="shd"><span class="sic">🌐</span><h4>السيرفر</h4></div><p>رابط ملف الإعدادات</p><input id="urlIn" value="${esc(st("cfgUrl",DEF_URL))}"><button class="gbtn fill sbtn" onclick="sv('cfgUrl',$('urlIn').value.trim());loadAll(true)">💾 حفظ وتحديث</button></div>
  </div>
@@ -358,6 +369,7 @@ function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";cons
  <div class="scard" style="--c:#d9b44a"><div class="shd"><span class="sic">🔄</span><h4>التحديثات</h4></div><p>الإصدار الحالي <b class="ver">${esc(A.versionName())}</b></p><button class="gbtn fill sbtn" onclick="checkUpd()">🔄 التحقق من التحديثات</button></div>
  </div>
 `;show("page")}
+const STYLES=[["blue", "أزرق", "#2f9bff"], ["gold", "ذهبي", "#d9b44a"], ["purple", "بنفسجي", "#a855f7"], ["green", "أخضر", "#22c55e"], ["red", "أحمر", "#ef4444"], ["cyan", "سماوي", "#06b6d4"], ["pink", "وردي", "#ec4899"]];
 const CAPS={live:"القنوات المباشرة",radio:"محطات الراديو",recent:"شاهدت مؤخراً",movies:"أحدث الأفلام",series:"المسلسلات",favorites:"قنواتك المفضلة",top:"الأكثر مشاهدة",settings:"إعدادات التطبيق"};
 document.addEventListener("focusin",e=>{const t=e.target.closest(".tile");if(t)$("capTxt").textContent=CAPS[t.dataset.s]||t.textContent});
 // long press right in channel list -> jump to groups
