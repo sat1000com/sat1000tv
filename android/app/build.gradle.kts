@@ -4,7 +4,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
-        minSdk = 21; targetSdk = 34
+        minSdk = 23; targetSdk = 34
         versionCode = 23; versionName = "3.2"
     }
     buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") } }
