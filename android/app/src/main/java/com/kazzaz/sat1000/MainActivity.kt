@@ -99,12 +99,12 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface fun listRecordings(): String {
             val a = org.json.JSONArray()
-            Recorder.dir(this@MainActivity).listFiles()?.sortedByDescending { it.lastModified() }?.forEach {
-                a.put(org.json.JSONObject().put("n", it.name).put("s", it.length()).put("t", it.lastModified()).put("rec", Recorder.active && Recorder.file == it))
+            Recorder.dir(this@MainActivity).listFiles()?.filter { !it.name.endsWith(".audio.ts") }?.sortedByDescending { it.lastModified() }?.forEach {
+                a.put(org.json.JSONObject().put("n", it.name).put("s", it.length() + java.io.File(it.parentFile, it.nameWithoutExtension + ".audio.ts").length()).put("t", it.lastModified()).put("rec", Recorder.active && Recorder.file == it))
             }
             return a.toString()
         }
-        @JavascriptInterface fun deleteRecording(n: String) { val f = java.io.File(Recorder.dir(this@MainActivity), n); if (Recorder.file == f) Recorder.stop(); f.delete() }
+        @JavascriptInterface fun deleteRecording(n: String) { val f = java.io.File(Recorder.dir(this@MainActivity), n); if (Recorder.file == f) Recorder.stop(); f.delete(); java.io.File(f.parentFile, f.nameWithoutExtension + ".audio.ts").delete() }
         @JavascriptInterface fun playRecording(n: String) {
             startActivity(Intent(this@MainActivity, PlayerActivity::class.java).putExtra("file", java.io.File(Recorder.dir(this@MainActivity), n).path))
         }

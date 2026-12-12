@@ -207,7 +207,14 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun playCurrent() {
         val c = list[idx]
-        player?.apply { setMediaItem(MediaItem.fromUri(c.url)); prepare(); playWhenReady = true }
+        val side = if (c.url.startsWith("file:")) java.io.File(android.net.Uri.parse(c.url).path!!).let { java.io.File(it.parentFile, it.nameWithoutExtension + ".audio.ts") } else null
+        player?.apply {
+            if (side != null && side.exists() && side.length() > 0) {
+                val f = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this@PlayerActivity)
+                setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(true, f.createMediaSource(MediaItem.fromUri(c.url)), f.createMediaSource(MediaItem.fromUri(android.net.Uri.fromFile(side)))))
+            } else setMediaItem(MediaItem.fromUri(c.url))
+            prepare(); playWhenReady = true
+        }
         showOsd(c)
     }
 
