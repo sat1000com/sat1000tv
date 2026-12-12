@@ -42,6 +42,8 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var osdIni: TextView
     private lateinit var hint: TextView
     private lateinit var recBtn: TextView
+    private lateinit var recRow: TextView
+    private fun recRowText() { if (::recRow.isInitialized) recRow.text = when { !Recorder.active -> "⏺ تسجيل هذه القناة"; Recorder.paused -> "▶ استكمال التسجيل  (مطوّلة: إنهاء)"; else -> "⏸ إيقاف مؤقت للتسجيل  (مطوّلة: إنهاء)" } }
     private var diagView: TextView? = null
     private fun diagOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("diag", "false") == "true"
     private fun diagReport(e: PlaybackException) {
@@ -295,13 +297,24 @@ class PlayerActivity : AppCompatActivity() {
             }
             setOnItemClickListener { _, _, p, _ -> idx = p; hideList(); playCurrent() }
         }
+        recRow = TextView(this).apply {
+            textSize = 17f; setTextColor(Color.WHITE); isFocusable = true; gravity = Gravity.CENTER
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+            val normal = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0x33D32F2F); setStroke((2 * d).toInt(), 0xFFD32F2F.toInt()) }
+            val focus = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0xAAD32F2F.toInt()); setStroke((3 * d).toInt(), Color.WHITE) }
+            background = normal; setOnFocusChangeListener { _, f -> background = if (f) focus else normal }
+            setOnClickListener { recToggle(); recRowText() }
+            setOnLongClickListener { recStop(); recRowText(); true }
+            nextFocusDownId = View.generateViewId().also { chList.id = it }
+        }
+        panel.addView(recRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (10 * d).toInt() })
         panel.addView(chList, LinearLayout.LayoutParams(-1, 0, 1f))
         return panel
     }
 
     private fun showList() {
         h.removeCallbacks(hide); osd.visibility = View.GONE
-        chPanel.visibility = View.VISIBLE
+        chPanel.visibility = View.VISIBLE; recRowText()
         (chList.adapter as android.widget.BaseAdapter).notifyDataSetChanged()
         chList.requestFocus(); chList.setSelection(idx); chList.setItemChecked(idx, true)
     }
@@ -394,7 +407,7 @@ class PlayerActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { change(1); return true }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { showList(); return true }
             KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> { nextAudio(); return true }
-            KeyEvent.KEYCODE_MEDIA_RECORD, KeyEvent.KEYCODE_PROG_RED, KeyEvent.KEYCODE_MENU -> { recToggle(); return true }
+            KeyEvent.KEYCODE_MEDIA_RECORD, KeyEvent.KEYCODE_PROG_RED, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_ASSIST -> { recToggle(); return true }
             KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_PROG_BLUE -> { recStop(); return true }
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
                 if (event.repeatCount == 0) arrow(1)
