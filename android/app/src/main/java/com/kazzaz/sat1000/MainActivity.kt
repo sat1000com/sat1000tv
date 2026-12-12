@@ -36,6 +36,7 @@ class MainActivity : AppCompatActivity() {
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.setBackgroundColor(0xFF07051A.toInt())
         web.webViewClient = WebViewClient()
+        web.webChromeClient = android.webkit.WebChromeClient()
         web.addJavascriptInterface(Bridge(), "Android")
         web.loadUrl("file:///android_asset/index.html")
         Presence.start(this)

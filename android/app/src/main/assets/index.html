@@ -232,6 +232,17 @@ body:not([data-st="blue"]):not(.gold) #home .tile:focus i{color:#fff}
 #splash{transition:opacity .3s}
 @media (max-width:2000px){.tile:focus,.tile.sel,.card:focus{box-shadow:0 0 0 .25vw var(--ac,var(--p))!important}}
 .card .art img{filter:none!important}
+
+#cdown{position:fixed;inset:0;margin:auto;width:12vw;height:12vw;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:3.4vw;font-weight:900;color:#fff;background:rgba(11,16,48,.92);border:.4vw solid var(--p);box-shadow:0 0 3vw var(--p);z-index:60;pointer-events:none}
+#emenu{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:61}
+#emenu.on{display:flex}
+.embox{min-width:34vw;max-width:60vw;background:linear-gradient(160deg,#16204a,#0b1020);border:2px solid var(--p);border-radius:1.6vw;padding:1.6vw;box-shadow:0 1vw 3vw #000}
+.embox h3{margin:0 0 1vw;color:var(--p);font-size:1.9vw}
+#emBody{display:flex;flex-direction:column;gap:.6vw}
+#emBody .gbtn{width:100%;text-align:right;font-size:1.5vw;padding:.9vw 1.4vw;margin:0}
+#emBody .gbtn:focus{background:var(--p);color:#1b1300}
+#emBody .danger{border-color:#ef4444;color:#ff7b7b}
+@media (orientation:portrait){#cdown{width:28vw;height:28vw;font-size:8vw}.embox{min-width:80vw}.embox h3{font-size:4.5vw}#emBody .gbtn{font-size:3.8vw}}
 </style>
 </head>
 <body>
@@ -261,6 +272,8 @@ body:not([data-st="blue"]):not(.gold) #home .tile:focus i{color:#fff}
 <div id="page" class="scr"><div class="bar"><button class="gbtn" onclick="show('home')">→ رجوع</button><h1 id="pTitle" style="margin:0;font-size:2.2vw"></h1></div><div class="panel" id="pBody"></div></div>
 <div id="lock" class="scr"><div class="msg" id="lockMsg"></div></div>
 <div id="toast"></div>
+<div id="cdown"></div>
+<div id="emenu"><div class="embox"><h3 id="emTitle"></h3><div id="emBody"></div></div></div>
 <script src="world_logos.js"></script>
 <script>
 const A=window.Android||{httpGet:()=>"",play:(u,t)=>window.open(u),getPref:k=>localStorage.getItem(k),setPref:(k,v)=>localStorage.setItem(k,v),versionName:()=>"1.0",openUrl:u=>window.open(u),exit:()=>{}};
@@ -362,7 +375,10 @@ const TARAB="طرب",QURAN="القرآن الكريم";
 const QURAN_RE=/quran|qur'an|koran|القرآن|قرآن|قران|makkah|mecca|makka|مكة|المكرمة|madinah|madina|medina|المدينة|النبوي|haram|الحرم|sunnah|sunna|السنة|iqraa|iqra|اقرأ|إقرأ|majd|المجد|hidayah|hidaya|الهداية|resalah|الرسالة|rahma|الرحمة|azhari|أزهري|الأزهر|islam|إسلام|إسلامية|اسلامي|huda|الهدى|zad|زاد|nas tv|الناس|saudi quran|sunna tv/i;
 const TARAB_RE=/rotana|mazzika|mazika|melody|nogoum|nojoom|aghani|aghany|wanasah|wanasa|tarab|mawwal|funoon|arabica|music|musiqa|mousiqa|طرب|أغاني|اغاني|موسيقى|مزيكا|روتانا|ميلودي|وناسة|نجوم|مواويل|فنون|كليب|clip|zaman|zamaan|زمان|طربيات|انغام|نغم|nagham|sha3by|shaabi|شعبي|dabke|دبكة/i;
 const ARAB_G=/سوريا|مصر|السعودية|العراق|فلسطين|الأردن|لبنان|اليمن|الإمارات|الكويت|قطر|البحرين|عمان|عُمان|تونس|الجزائر|المغرب|ليبيا|السودان|عربي|arab|موسيقى|music/i;
+function cus(){return st("custom",{})}function cusSave(c){sv("custom",c)}
 function openSec(s){if(s=="settings")return openSettings();cur=s;$("q").value="";gall=itemsOf(s);
+ {const C=cus(),hid=new Set(C.hidden||[]),ren=C.ren||{};gall=gall.filter(x=>!hid.has("c:"+x.url)).map(x=>ren["c:"+x.url]?Object.assign({},x,{name:ren["c:"+x.url]}):x);
+  if(C.logo)gall=gall.map(x=>C.logo[x.url]?Object.assign({},x,{logo:C.logo[x.url]}):x)}
  if(s=="live"){const t=gall.filter(x=>TARAB_RE.test(x.name)&&(ARAB_G.test(x.group||"")||/[\u0600-\u06FF]/.test(x.name)||/rotana|mazzika|mazika|melody|nogoum|aghani|wanasah|arabica|funoon|mawwal|tarab/i.test(x.name)));
   const qr=gall.filter(x=>QURAN_RE.test(x.name)||/قرآن|quran|religio|islam|دين/i.test(x.group||""));
   const seen=new Set();gall=gall.concat(t.filter(x=>!seen.has(x.url)&&seen.add(x.url)).map(x=>Object.assign({},x,{group:TARAB,virt:1})));
@@ -370,7 +386,9 @@ function openSec(s){if(s=="settings")return openSettings();cur=s;$("q").value=""
  gcnt={};gall.forEach(x=>{const g=x.group||"عام";gcnt[g]=(gcnt[g]||0)+1});gcnt["الكل"]=gall.filter(x=>!x.virt).length;
  const gs=[...(gcnt[QURAN]?[QURAN]:[]),...(gcnt[TARAB]?[TARAB]:[]),...Object.keys(gcnt).filter(g=>g!="الكل"&&g!=TARAB&&g!=QURAN)];if(!gs.length)gs.push("الكل");
  $("lBrand").textContent=(cfg.appName||"SAT 1000").replace(/\s*TV$/i,"");
- $("groups").innerHTML=gs.map(g=>`<button class="grp" data-g="${esc(g)}"><span class="fl">${FLAGS[g]||"📺"}</span><span class="nm">${esc(g)}</span><span class="ct">${gcnt[g]}</span><span class="ar">‹</span></button>`).join("");
+ {const C=cus();const hid=new Set(C.hidden||[]);for(let i=gs.length-1;i>=0;i--)if(hid.has("g:"+gs[i]))gs.splice(i,1);
+  const ord=C.gorder||[];gs.sort((x,y)=>{const a=ord.indexOf(x),b=ord.indexOf(y);return (a<0?1e6:a)-(b<0?1e6:b)});if(!gs.length)gs.push("الكل")}
+ $("groups").innerHTML=gs.map(g=>`<button class="grp" data-g="${esc(g)}"><span class="fl">${FLAGS[g]||"📺"}</span><span class="nm">${esc(cus().ren?.["g:"+g]||g)}</span><span class="ct">${gcnt[g]}</span><span class="ar">‹</span></button>`).join("");
  $("list").classList.add("gmode");curGroup=null;
  $("lTitle").textContent=`${cfg.sections?.[s]?.title||s} • ${gs.length-1} مجموعة  |  كل القنوات ${gall.filter(x=>!x.virt).length}`;
  show("list");enterGroup(gs.includes("سوريا")?"سوريا":gs[0])}
@@ -382,7 +400,7 @@ function enterGroup(g){prefetchGroup(g);curGroup=g;$("list").classList.remove("g
 $("groups").addEventListener("click",e=>{const b=e.target.closest(".grp");if(b)enterGroup(b.dataset.g)});
 let shown=[];
 function renderItems(){if(curGroup==null)return;const q=$("q").value.trim().toLowerCase(),favs=st("favs",[]).map(f=>f.url);
- const LG=cfg.logos||{};gall.forEach(x=>{if(!x.logo){const n=cleanName(x.name).nm;x.logo=LG[n]||LG[n.toLowerCase()]||wlogo(n)}});shown=gall.filter(x=>(curGroup=="الكل"?!x.virt:false||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,800);
+ const LG=cfg.logos||{};gall.forEach(x=>{if(!x.logo){const n=cleanName(x.name).nm;x.logo=LG[n]||LG[n.toLowerCase()]||wlogo(n)}});shown=gall.filter(x=>(curGroup=="الكل"?!x.virt:false||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,800);{const o=(cus().corder||{})[curGroup]||[];if(o.length)shown.sort((a,b)=>{const x=o.indexOf(a.url),y=o.indexOf(b.url);return (x<0?1e6:x)-(y<0?1e6:y)})}
  const title=cfg.sections?.[cur]?.title||cur;
  $("lTitle").textContent=`${curGroup=="الكل"?title:curGroup} • ${shown.length} قناة  |  كل القنوات ${gall.filter(x=>!x.virt).length}`;
  $("chHead").textContent=`${curGroup=="الكل"?title:"قنوات "+curGroup} (${shown.length} قناة)`;
@@ -398,8 +416,9 @@ function preview(i){pv=i;const x=shown[i];document.querySelectorAll(".item.cur")
 function showGroups(){if(!$("list").classList.contains("on"))openSec(cur||"live");setTimeout(()=>{const g=document.querySelector(".grp.on")||document.querySelector(".grp");g&&g.focus();g&&g.scrollIntoView({block:"center"});toast("اختر المجموعة")},120)}
 function listBack(){if(false){curGroup=null;$("list").classList.add("gmode");$("q").value="";$("lTitle").textContent=(cfg.sections?.[cur]?.title||cur)+" • كل القنوات "+gall.length;setTimeout(()=>(document.querySelector(".grp.on")||document.querySelector(".grp")||{}).focus?.(),60);document.querySelectorAll(".grp").forEach(x=>x.classList.remove("on"))}else show("home")}
 $("items").addEventListener("click",e=>{const b=e.target.closest(".item,.card");if(b)play(shown[b.dataset.i])});
-let pressT;$("items").addEventListener("keydown",e=>{if(e.key=="Enter"||e.keyCode==23){if(!pressT)pressT=setTimeout(()=>{const b=e.target.closest(".item,.card");if(b){toggleFav(shown[b.dataset.i]);pressT="done"}},700);e.preventDefault()}});
-$("items").addEventListener("keyup",e=>{if(e.key=="Enter"||e.keyCode==23){if(pressT!="done"){clearTimeout(pressT);const b=e.target.closest(".item,.card");if(b)play(shown[b.dataset.i])}pressT=null}});
+let pressT=null;
+$("items").addEventListener("keydown",e=>{if((e.key=="Enter"||e.keyCode==23)&&!e.repeat){pressT="down";}if(e.key=="Enter"||e.keyCode==23)e.preventDefault()});
+$("items").addEventListener("keyup",e=>{if(e.key=="Enter"||e.keyCode==23){if(pressT=="down"&&!holdFired){const b=e.target.closest(".item,.card");if(b)play(shown[b.dataset.i])}pressT=null}});
 $("items").addEventListener("contextmenu",e=>{const b=e.target.closest(".item,.card");if(b){e.preventDefault();toggleFav(shown[b.dataset.i])}});
 function toggleFav(x){let f=st("favs",[]);const has=f.some(y=>y.url==x.url);f=has?f.filter(y=>y.url!=x.url):[x,...f];sv("favs",f);toast(has?"حُذف من المفضلة":"أُضيف للمفضلة");renderItems()}
 function play(x){if(!x)return;let r=st("recent",[]).filter(y=>y.url!=x.url);r.unshift(x);sv("recent",r.slice(0,50));const c=st("counts",{});c[x.url]=(c[x.url]||0)+1;sv("counts",c);sv("last",x);
@@ -416,7 +435,7 @@ function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";cons
  </div>
  <div class="ssec">🎨 المظهر والبيانات</div><div class="sgrid">
  <div class="scard" style="--c:#f59e0b"><div class="shd"><span class="sic">🎨</span><h4>ستايل الواجهة</h4></div><p>7 ألوان للواجهة الرئيسية</p><div class="stygrid">${STYLES.map(([k,t,c])=>`<button class="stysw ${sty==k?"on":""}" style="--sw:${c}" onclick="sv('style','${k}');applyCfg();openSettings()"><i></i>${t}</button>`).join("")}</div></div>
- <div class="scard" style="--c:#14b8a6"><div class="shd"><span class="sic">🗂️</span><h4>البيانات</h4></div><p>المفضلة: ${st("favs",[]).length} • السجل: ${st("recent",[]).length}</p><div class="srow"><button class="gbtn sbtn" onclick="sv('recent',[]);toast('تم مسح السجل');openSettings()">🕘 مسح السجل</button><button class="gbtn sbtn" onclick="sv('favs',[]);toast('تم مسح المفضلة');openSettings()">⭐ مسح المفضلة</button></div></div>
+ <div class="scard" style="--c:#14b8a6"><div class="shd"><span class="sic">🗂️</span><h4>البيانات</h4></div><p>المفضلة: ${st("favs",[]).length} • السجل: ${st("recent",[]).length}</p><div class="srow"><button class="gbtn sbtn" onclick="sv('recent',[]);toast('تم مسح السجل');openSettings()">🕘 مسح السجل</button><button class="gbtn sbtn" onclick="sv('favs',[]);toast('تم مسح المفضلة');openSettings()">⭐ مسح المفضلة</button><button class="gbtn sbtn" onclick="if(confirm('استعادة كل القنوات والمجموعات المحذوفة والأسماء والترتيب الأصلي؟')){sv('custom',{});toast('تمت الاستعادة');openSettings()}">♻ استعادة الأصل</button></div></div>
  <div class="scard" style="--c:#3b82f6"><div class="shd"><span class="sic">🌐</span><h4>السيرفر</h4></div><p>رابط ملف الإعدادات</p><input id="urlIn" value="${esc(st("cfgUrl",DEF_URL))}"><button class="gbtn fill sbtn" onclick="sv('cfgUrl',$('urlIn').value.trim());loadAll(true)">💾 حفظ وتحديث</button></div>
  </div>
  <div class="ssec">👑 المميزات المدفوعة <span class="vipb">VIP</span></div><div class="sgrid">
@@ -435,14 +454,46 @@ document.addEventListener("keyup",e=>{if(e.keyCode==39)rHold=false},true);
 document.addEventListener("keydown",e=>{if(e.keyCode!=39||!e.repeat||!$("list").classList.contains("on")||document.activeElement?.tagName=="INPUT")return;
  e.preventDefault();e.stopImmediatePropagation();if(rHold)return;rHold=true;
  const g=document.querySelector(".grp.on")||document.querySelector(".grp");if(g){g.focus();g.scrollIntoView({block:"center"})}},true);
+// hold OK / touch 4s on group or channel -> edit menu
+let holdT=null,holdFired=false,holdIv=null;
+function holdStart(el){holdCancel();holdFired=false;if(!el)return;let n=4;const cd=$("cdown");cd.textContent="⏳ "+n;cd.style.display="flex";
+ holdIv=setInterval(()=>{n--;if(n>0)cd.textContent="⏳ "+n;else{holdCancel();holdFired=true;openMenu(el)}},1000)}
+function holdCancel(){clearInterval(holdIv);holdIv=null;const cd=$("cdown");if(cd)cd.style.display="none"}
+document.addEventListener("keydown",e=>{if((e.key=="Enter"||e.keyCode==23)&&!e.repeat&&$("list").classList.contains("on")&&!$("emenu").classList.contains("on")){const el=document.activeElement?.closest?.(".grp,.card");if(el){holdFired=false;holdStart(el)}}},true);
+document.addEventListener("keyup",e=>{if(e.key=="Enter"||e.keyCode==23){holdCancel();setTimeout(()=>holdFired=false,50)}},true);
+document.addEventListener("pointerdown",e=>{const el=e.target.closest?.(".grp,.card");if(el&&$("list").classList.contains("on"))holdStart(el)});
+["pointerup","pointercancel","pointerleave"].forEach(t=>document.addEventListener(t,()=>holdCancel()));
+document.addEventListener("click",e=>{if(holdFired&&e.target.closest?.(".grp,.card")){e.stopImmediatePropagation();e.preventDefault();holdFired=false}},true);
+let menuTarget=null;
+function openMenu(el){menuTarget=el;const isG=el.classList.contains("grp");const x=isG?null:shown[el.dataset.i];
+ const nm=isG?(cus().ren?.["g:"+el.dataset.g]||el.dataset.g):x.name;const fav=x&&st("favs",[]).some(f=>f.url==x.url);
+ $("emTitle").textContent=(isG?"📁 ":"📺 ")+nm;
+ $("emBody").innerHTML=[["rename","✏️ تغيير الاسم"],["up","⬆ نقل للأعلى"],["down","⬇ نقل للأسفل"],["top","⏫ نقل للبداية"],...(isG?[]:[["fav",fav?"💔 إزالة من المفضلة":"⭐ إضافة للمفضلة"],["edit","🖼 تعديل الشعار"]]),["del","🗑 حذف (إخفاء)"],["close","✖ إغلاق"]]
+  .map(([k,t])=>`<button class="gbtn sbtn ${k=="del"?"danger":""}" onclick="menuDo('${k}')">${t}</button>`).join("");
+ $("emenu").classList.add("on");setTimeout(()=>$("emBody").querySelector("button").focus(),50)}
+function closeMenu(){$("emenu").classList.remove("on");const g=menuTarget;menuTarget=null;setTimeout(()=>g&&document.contains(g)&&g.focus(),50)}
+function moveIn(arr,key,dir){const i=arr.indexOf(key);if(i<0)return arr;arr.splice(i,1);arr.splice(dir=="top"?0:Math.max(0,Math.min(arr.length,i+(dir=="up"?-1:1))),0,key);return arr}
+function menuDo(k){const el=menuTarget;if(!el||k=="close")return closeMenu();const C=cus();const isG=el.classList.contains("grp");
+ if(isG){const g=el.dataset.g;
+  if(k=="rename"){const v=prompt("الاسم الجديد للمجموعة",C.ren?.["g:"+g]||g);if(v!=null){(C.ren||={})["g:"+g]=v.trim()||g;if(!v.trim())delete C.ren["g:"+g]}}
+  else if(k=="del"){if(!confirm("إخفاء هذه المجموعة؟ (تستعيدها من الإعدادات)"))return;(C.hidden||=[]).push("g:"+g)}
+  else{const cur_=[...document.querySelectorAll(".grp")].map(b=>b.dataset.g);C.gorder=moveIn(cur_,g,k)}
+  cusSave(C);closeMenu();const keep=curGroup;openSec(cur);enterGroup(keep)}
+ else{const x=shown[el.dataset.i];
+  if(k=="fav"){toggleFav(x)}
+  else if(k=="rename"){const v=prompt("الاسم الجديد للقناة",x.name);if(v!=null&&v.trim()){(C.ren||={})["c:"+x.url]=v.trim()}}
+  else if(k=="edit"){const v=prompt("رابط صورة الشعار",x.logo||"");if(v!=null){(C.logo||={})[x.url]=v.trim();if(!v.trim())delete C.logo[x.url]}}
+  else if(k=="del"){if(!confirm("إخفاء هذه القناة؟ (تستعيدها من الإعدادات)"))return;(C.hidden||=[]).push("c:"+x.url)}
+  else{const o=shown.map(y=>y.url);(C.corder||={})[curGroup]=moveIn(o,x.url,k)}
+  if(k!="fav")cusSave(C);closeMenu();const keep=curGroup,qv=$("q").value;openSec(cur);enterGroup(keep);$("q").value=qv;renderItems()}}
 // D-pad navigation
 document.addEventListener("keydown",e=>{const k={37:"l",38:"u",39:"r",40:"d"}[e.keyCode];if(!k||document.activeElement?.tagName=="INPUT"&&(k=="l"||k=="r"))return;
- const H=innerHeight;const els=[...document.querySelectorAll(".scr.on button:not([hidden]),.scr.on input")].filter(x=>{if(!x.offsetParent)return false;const r=x.getBoundingClientRect();return r.bottom>-H&&r.top<2*H});const a=document.activeElement;if(!els.includes(a)){els[0]?.focus();return}
+ const H=innerHeight;const els=[...document.querySelectorAll($("emenu").classList.contains("on")?"#emenu button":".scr.on button:not([hidden]),.scr.on input")].filter(x=>{if(!x.offsetParent)return false;const r=x.getBoundingClientRect();return r.bottom>-H&&r.top<2*H});const a=document.activeElement;if(!els.includes(a)){els[0]?.focus();return}
  const ra=a.getBoundingClientRect(),cx=ra.left+ra.width/2,cy=ra.top+ra.height/2;let best=null,bd=1e9;
  for(const el of els){if(el==a)continue;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,dx=x-cx,dy=y-cy;
   if((k=="l"&&dx>=-2)||(k=="r"&&dx<=2)||(k=="u"&&dy>=-2)||(k=="d"&&dy<=2))continue;const d=(k=="l"||k=="r")?Math.abs(dx)+Math.abs(dy)*3:Math.abs(dy)+Math.abs(dx)*3;if(d<bd){bd=d;best=el}}
  if(best){e.preventDefault();document.querySelectorAll(".tile.sel").forEach(t=>t.classList.remove("sel"));best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"})}});
-function onBack(){if($("list").classList.contains("on"))return listBack();if($("home").classList.contains("on")||$("lock").classList.contains("on"))A.exit();else if(!document.querySelector("#page .bar button").hidden)show("home")}
+function onBack(){if($("emenu").classList.contains("on"))return closeMenu();if($("list").classList.contains("on"))return listBack();if($("home").classList.contains("on")||$("lock").classList.contains("on"))A.exit();else if(!document.querySelector("#page .bar button").hidden)show("home")}
 setTimeout(()=>{$("splash").classList.add("out");setTimeout(()=>$("splash").remove(),300)},1400);let cacheOk=false;try{const c=A.readCache?A.readCache("data"):"";if(c){data=JSON.parse(c);cfg=st("cfgCache",cfg);cacheOk=true}}catch(e){}
 applyCfg();setTimeout(()=>loadAll(false),cacheOk?1500:0);setInterval(()=>{const t=A.httpGet(st("cfgUrl",DEF_URL));try{const c=JSON.parse(t);if(c.latestVersion!=cfg.latestVersion){cfg.latestVersion=c.latestVersion;cfg.changelog=c.changelog;cfg.updateUrl=c.updateUrl;maybeUpdate()}}catch(e){}},1800000);
 </script>
