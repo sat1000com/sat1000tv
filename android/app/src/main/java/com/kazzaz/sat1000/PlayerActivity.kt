@@ -43,6 +43,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var hint: TextView
     private lateinit var recBtn: TextView
     private var subView: TextView? = null
+    private var ccShownFor = -1
     private var translator: com.google.mlkit.nl.translate.Translator? = null
     private var trSrc = ""
     private val langId by lazy { com.google.mlkit.nl.languageid.LanguageIdentification.getClient() }
@@ -248,6 +249,10 @@ class PlayerActivity : AppCompatActivity() {
                     onCaption(txt)
                 }
                 override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                    val hasCC = tracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_TEXT }
+                    if (hasCC && ccShownFor != idx) { ccShownFor = idx
+                        if (::osdTags.isInitialized) osdTags.addView(tag("💬 قابلة للترجمة", 0x330EA5E9, 0xFF0EA5E9.toInt(), Color.WHITE))
+                        Toast.makeText(this@PlayerActivity, if (transOn() && transPaidOk()) "💬 الترجمة الفورية تعمل على هذه القناة" else "💬 هذه القناة قابلة للترجمة — اضغط OK ثم «ترجمة فورية» أو الزر الأخضر", Toast.LENGTH_LONG).show() }
                     retried = false
                     val hasAudio = tracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO }
                     val audioOk = tracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO && it.isSelected }
