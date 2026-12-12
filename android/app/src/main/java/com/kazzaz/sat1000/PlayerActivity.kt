@@ -61,7 +61,7 @@ class PlayerActivity : AppCompatActivity() {
     private val subHide = Runnable { subView?.visibility = View.GONE }
     private fun showSub(t: String) { ensureSub(); subView!!.text = t; subView!!.visibility = View.VISIBLE; h.removeCallbacks(subHide); h.postDelayed(subHide, 6000) }
     private fun onCaption(txt: String) {
-        if (!transOn()) { pv?.subtitleView?.visibility = View.VISIBLE; return }
+        if (!transOn() || !transPaidOk()) { pv?.subtitleView?.visibility = View.VISIBLE; return }
         pv?.subtitleView?.visibility = View.GONE
         if (txt.isEmpty()) return
         langId.identifyLanguage(txt).addOnSuccessListener { code ->
@@ -77,7 +77,18 @@ class PlayerActivity : AppCompatActivity() {
             tr.downloadModelIfNeeded().continueWithTask { tr.translate(txt) }.addOnSuccessListener { showSub(it) }.addOnFailureListener { showSub(txt) }
         }
     }
+    private fun transPaidOk(): Boolean = getSharedPreferences("sat", MODE_PRIVATE).getString("transPaid", "") == "true"
     private fun toggleTrans() {
+        if (!transPaidOk()) {
+            val et = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "رمز الاشتراك"; gravity = Gravity.CENTER }
+            android.app.AlertDialog.Builder(this).setTitle("👑 الترجمة الفورية خدمة مدفوعة").setMessage("أدخل رمز الاشتراك لتفعيلها").setView(et)
+                .setPositiveButton("تفعيل") { _, _ ->
+                    val code = getSharedPreferences("sat", MODE_PRIVATE).getString("transCode", "\"9900\"")!!.trim('"')
+                    if (et.text.toString().trim() == code) { getSharedPreferences("sat", MODE_PRIVATE).edit().putString("transPaid", "true").apply(); toggleTrans() }
+                    else Toast.makeText(this, "❌ رمز خاطئ", Toast.LENGTH_SHORT).show()
+                }.setNegativeButton("إلغاء", null).show()
+            return
+        }
         val on = !transOn(); getSharedPreferences("sat", MODE_PRIVATE).edit().putString("trans", if (on) "true" else "false").apply()
         val hasText = player?.currentTracks?.groups?.any { it.type == androidx.media3.common.C.TRACK_TYPE_TEXT } == true
         Toast.makeText(this, if (on) (if (hasText) "💬 الترجمة الفورية إلى العربية: مفعّلة" else "💬 الترجمة مفعّلة — هذه القناة لا ترسل نصاً مرافقاً") else "💬 الترجمة: متوقفة", Toast.LENGTH_LONG).show()

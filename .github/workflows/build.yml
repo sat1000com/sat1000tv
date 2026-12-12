@@ -37,5 +37,5 @@ jobs:
           if [ -z "$SAPRO_PASS" ]; then echo "SAPRO_PASS not set, skip"; exit 0; fi
           VER=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
           NOTE=$(printf '%s' "$MSG" | head -1 | sed -E 's/^v[0-9.]+: ?//')
-          curl -fsS -H "X-Pass: $SAPRO_PASS" -F "apk=@SAT1000TV.apk" -F "version=$VER" -F "changelog=• $NOTE" https://kazzaz.site/sapro/admin/publish.php
+          ls -la SAT1000TV.apk; curl -sS -w "\nHTTP %{http_code}\n" -H "X-Pass: $SAPRO_PASS" -F "apk=@SAT1000TV.apk" -F "version=$VER" -F "changelog=• $NOTE" https://kazzaz.site/sapro/admin/publish.php
           echo; echo "Published $VER"
