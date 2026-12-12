@@ -218,6 +218,11 @@ body:not([data-st="blue"]):not(.gold) #home .tile:focus i{color:#fff}
 .obar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.obar i{height:.8vw;border-radius:1vw;background:var(--c);display:block;min-width:.5vw}.obar b{text-align:left}
 .otab{width:100%;border-collapse:collapse;font-size:1.1vw}.otab th,.otab td{padding:.5vw;border-bottom:1px solid rgba(255,255,255,.08);text-align:right}.otab th{color:var(--p)}
 @media (orientation:portrait){.ostat{grid-template-columns:repeat(2,1fr)}.ostat b{font-size:7vw}.ostat span,.obar,.otab{font-size:2.8vw}.obar{grid-template-columns:28vw 1fr 8vw}}
+
+.card .art .rico{width:72%;max-height:85%;filter:drop-shadow(0 .4vw .8vw rgba(0,0,0,.5))}
+.card:focus .art .rico{width:62%}
+
+.card .art .fb{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -333,6 +338,14 @@ function itemsOf(s){if(s=="recent")return st("recent",[]);if(s=="favorites")retu
 const FLAGS={"طرب":"🎵","القرآن الكريم":"📖","سوريا":"🇸🇾","مصر":"🇪🇬","السعودية":"🇸🇦","العراق":"🇮🇶","فلسطين":"🇵🇸","الأردن":"🇯🇴","لبنان":"🇱🇧","اليمن":"🇾🇪","الإمارات":"🇦🇪","الكويت":"🇰🇼","قطر":"🇶🇦","البحرين":"🇧🇭","عمان":"🇴🇲","عُمان":"🇴🇲","تونس":"🇹🇳","الجزائر":"🇩🇿","المغرب":"🇲🇦","ليبيا":"🇱🇾","السودان":"🇸🇩","تركيا":"🇹🇷","ألمانيا":"🇩🇪","الكل":"🌐","أخبار":"📰","رياضة":"⚽","أطفال":"🧸","ديني":"🕌","موسيقى":"🎵","أفلام":"🎬"};
 function wlogo(n){const W=window.WL||{},k=n.toLowerCase().replace(/[^0-9a-z\u0600-\u06ff]/g,"").replace(/(hd|fhd|uhd|4k)$/,"");return W[k]||W[k.replace(/tv$/,"")]||W[k+"tv"]||""}
 function cleanName(n){const q=(n.match(/\((\d{3,4}[pi])\)/i)||[])[1]||"",r=parseInt(q);return{nm:n.replace(/\(\d{3,4}[pi]\)/ig,"").replace(/\[[^\]]*\]/g,"").replace(/\s+/g," ").trim(),q:q?(r>=1080?q+" FHD":r>=720?q+" HD":q):""}}
+function radioIcon(n,h){const fm=(87.5+((h*7)%205)/10).toFixed(1),ini=esc(initials(n));
+ return `<svg class="rico" viewBox="0 0 120 100"><defs><linearGradient id="rg${h}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},70%,55%)"/><stop offset="1" stop-color="hsl(${h},70%,30%)"/></linearGradient></defs>
+ <line x1="30" y1="22" x2="92" y2="6" stroke="#cfd6e6" stroke-width="3" stroke-linecap="round"/><circle cx="92" cy="6" r="4" fill="#d9b44a"/>
+ <rect x="8" y="22" width="104" height="72" rx="14" fill="url(#rg${h})" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+ <rect x="18" y="32" width="58" height="22" rx="5" fill="#0b1020" stroke="rgba(255,255,255,.25)"/><text x="47" y="48" font-size="13" font-family="monospace" font-weight="700" fill="#7CFFB2" text-anchor="middle">${fm} FM</text>
+ <g fill="rgba(0,0,0,.35)">${[0,1,2,3].map(i=>`<rect x="18" y="${62+i*7}" width="58" height="3.5" rx="1.7"/>`).join("")}</g>
+ <circle cx="95" cy="68" r="15" fill="#0b1020" stroke="#d9b44a" stroke-width="2"/><text x="95" y="73" font-size="${ini.length>1?13:16}" font-weight="800" fill="#d9b44a" text-anchor="middle" font-family="sans-serif">${ini}</text>
+ <circle cx="95" cy="38" r="5" fill="#0b1020" stroke="rgba(255,255,255,.5)"/></svg>`}
 function initials(n){return n.replace(/[^\p{L}\p{N} ]/gu,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"TV"}
 let gcnt={},gall=[];
 const TARAB="طرب",QURAN="القرآن الكريم";
@@ -363,7 +376,7 @@ function renderItems(){if(curGroup==null)return;const q=$("q").value.trim().toLo
  const title=cfg.sections?.[cur]?.title||cur;
  $("lTitle").textContent=`${curGroup=="الكل"?title:curGroup} • ${shown.length} قناة  |  كل القنوات ${gall.filter(x=>!x.virt).length}`;
  $("chHead").textContent=`${curGroup=="الكل"?title:"قنوات "+curGroup} (${shown.length} قناة)`;
- $("items").innerHTML=shown.length?shown.map((x,i)=>{const c=cleanName(x.name),h=[...c.nm].reduce((a,ch)=>(a^ch.charCodeAt(0))*16777619>>>0,2166136261)%360,ini=esc(initials(c.nm));return `<button class="card" data-i="${i}" style="--h:${h}"><span class="ini">${ini}</span>${favs.includes(x.url)?'<span class="star">★</span>':""}<span class="art">${x.logo?`<img src="${esc(x.logo)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:`<b>${ini}</b>`}</span><span class="cn">${esc(c.nm)}</span><span class="meta">${c.q?`<span class="q">${c.q}</span>`:""}${cur=="live"?'<span class="lv">● بث مباشر</span>':""}</span><span class="pbtn">▶ تشغيل مباشر</span></button>`}).join(""):`<div class="msg">لا توجد قنوات</div>`;
+ $("items").innerHTML=shown.length?shown.map((x,i)=>{const c=cleanName(x.name),h=[...c.nm].reduce((a,ch)=>(a^ch.charCodeAt(0))*16777619>>>0,2166136261)%360,ini=esc(initials(c.nm));return `<button class="card" data-i="${i}" style="--h:${h}"><span class="ini">${ini}</span>${favs.includes(x.url)?'<span class="star">★</span>':""}<span class="art"><span class="fb">${cur=="radio"?radioIcon(c.nm,h):`<b>${ini}</b>`}</span>${x.logo?`<img src="${esc(x.logo)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:none" onload="this.style.display='';this.previousElementSibling.style.display='none'" onerror="this.remove()">`:""}</span><span class="cn">${esc(c.nm)}</span><span class="meta">${c.q?`<span class="q">${c.q}</span>`:""}${cur=="live"?'<span class="lv">● بث مباشر</span>':""}</span><span class="pbtn">▶ تشغيل مباشر</span></button>`}).join(""):`<div class="msg">لا توجد قنوات</div>`;
  }
 let pv=0;
 function preview(i){pv=i;const x=shown[i];document.querySelectorAll(".item.cur").forEach(e=>e.classList.remove("cur"));const el=document.querySelector(`.item[data-i="${i}"]`);el&&el.classList.add("cur");
