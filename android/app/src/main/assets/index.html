@@ -253,7 +253,7 @@ function loadAll(manual){const url=st("cfgUrl",DEF_URL);toast("جارِ التح
   if(!txt){cfg=st("cfgCache",cfg);if(manual)toast("تعذّر الاتصال، يتم استخدام النسخة المحفوظة")}
   data={live:[],radio:[],movies:[],series:[]};
   (cfg.channels||[]).forEach(c=>(data[c.section]||=[]).push(c));
-  const errs=[];(cfg.sources||[]).filter(s=>s.on!==false).forEach(s=>{const t=A.httpGet(s.url),l=t?parseM3U(t,s.section):[];if(l.length)(data[s.section]||=[]).push(...l);else errs.push(s.name)});
+  const errs=[];const SRC=[...(cfg.sources||[])];if(!SRC.some(x=>x.section=="radio"))SRC.push({name:"راديو",url:"https://kazzaz.site/sat1000/pl_radio.m3u",section:"radio"});SRC.filter(s=>s.on!==false).forEach(s=>{const t=A.httpGet(s.url),l=t?parseM3U(t,s.section):[];if(l.length)(data[s.section]||=[]).push(...l);else errs.push(s.name)});
   const total=Object.values(data).reduce((a,x)=>a+x.length,0);
   if(applyCfg()){if(document.querySelector("#lock.on,#page.on"))show("home");if(manual||errs.length)toast(errs.length?"تعذّر تحميل: "+errs.join("، "):"تم تحميل "+total+" قناة")}},50)}
 function itemsOf(s){if(s=="recent")return st("recent",[]);if(s=="favorites")return st("favs",[]);
