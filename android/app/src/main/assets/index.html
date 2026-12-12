@@ -144,10 +144,10 @@ body.gold .tile:focus i,body.gold .tile.sel i{color:#ffe08a}
 @media (orientation:portrait){#home .menu{grid-template-columns:repeat(2,1fr)}#home .tile i svg{height:8vw;width:8vw}#home .tile b{font-size:3.6vw}}
 
 #splash{position:fixed;inset:0;z-index:50;background:#0b1030;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
-#splash img{height:82vh;max-width:90vw;object-fit:contain;animation:sz 2.4s ease-out}
+#splash img{height:82vh;max-width:90vw;object-fit:contain;animation:sz 1.2s ease-out}
 @media (orientation:landscape){#splash picture{position:absolute;inset:0}#splash img{width:100vw;height:100vh;max-width:none;object-fit:cover}.sbar{display:none}}
 @keyframes sz{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
-.sbar{width:30vw;height:.5vh;background:#ffffff22;border-radius:1vh;overflow:hidden;margin-top:1vh}.sbar div{height:100%;width:0;background:linear-gradient(90deg,#2f9bff,var(--p));animation:ld 2.6s ease-in-out forwards}
+.sbar{width:30vw;height:.5vh;background:#ffffff22;border-radius:1vh;overflow:hidden;margin-top:1vh}.sbar div{height:100%;width:0;background:linear-gradient(90deg,#2f9bff,var(--p));animation:ld 1.3s ease-in-out forwards}
 @keyframes ld{to{width:100%}}
 #splash.out{opacity:0;pointer-events:none}
 
@@ -227,6 +227,11 @@ body:not([data-st="blue"]):not(.gold) #home .tile:focus i{color:#fff}
 .card .art{position:relative}
 .card .art img.lg{position:absolute;inset:0;margin:auto;opacity:0;transition:opacity .2s}
 .card .art img.lg.ok{opacity:1}
+
+.tile,.card,.grp,.item{transition:none!important}
+#splash{transition:opacity .3s}
+@media (max-width:2000px){.tile:focus,.tile.sel,.card:focus{box-shadow:0 0 0 .25vw var(--ac,var(--p))!important}}
+.card .art img{filter:none!important}
 </style>
 </head>
 <body>
@@ -381,7 +386,7 @@ function renderItems(){if(curGroup==null)return;const q=$("q").value.trim().toLo
  const title=cfg.sections?.[cur]?.title||cur;
  $("lTitle").textContent=`${curGroup=="الكل"?title:curGroup} • ${shown.length} قناة  |  كل القنوات ${gall.filter(x=>!x.virt).length}`;
  $("chHead").textContent=`${curGroup=="الكل"?title:"قنوات "+curGroup} (${shown.length} قناة)`;
- $("items").innerHTML=shown.length?shown.map((x,i)=>{const c=cleanName(x.name),h=[...c.nm].reduce((a,ch)=>(a^ch.charCodeAt(0))*16777619>>>0,2166136261)%360,ini=esc(initials(c.nm));return `<button class="card" data-i="${i}" style="--h:${h}"><span class="ini">${ini}</span>${favs.includes(x.url)?'<span class="star">★</span>':""}<span class="art"><span class="fb">${cur=="radio"?radioIcon(c.nm,h):`<b>${ini}</b>`}</span>${x.logo?`<img src="${esc(x.logo)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="lg" onload="this.classList.add('ok');this.previousElementSibling.style.display='none'" onerror="this.remove()">`:""}</span><span class="cn">${esc(c.nm)}</span><span class="meta">${c.q?`<span class="q">${c.q}</span>`:""}${cur=="live"?'<span class="lv">● بث مباشر</span>':""}</span><span class="pbtn">▶ تشغيل مباشر</span></button>`}).join(""):`<div class="msg">لا توجد قنوات</div>`;
+ $("items").innerHTML=shown.length?shown.map((x,i)=>{const c=cleanName(x.name),h=[...c.nm].reduce((a,ch)=>(a^ch.charCodeAt(0))*16777619>>>0,2166136261)%360,ini=esc(initials(c.nm));return `<button class="card" data-i="${i}" style="--h:${h}"><span class="ini">${ini}</span>${favs.includes(x.url)?'<span class="star">★</span>':""}<span class="art"><span class="fb">${cur=="radio"?radioIcon(c.nm,h):`<b>${ini}</b>`}</span>${x.logo?`<img src="${esc(x.logo)}" loading="${i<30?"eager":"lazy"}" ${i<12?'fetchpriority="high"':""} decoding="async" referrerpolicy="no-referrer" class="lg" onload="this.classList.add('ok');this.previousElementSibling.style.display='none'" onerror="this.remove()">`:""}</span><span class="cn">${esc(c.nm)}</span><span class="meta">${c.q?`<span class="q">${c.q}</span>`:""}${cur=="live"?'<span class="lv">● بث مباشر</span>':""}</span><span class="pbtn">▶ تشغيل مباشر</span></button>`}).join(""):`<div class="msg">لا توجد قنوات</div>`;
  }
 let pv=0;
 function preview(i){pv=i;const x=shown[i];document.querySelectorAll(".item.cur").forEach(e=>e.classList.remove("cur"));const el=document.querySelector(`.item[data-i="${i}"]`);el&&el.classList.add("cur");
@@ -432,13 +437,13 @@ document.addEventListener("keydown",e=>{if(e.keyCode!=39||!e.repeat||!$("list").
  const g=document.querySelector(".grp.on")||document.querySelector(".grp");if(g){g.focus();g.scrollIntoView({block:"center"})}},true);
 // D-pad navigation
 document.addEventListener("keydown",e=>{const k={37:"l",38:"u",39:"r",40:"d"}[e.keyCode];if(!k||document.activeElement?.tagName=="INPUT"&&(k=="l"||k=="r"))return;
- const els=[...document.querySelectorAll(".scr.on button:not([hidden]),.scr.on input")].filter(x=>x.offsetParent);const a=document.activeElement;if(!els.includes(a)){els[0]?.focus();return}
+ const H=innerHeight;const els=[...document.querySelectorAll(".scr.on button:not([hidden]),.scr.on input")].filter(x=>{if(!x.offsetParent)return false;const r=x.getBoundingClientRect();return r.bottom>-H&&r.top<2*H});const a=document.activeElement;if(!els.includes(a)){els[0]?.focus();return}
  const ra=a.getBoundingClientRect(),cx=ra.left+ra.width/2,cy=ra.top+ra.height/2;let best=null,bd=1e9;
  for(const el of els){if(el==a)continue;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,dx=x-cx,dy=y-cy;
   if((k=="l"&&dx>=-2)||(k=="r"&&dx<=2)||(k=="u"&&dy>=-2)||(k=="d"&&dy<=2))continue;const d=(k=="l"||k=="r")?Math.abs(dx)+Math.abs(dy)*3:Math.abs(dy)+Math.abs(dx)*3;if(d<bd){bd=d;best=el}}
- if(best){e.preventDefault();document.querySelectorAll(".tile.sel").forEach(t=>t.classList.remove("sel"));best.focus();best.scrollIntoView({block:"nearest",inline:"nearest"})}});
+ if(best){e.preventDefault();document.querySelectorAll(".tile.sel").forEach(t=>t.classList.remove("sel"));best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"})}});
 function onBack(){if($("list").classList.contains("on"))return listBack();if($("home").classList.contains("on")||$("lock").classList.contains("on"))A.exit();else if(!document.querySelector("#page .bar button").hidden)show("home")}
-setTimeout(()=>{$("splash").classList.add("out");setTimeout(()=>$("splash").remove(),700)},2800);let cacheOk=false;try{const c=A.readCache?A.readCache("data"):"";if(c){data=JSON.parse(c);cfg=st("cfgCache",cfg);cacheOk=true}}catch(e){}
+setTimeout(()=>{$("splash").classList.add("out");setTimeout(()=>$("splash").remove(),300)},1400);let cacheOk=false;try{const c=A.readCache?A.readCache("data"):"";if(c){data=JSON.parse(c);cfg=st("cfgCache",cfg);cacheOk=true}}catch(e){}
 applyCfg();setTimeout(()=>loadAll(false),cacheOk?1500:0);setInterval(()=>{const t=A.httpGet(st("cfgUrl",DEF_URL));try{const c=JSON.parse(t);if(c.latestVersion!=cfg.latestVersion){cfg.latestVersion=c.latestVersion;cfg.changelog=c.changelog;cfg.updateUrl=c.updateUrl;maybeUpdate()}}catch(e){}},1800000);
 </script>
 </body></html>
