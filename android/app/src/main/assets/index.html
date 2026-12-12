@@ -71,13 +71,48 @@ body.gold .tile:focus i,body.gold .tile.sel i{color:#ffe08a}
 #home .tile b{flex:0 0 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:min(1.6vw,2.6vh);padding:1.2vh .4vw}
 @media (orientation:portrait){#home .menu{grid-auto-flow:row;grid-template-columns:repeat(4,1fr);grid-auto-columns:auto}#home .tile b{font-size:3vw}}
 @media (orientation:portrait){.tile{height:24vw}.tile i svg{width:9vw}.tile b{font-size:3vw}.logo h1{font-size:7vw}.logo small{font-size:3vw}.ib{width:7vw}.cap span{font-size:3.5vw}.foot{font-size:2.8vw}}
+
+.lhead{display:flex;align-items:center;gap:1.5vw;padding:.6vw 1vw;border-bottom:2px solid rgba(217,180,74,.5)}
+.back{font-size:2.4vw;width:auto}
+.lbrand{display:flex;flex-direction:column;color:var(--p);line-height:1}.lbrand b{font-size:2.6vw}.lbrand small{font-size:1.1vw;text-align:left}
+.lhead h2{flex:1;text-align:center;margin:0;font-size:2.1vw;color:var(--p)}
+.ltools{display:flex;align-items:center;gap:1vw}.ltools .search{width:16vw;margin:0;flex:none}#lclock{font-size:1.5vw;opacity:.8}
+.list3{display:grid;grid-template-columns:24vw 1fr 34vw;gap:1.5vw;flex:1;min-height:0;margin-top:1.2vw}
+.groups{width:auto;padding:.8vw;border-radius:1.5vw;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06);overflow:auto;display:flex;flex-direction:column;gap:.6vw}
+.grp{display:flex;align-items:center;gap:.8vw;padding:1.1vw;border-radius:1vw;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:1.5vw;font-weight:700;color:#fff}
+.grp .fl{font-size:1.8vw}.grp .nm{flex:1;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.grp .ct{border:1px solid var(--p);color:var(--p);border-radius:2vw;padding:.1vw .8vw;font-size:1.2vw}.grp .ar{opacity:.6}
+.grp.on,.grp:focus{color:#fff;background:linear-gradient(90deg,rgba(217,180,74,.25),rgba(217,180,74,.05));border:2px solid var(--p)}
+.gmode .list3{grid-template-columns:1fr}.gmode .chcol,.gmode .prev{display:none}
+.gmode .groups{display:grid;grid-template-columns:repeat(4,1fr);align-content:start;background:none;border:0}
+.gmode .grp{flex-direction:column;padding:1.8vw 1vw;font-size:1.8vw;gap:.6vw}.gmode .grp .fl{font-size:4vw}.gmode .grp .nm{text-align:center}.gmode .grp .ar{display:none}
+.chcol{display:flex;flex-direction:column;min-height:0;border-radius:1.5vw;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06)}
+.chhead{padding:1vw 1.4vw;font-size:1.7vw;font-weight:800;color:var(--p);border-bottom:1px solid rgba(255,255,255,.08)}
+.items{display:flex;flex-direction:column;gap:.7vw;padding:.9vw;overflow:auto}
+.item{flex-direction:row;justify-content:flex-start;gap:1vw;padding:.9vw 1.1vw;font-size:1.5vw;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.item img,.item .ph{width:3.6vw;height:3.6vw;aspect-ratio:1;border-radius:50%;object-fit:contain;background:#0006;border:1px solid var(--p);flex:none;display:flex;align-items:center;justify-content:center;color:var(--p);font-weight:800;font-size:1.2vw}
+.item .no{opacity:.6;font-size:1.3vw}.item .nm{flex:1;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.q{border:1px solid var(--p);color:var(--p);border-radius:.5vw;padding:.1vw .6vw;font-size:1.1vw;flex:none;direction:ltr}
+.item:focus,.item.cur{border:2px solid var(--p);background:linear-gradient(90deg,rgba(217,180,74,.2),transparent);box-shadow:0 0 1.5vw rgba(217,180,74,.35);transform:none}
+.item .fav{position:static;color:var(--p)}
+.prev{border-radius:1.5vw;background:rgba(0,0,0,.35);border:1px solid rgba(217,180,74,.4);padding:1.2vw;display:flex;flex-direction:column;gap:1vw;overflow:auto}
+.scrn{position:relative;aspect-ratio:16/9;border-radius:1vw;background:radial-gradient(circle,#1d2a55,#05060d);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.scrn img{max-width:45%;max-height:60%;object-fit:contain}
+.scrn .pl{position:absolute;width:6vw;height:6vw;border-radius:50%;border:2px solid var(--p);background:#0008;color:var(--p);font-size:2.6vw;display:flex;align-items:center;justify-content:center}
+.scrn .lv{position:absolute;top:.8vw;right:.8vw;background:#c0182b;color:#fff;border-radius:.6vw;padding:.2vw .8vw;font-size:1.1vw}
+.scrn .qq{position:absolute;top:.8vw;left:.8vw}
+.pinfo{display:flex;gap:1vw;align-items:center}.pinfo .ph{width:5vw;height:5vw;border-radius:1vw;border:2px solid var(--p);display:flex;align-items:center;justify-content:center;color:var(--p);font-weight:800;font-size:1.8vw;flex:none}
+.pinfo h3{margin:0;font-size:1.9vw}.pinfo small{opacity:.7;font-size:1.2vw}
+.pbtns{display:flex;gap:.7vw;flex-wrap:wrap}.pbtns .gbtn{font-size:1.2vw;padding:.7vw 1.2vw}
+.hint{text-align:center;opacity:.6;font-size:1.2vw;margin-top:.8vw}
+@media (orientation:portrait){.list3{grid-template-columns:30vw 1fr}.prev{display:none}.item,.grp{font-size:3vw}.gmode .groups{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
 <div id="home" class="scr on">
  <div class="head"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 3l4 4 4-4"/><path d="M10 11v5l4.5-2.5z" fill="var(--p)"/></svg>
  <div><h1 id="appName">SAT 1000 TV</h1><small>Live TV • Movies • Series</small></div></div>
- <div class="hic"><button class="ib" onclick="$('q').value='';openSec('live');setTimeout(()=>$('q').focus(),80)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="ib" onclick="openSettings()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ib" onclick="A.exit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button><br>
+ <div class="hic"><button class="ib" onclick="openSec('live');enterGroup('الكل');setTimeout(()=>$('q').focus(),80)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="ib" onclick="openSettings()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ib" onclick="A.exit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button><br>
  <button class="gbtn small" id="priceBtn" onclick="openPay()">سعر التطبيق وطريقة الدفع</button></div></div>
  <div class="notice" id="notice" hidden><span></span></div>
  <div class="hero" id="hero"><h2 id="wTitle"></h2><p id="wText"></p>
@@ -86,8 +121,16 @@ body.gold .tile:focus i,body.gold .tile.sel i{color:#ffe08a}
  <div class="menu" id="menu"></div>
 </div>
 <div id="list" class="scr">
- <div class="bar"><button class="gbtn" onclick="show('home')">→ رجوع</button><input class="search" id="q" placeholder="بحث..." oninput="renderItems()"><h1 id="lTitle" style="margin:0;font-size:2.2vw"></h1></div>
- <div class="list"><div class="groups" id="groups"></div><div class="items" id="items"></div></div>
+ <div class="lhead"><button class="ib back" onclick="listBack()">➜</button>
+  <div class="lbrand"><b id="lBrand">SAT 1000</b><small>4K UHD</small></div>
+  <h2 id="lTitle"></h2>
+  <div class="ltools"><input class="search" id="q" placeholder="🔍 بحث" oninput="renderItems()"><span id="lclock"></span></div></div>
+ <div class="list3">
+  <div class="groups" id="groups"></div>
+  <div class="chcol"><div class="chhead" id="chHead"></div><div class="items" id="items"></div></div>
+  <div class="prev" id="prev"></div>
+ </div>
+ <div class="hint">🎮 الأسهم للتنقل • OK للدخول والتشغيل • رجوع للمجموعات • ضغطة مطوّلة للمفضلة</div>
 </div>
 <div id="page" class="scr"><div class="bar"><button class="gbtn" onclick="show('home')">→ رجوع</button><h1 id="pTitle" style="margin:0;font-size:2.2vw"></h1></div><div class="panel" id="pBody"></div></div>
 <div id="lock" class="scr"><div class="msg" id="lockMsg"></div></div>
@@ -102,7 +145,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c
 const st=(k,d)=>{try{return JSON.parse(A.getPref(k))??d}catch(e){return d}},sv=(k,v)=>A.setPref(k,JSON.stringify(v));
 function toast(m){$("toast").textContent=m;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",2500)}
 function show(id){document.querySelectorAll(".scr").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");setTimeout(()=>($(id).querySelector(".tile.sel,.item,.grp,button,input")||{}).focus?.(),50)}
-function tick(){const d=new Date();if($("clock"))$("clock").textContent=d.toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})+" • "+d.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}
+function tick(){const d=new Date();if($("lclock"))$("lclock").textContent=d.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"});if($("clock"))$("clock").textContent=d.toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})+" • "+d.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}
 setInterval(tick,30000);tick();
 function parseM3U(txt,section){const out=[];let meta=null;for(const raw of txt.split(/\r?\n/)){const l=raw.trim();if(!l)continue;
  if(l.startsWith("#EXTINF")){meta={name:l.slice(l.lastIndexOf(",")+1).trim(),logo:(l.match(/tvg-logo="([^"]*)"/)||[])[1]||"",group:(l.match(/group-title="([^"]*)"/)||[])[1]||"عام",section}}
@@ -142,15 +185,36 @@ function loadAll(manual){const url=st("cfgUrl",DEF_URL);toast("جارِ التح
   if(applyCfg()){if(document.querySelector("#lock.on,#page.on"))show("home");if(manual||errs.length)toast(errs.length?"تعذّر تحميل: "+errs.join("، "):"تم تحميل "+total+" قناة")}},50)}
 function itemsOf(s){if(s=="recent")return st("recent",[]);if(s=="favorites")return st("favs",[]);
  if(s=="top"){const cnt=st("counts",{}),all=[].concat(...Object.values(data));return all.filter(x=>cnt[x.url]).sort((a,b)=>cnt[b.url]-cnt[a.url]).slice(0,60)}return data[s]||[]}
-function openSec(s){if(s=="settings")return openSettings();cur=s;curGroup="الكل";$("q").value="";$("lTitle").textContent=cfg.sections?.[s]?.title||s;
- const gs=["الكل",...new Set(itemsOf(s).map(x=>x.group||"عام"))];
- $("groups").innerHTML=gs.map(g=>`<button class="grp${g=="الكل"?" on":""}" data-g="${esc(g)}">${esc(g)}</button>`).join("");
- $("groups").onclick=e=>{const b=e.target.closest(".grp");if(!b)return;curGroup=b.dataset.g;document.querySelectorAll(".grp").forEach(x=>x.classList.toggle("on",x==b));renderItems()};
- renderItems();show("list")}
+const FLAGS={"سوريا":"🇸🇾","مصر":"🇪🇬","السعودية":"🇸🇦","العراق":"🇮🇶","فلسطين":"🇵🇸","الأردن":"🇯🇴","لبنان":"🇱🇧","اليمن":"🇾🇪","الإمارات":"🇦🇪","الكويت":"🇰🇼","قطر":"🇶🇦","البحرين":"🇧🇭","عمان":"🇴🇲","عُمان":"🇴🇲","تونس":"🇹🇳","الجزائر":"🇩🇿","المغرب":"🇲🇦","ليبيا":"🇱🇾","السودان":"🇸🇩","تركيا":"🇹🇷","ألمانيا":"🇩🇪","الكل":"🌐","أخبار":"📰","رياضة":"⚽","أطفال":"🧸","ديني":"🕌","موسيقى":"🎵","أفلام":"🎬"};
+function cleanName(n){const q=(n.match(/\((\d{3,4}[pi])\)/i)||[])[1]||"",r=parseInt(q);return{nm:n.replace(/\(\d{3,4}[pi]\)/ig,"").replace(/\[[^\]]*\]/g,"").replace(/\s+/g," ").trim(),q:q?(r>=1080?q+" FHD":r>=720?q+" HD":q):""}}
+function initials(n){return n.replace(/[^\p{L}\p{N} ]/gu,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"TV"}
+let gcnt={},gall=[];
+function openSec(s){if(s=="settings")return openSettings();cur=s;$("q").value="";gall=itemsOf(s);
+ gcnt={};gall.forEach(x=>{const g=x.group||"عام";gcnt[g]=(gcnt[g]||0)+1});gcnt["الكل"]=gall.length;
+ const gs=["الكل",...Object.keys(gcnt).filter(g=>g!="الكل")];
+ $("lBrand").textContent=(cfg.appName||"SAT 1000").replace(/\s*TV$/i,"");
+ $("groups").innerHTML=gs.map(g=>`<button class="grp" data-g="${esc(g)}"><span class="fl">${FLAGS[g]||"📺"}</span><span class="nm">${esc(g)}</span><span class="ct">${gcnt[g]}</span><span class="ar">‹</span></button>`).join("");
+ $("list").classList.add("gmode");curGroup=null;
+ $("lTitle").textContent=`${cfg.sections?.[s]?.title||s} • ${gs.length-1} مجموعة  |  كل القنوات ${gall.length}`;
+ show("list");setTimeout(()=>(document.querySelector(".grp")||{}).focus?.(),60)}
+function enterGroup(g){curGroup=g;$("list").classList.remove("gmode");document.querySelectorAll(".grp").forEach(x=>x.classList.toggle("on",x.dataset.g==g));renderItems();setTimeout(()=>(document.querySelector(".item")||{}).focus?.(),60)}
+$("groups").addEventListener("click",e=>{const b=e.target.closest(".grp");if(b)enterGroup(b.dataset.g)});
 let shown=[];
-function renderItems(){const q=$("q").value.trim().toLowerCase(),favs=st("favs",[]).map(f=>f.url);
- shown=itemsOf(cur).filter(x=>(curGroup=="الكل"||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,500);
- $("items").innerHTML=shown.length?shown.map((x,i)=>`<button class="item" data-i="${i}">${favs.includes(x.url)?'<span class="fav">★</span>':""}${x.logo?`<img src="${esc(x.logo)}" loading="lazy" onerror="this.style.visibility='hidden'">`:`<i style="font-size:3vw;font-style:normal">${EMO[x.section]||"📺"}</i>`}<span>${esc(x.name)}</span></button>`).join(""):`<div class="msg">لا يوجد محتوى. أضف سيرفرات من لوحة التحكم.</div>`}
+function renderItems(){if(curGroup==null)return;const q=$("q").value.trim().toLowerCase(),favs=st("favs",[]).map(f=>f.url);
+ shown=gall.filter(x=>(curGroup=="الكل"||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,800);
+ const title=cfg.sections?.[cur]?.title||cur;
+ $("lTitle").textContent=`${curGroup=="الكل"?title:curGroup} • ${shown.length} قناة  |  كل القنوات ${gall.length}`;
+ $("chHead").textContent=`${curGroup=="الكل"?title:"قنوات "+curGroup} (${shown.length} قناة)`;
+ $("items").innerHTML=shown.length?shown.map((x,i)=>{const c=cleanName(x.name);return `<button class="item" data-i="${i}">${x.logo?`<img src="${esc(x.logo)}" loading="lazy">`:`<span class="ph">${esc(initials(c.nm))}</span>`}<span class="no">${String(i+1).padStart(2,"0")}</span><span class="nm">${esc(c.nm)}</span>${favs.includes(x.url)?'<span class="fav">★</span>':""}${c.q?`<span class="q">${c.q}</span>`:""}</button>`}).join(""):`<div class="msg">لا توجد قنوات</div>`;
+ preview(0)}
+let pv=0;
+function preview(i){pv=i;const x=shown[i];document.querySelectorAll(".item.cur").forEach(e=>e.classList.remove("cur"));const el=document.querySelector(`.item[data-i="${i}"]`);el&&el.classList.add("cur");
+ if(!x){$("prev").innerHTML="";return}const c=cleanName(x.name),fav=st("favs",[]).some(f=>f.url==x.url);
+ $("prev").innerHTML=`<div class="scrn">${x.logo?`<img src="${esc(x.logo)}">`:""}<span class="pl">▶</span>${cur=="live"?'<span class="lv">● بث مباشر</span>':""}${c.q?`<span class="q qq">${c.q}</span>`:""}</div>
+ <div class="pinfo"><span class="ph">${esc(initials(c.nm))}</span><div><h3>${esc(c.nm)}</h3><small>${esc(x.group||"")}${c.q?" • "+c.q:""}</small></div></div>
+ <div class="pbtns"><button class="gbtn fill" onclick="play(shown[pv])">▶ تشغيل مباشر</button><button class="gbtn" onclick="toggleFav(shown[pv]);preview(pv)">${fav?"★ في المفضلة":"☆ أضف للمفضلة"}</button></div>`}
+$("items").addEventListener("focusin",e=>{const b=e.target.closest(".item");if(b)preview(+b.dataset.i)});
+function listBack(){if(curGroup!=null&&!$("list").classList.contains("gmode")){curGroup=null;$("list").classList.add("gmode");$("q").value="";$("lTitle").textContent=(cfg.sections?.[cur]?.title||cur)+" • كل القنوات "+gall.length;setTimeout(()=>(document.querySelector(".grp.on")||document.querySelector(".grp")||{}).focus?.(),60);document.querySelectorAll(".grp").forEach(x=>x.classList.remove("on"))}else show("home")}
 $("items").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)play(shown[b.dataset.i])});
 let pressT;$("items").addEventListener("keydown",e=>{if(e.key=="Enter"||e.keyCode==23){if(!pressT)pressT=setTimeout(()=>{const b=e.target.closest(".item");if(b){toggleFav(shown[b.dataset.i]);pressT="done"}},700);e.preventDefault()}});
 $("items").addEventListener("keyup",e=>{if(e.key=="Enter"||e.keyCode==23){if(pressT!="done"){clearTimeout(pressT);const b=e.target.closest(".item");if(b)play(shown[b.dataset.i])}pressT=null}});
@@ -173,7 +237,7 @@ document.addEventListener("keydown",e=>{const k={37:"l",38:"u",39:"r",40:"d"}[e.
  for(const el of els){if(el==a)continue;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,dx=x-cx,dy=y-cy;
   if((k=="l"&&dx>=-2)||(k=="r"&&dx<=2)||(k=="u"&&dy>=-2)||(k=="d"&&dy<=2))continue;const d=(k=="l"||k=="r")?Math.abs(dx)+Math.abs(dy)*3:Math.abs(dy)+Math.abs(dx)*3;if(d<bd){bd=d;best=el}}
  if(best){e.preventDefault();document.querySelectorAll(".tile.sel").forEach(t=>t.classList.remove("sel"));best.focus();best.scrollIntoView({block:"nearest",inline:"nearest"})}});
-function onBack(){if($("home").classList.contains("on")||$("lock").classList.contains("on"))A.exit();else if(!document.querySelector("#page .bar button").hidden)show("home")}
+function onBack(){if($("list").classList.contains("on"))return listBack();if($("home").classList.contains("on")||$("lock").classList.contains("on"))A.exit();else if(!document.querySelector("#page .bar button").hidden)show("home")}
 applyCfg();loadAll(false);setInterval(()=>{const t=A.httpGet(st("cfgUrl",DEF_URL));try{const c=JSON.parse(t);if(c.latestVersion!=cfg.latestVersion){cfg.latestVersion=c.latestVersion;cfg.changelog=c.changelog;cfg.updateUrl=c.updateUrl;maybeUpdate()}}catch(e){}},1800000);
 </script>
 </body></html>
