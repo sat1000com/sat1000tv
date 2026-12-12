@@ -230,7 +230,7 @@ function enterGroup(g){curGroup=g;$("list").classList.remove("gmode");document.q
 $("groups").addEventListener("click",e=>{const b=e.target.closest(".grp");if(b)enterGroup(b.dataset.g)});
 let shown=[];
 function renderItems(){if(curGroup==null)return;const q=$("q").value.trim().toLowerCase(),favs=st("favs",[]).map(f=>f.url);
- shown=gall.filter(x=>(curGroup=="الكل"||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,800);
+ const LG=cfg.logos||{};gall.forEach(x=>{if(!x.logo){const n=cleanName(x.name).nm;x.logo=LG[n]||LG[n.toLowerCase()]||""}});shown=gall.filter(x=>(curGroup=="الكل"||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,800);
  const title=cfg.sections?.[cur]?.title||cur;
  $("lTitle").textContent=`${curGroup=="الكل"?title:curGroup} • ${shown.length} قناة  |  كل القنوات ${gall.length}`;
  $("chHead").textContent=`${curGroup=="الكل"?title:"قنوات "+curGroup} (${shown.length} قناة)`;
