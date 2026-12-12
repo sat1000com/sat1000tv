@@ -53,7 +53,7 @@ class PlayerActivity : AppCompatActivity() {
         root.addView(view)
         val d = resources.displayMetrics.density
         osd = buildOsd(d)
-        root.addView(osd, FrameLayout.LayoutParams(resources.displayMetrics.widthPixels / 2, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, 0, 0, (20 * d).toInt()) })
+        root.addView(osd, FrameLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.9).toInt(), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, 0, 0, (20 * d).toInt()) })
         chPanel = buildList(d)
         root.addView(chPanel, FrameLayout.LayoutParams((360 * d).toInt(), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END))
         setContentView(root)
@@ -193,7 +193,7 @@ class PlayerActivity : AppCompatActivity() {
                         setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
                         background = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0x14FFFFFF) }
                     }
-                    t.text = String.format("%02d   %s%s", p + 1, list[p].name, if (list[p].q.isNotEmpty()) "   ·  " + list[p].q else "")
+                    t.text = String.format(java.util.Locale.US, "%02d   %s%s", p + 1, list[p].name, if (list[p].q.isNotEmpty()) "   ·  " + list[p].q else "")
                     t.setTextColor(if (p == idx) gold else Color.WHITE)
                     return t
                 }
@@ -230,8 +230,8 @@ class PlayerActivity : AppCompatActivity() {
     private fun showOsd(c: Ch) {
         h.removeCallbacks(hide)
         val n = list.size
-        osdNum.text = String.format("%02d", idx + 1)
-        osdName.text = String.format("%02d | %s", idx + 1, c.name)
+        osdNum.text = String.format(java.util.Locale.US, "%02d", idx + 1)
+        osdName.text = String.format(java.util.Locale.US, "%02d | %s", idx + 1, c.name)
         osdTags.removeAllViews()
         if (c.q.isNotEmpty()) osdTags.addView(tag(c.q, 0x33000000, 0xFFD9B44A.toInt(), 0xFFD9B44A.toInt()))
         osdTags.addView(tag("● بث مباشر", 0xFFD32F2F.toInt(), 0, Color.WHITE))
@@ -239,7 +239,7 @@ class PlayerActivity : AppCompatActivity() {
         val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
         osdNow.text = "الآن: بث مباشر • الساعة $now"
         val prev = list[(idx - 1 + n) % n]; val next = list[(idx + 1) % n]
-        osdNav.text = if (n > 1) String.format("◀ %02d | %s   •   %s | %02d ▶", (idx - 1 + n) % n + 1, prev.name, next.name, (idx + 1) % n + 1) else ""
+        osdNav.text = if (n > 1) String.format(java.util.Locale.US, "◀ %02d | %s   •   %s | %02d ▶", (idx - 1 + n) % n + 1, prev.name, next.name, (idx + 1) % n + 1) else ""
         osdIni.text = initials(c.name)
         osdLogo.setImageDrawable(null)
         if (c.logo.startsWith("http")) Thread {
