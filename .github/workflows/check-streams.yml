@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       url: { description: "M3U playlist URL", required: true, default: "https://kazzaz.site/sat1000/pl_world.m3u" }
+permissions:
+  contents: write
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -32,3 +34,9 @@ jobs:
           path: |
             result.tsv
             working.m3u }
+      - name: Save results to branch "streams"
+        run: |
+          mkdir out && cp working.m3u result.tsv out/
+          cd out && git init -q && git checkout -q -b streams
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "stream check"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" streams
