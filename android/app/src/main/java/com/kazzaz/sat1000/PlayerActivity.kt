@@ -98,7 +98,13 @@ class PlayerActivity : AppCompatActivity() {
             })
         }
         val gd = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDoubleTap(e: MotionEvent): Boolean { showList(); return true }
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                val w = resources.displayMetrics.widthPixels
+                when { e.x < w * 0.3f -> { stepIdx = if (System.currentTimeMillis() - lastSeek < 2500) minOf(stepIdx + 1, 4) else 0; lastSeek = System.currentTimeMillis(); seekBy(-steps[stepIdx]) }
+                       e.x > w * 0.7f -> { stepIdx = if (System.currentTimeMillis() - lastSeek < 2500) minOf(stepIdx + 1, 4) else 0; lastSeek = System.currentTimeMillis(); seekBy(steps[stepIdx]) }
+                       else -> showList() }
+                return true
+            }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
                 if (abs(vy) > abs(vx) && abs(vy) > 800) { change(if (vy < 0) 1 else -1); return true }
                 return false
@@ -211,6 +217,29 @@ class PlayerActivity : AppCompatActivity() {
         chList.requestFocus(); chList.setSelection(idx); chList.setItemChecked(idx, true)
     }
 
+    // Timeshift: double press left/right = seek; repeated double presses grow 3→5→10→20→40 s
+    private val steps = intArrayOf(3, 5, 10, 20, 40)
+    private var lastDir = 0; private var lastTap = 0L; private var stepIdx = 0; private var lastSeek = 0L
+    private val single = Runnable { nextAudio() }
+    private fun arrow(dir: Int) {
+        val now = System.currentTimeMillis()
+        if (dir == lastDir && now - lastTap < 400) {
+            h.removeCallbacks(single); lastTap = 0
+            stepIdx = if (now - lastSeek < 2500) minOf(stepIdx + 1, steps.size - 1) else 0
+            lastSeek = now; seekBy(dir * steps[stepIdx])
+        } else { lastDir = dir; lastTap = now; h.removeCallbacks(single); h.postDelayed(single, 420) }
+    }
+    private fun seekBy(sec: Int) {
+        val p = player ?: return
+        val dur = p.duration
+        var target = p.currentPosition + sec * 1000L
+        if (target < 0) target = 0
+        val atLive = p.isCurrentMediaItemLive && dur != androidx.media3.common.C.TIME_UNSET && target >= dur - 3000
+        if (atLive) p.seekToDefaultPosition() else p.seekTo(target)
+        val behind = if (p.isCurrentMediaItemLive && dur != androidx.media3.common.C.TIME_UNSET) ((dur - target) / 1000).coerceAtLeast(0) else 0
+        Toast.makeText(this, (if (sec < 0) "⏪ " else "⏩ ") + "${kotlin.math.abs(sec)} ث" + if (atLive) "  •  🔴 مباشر" else if (behind > 0) "  •  متأخر $behind ث" else "", Toast.LENGTH_SHORT).show()
+    }
+
     private fun nextAudio() {
         val p = player ?: return
         val groups = p.currentTracks.groups.filter { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO }
@@ -261,7 +290,9 @@ class PlayerActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { change(-1); return true }
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { change(1); return true }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { showList(); return true }
-            KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT -> { nextAudio(); return true }
+            KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> { nextAudio(); return true }
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { if (event.repeatCount == 0) arrow(1); return true }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> { if (event.repeatCount == 0) arrow(-1); return true }
         }
         return super.dispatchKeyEvent(event)
     }
@@ -269,5 +300,5 @@ class PlayerActivity : AppCompatActivity() {
     private fun bgEnabled() = getSharedPreferences("sat", MODE_PRIVATE).getString("bg", "false") == "true"
     override fun onStop() { super.onStop(); if (!bgEnabled() || isFinishing) player?.pause() }
     override fun onStart() { super.onStart(); player?.play() }
-    override fun onDestroy() { h.removeCallbacks(hide); player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() { h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }
