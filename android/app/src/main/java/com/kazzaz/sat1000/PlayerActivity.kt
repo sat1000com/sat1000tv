@@ -43,6 +43,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var hint: TextView
     private lateinit var recBtn: TextView
     private lateinit var recRow: TextView
+    private var leftDown = 0L; private var leftFired = false
     private fun recRowText() { if (::recRow.isInitialized) recRow.text = when { !Recorder.active -> "⏺ تسجيل هذه القناة"; Recorder.paused -> "▶ استكمال التسجيل  (مطوّلة: إنهاء)"; else -> "⏸ إيقاف مؤقت للتسجيل  (مطوّلة: إنهاء)" } }
     private var diagView: TextView? = null
     private fun diagOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("diag", "false") == "true"
@@ -130,7 +131,7 @@ class PlayerActivity : AppCompatActivity() {
         chPanel = buildList(d)
         root.addView(chPanel, FrameLayout.LayoutParams((360 * d).toInt(), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END))
         hint = TextView(this).apply {
-            text = "🎮  OK: قائمة القنوات   •   ▲▼: تغيير القناة   •   ◀▶ مرتين: تأخير/تقديم   •   ▶ مطوّلة: المجموعات   •   ◀▶ مرة: مسار الصوت"
+            text = "🎮  OK: قائمة القنوات   •   ▲▼: تغيير القناة   •   ◀▶ مرتين: تأخير/تقديم   •   ▶ مطوّلة: المجموعات   •   ◀ مطوّلة 8ث: تسجيل/إنهاء   •   ◀▶ مرة: مسار الصوت"
             setTextColor(Color.WHITE); textSize = 13f; gravity = Gravity.CENTER; visibility = View.GONE
             setPadding((18 * d).toInt(), (10 * d).toInt(), (18 * d).toInt(), (10 * d).toInt())
             background = GradientDrawable().apply { cornerRadius = 14 * d; setColor(0xDD0B1030.toInt()); setStroke((1 * d).toInt(), 0xFFD9B44A.toInt()) }
@@ -414,7 +415,16 @@ class PlayerActivity : AppCompatActivity() {
                 else if (event.repeatCount == 3 && event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) { h.removeCallbacks(single); taps = 0; openGroups() }
                 return true
             }
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> { if (event.repeatCount == 0) arrow(-1); return true }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                if (event.repeatCount == 0) { leftDown = event.downTime; leftFired = false; arrow(-1) }
+                else if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !leftFired) {
+                    h.removeCallbacks(single); taps = 0
+                    val held = event.eventTime - leftDown
+                    if (held >= 8000) { leftFired = true; if (Recorder.active) recStop() else { recToggle() } }
+                    else if (held >= 1000) recBtn.text = (if (Recorder.active) "⏹ إنهاء التسجيل بعد " else "⏺ يبدأ التسجيل بعد ") + "${(8000 - held + 999) / 1000} ث"
+                }
+                return true
+            }
         }
         return super.dispatchKeyEvent(event)
     }
