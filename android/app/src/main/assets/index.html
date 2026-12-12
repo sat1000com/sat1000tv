@@ -124,6 +124,18 @@ body.gold .tile:focus i,body.gold .tile.sel i{color:#ffe08a}
 .card:focus{border:3px solid var(--p);transform:scale(1.04);box-shadow:0 0 2.5vw rgba(217,180,74,.6);z-index:2}
 .card:focus .pbtn{display:block}
 @media (orientation:portrait){.items{grid-template-columns:repeat(2,1fr)}.card .cn{font-size:3.2vw}.card .pbtn,.card .lv{font-size:2.6vw}}
+
+.items{grid-template-columns:repeat(5,1fr)!important;grid-auto-rows:15.5vw;align-content:start;gap:1vw!important}
+.card{aspect-ratio:auto;height:15.5vw;padding:.7vw;gap:.3vw;border-radius:1vw}
+.card .ini{display:none}
+.card .art b{font-size:3vw}
+.card .art img{max-height:70%}
+.card .cn{font-size:1.2vw}
+.card .lv{font-size:.95vw;white-space:nowrap}.card .q{font-size:.85vw;padding:0 .4vw;white-space:nowrap}
+.card .pbtn{font-size:1vw;padding:.4vw}
+.card:focus{transform:scale(1.03)}
+.card:focus .art b{font-size:2.4vw}
+@media (orientation:portrait){.items{grid-template-columns:repeat(3,1fr)!important;grid-auto-rows:30vw}.card{height:30vw}.card .cn{font-size:2.6vw}.card .art b{font-size:6vw}}
 </style>
 </head>
 <body>
