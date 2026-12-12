@@ -70,7 +70,10 @@ class PlayerActivity : AppCompatActivity() {
             .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
             .setEnableDecoderFallback(true)
         val ts = androidx.media3.exoplayer.trackselection.DefaultTrackSelector(this).apply {
-            parameters = buildUponParameters().setPreferredAudioLanguages("ar", "en").setTunnelingEnabled(false)
+            val q = getSharedPreferences("sat", MODE_PRIVATE).getString("quality", "\"auto\"")?.trim('"') ?: "auto"
+            parameters = buildUponParameters().apply {
+                when (q) { "low" -> setMaxVideoSize(854, 480).setMaxVideoBitrate(1_200_000); "mid" -> setMaxVideoSize(1280, 720).setMaxVideoBitrate(3_000_000); "high" -> setForceHighestSupportedBitrate(true) }
+            }.setPreferredAudioLanguages("ar", "en").setTunnelingEnabled(false)
                 .setExceedAudioConstraintsIfNecessary(true).setAllowAudioMixedMimeTypeAdaptiveness(true).build()
         }
         val ex = androidx.media3.extractor.DefaultExtractorsFactory().setTsExtractorFlags(

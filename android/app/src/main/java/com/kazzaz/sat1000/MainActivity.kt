@@ -65,6 +65,16 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this@MainActivity, PlayerActivity::class.java).putExtra("list", json).putExtra("idx", idx))
         }
 
+        @JavascriptInterface
+        fun speedTest(url: String): String = try {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = 8000; conn.readTimeout = 15000; conn.useCaches = false
+            val t0 = System.nanoTime(); var bytes = 0L; val buf = ByteArray(64 * 1024)
+            conn.inputStream.use { inp -> while (true) { val n = inp.read(buf); if (n < 0) break; bytes += n; if (System.nanoTime() - t0 > 8_000_000_000L) break } }
+            val sec = (System.nanoTime() - t0) / 1e9
+            String.format(java.util.Locale.US, "%.1f", bytes * 8 / sec / 1_000_000)
+        } catch (e: Exception) { "" }
+
         @JavascriptInterface fun getPref(k: String): String? = prefs.getString(k, null)
         @JavascriptInterface fun setPref(k: String, v: String) { prefs.edit().putString(k, v).apply() }
         @JavascriptInterface fun versionName(): String = BuildConfig.VERSION_NAME
