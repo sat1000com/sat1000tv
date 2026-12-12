@@ -312,11 +312,12 @@ function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";cons
  </div>`;show("page")}
 const CAPS={live:"القنوات المباشرة",radio:"محطات الراديو",recent:"شاهدت مؤخراً",movies:"أحدث الأفلام",series:"المسلسلات",favorites:"قنواتك المفضلة",top:"الأكثر مشاهدة",settings:"إعدادات التطبيق"};
 document.addEventListener("focusin",e=>{const t=e.target.closest(".tile");if(t)$("capTxt").textContent=CAPS[t.dataset.s]||t.textContent});
-// 3 quick right presses in channel list -> jump to groups
-let rTaps=0,rLast=0;
-document.addEventListener("keydown",e=>{if(e.keyCode!=39||!$("list").classList.contains("on")||document.activeElement?.tagName=="INPUT")return;
- const n=Date.now();rTaps=n-rLast<450?rTaps+1:1;rLast=n;
- if(rTaps>=3){rTaps=0;e.preventDefault();e.stopImmediatePropagation();const g=document.querySelector(".grp.on")||document.querySelector(".grp");if(g){g.focus();g.scrollIntoView({block:"center"})}}},true);
+// long press right in channel list -> jump to groups
+let rHold=false;
+document.addEventListener("keyup",e=>{if(e.keyCode==39)rHold=false},true);
+document.addEventListener("keydown",e=>{if(e.keyCode!=39||!e.repeat||!$("list").classList.contains("on")||document.activeElement?.tagName=="INPUT")return;
+ e.preventDefault();e.stopImmediatePropagation();if(rHold)return;rHold=true;
+ const g=document.querySelector(".grp.on")||document.querySelector(".grp");if(g){g.focus();g.scrollIntoView({block:"center"})}},true);
 // D-pad navigation
 document.addEventListener("keydown",e=>{const k={37:"l",38:"u",39:"r",40:"d"}[e.keyCode];if(!k||document.activeElement?.tagName=="INPUT"&&(k=="l"||k=="r"))return;
  const els=[...document.querySelectorAll(".scr.on button:not([hidden]),.scr.on input")].filter(x=>x.offsetParent);const a=document.activeElement;if(!els.includes(a)){els[0]?.focus();return}

@@ -227,7 +227,6 @@ class PlayerActivity : AppCompatActivity() {
         if (dir == lastDir && now - lastTap < 450) taps++ else taps = 1
         lastDir = dir; lastTap = now; h.removeCallbacks(single)
         when {
-            taps == 3 && dir == 1 -> { taps = 0; openGroups() }
             taps == 2 -> {
                 stepIdx = if (now - lastSeek < 2500) minOf(stepIdx + 1, steps.size - 1) else 0
                 lastSeek = now; seekBy(dir * steps[stepIdx])
@@ -303,7 +302,11 @@ class PlayerActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { change(1); return true }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { showList(); return true }
             KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> { nextAudio(); return true }
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { if (event.repeatCount == 0) arrow(1); return true }
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                if (event.repeatCount == 0) arrow(1)
+                else if (event.repeatCount == 3 && event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) { h.removeCallbacks(single); taps = 0; openGroups() }
+                return true
+            }
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> { if (event.repeatCount == 0) arrow(-1); return true }
         }
         return super.dispatchKeyEvent(event)
