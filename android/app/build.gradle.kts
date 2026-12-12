@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 23; targetSdk = 34
-        versionCode = 43; versionName = "5.2"
+        versionCode = 44; versionName = "5.3"
     }
     val ks = file("release.jks")
     signingConfigs {
