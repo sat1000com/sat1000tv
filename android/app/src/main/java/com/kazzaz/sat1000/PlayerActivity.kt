@@ -44,7 +44,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var recBtn: TextView
     private lateinit var recRow: TextView
     private var leftDown = 0L; private var leftFired = false
-    private fun recRowText() { if (::recRow.isInitialized) recRow.text = when { !recOn() -> "🔒 تسجيل (يحتاج تفعيل)"; !Recorder.active -> "⏺ تسجيل هذه القناة"; Recorder.paused -> "▶ استكمال التسجيل  (مطوّلة: إنهاء)"; else -> "⏸ إيقاف مؤقت للتسجيل  (مطوّلة: إنهاء)" } }
+    private fun recRowText() { if (::recRow.isInitialized) recRow.text = when { !recOn() -> "👑 تسجيل (ميزة مدفوعة)"; !Recorder.active -> "⏺ تسجيل هذه القناة"; Recorder.paused -> "▶ استكمال التسجيل  (مطوّلة: إنهاء)"; else -> "⏸ إيقاف مؤقت للتسجيل  (مطوّلة: إنهاء)" } }
     private var diagView: TextView? = null
     private fun diagOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("diag", "false") == "true"
     private fun diagReport(e: PlaybackException) {
@@ -93,8 +93,8 @@ class PlayerActivity : AppCompatActivity() {
     }
     private fun recOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("recOn", "false") == "true"
     private fun askRecCode(then: () -> Unit) {
-        val et = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "الرقم السري"; gravity = Gravity.CENTER }
-        android.app.AlertDialog.Builder(this).setTitle("🔒 ميزة التسجيل غير مفعّلة").setMessage("أدخل الرقم السري لتفعيل التسجيل")
+        val et = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "رمز الاشتراك"; gravity = Gravity.CENTER }
+        android.app.AlertDialog.Builder(this).setTitle("👑 التسجيل ميزة مدفوعة").setMessage("أدخل رمز الاشتراك لتفعيل التسجيل")
             .setView(et).setPositiveButton("تفعيل") { _, _ ->
                 if (et.text.toString() == "9900") { getSharedPreferences("sat", MODE_PRIVATE).edit().putString("recOn", "true").apply(); recBtn.visibility = View.VISIBLE; Toast.makeText(this, "✅ تم تفعيل التسجيل", Toast.LENGTH_SHORT).show(); then() }
                 else Toast.makeText(this, "❌ رقم خاطئ", Toast.LENGTH_SHORT).show()
