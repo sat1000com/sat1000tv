@@ -40,6 +40,8 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var osdNow: TextView
     private lateinit var osdNav: TextView
     private lateinit var osdIni: TextView
+    private lateinit var chPanel: LinearLayout
+    private lateinit var chList: android.widget.ListView
     private val h = Handler(Looper.getMainLooper())
     private val hide = Runnable { osd.animate().alpha(0f).setDuration(300).withEndAction { osd.visibility = View.GONE } }
 
@@ -52,6 +54,8 @@ class PlayerActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         osd = buildOsd(d)
         root.addView(osd, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply { setMargins((40 * d).toInt(), 0, (40 * d).toInt(), (28 * d).toInt()) })
+        chPanel = buildList(d)
+        root.addView(chPanel, FrameLayout.LayoutParams((360 * d).toInt(), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END))
         setContentView(root)
         view.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
 
@@ -71,6 +75,7 @@ class PlayerActivity : AppCompatActivity() {
             })
         }
         val gd = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDoubleTap(e: MotionEvent): Boolean { showList(); return true }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
                 if (abs(vy) > abs(vx) && abs(vy) > 800) { change(if (vy < 0) 1 else -1); return true }
                 return false
@@ -144,6 +149,47 @@ class PlayerActivity : AppCompatActivity() {
         return box
     }
 
+    private fun buildList(d: Float): LinearLayout {
+        val gold = 0xFFD9B44A.toInt()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; visibility = View.GONE
+            setPadding((12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt())
+            background = GradientDrawable(GradientDrawable.Orientation.RIGHT_LEFT, intArrayOf(0xF20B1030.toInt(), 0xE6050814.toInt()))
+        }
+        panel.addView(TextView(this).apply { text = "📺 قائمة القنوات"; setTextColor(gold); textSize = 20f; setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding((6 * d).toInt(), 0, 0, (10 * d).toInt()) })
+        chList = android.widget.ListView(this).apply {
+            divider = null; dividerHeight = (6 * d).toInt(); isFocusable = true; itemsCanFocus = false; choiceMode = android.widget.ListView.CHOICE_MODE_SINGLE
+            selector = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0x44D9B44A); setStroke((2 * d).toInt(), gold) }
+            adapter = object : android.widget.BaseAdapter() {
+                override fun getCount() = list.size
+                override fun getItem(p: Int) = list[p]
+                override fun getItemId(p: Int) = p.toLong()
+                override fun getView(p: Int, cv: View?, parent: android.view.ViewGroup?): View {
+                    val t = (cv as? TextView) ?: TextView(this@PlayerActivity).apply {
+                        textSize = 17f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                        setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+                        background = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0x14FFFFFF) }
+                    }
+                    t.text = String.format("%02d   %s%s", p + 1, list[p].name, if (list[p].q.isNotEmpty()) "   ·  " + list[p].q else "")
+                    t.setTextColor(if (p == idx) gold else Color.WHITE)
+                    return t
+                }
+            }
+            setOnItemClickListener { _, _, p, _ -> idx = p; hideList(); playCurrent() }
+        }
+        panel.addView(chList, LinearLayout.LayoutParams(-1, 0, 1f))
+        return panel
+    }
+
+    private fun showList() {
+        h.removeCallbacks(hide); osd.visibility = View.GONE
+        chPanel.visibility = View.VISIBLE
+        (chList.adapter as android.widget.BaseAdapter).notifyDataSetChanged()
+        chList.requestFocus(); chList.setSelection(idx); chList.setItemChecked(idx, true)
+    }
+
+    private fun hideList() { chPanel.visibility = View.GONE }
+
     private fun initials(n: String): String = n.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase().ifEmpty { "TV" }
 
     private fun showOsd(c: Ch) {
@@ -172,10 +218,14 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (chPanel.visibility == View.VISIBLE) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && false) { if (event.action == KeyEvent.ACTION_UP) hideList(); return true }
+            return super.dispatchKeyEvent(event)
+        }
         if (event.action == KeyEvent.ACTION_DOWN) when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { change(-1); return true }
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { change(1); return true }
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { showOsd(list[idx]) }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { showList(); return true }
         }
         return super.dispatchKeyEvent(event)
     }
