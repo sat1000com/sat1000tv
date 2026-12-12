@@ -1,0 +1,15 @@
+name: Create signing key (run once)
+on: workflow_dispatch
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
+        run: |
+          keytool -genkeypair -keystore release.jks -alias sat1000 -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KEY_PASS" -keypass "$KEY_PASS" -dname "CN=SAT 1000 TV, O=Kazzaz, C=TR"
+          base64 -w0 release.jks > KEYSTORE.txt
+      - uses: actions/upload-artifact@v6
+        with: { name: KEYSTORE-copy-into-secret, path: KEYSTORE.txt, retention-days: 1 }

@@ -7,7 +7,14 @@ android {
         minSdk = 23; targetSdk = 34
         versionCode = 26; versionName = "3.5"
     }
-    buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") } }
+    val ks = file("release.jks")
+    signingConfigs {
+        create("rel") {
+            storeFile = ks; storePassword = System.getenv("KEY_PASS")
+            keyAlias = "sat1000"; keyPassword = System.getenv("KEY_PASS")
+        }
+    }
+    buildTypes { release { isMinifyEnabled = false; signingConfig = if (ks.exists()) signingConfigs.getByName("rel") else signingConfigs.getByName("debug") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { buildConfig = true }
