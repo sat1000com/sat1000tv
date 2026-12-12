@@ -40,16 +40,46 @@ button{font-family:inherit;cursor:pointer;outline:none}
 .sbtn{margin:.5vw}
 #toast{position:fixed;bottom:3vw;left:50%;transform:translateX(-50%);background:var(--p);color:#1b1300;padding:1vw 2vw;border-radius:2vw;font-size:1.5vw;display:none;z-index:9}
 @media (orientation:portrait){.tile{font-size:3vw}.tile i{font-size:7vw}.menu{flex-wrap:wrap}.tile{flex:0 0 22%}.hero h2{font-size:6vw}.hero p,.gbtn{font-size:3vw}.brand h1{font-size:5vw}.brand small{font-size:2.6vw}.items{grid-template-columns:repeat(2,1fr)}.item,.grp{font-size:3vw}.groups{width:32%}}
+
+:root{--blue:#2f9bff}
+body{background:radial-gradient(ellipse at 60% 0%,#0b3a8a 0%,transparent 55%),radial-gradient(ellipse at 30% 30%,var(--b1),var(--b2))}
+.head{display:flex;justify-content:space-between;align-items:center;padding:.5vw 1vw;border-bottom:1px solid rgba(47,155,255,.25);background:linear-gradient(90deg,transparent,rgba(47,155,255,.12),transparent)}
+.logo{display:flex;align-items:center;gap:1.4vw}.logo svg{width:6.5vw;filter:drop-shadow(0 0 .8vw rgba(217,180,74,.6))}
+.logo h1{margin:0;font-size:4vw;font-style:italic;letter-spacing:.1vw}.logo small{font-size:1.6vw;font-style:italic;opacity:.9}
+.hic{text-align:left}.ib{background:none;border:0;color:#fff;width:3.8vw;margin:0 .4vw;padding:.3vw;border-radius:50%}.ib svg{width:100%}
+.ib:focus{color:var(--blue);box-shadow:0 0 0 .2vw var(--blue)}
+.gbtn.small{font-size:1.2vw;padding:.5vw 1.2vw;margin-top:.5vw}
+.hero{margin:1.6vw 0 0;padding:1.6vw}.hero h2{font-size:2.6vw}.hero p{font-size:1.3vw;margin-bottom:1.2vw}
+.cap{text-align:center;margin:1.2vw 0 .4vw;position:relative}.cap:before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,var(--p),transparent)}
+.cap span{position:relative;display:inline-block;padding:.6vw 3vw;border:2px solid var(--p);border-radius:1vw;background:#0a0a14;color:var(--p);font-weight:800;font-size:1.9vw;box-shadow:0 0 1.5vw rgba(217,180,74,.5)}
+.menu{margin-top:.6vw;background:none;padding:.4vw}
+.tile{aspect-ratio:auto;height:13vw;padding:0;justify-content:flex-start;gap:0;overflow:hidden;background:linear-gradient(#0d1730,#0a1124);border:2px solid rgba(47,155,255,.55);box-shadow:inset 0 0 1.2vw rgba(47,155,255,.25)}
+.tile i{flex:1;display:flex;align-items:center;justify-content:center;color:var(--blue);width:100%}.tile i svg{width:5vw;filter:drop-shadow(0 0 .6vw rgba(47,155,255,.8))}
+.tile b{width:100%;padding:1vw 0;background:rgba(20,40,80,.7);font-size:1.6vw}
+.tile:focus,.tile.sel{border-color:#5fb6ff;background:linear-gradient(#123067,#0b1a3d);transform:scale(1.06);box-shadow:0 0 2.2vw rgba(47,155,255,.9),inset 0 0 1.5vw rgba(47,155,255,.5)}
+.tile:focus i,.tile.sel i{color:#fff}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:.8vw;padding:.8vw 1.5vw;border-top:2px solid var(--p);font-size:1.5vw}
+.foot b{font-size:1.7vw}
+body.gold .tile{border-color:rgba(217,180,74,.6);background:linear-gradient(#1b1608,#0c0a06);box-shadow:inset 0 0 1.2vw rgba(217,180,74,.2)}
+body.gold .tile i{color:var(--p)}body.gold .tile i svg{filter:drop-shadow(0 0 .6vw rgba(217,180,74,.8))}
+body.gold .tile b{background:rgba(25,35,70,.85)}
+body.gold .tile:focus,body.gold .tile.sel{border-color:#ffd56a;background:linear-gradient(#2c2310,#151006);box-shadow:0 0 2.2vw rgba(255,200,80,.9)}
+body.gold .tile:focus i,body.gold .tile.sel i{color:#ffe08a}
+@media (orientation:portrait){.tile{height:24vw}.tile i svg{width:9vw}.tile b{font-size:3vw}.logo h1{font-size:7vw}.logo small{font-size:3vw}.ib{width:7vw}.cap span{font-size:3.5vw}.foot{font-size:2.8vw}}
 </style>
 </head>
 <body>
 <div id="home" class="scr on">
- <div class="bar"><div class="brand"><h1 id="appName">SAT 1000 TV</h1><small id="clock"></small></div>
- <button class="gbtn" id="priceBtn" onclick="openPay()">سعر التطبيق وطريقة الدفع</button></div>
+ <div class="head"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 3l4 4 4-4"/><path d="M10 11v5l4.5-2.5z" fill="var(--p)"/></svg>
+ <div><h1 id="appName">SAT 1000 TV</h1><small>Live TV • Movies • Series</small></div></div>
+ <div class="hic"><button class="ib" onclick="$('q').value='';openSec('live');setTimeout(()=>$('q').focus(),80)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="ib" onclick="openSettings()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button class="ib" onclick="A.exit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button><br>
+ <button class="gbtn small" id="priceBtn" onclick="openPay()">سعر التطبيق وطريقة الدفع</button></div></div>
  <div class="notice" id="notice" hidden><span></span></div>
- <div class="hero"><h2 id="wTitle"></h2><p id="wText"></p>
+ <div class="hero" id="hero"><h2 id="wTitle"></h2><p id="wText"></p>
   <div class="btns"><button class="gbtn fill" onclick="quickPlay()">▶ تشغيل سريع</button><button class="gbtn" onclick="loadAll(true)">⟳ تحديث السيرفرات</button></div></div>
+ <div class="cap"><span id="capTxt">القنوات المباشرة</span></div>
  <div class="menu" id="menu"></div>
+ <div class="foot"><span>🏠 <b id="footName">SAT 1000 TV</b></span><span id="clock"></span><span>💛 مشاهدة ممتعة</span></div>
 </div>
 <div id="list" class="scr">
  <div class="bar"><button class="gbtn" onclick="show('home')">→ رجوع</button><input class="search" id="q" placeholder="بحث..." oninput="renderItems()"><h1 id="lTitle" style="margin:0;font-size:2.2vw"></h1></div>
@@ -61,14 +91,14 @@ button{font-family:inherit;cursor:pointer;outline:none}
 <script>
 const A=window.Android||{httpGet:()=>"",play:(u,t)=>window.open(u),getPref:k=>localStorage.getItem(k),setPref:(k,v)=>localStorage.setItem(k,v),versionName:()=>"1.0",openUrl:u=>window.open(u),exit:()=>{}};
 const DEF_URL="https://kazzaz.site/sapro/config.json";
-const ICONS={live:"📡",radio:"📻",recent:"🕘",movies:"🎬",series:"🎞️",favorites:"⭐",top:"🔥",settings:"⚙️"};
+const ICONS={"live": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8 3l4 4 4-4M10.5 11v5l4-2.5z\"/></svg>", "radio": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"8\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 8l10-5M6 13h5M6 16h5\"/><circle cx=\"16\" cy=\"14.5\" r=\"2\"/></svg>", "recent": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5M12 7v5l3 2\"/></svg>", "movies": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"9\" width=\"18\" height=\"11\" rx=\"1.5\"/><path d=\"M3 9l2-5 16 2-1 3M8 4.5l1 3.5M13 5l1 3.5M10.5 12v5l4-2.5z\"/></svg>", "series": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"8\" width=\"16\" height=\"12\" rx=\"2\"/><path d=\"M6 5h14a2 2 0 0 1 2 2v9M8.5 11v6l4.5-3z\"/></svg>", "favorites": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z\"/></svg>", "top": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 20v-6M10 20V9M15 20v-9M20 20V5\"/></svg>", "settings": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>"};const EMO={live:"📡",radio:"📻",movies:"🎬",series:"🎞️"};
 const ORDER=["live","radio","recent","movies","series","favorites","top","settings"];
 let cfg={sections:{}},data={live:[],radio:[],movies:[],series:[]},cur=null,curGroup="الكل";
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const st=(k,d)=>{try{return JSON.parse(A.getPref(k))??d}catch(e){return d}},sv=(k,v)=>A.setPref(k,JSON.stringify(v));
 function toast(m){$("toast").textContent=m;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",2500)}
 function show(id){document.querySelectorAll(".scr").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");setTimeout(()=>($(id).querySelector(".tile.sel,.item,.grp,button,input")||{}).focus?.(),50)}
-function tick(){const d=new Date();$("clock").textContent=d.toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})+" • "+d.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}
+function tick(){const d=new Date();if($("clock"))$("clock").textContent=d.toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})+" • "+d.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}
 setInterval(tick,30000);tick();
 function parseM3U(txt,section){const out=[];let meta=null;for(const raw of txt.split(/\r?\n/)){const l=raw.trim();if(!l)continue;
  if(l.startsWith("#EXTINF")){meta={name:l.slice(l.lastIndexOf(",")+1).trim(),logo:(l.match(/tvg-logo="([^"]*)"/)||[])[1]||"",group:(l.match(/group-title="([^"]*)"/)||[])[1]||"عام",section}}
@@ -76,12 +106,13 @@ function parseM3U(txt,section){const out=[];let meta=null;for(const raw of txt.s
 function verNum(v){return String(v||"0").split(".").map(Number).reduce((a,n)=>a*1000+(n||0),0)}
 function applyCfg(){const c=cfg.colors||{},r=document.documentElement.style;
  c.primary&&r.setProperty("--p",c.primary);c.bg1&&r.setProperty("--b1",c.bg1);c.bg2&&r.setProperty("--b2",c.bg2);c.card&&r.setProperty("--card",c.card);c.text&&r.setProperty("--t",c.text);
+ document.body.classList.toggle("gold",(st("style","")||cfg.style||"blue")=="gold");
  if(cfg.backgroundImage)document.body.style.backgroundImage=`linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("${cfg.backgroundImage}")`;
- $("appName").textContent=cfg.appName||"SAT 1000 TV";$("wTitle").textContent=cfg.welcomeTitle||"";$("wText").textContent=cfg.welcomeText||"";
+ $("appName").textContent=$("footName").textContent=cfg.appName||"SAT 1000 TV";$("wTitle").textContent=cfg.welcomeTitle||"";$("wText").textContent=cfg.welcomeText||"";
  $("priceBtn").textContent=cfg.priceText||"سعر التطبيق وطريقة الدفع";$("priceBtn").hidden=!cfg.priceText&&!cfg.paymentInfo;
  $("notice").hidden=!cfg.notice;$("notice").firstChild.textContent=cfg.notice||"";
  const secs=ORDER.filter(s=>(cfg.sections?.[s]?.on)!==false);
- $("menu").innerHTML=secs.map((s,i)=>`<button class="tile${i?"":" sel"}" onclick="openSec('${s}')"><i>${ICONS[s]}</i>${esc(cfg.sections?.[s]?.title||s)}</button>`).join("");
+ $("menu").innerHTML=secs.map((s,i)=>`<button class="tile${i?"":" sel"}" data-s="${s}" onclick="openSec('${s}')"><i>${ICONS[s]}</i><b>${esc(cfg.sections?.[s]?.title||s)}</b></button>`).join("");
  if(cfg.maintenance){$("lockMsg").textContent=cfg.maintenanceMsg||"صيانة";show("lock");return false}
  if(cfg.minVersion&&verNum(A.versionName())<verNum(cfg.minVersion)){$("lockMsg").innerHTML="يوجد تحديث إلزامي للتطبيق<br><br>"+(cfg.updateUrl?`<button class="gbtn fill" onclick="A.openUrl('${esc(cfg.updateUrl)}')">تحميل التحديث</button>`:"");show("lock");return false}
  if(cfg.requireCode&&!(cfg.codes||[]).includes(st("code",""))){askCode();return false}
@@ -109,7 +140,7 @@ function openSec(s){if(s=="settings")return openSettings();cur=s;curGroup="ال�
 let shown=[];
 function renderItems(){const q=$("q").value.trim().toLowerCase(),favs=st("favs",[]).map(f=>f.url);
  shown=itemsOf(cur).filter(x=>(curGroup=="الكل"||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,500);
- $("items").innerHTML=shown.length?shown.map((x,i)=>`<button class="item" data-i="${i}">${favs.includes(x.url)?'<span class="fav">★</span>':""}${x.logo?`<img src="${esc(x.logo)}" loading="lazy" onerror="this.style.visibility='hidden'">`:`<i style="font-size:3vw;font-style:normal">${ICONS[x.section]||"📺"}</i>`}<span>${esc(x.name)}</span></button>`).join(""):`<div class="msg">لا يوجد محتوى. أضف سيرفرات من لوحة التحكم.</div>`}
+ $("items").innerHTML=shown.length?shown.map((x,i)=>`<button class="item" data-i="${i}">${favs.includes(x.url)?'<span class="fav">★</span>':""}${x.logo?`<img src="${esc(x.logo)}" loading="lazy" onerror="this.style.visibility='hidden'">`:`<i style="font-size:3vw;font-style:normal">${EMO[x.section]||"📺"}</i>`}<span>${esc(x.name)}</span></button>`).join(""):`<div class="msg">لا يوجد محتوى. أضف سيرفرات من لوحة التحكم.</div>`}
 $("items").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)play(shown[b.dataset.i])});
 let pressT;$("items").addEventListener("keydown",e=>{if(e.key=="Enter"||e.keyCode==23){if(!pressT)pressT=setTimeout(()=>{const b=e.target.closest(".item");if(b){toggleFav(shown[b.dataset.i]);pressT="done"}},700);e.preventDefault()}});
 $("items").addEventListener("keyup",e=>{if(e.key=="Enter"||e.keyCode==23){if(pressT!="done"){clearTimeout(pressT);const b=e.target.closest(".item");if(b)play(shown[b.dataset.i])}pressT=null}});
@@ -120,9 +151,11 @@ function quickPlay(){const x=st("last",null)||data.live[0];x?play(x):toast("لا
 function openPay(){$("pTitle").textContent=cfg.priceText||"السعر";$("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.paymentInfo||"لا توجد معلومات حالياً")}</div>`+(cfg.contactUrl?`<br><button class="gbtn fill sbtn" onclick="A.openUrl('${esc(cfg.contactUrl)}')">تواصل معنا</button>`:"");show("page")}
 function openSettings(){$("pTitle").textContent="الإعدادات";$("pBody").innerHTML=`<p>رابط ملف الإعدادات (config.json)</p><input id="urlIn" value="${esc(st("cfgUrl",DEF_URL))}">
  <button class="gbtn fill sbtn" onclick="sv('cfgUrl',$('urlIn').value.trim());loadAll(true)">حفظ وتحديث</button>
- <button class="gbtn sbtn" onclick="sv('recent',[]);toast('تم مسح السجل')">مسح سجل المشاهدة</button>
+ <p>ستايل الواجهة</p><button class="gbtn sbtn" onclick="sv('style','blue');applyCfg();toast('الستايل الأزرق')">🔵 أزرق</button><button class="gbtn sbtn" onclick="sv('style','gold');applyCfg();toast('الستايل الذهبي')">🟡 ذهبي</button><br><br><button class="gbtn sbtn" onclick="sv('recent',[]);toast('تم مسح السجل')">مسح سجل المشاهدة</button>
  <button class="gbtn sbtn" onclick="sv('favs',[]);toast('تم مسح المفضلة')">مسح المفضلة</button>
  <p style="opacity:.7">الإصدار ${esc(A.versionName())}</p>`;show("page")}
+const CAPS={live:"القنوات المباشرة",radio:"محطات الراديو",recent:"شاهدت مؤخراً",movies:"أحدث الأفلام",series:"المسلسلات",favorites:"قنواتك المفضلة",top:"الأكثر مشاهدة",settings:"إعدادات التطبيق"};
+document.addEventListener("focusin",e=>{const t=e.target.closest(".tile");if(t)$("capTxt").textContent=CAPS[t.dataset.s]||t.textContent});
 // D-pad navigation
 document.addEventListener("keydown",e=>{const k={37:"l",38:"u",39:"r",40:"d"}[e.keyCode];if(!k||document.activeElement?.tagName=="INPUT"&&(k=="l"||k=="r"))return;
  const els=[...document.querySelectorAll(".scr.on button:not([hidden]),.scr.on input")].filter(x=>x.offsetParent);const a=document.activeElement;if(!els.includes(a)){els[0]?.focus();return}
