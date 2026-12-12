@@ -213,7 +213,7 @@ function openSec(s){if(s=="settings")return openSettings();cur=s;$("q").value=""
  $("groups").innerHTML=gs.map(g=>`<button class="grp" data-g="${esc(g)}"><span class="fl">${FLAGS[g]||"📺"}</span><span class="nm">${esc(g)}</span><span class="ct">${gcnt[g]}</span><span class="ar">‹</span></button>`).join("");
  $("list").classList.add("gmode");curGroup=null;
  $("lTitle").textContent=`${cfg.sections?.[s]?.title||s} • ${gs.length-1} مجموعة  |  كل القنوات ${gall.length}`;
- show("list");setTimeout(()=>(document.querySelector(".grp")||{}).focus?.(),60)}
+ show("list");enterGroup(gs.length>1&&s=="live"?gs[1]:"الكل")}
 function enterGroup(g){curGroup=g;$("list").classList.remove("gmode");document.querySelectorAll(".grp").forEach(x=>x.classList.toggle("on",x.dataset.g==g));renderItems();setTimeout(()=>(document.querySelector(".card")||{}).focus?.(),60)}
 $("groups").addEventListener("click",e=>{const b=e.target.closest(".grp");if(b)enterGroup(b.dataset.g)});
 let shown=[];
@@ -231,7 +231,7 @@ function preview(i){pv=i;const x=shown[i];document.querySelectorAll(".item.cur")
  <div class="pinfo"><span class="ph">${esc(initials(c.nm))}</span><div><h3>${esc(c.nm)}</h3><small>${esc(x.group||"")}${c.q?" • "+c.q:""}</small></div></div>
  <div class="pbtns"><button class="gbtn fill" onclick="play(shown[pv])">▶ تشغيل مباشر</button><button class="gbtn" onclick="toggleFav(shown[pv]);preview(pv)">${fav?"★ في المفضلة":"☆ أضف للمفضلة"}</button></div>`}
 
-function listBack(){if(curGroup!=null&&!$("list").classList.contains("gmode")){curGroup=null;$("list").classList.add("gmode");$("q").value="";$("lTitle").textContent=(cfg.sections?.[cur]?.title||cur)+" • كل القنوات "+gall.length;setTimeout(()=>(document.querySelector(".grp.on")||document.querySelector(".grp")||{}).focus?.(),60);document.querySelectorAll(".grp").forEach(x=>x.classList.remove("on"))}else show("home")}
+function listBack(){if(false){curGroup=null;$("list").classList.add("gmode");$("q").value="";$("lTitle").textContent=(cfg.sections?.[cur]?.title||cur)+" • كل القنوات "+gall.length;setTimeout(()=>(document.querySelector(".grp.on")||document.querySelector(".grp")||{}).focus?.(),60);document.querySelectorAll(".grp").forEach(x=>x.classList.remove("on"))}else show("home")}
 $("items").addEventListener("click",e=>{const b=e.target.closest(".item,.card");if(b)play(shown[b.dataset.i])});
 let pressT;$("items").addEventListener("keydown",e=>{if(e.key=="Enter"||e.keyCode==23){if(!pressT)pressT=setTimeout(()=>{const b=e.target.closest(".item,.card");if(b){toggleFav(shown[b.dataset.i]);pressT="done"}},700);e.preventDefault()}});
 $("items").addEventListener("keyup",e=>{if(e.key=="Enter"||e.keyCode==23){if(pressT!="done"){clearTimeout(pressT);const b=e.target.closest(".item,.card");if(b)play(shown[b.dataset.i])}pressT=null}});
