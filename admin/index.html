@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة تحكم SAT 1000 TV</title>
+<style>
+:root{--gold:#d9b44a;--bg:#120c2b;--card:#1d1640;--line:#3a2f6b;--txt:#f3eefc;--mut:#a99fcf}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:var(--bg);color:var(--txt)}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#0c0820;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:20px;color:var(--gold)}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px}
+nav button{background:var(--card);color:var(--txt);border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer}
+nav button.on{background:var(--gold);color:#1b1300;font-weight:700}
+main{padding:0 20px 40px;max-width:1100px;margin:auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}
+input,textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0f0a26;color:var(--txt);font-size:15px}
+textarea{min-height:80px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.btn{background:var(--gold);color:#1b1300;border:0;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer}
+.btn.sec{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+.btn.del{background:#7a1d2e;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right}
+.sw{display:flex;align-items:center;gap:8px;margin:6px 0}.sw input{width:auto}
+pre{background:#0a0618;padding:12px;border-radius:10px;overflow:auto;max-height:400px;direction:ltr;text-align:left}
+.hint{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>لوحة تحكم SAT 1000 TV</h1>
+<div><button class="btn sec" onclick="imp.click()">استيراد</button> <button class="btn" onclick="exportCfg()">تصدير config.json</button>
+<input type="file" id="imp" accept=".json" hidden onchange="importCfg(this)"></div></header>
+<nav id="tabs"></nav>
+<main>
+<section id="t-general"><div class="card">
+<div class="row">
+<div><label>اسم التطبيق</label><input data-k="appName"></div>
+<div><label>رقم الإصدار</label><input data-k="version"></div></div>
+<label>عنوان الترحيب</label><input data-k="welcomeTitle">
+<label>نص الترحيب</label><textarea data-k="welcomeText"></textarea>
+<label>شريط إعلان متحرك (اتركه فارغاً لإخفائه)</label><input data-k="notice">
+</div></section>
+
+<section id="t-design"><div class="card"><div class="row">
+<div><label>اللون الذهبي (الأساسي)</label><input type="color" data-k="colors.primary"></div>
+<div><label>الخلفية 1</label><input type="color" data-k="colors.bg1"></div>
+<div><label>الخلفية 2</label><input type="color" data-k="colors.bg2"></div>
+<div><label>لون البطاقات</label><input type="color" data-k="colors.card"></div>
+<div><label>لون النص</label><input type="color" data-k="colors.text"></div></div>
+<label>رابط صورة خلفية (اختياري)</label><input data-k="backgroundImage">
+<label>رابط شعار (اختياري)</label><input data-k="logo">
+</div></section>
+
+<section id="t-sections"><div class="card"><p class="hint">فعّل أو عطّل أقسام الشاشة الرئيسية وغيّر أسماءها.</p><div id="secList"></div></div></section>
+
+<section id="t-sources"><div class="card">
+<p class="hint">أضف قوائم M3U مرخّصة أو مجانية، واختر القسم الذي تظهر فيه.</p>
+<div class="row"><div><label>الاسم</label><input id="sName"></div>
+<div><label>رابط M3U</label><input id="sUrl" placeholder="https://..."></div>
+<div><label>القسم</label><select id="sSec"></select></div></div><br>
+<button class="btn" onclick="addSource()">إضافة سيرفر</button>
+<table><thead><tr><th>الاسم</th><th>القسم</th><th>الرابط</th><th>مفعّل</th><th></th></tr></thead><tbody id="srcBody"></tbody></table>
+</div></section>
+
+<section id="t-channels"><div class="card">
+<p class="hint">قنوات أو أفلام تضيفها يدوياً بروابط مباشرة (m3u8 / mp4).</p>
+<div class="row"><div><label>الاسم</label><input id="cName"></div>
+<div><label>رابط البث</label><input id="cUrl"></div>
+<div><label>رابط الشعار</label><input id="cLogo"></div>
+<div><label>المجموعة</label><input id="cGroup" placeholder="أخبار، رياضة..."></div>
+<div><label>القسم</label><select id="cSec"></select></div></div><br>
+<button class="btn" onclick="addChannel()">إضافة</button>
+<table><thead><tr><th>الاسم</th><th>المجموعة</th><th>القسم</th><th></th></tr></thead><tbody id="chBody"></tbody></table>
+</div></section>
+
+<section id="t-pay"><div class="card">
+<label>نص زر السعر</label><input data-k="priceText">
+<label>تفاصيل السعر وطريقة الدفع</label><textarea data-k="paymentInfo" style="min-height:140px"></textarea>
+<div class="sw"><input type="checkbox" data-k="requireCode" id="rc"><label for="rc" style="margin:0">طلب كود تفعيل لفتح التطبيق</label></div>
+<label>أكواد التفعيل الصالحة (كل كود في سطر)</label><textarea id="codes"></textarea>
+<label>رابط التواصل (واتساب / تيليغرام)</label><input data-k="contactUrl">
+</div></section>
+
+<section id="t-update"><div class="card">
+<div class="sw"><input type="checkbox" data-k="maintenance" id="mt"><label for="mt" style="margin:0">وضع الصيانة (يغلق التطبيق مع رسالة)</label></div>
+<label>رسالة الصيانة</label><input data-k="maintenanceMsg">
+<label>أحدث إصدار (يظهر للمستخدمين إشعار تحديث اختياري)</label><input data-k="latestVersion">
+<label>ما الجديد في التحديث</label><textarea data-k="changelog"></textarea>
+<label>أقل إصدار مسموح (يطلب التحديث لما دونه)</label><input data-k="minVersion">
+<label>رابط تحميل التحديث APK</label><input data-k="updateUrl" placeholder="https://kazzaz.site/sat1000/SAT1000TV.apk">
+</div></section>
+
+<section id="t-export"><div class="card">
+<p class="hint">ارفع الملف إلى موقعك (مثلاً kazzaz.site/sat1000/config.json). التطبيق يقرأه عند كل تشغيل وعند الضغط على «تحديث السيرفرات».</p>
+<button class="btn" onclick="exportCfg()">تحميل config.json</button> <button class="btn sec" onclick="copyCfg()">نسخ</button> <button class="btn del" onclick="resetCfg()">إعادة ضبط</button>
+<pre id="preview"></pre></div></section>
+</main>
+<script>
+const SECTIONS=["live","radio","recent","movies","series","favorites","top","settings"];
+const DEF={appName:"SAT 1000 TV",version:"1.0",welcomeTitle:"مرحباً بك في عالم SAT 1000 TV",welcomeText:"اختر من القائمة بالأسفل لمشاهدة القنوات والأفلام والمسلسلات.",notice:"",
+colors:{primary:"#d9b44a",bg1:"#1a1150",bg2:"#07051a",card:"#16123a",text:"#ffffff"},backgroundImage:"",logo:"",
+sections:{live:{on:true,title:"بث مباشر"},radio:{on:true,title:"راديو"},recent:{on:true,title:"المشاهدة الأخيرة"},movies:{on:true,title:"أفلام"},series:{on:true,title:"مسلسلات"},favorites:{on:true,title:"المفضلة"},top:{on:true,title:"الأكثر"},settings:{on:true,title:"الإعدادات"}},
+sources:[],channels:[],priceText:"سعر التطبيق وطريقة الدفع",paymentInfo:"",requireCode:false,codes:[],contactUrl:"",maintenance:false,maintenanceMsg:"التطبيق تحت الصيانة",minVersion:"1.0",latestVersion:"1.1",changelog:"",updateUrl:"https://kazzaz.site/sat1000/SAT1000TV.apk"};
+let cfg;try{cfg=JSON.parse(localStorage.getItem("sat_cfg"))}catch(e){}cfg=Object.assign(structuredClone(DEF),cfg||{});
+const TABS=[["general","عام"],["design","التصميم"],["sections","الأقسام"],["sources","السيرفرات M3U"],["channels","قنوات يدوية"],["pay","السعر والتفعيل"],["update","الصيانة والتحديث"],["export","تصدير"]];
+tabs.innerHTML=TABS.map(([k,v],i)=>`<button data-t="${k}" class="${i?'':'on'}">${v}</button>`).join("");
+tabs.onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll("nav button,section").forEach(x=>x.classList.remove("on"));e.target.classList.add("on");document.getElementById("t-"+t).classList.add("on")};
+document.getElementById("t-general").classList.add("on");
+const get=(o,p)=>p.split(".").reduce((a,k)=>a?.[k],o),set=(o,p,v)=>{const ks=p.split(".");const l=ks.pop();ks.reduce((a,k)=>a[k]??={},o)[l]=v};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function save(){cfg.codes=codes.value.split("\n").map(s=>s.trim()).filter(Boolean);try{localStorage.setItem("sat_cfg",JSON.stringify(cfg))}catch(e){}preview.textContent=JSON.stringify(cfg,null,2)}
+function render(){
+document.querySelectorAll("[data-k]").forEach(el=>{const v=get(cfg,el.dataset.k);if(el.type=="checkbox")el.checked=!!v;else el.value=v??"";
+el.oninput=el.onchange=()=>{set(cfg,el.dataset.k,el.type=="checkbox"?el.checked:el.value);save()}});
+codes.value=(cfg.codes||[]).join("\n");codes.oninput=save;
+const opts=SECTIONS.filter(s=>!["recent","favorites","top","settings"].includes(s)).map(s=>`<option value="${s}">${cfg.sections[s].title}</option>`).join("");sSec.innerHTML=cSec.innerHTML=opts;
+secList.innerHTML=SECTIONS.map(s=>`<div class="sw"><input type="checkbox" ${cfg.sections[s].on?"checked":""} onchange="cfg.sections.${s}.on=this.checked;save()"><input style="max-width:260px" value="${esc(cfg.sections[s].title)}" oninput="cfg.sections.${s}.title=this.value;save()"> <span class="hint">${s}</span></div>`).join("");
+srcBody.innerHTML=cfg.sources.map((s,i)=>`<tr><td>${esc(s.name)}</td><td>${s.section}</td><td style="direction:ltr;max-width:280px;overflow:hidden">${esc(s.url)}</td><td><input type="checkbox" ${s.on!==false?"checked":""} onchange="cfg.sources[${i}].on=this.checked;save()"></td><td><button class="btn del" onclick="cfg.sources.splice(${i},1);save();render()">حذف</button></td></tr>`).join("");
+chBody.innerHTML=cfg.channels.map((c,i)=>`<tr><td>${esc(c.name)}</td><td>${esc(c.group)}</td><td>${c.section}</td><td><button class="btn del" onclick="cfg.channels.splice(${i},1);save();render()">حذف</button></td></tr>`).join("");
+save()}
+function addSource(){if(!sUrl.value)return;cfg.sources.push({name:sName.value||"سيرفر",url:sUrl.value.trim(),section:sSec.value,on:true});sName.value=sUrl.value="";save();render()}
+function addChannel(){if(!cUrl.value)return;cfg.channels.push({name:cName.value||"قناة",url:cUrl.value.trim(),logo:cLogo.value.trim(),group:cGroup.value||"عام",section:cSec.value});cName.value=cUrl.value=cLogo.value="";save();render()}
+function exportCfg(){save();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(cfg,null,2)],{type:"application/json"}));a.download="config.json";a.click()}
+function copyCfg(){save();navigator.clipboard?.writeText(preview.textContent)}
+function importCfg(inp){const r=new FileReader();r.onload=()=>{try{cfg=Object.assign(structuredClone(DEF),JSON.parse(r.result));render()}catch(e){alert("ملف غير صالح")}};r.readAsText(inp.files[0])}
+function resetCfg(){if(confirm("إعادة الضبط؟")){cfg=structuredClone(DEF);render()}}
+render();
+</script>
+</body></html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+:root{--p:#d9b44a;--b1:#1a1150;--b2:#07051a;--card:#16123a;--t:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",Tahoma,sans-serif;color:var(--t);
+background:radial-gradient(ellipse at 30% 30%,var(--b1),var(--b2));background-size:cover}
+.scr{display:none;height:100%;flex-direction:column;padding:2.2vw}.scr.on{display:flex}
+.bar{display:flex;justify-content:space-between;align-items:center;border:1px solid color-mix(in srgb,var(--p) 40%,transparent);border-radius:2vw;padding:1.2vw 2vw;background:rgba(0,0,0,.35)}
+.brand h1{margin:0;font-size:2.4vw}.brand small{opacity:.8;font-size:1.3vw}
+.gbtn{border:2px solid var(--p);color:var(--p);background:rgba(0,0,0,.4);border-radius:2vw;padding:.9vw 2vw;font-size:1.5vw;font-weight:700}
+.fill{background:var(--p);color:#1b1300}
+.hero{margin:4vw 0 2vw;border-radius:2vw;padding:2.4vw;text-align:center;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08)}
+.hero h2{font-size:3.4vw;margin:0 0 1vw}.hero p{font-size:1.5vw;opacity:.85;margin:0 0 2vw}
+.hero .btns{display:flex;gap:1.5vw;justify-content:center}
+.notice{overflow:hidden;white-space:nowrap;color:var(--p);font-size:1.4vw;margin-top:1vw}.notice span{display:inline-block;animation:mq 20s linear infinite}
+@keyframes mq{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
+.menu{margin-top:auto;display:flex;gap:1.1vw;padding:1vw;border-radius:2vw;background:rgba(0,0,0,.4)}
+.tile{flex:1;aspect-ratio:1/1.1;border-radius:1.4vw;background:var(--card);border:2px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vw;font-size:1.6vw;font-weight:700;color:var(--t);transition:.15s}
+.tile i{font-style:normal;font-size:4.4vw}
+button{font-family:inherit;cursor:pointer;outline:none}
+:focus{outline:none}
+.tile:focus,.tile.sel{border-color:var(--p);background:color-mix(in srgb,var(--p) 30%,var(--card));transform:scale(1.07);box-shadow:0 0 2vw color-mix(in srgb,var(--p) 50%,transparent)}
+.gbtn:focus,.item:focus,.grp:focus,.sbtn:focus{box-shadow:0 0 0 .3vw #fff;transform:scale(1.04)}
+.list{display:flex;gap:1.5vw;flex:1;min-height:0;margin-top:1.5vw}
+.groups{width:24%;overflow:auto;display:flex;flex-direction:column;gap:.5vw}
+.grp{text-align:right;padding:1vw;border-radius:1vw;background:var(--card);color:var(--t);border:0;font-size:1.4vw}
+.grp.on{background:var(--p);color:#1b1300}
+.items{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(14vw,1fr));gap:1vw;align-content:start}
+.item{background:var(--card);border:2px solid transparent;border-radius:1.2vw;padding:1vw;color:var(--t);display:flex;flex-direction:column;align-items:center;gap:.6vw;font-size:1.3vw;position:relative}
+.item img{width:100%;aspect-ratio:16/10;object-fit:contain;background:rgba(0,0,0,.3);border-radius:.8vw}
+.item .fav{position:absolute;top:.5vw;left:.6vw;color:var(--p)}
+.search{flex:1;margin:0 2vw;padding:1vw;border-radius:1.5vw;border:1px solid var(--p);background:rgba(0,0,0,.4);color:var(--t);font-size:1.5vw}
+.msg{margin:auto;text-align:center;font-size:2vw;opacity:.85;white-space:pre-line}
+.panel{margin:2vw auto;max-width:70vw;width:100%;background:rgba(0,0,0,.5);border-radius:2vw;padding:2vw;font-size:1.6vw;overflow:auto}
+.panel input{width:100%;padding:1vw;font-size:1.5vw;border-radius:1vw;border:1px solid var(--p);background:#0b0820;color:#fff;margin:1vw 0;direction:ltr}
+.sbtn{margin:.5vw}
+#toast{position:fixed;bottom:3vw;left:50%;transform:translateX(-50%);background:var(--p);color:#1b1300;padding:1vw 2vw;border-radius:2vw;font-size:1.5vw;display:none;z-index:9}
+@media (orientation:portrait){.tile{font-size:3vw}.tile i{font-size:7vw}.menu{flex-wrap:wrap}.tile{flex:0 0 22%}.hero h2{font-size:6vw}.hero p,.gbtn{font-size:3vw}.brand h1{font-size:5vw}.brand small{font-size:2.6vw}.items{grid-template-columns:repeat(2,1fr)}.item,.grp{font-size:3vw}.groups{width:32%}}
+</style>
+</head>
+<body>
+<div id="home" class="scr on">
+ <div class="bar"><div class="brand"><h1 id="appName">SAT 1000 TV</h1><small id="clock"></small></div>
+ <button class="gbtn" id="priceBtn" onclick="openPay()">سعر التطبيق وطريقة الدفع</button></div>
+ <div class="notice" id="notice" hidden><span></span></div>
+ <div class="hero"><h2 id="wTitle"></h2><p id="wText"></p>
+  <div class="btns"><button class="gbtn fill" onclick="quickPlay()">▶ تشغيل سريع</button><button class="gbtn" onclick="loadAll(true)">⟳ تحديث السيرفرات</button></div></div>
+ <div class="menu" id="menu"></div>
+</div>
+<div id="list" class="scr">
+ <div class="bar"><button class="gbtn" onclick="show('home')">→ رجوع</button><input class="search" id="q" placeholder="بحث..." oninput="renderItems()"><h1 id="lTitle" style="margin:0;font-size:2.2vw"></h1></div>
+ <div class="list"><div class="groups" id="groups"></div><div class="items" id="items"></div></div>
+</div>
+<div id="page" class="scr"><div class="bar"><button class="gbtn" onclick="show('home')">→ رجوع</button><h1 id="pTitle" style="margin:0;font-size:2.2vw"></h1></div><div class="panel" id="pBody"></div></div>
+<div id="lock" class="scr"><div class="msg" id="lockMsg"></div></div>
+<div id="toast"></div>
+<script>
+const A=window.Android||{httpGet:()=>"",play:(u,t)=>window.open(u),getPref:k=>localStorage.getItem(k),setPref:(k,v)=>localStorage.setItem(k,v),versionName:()=>"1.0",openUrl:u=>window.open(u),exit:()=>{}};
+const DEF_URL="https://kazzaz.site/sapro/config.json";
+const ICONS={live:"📡",radio:"📻",recent:"🕘",movies:"🎬",series:"🎞️",favorites:"⭐",top:"🔥",settings:"⚙️"};
+const ORDER=["live","radio","recent","movies","series","favorites","top","settings"];
+let cfg={sections:{}},data={live:[],radio:[],movies:[],series:[]},cur=null,curGroup="الكل";
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const st=(k,d)=>{try{return JSON.parse(A.getPref(k))??d}catch(e){return d}},sv=(k,v)=>A.setPref(k,JSON.stringify(v));
+function toast(m){$("toast").textContent=m;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",2500)}
+function show(id){document.querySelectorAll(".scr").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");setTimeout(()=>($(id).querySelector(".tile.sel,.item,.grp,button,input")||{}).focus?.(),50)}
+function tick(){const d=new Date();$("clock").textContent=d.toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})+" • "+d.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}
+setInterval(tick,30000);tick();
+function parseM3U(txt,section){const out=[];let meta=null;for(const raw of txt.split(/\r?\n/)){const l=raw.trim();if(!l)continue;
+ if(l.startsWith("#EXTINF")){meta={name:l.slice(l.lastIndexOf(",")+1).trim(),logo:(l.match(/tvg-logo="([^"]*)"/)||[])[1]||"",group:(l.match(/group-title="([^"]*)"/)||[])[1]||"عام",section}}
+ else if(!l.startsWith("#")){out.push(Object.assign(meta||{name:l.split("/").pop(),logo:"",group:"عام",section},{url:l}));meta=null}}return out}
+function verNum(v){return String(v||"0").split(".").map(Number).reduce((a,n)=>a*1000+(n||0),0)}
+function applyCfg(){const c=cfg.colors||{},r=document.documentElement.style;
+ c.primary&&r.setProperty("--p",c.primary);c.bg1&&r.setProperty("--b1",c.bg1);c.bg2&&r.setProperty("--b2",c.bg2);c.card&&r.setProperty("--card",c.card);c.text&&r.setProperty("--t",c.text);
+ if(cfg.backgroundImage)document.body.style.backgroundImage=`linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("${cfg.backgroundImage}")`;
+ $("appName").textContent=cfg.appName||"SAT 1000 TV";$("wTitle").textContent=cfg.welcomeTitle||"";$("wText").textContent=cfg.welcomeText||"";
+ $("priceBtn").textContent=cfg.priceText||"سعر التطبيق وطريقة الدفع";$("priceBtn").hidden=!cfg.priceText&&!cfg.paymentInfo;
+ $("notice").hidden=!cfg.notice;$("notice").firstChild.textContent=cfg.notice||"";
+ const secs=ORDER.filter(s=>(cfg.sections?.[s]?.on)!==false);
+ $("menu").innerHTML=secs.map((s,i)=>`<button class="tile${i?"":" sel"}" onclick="openSec('${s}')"><i>${ICONS[s]}</i>${esc(cfg.sections?.[s]?.title||s)}</button>`).join("");
+ if(cfg.maintenance){$("lockMsg").textContent=cfg.maintenanceMsg||"صيانة";show("lock");return false}
+ if(cfg.minVersion&&verNum(A.versionName())<verNum(cfg.minVersion)){$("lockMsg").innerHTML="يوجد تحديث إلزامي للتطبيق<br><br>"+(cfg.updateUrl?`<button class="gbtn fill" onclick="A.openUrl('${esc(cfg.updateUrl)}')">تحميل التحديث</button>`:"");show("lock");return false}
+ if(cfg.requireCode&&!(cfg.codes||[]).includes(st("code",""))){askCode();return false}
+ maybeUpdate();return true}
+function maybeUpdate(){if(!cfg.latestVersion||!cfg.updateUrl||verNum(A.versionName())>=verNum(cfg.latestVersion))return;if(st("skipVer","")==cfg.latestVersion)return;
+ $("pTitle").textContent="تحديث جديد "+cfg.latestVersion;
+ $("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.changelog||"يتوفر إصدار جديد من التطبيق")}</div><br><button class="gbtn fill sbtn" onclick="A.openUrl('${esc(cfg.updateUrl)}')">تحميل التحديث من بلدنا</button><button class="gbtn sbtn" onclick="sv('skipVer',cfg.latestVersion);show('home')">لاحقاً</button>`;show("page")}
+function askCode(){$("pTitle").textContent="تفعيل التطبيق";$("pBody").innerHTML=`<p>أدخل كود التفعيل</p><input id="codeIn"><button class="gbtn fill sbtn" onclick="checkCode()">تفعيل</button><button class="gbtn sbtn" onclick="openPay()">طريقة الدفع</button>`;show("page");document.querySelector("#page .bar button").hidden=true}
+function checkCode(){const v=$("codeIn").value.trim();if((cfg.codes||[]).includes(v)){sv("code",v);document.querySelector("#page .bar button").hidden=false;toast("تم التفعيل");show("home")}else toast("كود غير صحيح")}
+function loadAll(manual){const url=st("cfgUrl",DEF_URL);toast("جارِ التحميل...");
+ setTimeout(()=>{let txt=A.httpGet(url);if(txt){try{cfg=JSON.parse(txt);sv("cfgCache",cfg)}catch(e){txt=""}}
+  if(!txt){cfg=st("cfgCache",cfg);if(manual)toast("تعذّر الاتصال، يتم استخدام النسخة المحفوظة")}
+  data={live:[],radio:[],movies:[],series:[]};
+  (cfg.channels||[]).forEach(c=>(data[c.section]||=[]).push(c));
+  (cfg.sources||[]).filter(s=>s.on!==false).forEach(s=>{const t=A.httpGet(s.url);if(t)(data[s.section]||=[]).push(...parseM3U(t,s.section))});
+  if(applyCfg()){if(document.querySelector("#lock.on,#page.on"))show("home");if(manual)toast("تم تحديث السيرفرات")}},50)}
+function itemsOf(s){if(s=="recent")return st("recent",[]);if(s=="favorites")return st("favs",[]);
+ if(s=="top"){const cnt=st("counts",{}),all=[].concat(...Object.values(data));return all.filter(x=>cnt[x.url]).sort((a,b)=>cnt[b.url]-cnt[a.url]).slice(0,60)}return data[s]||[]}
+function openSec(s){if(s=="settings")return openSettings();cur=s;curGroup="الكل";$("q").value="";$("lTitle").textContent=cfg.sections?.[s]?.title||s;
+ const gs=["الكل",...new Set(itemsOf(s).map(x=>x.group||"عام"))];
+ $("groups").innerHTML=gs.map(g=>`<button class="grp${g=="الكل"?" on":""}" data-g="${esc(g)}">${esc(g)}</button>`).join("");
+ $("groups").onclick=e=>{const b=e.target.closest(".grp");if(!b)return;curGroup=b.dataset.g;document.querySelectorAll(".grp").forEach(x=>x.classList.toggle("on",x==b));renderItems()};
+ renderItems();show("list")}
+let shown=[];
+function renderItems(){const q=$("q").value.trim().toLowerCase(),favs=st("favs",[]).map(f=>f.url);
+ shown=itemsOf(cur).filter(x=>(curGroup=="الكل"||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,500);
+ $("items").innerHTML=shown.length?shown.map((x,i)=>`<button class="item" data-i="${i}">${favs.includes(x.url)?'<span class="fav">★</span>':""}${x.logo?`<img src="${esc(x.logo)}" loading="lazy" onerror="this.style.visibility='hidden'">`:`<i style="font-size:3vw;font-style:normal">${ICONS[x.section]||"📺"}</i>`}<span>${esc(x.name)}</span></button>`).join(""):`<div class="msg">لا يوجد محتوى. أضف سيرفرات من لوحة التحكم.</div>`}
+$("items").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)play(shown[b.dataset.i])});
+let pressT;$("items").addEventListener("keydown",e=>{if(e.key=="Enter"||e.keyCode==23){if(!pressT)pressT=setTimeout(()=>{const b=e.target.closest(".item");if(b){toggleFav(shown[b.dataset.i]);pressT="done"}},700);e.preventDefault()}});
+$("items").addEventListener("keyup",e=>{if(e.key=="Enter"||e.keyCode==23){if(pressT!="done"){clearTimeout(pressT);const b=e.target.closest(".item");if(b)play(shown[b.dataset.i])}pressT=null}});
+$("items").addEventListener("contextmenu",e=>{const b=e.target.closest(".item");if(b){e.preventDefault();toggleFav(shown[b.dataset.i])}});
+function toggleFav(x){let f=st("favs",[]);const has=f.some(y=>y.url==x.url);f=has?f.filter(y=>y.url!=x.url):[x,...f];sv("favs",f);toast(has?"حُذف من المفضلة":"أُضيف للمفضلة");renderItems()}
+function play(x){if(!x)return;let r=st("recent",[]).filter(y=>y.url!=x.url);r.unshift(x);sv("recent",r.slice(0,50));const c=st("counts",{});c[x.url]=(c[x.url]||0)+1;sv("counts",c);sv("last",x);A.play(x.url,x.name)}
+function quickPlay(){const x=st("last",null)||data.live[0];x?play(x):toast("لا توجد قنوات بعد")}
+function openPay(){$("pTitle").textContent=cfg.priceText||"السعر";$("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.paymentInfo||"لا توجد معلومات حالياً")}</div>`+(cfg.contactUrl?`<br><button class="gbtn fill sbtn" onclick="A.openUrl('${esc(cfg.contactUrl)}')">تواصل معنا</button>`:"");show("page")}
+function openSettings(){$("pTitle").textContent="الإعدادات";$("pBody").innerHTML=`<p>رابط ملف الإعدادات (config.json)</p><input id="urlIn" value="${esc(st("cfgUrl",DEF_URL))}">
+ <button class="gbtn fill sbtn" onclick="sv('cfgUrl',$('urlIn').value.trim());loadAll(true)">حفظ وتحديث</button>
+ <button class="gbtn sbtn" onclick="sv('recent',[]);toast('تم مسح السجل')">مسح سجل المشاهدة</button>
+ <button class="gbtn sbtn" onclick="sv('favs',[]);toast('تم مسح المفضلة')">مسح المفضلة</button>
+ <p style="opacity:.7">الإصدار ${esc(A.versionName())}</p>`;show("page")}
+// D-pad navigation
+document.addEventListener("keydown",e=>{const k={37:"l",38:"u",39:"r",40:"d"}[e.keyCode];if(!k||document.activeElement?.tagName=="INPUT"&&(k=="l"||k=="r"))return;
+ const els=[...document.querySelectorAll(".scr.on button:not([hidden]),.scr.on input")].filter(x=>x.offsetParent);const a=document.activeElement;if(!els.includes(a)){els[0]?.focus();return}
+ const ra=a.getBoundingClientRect(),cx=ra.left+ra.width/2,cy=ra.top+ra.height/2;let best=null,bd=1e9;
+ for(const el of els){if(el==a)continue;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,dx=x-cx,dy=y-cy;
+  if((k=="l"&&dx>=-2)||(k=="r"&&dx<=2)||(k=="u"&&dy>=-2)||(k=="d"&&dy<=2))continue;const d=(k=="l"||k=="r")?Math.abs(dx)+Math.abs(dy)*3:Math.abs(dy)+Math.abs(dx)*3;if(d<bd){bd=d;best=el}}
+ if(best){e.preventDefault();document.querySelectorAll(".tile.sel").forEach(t=>t.classList.remove("sel"));best.focus();best.scrollIntoView({block:"nearest",inline:"nearest"})}});
+function onBack(){if($("home").classList.contains("on")||$("lock").classList.contains("on"))A.exit();else if(!document.querySelector("#page .bar button").hidden)show("home")}
+applyCfg();loadAll(false);
+</script>
+</body></html>
