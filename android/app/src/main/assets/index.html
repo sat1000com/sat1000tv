@@ -120,6 +120,8 @@ function applyCfg(){const c=cfg.colors||{},r=document.documentElement.style;
 function maybeUpdate(force){if(!force&&(!cfg.latestVersion||!cfg.updateUrl||verNum(A.versionName())>=verNum(cfg.latestVersion)||st("skipVer","")==cfg.latestVersion))return;
  $("pTitle").textContent="تحديث جديد "+cfg.latestVersion;
  $("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.changelog||"يتوفر إصدار جديد من التطبيق")}</div><br><button class="gbtn fill sbtn" id="updBtn" onclick="doUpdate()">⬇ تحديث الآن</button><div id="updBar" style="height:1vw;background:#222;border-radius:1vw;margin:1vw 0;overflow:hidden;display:none"><div id="updFill" style="height:100%;width:0;background:var(--p)"></div></div><span id="updTxt"></span><button class="gbtn sbtn" onclick="sv('skipVer',cfg.latestVersion);show('home')">لاحقاً</button>`;show("page")}
+function checkUpd(){toast("جارِ التحقق...");setTimeout(()=>{try{const c=JSON.parse(A.httpGet(st("cfgUrl",DEF_URL)));Object.assign(cfg,{latestVersion:c.latestVersion,changelog:c.changelog,updateUrl:c.updateUrl})}catch(e){}
+ if(cfg.latestVersion&&cfg.updateUrl&&verNum(A.versionName())<verNum(cfg.latestVersion))maybeUpdate(true);else toast("لديك أحدث إصدار ✔")},50)}
 function doUpdate(){if(!A.installUpdate)return A.openUrl(cfg.updateUrl);$("updBtn").disabled=true;$("updBar").style.display="block";$("updTxt").textContent="جارِ التحميل...";A.installUpdate(cfg.updateUrl)}
 function updProgress(p){if(p>=0){$("updFill").style.width=p+"%";$("updTxt").textContent="جارِ التحميل "+p+"%"}
  else if(p==-2){$("updTxt").textContent="فعّل «السماح بالتثبيت» ثم اضغط تحديث الآن مرة أخرى";$("updBtn").disabled=false}
@@ -157,7 +159,7 @@ function openSettings(){$("pTitle").textContent="الإعدادات";$("pBody").
  <button class="gbtn fill sbtn" onclick="sv('cfgUrl',$('urlIn').value.trim());loadAll(true)">حفظ وتحديث</button>
  <p>ستايل الواجهة</p><button class="gbtn sbtn" onclick="sv('style','blue');applyCfg();toast('الستايل الأزرق')">🔵 أزرق</button><button class="gbtn sbtn" onclick="sv('style','gold');applyCfg();toast('الستايل الذهبي')">🟡 ذهبي</button><br><br><button class="gbtn sbtn" onclick="sv('recent',[]);toast('تم مسح السجل')">مسح سجل المشاهدة</button>
  <button class="gbtn sbtn" onclick="sv('favs',[]);toast('تم مسح المفضلة')">مسح المفضلة</button>
- <p style="opacity:.7">الإصدار ${esc(A.versionName())}</p>`;show("page")}
+ <p>التحديثات</p><button class="gbtn fill sbtn" onclick="checkUpd()">🔄 التحقق من التحديثات</button><p style="opacity:.7">الإصدار ${esc(A.versionName())}</p>`;show("page")}
 const CAPS={live:"القنوات المباشرة",radio:"محطات الراديو",recent:"شاهدت مؤخراً",movies:"أحدث الأفلام",series:"المسلسلات",favorites:"قنواتك المفضلة",top:"الأكثر مشاهدة",settings:"إعدادات التطبيق"};
 document.addEventListener("focusin",e=>{const t=e.target.closest(".tile");if(t)$("capTxt").textContent=CAPS[t.dataset.s]||t.textContent});
 // D-pad navigation
