@@ -161,6 +161,14 @@ body.gold .tile:focus i,body.gold .tile.sel i{color:#ffe08a}
 body{background:radial-gradient(ellipse at 70% 0%,rgba(40,120,255,.35),transparent 55%),radial-gradient(ellipse at 15% 100%,rgba(150,70,255,.25),transparent 55%),#05060f}
 .lbrand b{background:linear-gradient(180deg,#fff,#aab6cc);-webkit-background-clip:text;color:transparent}
 #splash{background:#000}
+
+#page .panel{max-width:86vw}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:1.5vw}
+.scard{background:rgba(255,255,255,.04);border:1px solid rgba(217,180,74,.35);border-radius:1.4vw;padding:1.5vw;display:flex;flex-direction:column;gap:.6vw}
+.scard h4{margin:0;font-size:1.8vw;color:var(--p)}.scard p{margin:0;opacity:.75;font-size:1.3vw}
+.scard input{margin:.3vw 0}.srow{display:flex;gap:.8vw;flex-wrap:wrap}.scard .sbtn{margin:0;align-self:flex-start;font-size:1.3vw;padding:.7vw 1.5vw}
+.ver{color:var(--p);font-size:1.5vw}
+@media (orientation:portrait){.sgrid{grid-template-columns:1fr}.scard h4{font-size:4vw}.scard p,.scard .sbtn{font-size:3vw}}
 </style>
 </head>
 <body>
@@ -282,11 +290,13 @@ function play(x){if(!x)return;let r=st("recent",[]).filter(y=>y.url!=x.url);r.un
  if(A.playList)A.playList(JSON.stringify(list.map(y=>({u:y.url,n:cleanName(y.name).nm,l:y.logo||""}))),idx);else A.play(x.url,x.name)}
 function quickPlay(){const x=st("last",null)||data.live[0];x?play(x):toast("لا توجد قنوات بعد")}
 function openPay(){$("pTitle").textContent=cfg.priceText||"السعر";$("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.paymentInfo||"لا توجد معلومات حالياً")}</div>`+(cfg.contactUrl?`<br><button class="gbtn fill sbtn" onclick="A.openUrl('${esc(cfg.contactUrl)}')">تواصل معنا</button>`:"");show("page")}
-function openSettings(){$("pTitle").textContent="الإعدادات";$("pBody").innerHTML=`<p>رابط ملف الإعدادات (config.json)</p><input id="urlIn" value="${esc(st("cfgUrl",DEF_URL))}">
- <button class="gbtn fill sbtn" onclick="sv('cfgUrl',$('urlIn').value.trim());loadAll(true)">حفظ وتحديث</button>
- <p>ستايل الواجهة</p><button class="gbtn sbtn" onclick="sv('style','blue');applyCfg();toast('الستايل الأزرق')">🔵 أزرق</button><button class="gbtn sbtn" onclick="sv('style','gold');applyCfg();toast('الستايل الذهبي')">🟡 ذهبي</button><br><br><button class="gbtn sbtn" onclick="sv('recent',[]);toast('تم مسح السجل')">مسح سجل المشاهدة</button>
- <button class="gbtn sbtn" onclick="sv('favs',[]);toast('تم مسح المفضلة')">مسح المفضلة</button>
- <p>التحديثات</p><button class="gbtn fill sbtn" onclick="checkUpd()">🔄 التحقق من التحديثات</button><p style="opacity:.7">الإصدار ${esc(A.versionName())}</p>`;show("page")}
+function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";const sty=st("style","")||cfg.style||"blue";
+ $("pBody").innerHTML=`<div class="sgrid">
+ <div class="scard"><h4>🌐 السيرفر</h4><p>رابط ملف الإعدادات</p><input id="urlIn" value="${esc(st("cfgUrl",DEF_URL))}"><button class="gbtn fill sbtn" onclick="sv('cfgUrl',$('urlIn').value.trim());loadAll(true)">💾 حفظ وتحديث</button></div>
+ <div class="scard"><h4>🎨 ستايل الواجهة</h4><p>اختر ألوان الواجهة الرئيسية</p><div class="srow"><button class="gbtn sbtn ${sty=="blue"?"fill":""}" onclick="sv('style','blue');applyCfg();openSettings()">🔵 أزرق</button><button class="gbtn sbtn ${sty=="gold"?"fill":""}" onclick="sv('style','gold');applyCfg();openSettings()">🟡 ذهبي</button></div></div>
+ <div class="scard"><h4>🗂️ البيانات</h4><p>المفضلة: ${st("favs",[]).length} • السجل: ${st("recent",[]).length}</p><div class="srow"><button class="gbtn sbtn" onclick="sv('recent',[]);toast('تم مسح السجل');openSettings()">🕘 مسح السجل</button><button class="gbtn sbtn" onclick="sv('favs',[]);toast('تم مسح المفضلة');openSettings()">⭐ مسح المفضلة</button></div></div>
+ <div class="scard"><h4>🔄 التحديثات</h4><p>الإصدار الحالي <b class="ver">${esc(A.versionName())}</b></p><button class="gbtn fill sbtn" onclick="checkUpd()">🔄 التحقق من التحديثات</button></div>
+ </div>`;show("page")}
 const CAPS={live:"القنوات المباشرة",radio:"محطات الراديو",recent:"شاهدت مؤخراً",movies:"أحدث الأفلام",series:"المسلسلات",favorites:"قنواتك المفضلة",top:"الأكثر مشاهدة",settings:"إعدادات التطبيق"};
 document.addEventListener("focusin",e=>{const t=e.target.closest(".tile");if(t)$("capTxt").textContent=CAPS[t.dataset.s]||t.textContent});
 // D-pad navigation
