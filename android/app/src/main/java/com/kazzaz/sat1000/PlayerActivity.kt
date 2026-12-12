@@ -41,6 +41,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var osdNav: TextView
     private lateinit var osdIni: TextView
     private lateinit var hint: TextView
+    private var pv: PlayerView? = null
     private fun maybeHint() {
         val sp = getSharedPreferences("sat_hint", MODE_PRIVATE)
         val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
@@ -61,6 +62,7 @@ class PlayerActivity : AppCompatActivity() {
         val root = FrameLayout(this)
         val view = PlayerView(this)
         root.addView(view)
+        pv = view; view.controllerShowTimeoutMs = 1500; view.controllerHideOnTouch = true
         val d = resources.displayMetrics.density
         osd = buildOsd(d)
         root.addView(osd, FrameLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.9).toInt(), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, 0, 0, (20 * d).toInt()) })
@@ -141,6 +143,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun change(step: Int) {
         if (list.size < 2) return
         idx = (idx + step + list.size) % list.size
+        pv?.hideController(); hint.visibility = View.GONE
         playCurrent()
     }
 
@@ -309,7 +312,7 @@ class PlayerActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }.start()
         osd.alpha = 1f; osd.visibility = View.VISIBLE
-        h.postDelayed(hide, 3000)
+        h.postDelayed(hide, 1500)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
