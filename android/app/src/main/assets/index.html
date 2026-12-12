@@ -457,7 +457,7 @@ document.addEventListener("keydown",e=>{if(e.keyCode!=39||!e.repeat||!$("list").
 // hold OK / touch 4s on group or channel -> edit menu
 let holdT=null,holdFired=false,holdIv=null;
 function holdStart(el){holdCancel();holdFired=false;if(!el)return;let n=4;const cd=$("cdown");cd.textContent="⏳ "+n;cd.style.display="flex";
- holdIv=setInterval(()=>{n--;if(n>0)cd.textContent="⏳ "+n;else{holdCancel();holdFired=true;openMenu(el)}},1000)}
+ holdIv=setInterval(()=>{n--;if(n>0)cd.textContent="⏳ "+n;else{holdCancel();holdFired=true;editGate(()=>openMenu(el))}},1000)}
 function holdCancel(){clearInterval(holdIv);holdIv=null;const cd=$("cdown");if(cd)cd.style.display="none"}
 document.addEventListener("keydown",e=>{if((e.key=="Enter"||e.keyCode==23)&&!e.repeat&&$("list").classList.contains("on")&&!$("emenu").classList.contains("on")){const el=document.activeElement?.closest?.(".grp,.card");if(el){holdFired=false;holdStart(el)}}},true);
 document.addEventListener("keyup",e=>{if(e.key=="Enter"||e.keyCode==23){holdCancel();setTimeout(()=>holdFired=false,50)}},true);
@@ -465,6 +465,10 @@ document.addEventListener("pointerdown",e=>{const el=e.target.closest?.(".grp,.c
 ["pointerup","pointercancel","pointerleave"].forEach(t=>document.addEventListener(t,()=>holdCancel()));
 document.addEventListener("click",e=>{if(holdFired&&e.target.closest?.(".grp,.card")){e.stopImmediatePropagation();e.preventDefault();holdFired=false}},true);
 let menuTarget=null;
+function editPaid(){return cfg.editPaid!==false&&cfg.editPaid!=="0"&&cfg.editPaid!==undefined?true:false}
+function editGate(fn){if(!editPaid()||st("editOn","")==(cfg.editCode||"9900"))return fn();
+ const c=prompt("👑 التعديل خدمة مدفوعة\nأدخل رمز الاشتراك لتفعيلها");if(c==null)return;
+ if(c.trim()==(cfg.editCode||"9900")){sv("editOn",c.trim());toast("✅ تم تفعيل خدمة التعديل");fn()}else toast("❌ رمز خاطئ")}
 function openMenu(el){menuTarget=el;const isG=el.classList.contains("grp");const x=isG?null:shown[el.dataset.i];
  const nm=isG?(cus().ren?.["g:"+el.dataset.g]||el.dataset.g):x.name;const fav=x&&st("favs",[]).some(f=>f.url==x.url);
  $("emTitle").textContent=(isG?"📁 ":"📺 ")+nm;
