@@ -60,6 +60,11 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this@MainActivity, PlayerActivity::class.java).putExtra("url", url).putExtra("title", title))
         }
 
+        @JavascriptInterface
+        fun playList(json: String, idx: Int) {
+            startActivity(Intent(this@MainActivity, PlayerActivity::class.java).putExtra("list", json).putExtra("idx", idx))
+        }
+
         @JavascriptInterface fun getPref(k: String): String? = prefs.getString(k, null)
         @JavascriptInterface fun setPref(k: String, v: String) { prefs.edit().putString(k, v).apply() }
         @JavascriptInterface fun versionName(): String = BuildConfig.VERSION_NAME
