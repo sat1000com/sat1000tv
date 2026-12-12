@@ -40,6 +40,16 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var osdNow: TextView
     private lateinit var osdNav: TextView
     private lateinit var osdIni: TextView
+    private lateinit var hint: TextView
+    private fun maybeHint() {
+        val sp = getSharedPreferences("sat_hint", MODE_PRIVATE)
+        val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+        val n = if (sp.getString("day", "") == today) sp.getInt("n", 0) else 0
+        if (n >= 3) return
+        sp.edit().putString("day", today).putInt("n", n + 1).apply()
+        h.postDelayed({ hint.alpha = 0f; hint.visibility = View.VISIBLE; hint.animate().alpha(1f).setDuration(400) }, 3600)
+        h.postDelayed({ hint.animate().alpha(0f).setDuration(400).withEndAction { hint.visibility = View.GONE } }, 11600)
+    }
     private lateinit var chPanel: LinearLayout
     private lateinit var chList: android.widget.ListView
     private val h = Handler(Looper.getMainLooper())
@@ -56,6 +66,14 @@ class PlayerActivity : AppCompatActivity() {
         root.addView(osd, FrameLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.9).toInt(), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, 0, 0, (20 * d).toInt()) })
         chPanel = buildList(d)
         root.addView(chPanel, FrameLayout.LayoutParams((360 * d).toInt(), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END))
+        hint = TextView(this).apply {
+            text = "🎮  OK: قائمة القنوات   •   ▲▼: تغيير القناة   •   ◀▶ مرتين: تأخير/تقديم   •   ▶ مطوّلة: المجموعات   •   ◀▶ مرة: مسار الصوت"
+            setTextColor(Color.WHITE); textSize = 13f; gravity = Gravity.CENTER; visibility = View.GONE
+            setPadding((18 * d).toInt(), (10 * d).toInt(), (18 * d).toInt(), (10 * d).toInt())
+            background = GradientDrawable().apply { cornerRadius = 14 * d; setColor(0xDD0B1030.toInt()); setStroke((1 * d).toInt(), 0xFFD9B44A.toInt()) }
+        }
+        root.addView(hint, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins((20 * d).toInt(), 0, (20 * d).toInt(), (24 * d).toInt()) })
+        maybeHint()
         setContentView(root)
         view.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
 
@@ -315,5 +333,5 @@ class PlayerActivity : AppCompatActivity() {
     private fun bgEnabled() = getSharedPreferences("sat", MODE_PRIVATE).getString("bg", "false") == "true"
     override fun onStop() { super.onStop(); if (!bgEnabled() || isFinishing) player?.pause() }
     override fun onStart() { super.onStart(); player?.play() }
-    override fun onDestroy() { h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() { h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }
