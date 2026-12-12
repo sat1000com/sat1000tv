@@ -240,6 +240,11 @@ function runSpeed(){if(!A.speedTest){toast("غير مدعوم");return}$("spBtn"
  setTimeout(()=>{const v=parseFloat(A.speedTest(cfg.speedTestUrl||"https://speed.cloudflare.com/__down?bytes=25000000"));$("spBtn").disabled=false;
  if(!v){$("spRes").textContent="تعذّر الفحص";return}const rec=v<3?["low","منخفضة"]:v<8?["mid","متوسطة"]:["high","عالية"];
  $("spRes").innerHTML=`السرعة: <b class="ver">${v} Mbps</b> • المقترح: ${rec[1]} <button class="gbtn sbtn" onclick="sv('quality','${rec[0]}');openSettings()">تطبيق</button>`},50)}
+function openDiag(){let L=[];try{L=JSON.parse(A.getPref("diagLog")||"[]")}catch(e){}L=L.reverse();
+ const sv_=L.filter(x=>x.who.includes("السيرفر")).length,ap=L.filter(x=>x.who.includes("التطبيق")).length;
+ $("pTitle").textContent="📋 سجل الأخطاء";
+ $("pBody").innerHTML=`<div class="srow" style="margin-bottom:1vw"><span class="q">المجموع ${L.length}</span><span class="q">🌐 سيرفر ${sv_}</span><span class="q">📱 تطبيق ${ap}</span><button class="gbtn sbtn" onclick="A.setPref('diagLog','[]');openDiag()">🗑 مسح السجل</button><button class="gbtn sbtn" onclick="openSettings()">رجوع للإعدادات</button></div>`+
+ (L.length?L.map(x=>`<div class="scard" style="margin-bottom:.7vw"><h4 style="font-size:1.4vw">${esc(x.who)} — ${esc(x.ch)}</h4><p>${esc(x.why)}</p><p style="direction:ltr;text-align:left;font-size:1vw">${esc(x.d||"")} ${esc(x.t)} • ${esc(x.code)}${x.http?" • HTTP "+x.http:""}<br>${esc((x.url||"").slice(0,120))}</p></div>`).join(""):'<p style="opacity:.7">لا توجد أخطاء مسجلة.</p>');show("page")}
 function fmtMB(b){return (b/1048576).toFixed(1)+" MB"}
 function openRecs(){if(!A.listRecordings){toast("غير مدعوم");return}const L=JSON.parse(A.listRecordings()),stt=(A.recStatus()||"").split("|");
  $("pTitle").textContent="⏺ التسجيلات";
@@ -321,6 +326,7 @@ function openSettings(){$("pTitle").textContent="⚙️ الإعدادات";cons
  <div class="scard"><h4>📶 جودة البث</h4><p>الحالية: ${({auto:"تلقائي",low:"منخفضة 480p",mid:"متوسطة 720p",high:"عالية"})[curQ()]}</p><div class="srow">${[["auto","تلقائي"],["low","منخفضة"],["mid","متوسطة"],["high","عالية"]].map(([k,t])=>`<button class="gbtn sbtn ${curQ()==k?"fill":""}" onclick="sv('quality','${k}');toast('الجودة: ${t}');openSettings()">${t}</button>`).join("")}</div></div>
  <div class="scard"><h4>🚀 فحص سرعة الإنترنت</h4><p id="spRes">اضغط لقياس سرعة التحميل</p><button class="gbtn fill sbtn" id="spBtn" onclick="runSpeed()">🚀 فحص السرعة</button></div>
  <div class="scard"><h4>⏺ التسجيلات</h4><p>تسجيلات القنوات محفوظة على هذا الجهاز فقط</p><button class="gbtn fill sbtn" onclick="openRecs()">📁 عرض التسجيلات</button></div>
+ <div class="scard"><h4>🛠 وضع تشخيص الأخطاء</h4>${st("diag",false)?`<p>مفعّل: يظهر سبب أي خطأ في القناة (سيرفر أم تطبيق)</p><div class="srow"><button class="gbtn fill sbtn" onclick="openDiag()">📋 سجل الأخطاء</button><button class="gbtn sbtn" onclick="sv('diag',false);toast('تم إيقاف التشخيص');openSettings()">⛔ إيقاف</button></div>`:`<p>متوقف — يحتاج رقماً سرياً للتفعيل</p><div class="srow"><input id="diagCode" type="password" inputmode="numeric" placeholder="الرقم السري" style="max-width:14vw"><button class="gbtn sbtn" onclick="if($('diagCode').value=='9900'){sv('diag',true);toast('✅ تم تفعيل التشخيص');openSettings()}else toast('❌ رقم خاطئ')">🔓 تفعيل</button></div>`}</div>
  <div class="scard"><h4>🔄 التحديثات</h4><p>الإصدار الحالي <b class="ver">${esc(A.versionName())}</b></p><button class="gbtn fill sbtn" onclick="checkUpd()">🔄 التحقق من التحديثات</button></div>
  </div>`;show("page")}
 const CAPS={live:"القنوات المباشرة",radio:"محطات الراديو",recent:"شاهدت مؤخراً",movies:"أحدث الأفلام",series:"المسلسلات",favorites:"قنواتك المفضلة",top:"الأكثر مشاهدة",settings:"إعدادات التطبيق"};

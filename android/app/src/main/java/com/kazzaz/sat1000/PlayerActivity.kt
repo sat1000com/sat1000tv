@@ -42,6 +42,43 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var osdIni: TextView
     private lateinit var hint: TextView
     private lateinit var recBtn: TextView
+    private var diagView: TextView? = null
+    private fun diagOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("diag", "false") == "true"
+    private fun diagReport(e: PlaybackException) {
+        val c = list[idx]
+        var http = 0; var cause: Throwable? = e.cause
+        while (cause != null) { if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) http = cause.responseCode; cause = cause.cause }
+        val n = e.errorCodeName
+        val (who, why) = when {
+            http in 400..499 -> "🌐 السيرفر" to "الرابط مرفوض أو غير موجود (HTTP $http)"
+            http >= 500 -> "🌐 السيرفر" to "خطأ داخلي في سيرفر البث (HTTP $http)"
+            n.contains("NETWORK_CONNECTION_FAILED") -> "🌐 السيرفر/الشبكة" to "لا يمكن الاتصال بالسيرفر (متوقف أو محجوب)"
+            n.contains("TIMEOUT") -> "🌐 السيرفر/الشبكة" to "انتهت مهلة الاتصال (سيرفر بطيء أو نت ضعيف)"
+            n.contains("FILE_NOT_FOUND") || n.contains("BAD_HTTP") -> "🌐 السيرفر" to "الملف غير موجود على السيرفر"
+            n.contains("PARSING") -> "🌐 السيرفر" to "قائمة البث تالفة أو بصيغة خاطئة"
+            n.contains("CLEARTEXT") -> "📱 التطبيق" to "رابط http غير مسموح"
+            n.contains("DECOD") || n.contains("AUDIO_TRACK") || n.contains("FORMAT") -> "📱 التطبيق/الجهاز" to "صيغة الفيديو أو الصوت غير مدعومة على هذا الجهاز"
+            n.contains("DRM") -> "🌐 السيرفر" to "القناة مشفرة (DRM)"
+            else -> "❓ غير معروف" to (e.message ?: n)
+        }
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+        val msg = "🛠 تشخيص الخطأ\nالقناة: ${c.name}\nالمصدر: $who\nالسبب: $why\nالكود: $n (${e.errorCode})${if (http > 0) "  HTTP $http" else ""}\nالرابط: ${c.url.take(90)}\n(اضغط رجوع للإغلاق)"
+        val d = resources.displayMetrics.density
+        if (diagView == null) {
+            diagView = TextView(this).apply {
+                setTextColor(Color.WHITE); textSize = 14f; setPadding((18 * d).toInt(), (14 * d).toInt(), (18 * d).toInt(), (14 * d).toInt())
+                background = GradientDrawable().apply { cornerRadius = 14 * d; setColor(0xEE200A0A.toInt()); setStroke((2 * d).toInt(), 0xFFFF5252.toInt()) }
+            }
+            (window.decorView.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as FrameLayout)
+                .addView(diagView, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        }
+        diagView!!.text = msg; diagView!!.visibility = View.VISIBLE
+        val sp = getSharedPreferences("sat", MODE_PRIVATE)
+        val log = try { org.json.JSONArray(sp.getString("diagLog", "[]")) } catch (_: Exception) { org.json.JSONArray() }
+        log.put(org.json.JSONObject().put("t", time).put("d", java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())).put("ch", c.name).put("who", who).put("why", why).put("code", n).put("http", http).put("url", c.url))
+        val trimmed = org.json.JSONArray(); val start = maxOf(0, log.length() - 100); for (i in start until log.length()) trimmed.put(log.get(i))
+        sp.edit().putString("diagLog", trimmed.toString()).apply()
+    }
     private val recTick = object : Runnable { override fun run() { updateRec(); h.postDelayed(this, 1000) } }
     private fun updateRec() {
         if (!::recBtn.isInitialized) return
@@ -138,7 +175,7 @@ class PlayerActivity : AppCompatActivity() {
                 var retried = false
                 override fun onPlayerError(error: PlaybackException) {
                     if (!retried) { retried = true; p.prepare(); p.play(); return }
-                    Toast.makeText(this@PlayerActivity, "تعذّر تشغيل البث", Toast.LENGTH_LONG).show()
+                    if (diagOn()) diagReport(error) else Toast.makeText(this@PlayerActivity, "تعذّر تشغيل البث", Toast.LENGTH_LONG).show()
                 }
                 override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
                     retried = false
@@ -174,7 +211,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun change(step: Int) {
         if (list.size < 2) return
         idx = (idx + step + list.size) % list.size
-        pv?.hideController(); hint.visibility = View.GONE
+        pv?.hideController(); hint.visibility = View.GONE; diagView?.visibility = View.GONE
         playCurrent()
     }
 
@@ -347,6 +384,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (diagView?.visibility == View.VISIBLE && event.keyCode == KeyEvent.KEYCODE_BACK) { if (event.action == KeyEvent.ACTION_UP) diagView?.visibility = View.GONE; return true }
         if (chPanel.visibility == View.VISIBLE) {
             if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && false) { if (event.action == KeyEvent.ACTION_UP) hideList(); return true }
             return super.dispatchKeyEvent(event)
