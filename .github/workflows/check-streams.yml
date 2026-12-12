@@ -15,9 +15,9 @@ jobs:
         run: |
           curl -sSL -m 60 -A "Mozilla/5.0" "$PL" -o pl.m3u
           echo "Playlist bytes: $(wc -c < pl.m3u)"
-          awk '/^#EXTINF/{n=$0; sub(/^[^,]*,/,"",n); g=""; if (match($0,/group-title="[^"]*"/)) g=substr($0,RSTART+13,RLENGTH-14); next} /^[^#]/ && NF {print g "\t" n "\t" $0}' pl.m3u | tr -d '\r' > list.tsv
+          awk '/^#EXTINF/{x=$0; n=$0; sub(/^[^,]*,/,"",n); g=""; if (match($0,/group-title="[^"]*"/)) g=substr($0,RSTART+13,RLENGTH-14); next} /^[^#]/ && NF {print g "\t" n "\t" $0 "\t" x}' pl.m3u | tr -d '\r' > list.tsv
           echo "Channels: $(wc -l < list.tsv)"
-          check() { IFS=$'\t' read -r g n u <<< "$1"; code=$(curl -s -o /dev/null -r 0-2047 -m 8 --connect-timeout 5 -A "Mozilla/5.0" -L -w "%{http_code}" "$u"); case "$code" in 2*|3*) s=OK;; *) s=FAIL;; esac; printf '%s\t%s\t%s\t%s\t%s\n' "$s" "$code" "$g" "$n" "$u"; }
+          check() { IFS=$'\t' read -r g n u x <<< "$1"; code=$(curl -s -o /dev/null -r 0-2047 -m 8 --connect-timeout 5 -A "Mozilla/5.0" -L -w "%{http_code}" "$u"); case "$code" in 2*|3*) s=OK;; *) s=FAIL;; esac; printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$s" "$code" "$g" "$n" "$u" "$x"; }
           export -f check
           tr '\n' '\0' < list.tsv | xargs -0 -P 48 -I{} bash -c 'check "$@"' _ {} > result.tsv
           OK=$(grep -c '^OK' result.tsv || true); ALL=$(wc -l < result.tsv)
@@ -26,8 +26,7 @@ jobs:
           awk -F'\t' '{t[$3]++; if($1=="OK")o[$3]++} END{for(g in t) printf "GROUP %s: %d/%d\n", (g==""?"(none)":g), o[g], t[g]}' result.tsv | sort -t: -k2 -rn | head -80
           echo "--- failure codes ---"
           awk -F'\t' '$1=="FAIL"{c[$2]++} END{for(k in c) print "CODE " k ": " c[k]}' result.tsv | sort -k3 -rn
-          grep '^OK' result.tsv | cut -f3,4,5 > working.tsv
-          { echo "#EXTM3U"; awk -F'\t' '{printf "#EXTINF:-1 group-title=\"%s\",%s\n%s\n",$1,$2,$3}' working.tsv; } > working.m3u
+          { echo "#EXTM3U"; awk -F'\t' '$1=="OK"{print $6; print $5}' result.tsv; } > working.m3u
       - uses: actions/upload-artifact@v6
         with:
           name: stream-check
