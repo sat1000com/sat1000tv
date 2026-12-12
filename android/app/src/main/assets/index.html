@@ -330,19 +330,22 @@ function loadAll(manual){const url=st("cfgUrl",DEF_URL);if(manual||!cacheOk)toas
   if(applyCfg()){if(document.querySelector("#lock.on,#page.on"))show("home");if(manual||errs.length)toast(errs.length?"تعذّر تحميل: "+errs.join("، "):"تم تحميل "+total+" قناة")}},50)}
 function itemsOf(s){if(s=="recent")return st("recent",[]);if(s=="favorites")return st("favs",[]);
  if(s=="top"){const cnt=st("counts",{}),all=[].concat(...Object.values(data));return all.filter(x=>cnt[x.url]).sort((a,b)=>cnt[b.url]-cnt[a.url]).slice(0,60)}return data[s]||[]}
-const FLAGS={"طرب":"🎵","سوريا":"🇸🇾","مصر":"🇪🇬","السعودية":"🇸🇦","العراق":"🇮🇶","فلسطين":"🇵🇸","الأردن":"🇯🇴","لبنان":"🇱🇧","اليمن":"🇾🇪","الإمارات":"🇦🇪","الكويت":"🇰🇼","قطر":"🇶🇦","البحرين":"🇧🇭","عمان":"🇴🇲","عُمان":"🇴🇲","تونس":"🇹🇳","الجزائر":"🇩🇿","المغرب":"🇲🇦","ليبيا":"🇱🇾","السودان":"🇸🇩","تركيا":"🇹🇷","ألمانيا":"🇩🇪","الكل":"🌐","أخبار":"📰","رياضة":"⚽","أطفال":"🧸","ديني":"🕌","موسيقى":"🎵","أفلام":"🎬"};
+const FLAGS={"طرب":"🎵","القرآن الكريم":"📖","سوريا":"🇸🇾","مصر":"🇪🇬","السعودية":"🇸🇦","العراق":"🇮🇶","فلسطين":"🇵🇸","الأردن":"🇯🇴","لبنان":"🇱🇧","اليمن":"🇾🇪","الإمارات":"🇦🇪","الكويت":"🇰🇼","قطر":"🇶🇦","البحرين":"🇧🇭","عمان":"🇴🇲","عُمان":"🇴🇲","تونس":"🇹🇳","الجزائر":"🇩🇿","المغرب":"🇲🇦","ليبيا":"🇱🇾","السودان":"🇸🇩","تركيا":"🇹🇷","ألمانيا":"🇩🇪","الكل":"🌐","أخبار":"📰","رياضة":"⚽","أطفال":"🧸","ديني":"🕌","موسيقى":"🎵","أفلام":"🎬"};
 function wlogo(n){const W=window.WL||{},k=n.toLowerCase().replace(/[^0-9a-z\u0600-\u06ff]/g,"").replace(/(hd|fhd|uhd|4k)$/,"");return W[k]||W[k.replace(/tv$/,"")]||W[k+"tv"]||""}
 function cleanName(n){const q=(n.match(/\((\d{3,4}[pi])\)/i)||[])[1]||"",r=parseInt(q);return{nm:n.replace(/\(\d{3,4}[pi]\)/ig,"").replace(/\[[^\]]*\]/g,"").replace(/\s+/g," ").trim(),q:q?(r>=1080?q+" FHD":r>=720?q+" HD":q):""}}
 function initials(n){return n.replace(/[^\p{L}\p{N} ]/gu,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"TV"}
 let gcnt={},gall=[];
-const TARAB="طرب";
+const TARAB="طرب",QURAN="القرآن الكريم";
+const QURAN_RE=/quran|qur'an|koran|القرآن|قرآن|قران|makkah|mecca|makka|مكة|المكرمة|madinah|madina|medina|المدينة|النبوي|haram|الحرم|sunnah|sunna|السنة|iqraa|iqra|اقرأ|إقرأ|majd|المجد|hidayah|hidaya|الهداية|resalah|الرسالة|rahma|الرحمة|azhari|أزهري|الأزهر|islam|إسلام|إسلامية|اسلامي|huda|الهدى|zad|زاد|nas tv|الناس|saudi quran|sunna tv/i;
 const TARAB_RE=/rotana|mazzika|mazika|melody|nogoum|nojoom|aghani|aghany|wanasah|wanasa|tarab|mawwal|funoon|arabica|music|musiqa|mousiqa|طرب|أغاني|اغاني|موسيقى|مزيكا|روتانا|ميلودي|وناسة|نجوم|مواويل|فنون|كليب|clip|zaman|zamaan|زمان|طربيات|انغام|نغم|nagham|sha3by|shaabi|شعبي|dabke|دبكة/i;
 const ARAB_G=/سوريا|مصر|السعودية|العراق|فلسطين|الأردن|لبنان|اليمن|الإمارات|الكويت|قطر|البحرين|عمان|عُمان|تونس|الجزائر|المغرب|ليبيا|السودان|عربي|arab|موسيقى|music/i;
 function openSec(s){if(s=="settings")return openSettings();cur=s;$("q").value="";gall=itemsOf(s);
  if(s=="live"){const t=gall.filter(x=>TARAB_RE.test(x.name)&&(ARAB_G.test(x.group||"")||/[\u0600-\u06FF]/.test(x.name)||/rotana|mazzika|mazika|melody|nogoum|aghani|wanasah|arabica|funoon|mawwal|tarab/i.test(x.name)));
-  const seen=new Set();gall=gall.concat(t.filter(x=>!seen.has(x.url)&&seen.add(x.url)).map(x=>Object.assign({},x,{group:TARAB,virt:1})))}
+  const qr=gall.filter(x=>QURAN_RE.test(x.name)||/قرآن|quran|religio|islam|دين/i.test(x.group||""));
+  const seen=new Set();gall=gall.concat(t.filter(x=>!seen.has(x.url)&&seen.add(x.url)).map(x=>Object.assign({},x,{group:TARAB,virt:1})));
+  const seenQ=new Set();gall=gall.concat(qr.filter(x=>!x.virt&&!seenQ.has(x.url)&&seenQ.add(x.url)).map(x=>Object.assign({},x,{group:QURAN,virt:1})))}
  gcnt={};gall.forEach(x=>{const g=x.group||"عام";gcnt[g]=(gcnt[g]||0)+1});gcnt["الكل"]=gall.filter(x=>!x.virt).length;
- const gs=["الكل",...(gcnt[TARAB]?[TARAB]:[]),...Object.keys(gcnt).filter(g=>g!="الكل"&&g!=TARAB)];
+ const gs=[...(gcnt[QURAN]?[QURAN]:[]),"الكل",...(gcnt[TARAB]?[TARAB]:[]),...Object.keys(gcnt).filter(g=>g!="الكل"&&g!=TARAB&&g!=QURAN)];
  $("lBrand").textContent=(cfg.appName||"SAT 1000").replace(/\s*TV$/i,"");
  $("groups").innerHTML=gs.map(g=>`<button class="grp" data-g="${esc(g)}"><span class="fl">${FLAGS[g]||"📺"}</span><span class="nm">${esc(g)}</span><span class="ct">${gcnt[g]}</span><span class="ar">‹</span></button>`).join("");
  $("list").classList.add("gmode");curGroup=null;
