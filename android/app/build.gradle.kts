@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 21; targetSdk = 34
-        versionCode = 22; versionName = "3.1"
+        versionCode = 23; versionName = "3.2"
     }
     buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -18,4 +18,5 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")
+    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.4.1+1")
 }

@@ -66,11 +66,31 @@ class PlayerActivity : AppCompatActivity() {
         }
         if (list.isEmpty()) { val u = intent.getStringExtra("url") ?: return finish(); list.add(Ch(u, intent.getStringExtra("title") ?: "", "")) }
 
-        player = ExoPlayer.Builder(this).build().also { p ->
+        val rf = androidx.media3.exoplayer.DefaultRenderersFactory(this)
+            .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+            .setEnableDecoderFallback(true)
+        val ts = androidx.media3.exoplayer.trackselection.DefaultTrackSelector(this).apply {
+            parameters = buildUponParameters().setPreferredAudioLanguages("ar", "en").setTunnelingEnabled(false)
+                .setExceedAudioConstraintsIfNecessary(true).setAllowAudioMixedMimeTypeAdaptiveness(true).build()
+        }
+        val ex = androidx.media3.extractor.DefaultExtractorsFactory().setTsExtractorFlags(
+            androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
+        val audioAttrs = androidx.media3.common.AudioAttributes.Builder().setUsage(androidx.media3.common.C.USAGE_MEDIA).setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE).build()
+        player = ExoPlayer.Builder(this, rf).setTrackSelector(ts)
+            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this, ex))
+            .setAudioAttributes(audioAttrs, true).setHandleAudioBecomingNoisy(true).build().also { p ->
             view.player = p
             p.addListener(object : Player.Listener {
+                var retried = false
                 override fun onPlayerError(error: PlaybackException) {
+                    if (!retried) { retried = true; p.prepare(); p.play(); return }
                     Toast.makeText(this@PlayerActivity, "تعذّر تشغيل البث", Toast.LENGTH_LONG).show()
+                }
+                override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                    retried = false
+                    val hasAudio = tracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO }
+                    val audioOk = tracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO && it.isSelected }
+                    if (hasAudio && !audioOk) Toast.makeText(this@PlayerActivity, "صيغة الصوت غير مدعومة، اضغط زر الصوت لتغيير المسار", Toast.LENGTH_SHORT).show()
                 }
             })
         }
@@ -188,6 +208,18 @@ class PlayerActivity : AppCompatActivity() {
         chList.requestFocus(); chList.setSelection(idx); chList.setItemChecked(idx, true)
     }
 
+    private fun nextAudio() {
+        val p = player ?: return
+        val groups = p.currentTracks.groups.filter { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO }
+        if (groups.size < 2) { Toast.makeText(this, "مسار صوت واحد فقط", Toast.LENGTH_SHORT).show(); return }
+        val cur = groups.indexOfFirst { it.isSelected }
+        val g = groups[(cur + 1) % groups.size]
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setOverrideForType(androidx.media3.common.TrackSelectionOverride(g.mediaTrackGroup, 0)).build()
+        val f = g.getTrackFormat(0)
+        Toast.makeText(this, "🔊 مسار الصوت ${(cur + 1) % groups.size + 1}/${groups.size} ${f.language ?: ""} ${f.sampleMimeType?.substringAfter("/") ?: ""}", Toast.LENGTH_SHORT).show()
+    }
+
     private fun hideList() { chPanel.visibility = View.GONE }
 
     private fun initials(n: String): String = n.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase().ifEmpty { "TV" }
@@ -226,6 +258,7 @@ class PlayerActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { change(-1); return true }
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { change(1); return true }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { showList(); return true }
+            KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT -> { nextAudio(); return true }
         }
         return super.dispatchKeyEvent(event)
     }
