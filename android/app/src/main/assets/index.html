@@ -397,7 +397,8 @@ const TARAB="طرب",QURAN="القرآن الكريم";
 const QURAN_RE=/quran|qur'an|koran|القرآن|قرآن|قران|makkah|mecca|makka|مكة|المكرمة|madinah|madina|medina|المدينة|النبوي|haram|الحرم|sunnah|sunna|السنة|iqraa|iqra|اقرأ|إقرأ|majd|المجد|hidayah|hidaya|الهداية|resalah|الرسالة|rahma|الرحمة|azhari|أزهري|الأزهر|islam|إسلام|إسلامية|اسلامي|huda|الهدى|zad|زاد|nas tv|الناس|saudi quran|sunna tv/i;
 const TARAB_RE=/rotana|mazzika|mazika|melody|nogoum|nojoom|aghani|aghany|wanasah|wanasa|tarab|mawwal|funoon|arabica|music|musiqa|mousiqa|طرب|أغاني|اغاني|موسيقى|مزيكا|روتانا|ميلودي|وناسة|نجوم|مواويل|فنون|كليب|clip|zaman|zamaan|زمان|طربيات|انغام|نغم|nagham|sha3by|shaabi|شعبي|dabke|دبكة/i;
 const ARAB_G=/سوريا|مصر|السعودية|العراق|فلسطين|الأردن|لبنان|اليمن|الإمارات|الكويت|قطر|البحرين|عمان|عُمان|تونس|الجزائر|المغرب|ليبيا|السودان|عربي|arab|موسيقى|music/i;
-function cus(){return st("custom",{})}function cusSave(c){sv("custom",c)}
+function cus(){const g=cfg.custom||{},l=st("custom",{});return{ren:Object.assign({},g.ren,l.ren),hidden:[...(g.hidden||[]),...(l.hidden||[])],logo:Object.assign({},g.logo,l.logo),gorder:l.gorder||g.gorder,corder:Object.assign({},g.corder,l.corder)}}
+function cusLocal(){return st("custom",{})}function cusSave(c){sv("custom",c)}
 function openSec(s){if(s=="settings")return openSettings();cur=s;$("q").value="";gall=itemsOf(s);
  {const C=cus(),hid=new Set(C.hidden||[]),ren=C.ren||{};gall=gall.filter(x=>!hid.has("c:"+x.url)).map(x=>ren["c:"+x.url]?Object.assign({},x,{name:ren["c:"+x.url]}):x);
   if(C.logo)gall=gall.map(x=>C.logo[x.url]?Object.assign({},x,{logo:C.logo[x.url]}):x)}
@@ -496,7 +497,7 @@ function openMenu(el){menuTarget=el;const isG=el.classList.contains("grp");const
  $("emenu").classList.add("on");setTimeout(()=>$("emBody").querySelector("button").focus(),50)}
 function closeMenu(){$("emenu").classList.remove("on");const g=menuTarget;menuTarget=null;setTimeout(()=>g&&document.contains(g)&&g.focus(),50)}
 function moveIn(arr,key,dir){const i=arr.indexOf(key);if(i<0)return arr;arr.splice(i,1);arr.splice(dir=="top"?0:Math.max(0,Math.min(arr.length,i+(dir=="up"?-1:1))),0,key);return arr}
-function menuDo(k){const el=menuTarget;if(!el||k=="close")return closeMenu();const C=cus();const isG=el.classList.contains("grp");
+function menuDo(k){const el=menuTarget;if(!el||k=="close")return closeMenu();const C=cusLocal();const isG=el.classList.contains("grp");
  if(isG){const g=el.dataset.g;
   if(k=="rename"){const v=prompt("الاسم الجديد للمجموعة",C.ren?.["g:"+g]||g);if(v!=null){(C.ren||={})["g:"+g]=v.trim()||g;if(!v.trim())delete C.ren["g:"+g]}}
   else if(k=="del"){if(!confirm("إخفاء هذه المجموعة؟ (تستعيدها من الإعدادات)"))return;(C.hidden||=[]).push("g:"+g)}
