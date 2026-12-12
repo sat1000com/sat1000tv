@@ -1,5 +1,7 @@
 name: Check streams
 on:
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       url: { description: "M3U playlist URL", required: true, default: "https://kazzaz.site/sat1000/pl_world.m3u" }
@@ -11,7 +13,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Check every stream
-        env: { PL: "${{ github.event.inputs.url }}" }
+        env: { PL: "${{ github.event.inputs.url || 'https://kazzaz.site/sat1000/pl_world.m3u' }}" }
         run: |
           curl -sSL -m 60 -A "Mozilla/5.0" "$PL" -o pl.m3u
           echo "Playlist bytes: $(wc -c < pl.m3u)"
@@ -39,3 +41,11 @@ jobs:
           cd out && git init -q && git checkout -q -b streams
           git -c user.name=bot -c user.email=bot@users.noreply.github.com add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "stream check"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" streams
+      - name: Publish working list to kazzaz.site
+        env: { SAPRO_PASS: "${{ secrets.SAPRO_PASS }}" }
+        run: |
+          OK=$(grep -c '^OK' result.tsv || true); ALL=$(wc -l < result.tsv)
+          if [ -z "$SAPRO_PASS" ] || [ "$ALL" -lt 500 ] || [ "$OK" -lt $((ALL/2)) ]; then echo "skip publish (ok=$OK all=$ALL)"; exit 0; fi
+          cp working.m3u pl_world_ok.m3u
+          curl -fsS -H "X-Pass: $SAPRO_PASS" -F "m3u=@pl_world_ok.m3u" -F "name=قنوات العالم (العاملة فقط)" -F "section=live" https://kazzaz.site/sapro/admin/upload_m3u.php | head -c 300
+          echo; echo "Published $OK working channels"
