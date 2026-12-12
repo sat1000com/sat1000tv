@@ -465,7 +465,7 @@ document.addEventListener("pointerdown",e=>{const el=e.target.closest?.(".grp,.c
 ["pointerup","pointercancel","pointerleave"].forEach(t=>document.addEventListener(t,()=>holdCancel()));
 document.addEventListener("click",e=>{if(holdFired&&e.target.closest?.(".grp,.card")){e.stopImmediatePropagation();e.preventDefault();holdFired=false}},true);
 let menuTarget=null;
-function editPaid(){return cfg.editPaid!==false&&cfg.editPaid!=="0"&&cfg.editPaid!==undefined?true:false}
+function editPaid(){return cfg.editPaid!==false}
 function editGate(fn){if(!editPaid()||st("editOn","")==(cfg.editCode||"9900"))return fn();
  const c=prompt("👑 التعديل خدمة مدفوعة\nأدخل رمز الاشتراك لتفعيلها");if(c==null)return;
  if(c.trim()==(cfg.editCode||"9900")){sv("editOn",c.trim());toast("✅ تم تفعيل خدمة التعديل");fn()}else toast("❌ رمز خاطئ")}
