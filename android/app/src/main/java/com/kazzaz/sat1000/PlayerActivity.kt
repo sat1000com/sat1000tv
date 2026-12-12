@@ -78,7 +78,7 @@ class PlayerActivity : AppCompatActivity() {
         val audioAttrs = androidx.media3.common.AudioAttributes.Builder().setUsage(androidx.media3.common.C.USAGE_MEDIA).setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE).build()
         player = ExoPlayer.Builder(this, rf).setTrackSelector(ts)
             .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this, ex))
-            .setAudioAttributes(audioAttrs, true).setHandleAudioBecomingNoisy(true).build().also { p ->
+            .setAudioAttributes(audioAttrs, true).setHandleAudioBecomingNoisy(true).setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK).build().also { p ->
             view.player = p
             p.addListener(object : Player.Listener {
                 var retried = false
@@ -263,7 +263,8 @@ class PlayerActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    override fun onStop() { super.onStop(); player?.pause() }
+    private fun bgEnabled() = getSharedPreferences("sat", MODE_PRIVATE).getString("bg", "false") == "true"
+    override fun onStop() { super.onStop(); if (!bgEnabled() || isFinishing) player?.pause() }
     override fun onStart() { super.onStart(); player?.play() }
     override fun onDestroy() { h.removeCallbacks(hide); player?.release(); player = null; super.onDestroy() }
 }
