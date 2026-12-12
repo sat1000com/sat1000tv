@@ -183,6 +183,7 @@ body.gold .tile:focus i,body.gold .tile.sel i{color:#ffe08a}
 <div id="page" class="scr"><div class="bar"><button class="gbtn" onclick="show('home')">→ رجوع</button><h1 id="pTitle" style="margin:0;font-size:2.2vw"></h1></div><div class="panel" id="pBody"></div></div>
 <div id="lock" class="scr"><div class="msg" id="lockMsg"></div></div>
 <div id="toast"></div>
+<script src="world_logos.js"></script>
 <script>
 const A=window.Android||{httpGet:()=>"",play:(u,t)=>window.open(u),getPref:k=>localStorage.getItem(k),setPref:(k,v)=>localStorage.setItem(k,v),versionName:()=>"1.0",openUrl:u=>window.open(u),exit:()=>{}};
 const DEF_URL="https://kazzaz.site/sapro/config.json";
@@ -234,6 +235,7 @@ function loadAll(manual){const url=st("cfgUrl",DEF_URL);toast("جارِ التح
 function itemsOf(s){if(s=="recent")return st("recent",[]);if(s=="favorites")return st("favs",[]);
  if(s=="top"){const cnt=st("counts",{}),all=[].concat(...Object.values(data));return all.filter(x=>cnt[x.url]).sort((a,b)=>cnt[b.url]-cnt[a.url]).slice(0,60)}return data[s]||[]}
 const FLAGS={"سوريا":"🇸🇾","مصر":"🇪🇬","السعودية":"🇸🇦","العراق":"🇮🇶","فلسطين":"🇵🇸","الأردن":"🇯🇴","لبنان":"🇱🇧","اليمن":"🇾🇪","الإمارات":"🇦🇪","الكويت":"🇰🇼","قطر":"🇶🇦","البحرين":"🇧🇭","عمان":"🇴🇲","عُمان":"🇴🇲","تونس":"🇹🇳","الجزائر":"🇩🇿","المغرب":"🇲🇦","ليبيا":"🇱🇾","السودان":"🇸🇩","تركيا":"🇹🇷","ألمانيا":"🇩🇪","الكل":"🌐","أخبار":"📰","رياضة":"⚽","أطفال":"🧸","ديني":"🕌","موسيقى":"🎵","أفلام":"🎬"};
+function wlogo(n){const W=window.WL||{},k=n.toLowerCase().replace(/[^0-9a-z\u0600-\u06ff]/g,"").replace(/(hd|fhd|uhd|4k)$/,"");return W[k]||W[k.replace(/tv$/,"")]||W[k+"tv"]||""}
 function cleanName(n){const q=(n.match(/\((\d{3,4}[pi])\)/i)||[])[1]||"",r=parseInt(q);return{nm:n.replace(/\(\d{3,4}[pi]\)/ig,"").replace(/\[[^\]]*\]/g,"").replace(/\s+/g," ").trim(),q:q?(r>=1080?q+" FHD":r>=720?q+" HD":q):""}}
 function initials(n){return n.replace(/[^\p{L}\p{N} ]/gu,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"TV"}
 let gcnt={},gall=[];
@@ -249,11 +251,11 @@ function enterGroup(g){curGroup=g;$("list").classList.remove("gmode");document.q
 $("groups").addEventListener("click",e=>{const b=e.target.closest(".grp");if(b)enterGroup(b.dataset.g)});
 let shown=[];
 function renderItems(){if(curGroup==null)return;const q=$("q").value.trim().toLowerCase(),favs=st("favs",[]).map(f=>f.url);
- const LG=cfg.logos||{};gall.forEach(x=>{if(!x.logo){const n=cleanName(x.name).nm;x.logo=LG[n]||LG[n.toLowerCase()]||""}});shown=gall.filter(x=>(curGroup=="الكل"||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,800);
+ const LG=cfg.logos||{};gall.forEach(x=>{if(!x.logo){const n=cleanName(x.name).nm;x.logo=LG[n]||LG[n.toLowerCase()]||wlogo(n)}});shown=gall.filter(x=>(curGroup=="الكل"||(x.group||"عام")==curGroup)&&(!q||x.name.toLowerCase().includes(q))).slice(0,800);
  const title=cfg.sections?.[cur]?.title||cur;
  $("lTitle").textContent=`${curGroup=="الكل"?title:curGroup} • ${shown.length} قناة  |  كل القنوات ${gall.length}`;
  $("chHead").textContent=`${curGroup=="الكل"?title:"قنوات "+curGroup} (${shown.length} قناة)`;
- $("items").innerHTML=shown.length?shown.map((x,i)=>{const c=cleanName(x.name),h=[...c.nm].reduce((a,ch)=>(a^ch.charCodeAt(0))*16777619>>>0,2166136261)%360,ini=esc(initials(c.nm));return `<button class="card" data-i="${i}" style="--h:${h}"><span class="ini">${ini}</span>${favs.includes(x.url)?'<span class="star">★</span>':""}<span class="art">${x.logo?`<img src="${esc(x.logo)}" loading="lazy" onerror="this.remove()">`:`<b>${ini}</b>`}</span><span class="cn">${esc(c.nm)}</span><span class="meta">${c.q?`<span class="q">${c.q}</span>`:""}${cur=="live"?'<span class="lv">● بث مباشر</span>':""}</span><span class="pbtn">▶ تشغيل مباشر</span></button>`}).join(""):`<div class="msg">لا توجد قنوات</div>`;
+ $("items").innerHTML=shown.length?shown.map((x,i)=>{const c=cleanName(x.name),h=[...c.nm].reduce((a,ch)=>(a^ch.charCodeAt(0))*16777619>>>0,2166136261)%360,ini=esc(initials(c.nm));return `<button class="card" data-i="${i}" style="--h:${h}"><span class="ini">${ini}</span>${favs.includes(x.url)?'<span class="star">★</span>':""}<span class="art">${x.logo?`<img src="${esc(x.logo)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:`<b>${ini}</b>`}</span><span class="cn">${esc(c.nm)}</span><span class="meta">${c.q?`<span class="q">${c.q}</span>`:""}${cur=="live"?'<span class="lv">● بث مباشر</span>':""}</span><span class="pbtn">▶ تشغيل مباشر</span></button>`}).join(""):`<div class="msg">لا توجد قنوات</div>`;
  }
 let pv=0;
 function preview(i){pv=i;const x=shown[i];document.querySelectorAll(".item.cur").forEach(e=>e.classList.remove("cur"));const el=document.querySelector(`.item[data-i="${i}"]`);el&&el.classList.add("cur");
