@@ -288,6 +288,7 @@ function preview(i){pv=i;const x=shown[i];document.querySelectorAll(".item.cur")
  <div class="pinfo"><span class="ph">${esc(initials(c.nm))}</span><div><h3>${esc(c.nm)}</h3><small>${esc(x.group||"")}${c.q?" • "+c.q:""}</small></div></div>
  <div class="pbtns"><button class="gbtn fill" onclick="play(shown[pv])">▶ تشغيل مباشر</button><button class="gbtn" onclick="toggleFav(shown[pv]);preview(pv)">${fav?"★ في المفضلة":"☆ أضف للمفضلة"}</button></div>`}
 
+function showGroups(){if(!$("list").classList.contains("on"))openSec(cur||"live");setTimeout(()=>{const g=document.querySelector(".grp.on")||document.querySelector(".grp");g&&g.focus();g&&g.scrollIntoView({block:"center"});toast("اختر المجموعة")},120)}
 function listBack(){if(false){curGroup=null;$("list").classList.add("gmode");$("q").value="";$("lTitle").textContent=(cfg.sections?.[cur]?.title||cur)+" • كل القنوات "+gall.length;setTimeout(()=>(document.querySelector(".grp.on")||document.querySelector(".grp")||{}).focus?.(),60);document.querySelectorAll(".grp").forEach(x=>x.classList.remove("on"))}else show("home")}
 $("items").addEventListener("click",e=>{const b=e.target.closest(".item,.card");if(b)play(shown[b.dataset.i])});
 let pressT;$("items").addEventListener("keydown",e=>{if(e.key=="Enter"||e.keyCode==23){if(!pressT)pressT=setTimeout(()=>{const b=e.target.closest(".item,.card");if(b){toggleFav(shown[b.dataset.i]);pressT="done"}},700);e.preventDefault()}});

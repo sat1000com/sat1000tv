@@ -14,6 +14,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class MainActivity : AppCompatActivity() {
+    companion object { @JvmStatic var openGroups = false }
+
+    override fun onResume() {
+        super.onResume()
+        if (openGroups && ::web.isInitialized) { openGroups = false; web.evaluateJavascript("showGroups()", null) }
+    }
+
     private lateinit var web: WebView
 
     @SuppressLint("SetJavaScriptEnabled")

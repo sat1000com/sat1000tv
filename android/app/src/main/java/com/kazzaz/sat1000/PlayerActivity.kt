@@ -221,14 +221,26 @@ class PlayerActivity : AppCompatActivity() {
     private val steps = intArrayOf(3, 5, 10, 20, 40)
     private var lastDir = 0; private var lastTap = 0L; private var stepIdx = 0; private var lastSeek = 0L
     private val single = Runnable { nextAudio() }
+    private var taps = 0
     private fun arrow(dir: Int) {
         val now = System.currentTimeMillis()
-        if (dir == lastDir && now - lastTap < 400) {
-            h.removeCallbacks(single); lastTap = 0
-            stepIdx = if (now - lastSeek < 2500) minOf(stepIdx + 1, steps.size - 1) else 0
-            lastSeek = now; seekBy(dir * steps[stepIdx])
-        } else { lastDir = dir; lastTap = now; h.removeCallbacks(single); h.postDelayed(single, 420) }
+        if (dir == lastDir && now - lastTap < 450) taps++ else taps = 1
+        lastDir = dir; lastTap = now; h.removeCallbacks(single)
+        when {
+            taps == 3 && dir == 1 -> { taps = 0; openGroups() }
+            taps == 2 -> {
+                stepIdx = if (now - lastSeek < 2500) minOf(stepIdx + 1, steps.size - 1) else 0
+                lastSeek = now; seekBy(dir * steps[stepIdx])
+            }
+            taps == 1 -> h.postDelayed(single, 450)
+        }
     }
+
+    private fun openGroups() {
+        MainActivity.openGroups = true
+        finish()
+    }
+
     private fun seekBy(sec: Int) {
         val p = player ?: return
         val dur = p.duration
