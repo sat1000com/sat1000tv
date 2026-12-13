@@ -226,11 +226,11 @@ class SettingsActivity : AppCompatActivity() {
     }
     private fun cLiveTr(): View {
         val paid = flag("liveTrPaid"); val on = flag("liveTr"); val l = LiveCaptions.lang(this)
-        val c = card("💬", "الترجمة الفورية للعربية", "تحويل كلام المذيع إلى ترجمة عربية على الشاشة (الإنجليزية والألمانية) — على الجهاز بدون إنترنت إضافي", 0xFF0EA5E9.toInt(), vip = true)
+        val c = card("💬", "الترجمة الفورية للعربية", "تحويل كلام المذيع إلى ترجمة عربية على الشاشة (الإنجليزية والألمانية) — تُنزَّل كإضافة داخل التطبيق فلا يكبر حجمه", 0xFF0EA5E9.toInt(), vip = true)
         if (!paid) { c.addView(codeBox("رمز الاشتراك", 0xFF0EA5E9.toInt()) { if (it == Repo.cfg.optString("transCode", "9900").ifEmpty { "9900" }) { setFlag("liveTrPaid", true); toast("✅ تم تفعيل الاشتراك"); render() } else toast("❌ رمز خاطئ") }); return c }
         c.addView(Ui.text(this, "لغة القناة:", 13f, 0xFFAAB4C8.toInt()))
         c.addView(btnRow(*LiveCaptions.LANGS.map { (k, t) -> btn(t, 0xFF0EA5E9.toInt(), l == k) { Repo.putStr(this, "liveTrLang", k); render() } }.toTypedArray()), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) })
-        val st = Ui.text(this, if (LiveCaptions.modelReady(this)) "✅ نموذج ${LiveCaptions.LANGS[l]} جاهز" else "⬇ يحتاج تنزيل نموذج اللغة مرة واحدة (~45 MB)", 12f, 0xFF7CFFB2.toInt())
+        val st = Ui.text(this, if (LiveCaptions.modelReady(this)) "✅ نموذج ${LiveCaptions.LANGS[l]} جاهز" else (if (LiveCaptions.addonReady(this)) "⬇ يحتاج تنزيل لغة ${LiveCaptions.LANGS[l]} مرة واحدة (~40 MB)" else "⬇ إضافة مدفوعة تُنزَّل داخل التطبيق مرة واحدة (المحرك ~8 MB + اللغة ~40 MB)"), 12f, 0xFF7CFFB2.toInt())
         c.addView(st)
         c.addView(btnRow(
             btn("✅ تشغيل", 0xFF0EA5E9.toInt(), on) {

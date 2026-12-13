@@ -1,0 +1,31 @@
+name: Build translation add-on
+on:
+  workflow_dispatch:
+  push: { paths: ['.github/workflows/addon-trans.yml'] }
+permissions: { contents: write }
+jobs:
+  addon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - name: Fetch Vosk + JNA and build per-ABI add-on zips
+        run: |
+          set -e
+          M=https://repo1.maven.org/maven2
+          for i in 1 2 3 4 5; do curl -fsSL -o vosk.aar $M/com/alphacephei/vosk-android/0.3.47/vosk-android-0.3.47.aar && break; sleep 20; done
+          for i in 1 2 3 4 5; do curl -fsSL -o jna.aar $M/net/java/dev/jna/jna/5.13.0/jna-5.13.0.aar && break; sleep 20; done
+          mkdir v j && unzip -q vosk.aar -d v && unzip -q jna.aar -d j
+          find v j -name "*.so"
+          D8=$(ls $ANDROID_HOME/build-tools/*/d8 | tail -1)
+          mkdir dex && $D8 --release --min-api 23 --output dex v/classes.jar j/classes.jar
+          for A in arm64-v8a armeabi-v7a; do
+            rm -rf o && mkdir o && cp dex/classes.dex o/
+            cp v/jni/$A/*.so o/ && cp j/jni/$A/*.so o/
+            (cd o && zip -q ../trans-$A.zip *) ; ls -la trans-$A.zip; unzip -l trans-$A.zip
+          done
+      - name: Publish release addon-trans
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view addon-trans -R $GITHUB_REPOSITORY >/dev/null 2>&1 || gh release create addon-trans -R $GITHUB_REPOSITORY -t "Translation add-on" -n "Paid live-translation engine (downloaded inside the app)"
+          gh release upload addon-trans trans-*.zip -R $GITHUB_REPOSITORY --clobber
