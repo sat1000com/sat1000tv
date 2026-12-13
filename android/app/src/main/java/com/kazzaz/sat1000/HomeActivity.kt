@@ -189,7 +189,7 @@ class HomeActivity : AppCompatActivity() {
     // ---------- mandatory login (off until the admin enables forceLogin) ----------
     private var gateView: View? = null
     private var gateUser = false
-    private fun needLogin() = Repo.cfg.optBoolean("forceLogin", false) && !Lic.active(this)
+    private fun needLogin() = !Repo.cfg.optBoolean("freeAccess", false) && !Lic.active(this)
     private fun checkGate() { if (needLogin()) showGate() else if (gateView != null) { root.removeView(gateView); gateView = null; focusFirst() } }
     private fun showGate() {
         gateView?.let { root.removeView(it) }
