@@ -1,0 +1,23 @@
+name: Probe Syria audio
+on: { workflow_dispatch: {}, push: { paths: ['.github/workflows/probe-syria.yml'] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get -qq install -y ffmpeg >/dev/null
+      - run: |
+          curl -sL https://kazzaz.site/sat1000/pl_world.m3u -o w.m3u; curl -sL https://kazzaz.site/sapro/config.json -o cfg.json
+          python3 - <<'P'
+          import re,json,subprocess
+          L=open('w.m3u',encoding='utf-8',errors='ignore').read().splitlines()
+          out=[]
+          for i,l in enumerate(L):
+              if l.startswith('#EXTINF') and re.search(r'(سوري|syria|Syria|SY\b|ikhbari|إخبارية|اخبارية)',l,re.I):
+                  u=next((x for x in L[i+1:i+4] if x.startswith('http')),None)
+                  if u: out.append((l.split(',')[-1].strip(),u))
+          print(len(out),'channels')
+          for n,u in out:
+              if not re.search(r'خبار|ikhbar|news',n,re.I): continue
+              r=subprocess.run(['ffprobe','-v','error','-rw_timeout','10000000','-show_entries','stream=codec_type,codec_name,profile,sample_rate,channels','-of','compact',u],capture_output=True,text=True,timeout=40)
+              print('==',n,'|',u); print(r.stdout.strip() or r.stderr.strip()[:300])
+          P
