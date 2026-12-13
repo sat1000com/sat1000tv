@@ -154,7 +154,7 @@ object Repo {
     }
 
     // ---------- customizations (server cfg.custom + local "custom") ----------
-    data class Custom(val ren: Map<String, String>, val hidden: Set<String>, val logo: Map<String, String>, val gorder: List<String>, val corder: Map<String, List<String>>)
+    data class Custom(val ren: Map<String, String>, val hidden: Set<String>, val logo: Map<String, String>, val gorder: List<String>, val corder: Map<String, List<String>>, val gmap: Map<String, String> = emptyMap(), val cmove: Map<String, String> = emptyMap())
     private fun objMap(o: JSONObject?): Map<String, String> { val m = HashMap<String, String>(); o?.keys()?.forEach { m[it] = o.optString(it) }; return m }
     private fun arrList(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
     @Volatile private var customCache: Custom? = null; private var customKey = ""
@@ -172,7 +172,8 @@ object Repo {
         return Custom(objMap(g.optJSONObject("ren")) + objMap(l.optJSONObject("ren")),
             (arrList(g.optJSONArray("hidden")) + arrList(l.optJSONArray("hidden"))).toSet(),
             objMap(g.optJSONObject("logo")) + objMap(l.optJSONObject("logo")),
-            arrList(l.optJSONArray("gorder")).ifEmpty { arrList(g.optJSONArray("gorder")) }, co)
+            arrList(l.optJSONArray("gorder")).ifEmpty { arrList(g.optJSONArray("gorder")) }, co,
+            objMap(g.optJSONObject("gmap")) + objMap(l.optJSONObject("gmap")), objMap(g.optJSONObject("cmove")) + objMap(l.optJSONObject("cmove")))
     }
 
     fun sectionTitle(s: String, def: String) = cfg.optJSONObject("sections")?.optJSONObject(s)?.optString("title")?.ifEmpty { null } ?: def
@@ -188,7 +189,8 @@ object Repo {
         }
         var l = base.filter { "c:" + it.url !in cu.hidden }.map { c ->
             val nn = cu.ren["c:" + c.url]; val lg = cu.logo[c.url]
-            if (nn != null || lg != null) c.copy(name = nn ?: c.name, clean = nn ?: c.clean, logo = lg ?: c.logo) else c }
+            val ng = if (section == "favorites" || section == "recent" || section == "top") null else cu.cmove[c.url] ?: cu.gmap[c.group]   // merged groups / moved channels
+            if (nn != null || lg != null || ng != null) c.copy(name = nn ?: c.name, clean = nn ?: c.clean, logo = lg ?: c.logo, group = ng ?: c.group) else c }
         if (section == "live") {
             val seenT = HashSet<String>(); val seenQ = HashSet<String>()
             val tarab = l.filter { TARAB_RE.containsMatchIn(it.name) && (ARAB_G.containsMatchIn(it.group) || Regex("[\\u0600-\\u06FF]").containsMatchIn(it.name) || Regex("rotana|mazzika|mazika|melody|nogoum|aghani|wanasah|arabica|funoon|mawwal|tarab", RegexOption.IGNORE_CASE).containsMatchIn(it.name)) && seenT.add(it.url) }.map { it.copy(group = TARAB, virt = true) }
