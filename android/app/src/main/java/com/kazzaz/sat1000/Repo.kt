@@ -134,7 +134,6 @@ object Repo {
         val src = ArrayList<JSONObject>()
         cfg.optJSONArray("sources")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optBoolean("on", true)) src.add(it) } }
         if (src.none { it.optString("section") == "radio" }) src.add(JSONObject().put("name", "راديو").put("url", "https://kazzaz.site/sat1000/pl_radio.m3u").put("section", "radio"))
-        if (src.none { it.optString("url").contains("countries/sa.m3u") }) src.add(JSONObject().put("name", "السعودية").put("url", "https://iptv-org.github.io/iptv/countries/sa.m3u").put("section", "live").put("group", "السعودية"))
         if (own.isNotEmpty()) { src.clear(); src.add(JSONObject().put("name", if (Lic.isTest(ctx)) "قناة التجربة" else "قائمتي").put("url", own).put("section", "live")) }
         val nd = HashMap<String, MutableList<Ch>>(); val bad = ArrayList<String>()
         if (own.isEmpty()) cfg.optJSONArray("channels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { j ->
