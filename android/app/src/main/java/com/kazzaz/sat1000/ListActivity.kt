@@ -139,11 +139,14 @@ class ListActivity : AppCompatActivity() {
     }
 
     // ---------- edit menu (long press) ----------
+    /** Editing (hide / merge / move / rename) is for the admin only: secret code set in the panel. */
     private fun editGate(fn: () -> Unit) {
-        val paid = Repo.cfg.opt("editPaid") != false
-        val code = Repo.cfg.optString("editCode", "9900").ifEmpty { "9900" }
-        if (!paid || Repo.getStr(this, "editOn") == code) { fn(); return }
-        Lic.loginDialog(this, "👑 التعديل خدمة مدفوعة") { Repo.putStr(this, "editOn", code); fn() }
+        val code = Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" }
+        if (Repo.getStr(this, "admEdit") == code) { fn(); return }
+        val et = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; gravity = android.view.Gravity.CENTER; hint = "الرقم السري" }
+        AlertDialog.Builder(this).setTitle("🔐 التعديل للأدمن فقط").setMessage("أدخل الرقم السري للأدمن").setView(et)
+            .setPositiveButton("دخول") { _, _ -> if (et.text.toString().trim() == code) { Repo.putStr(this, "admEdit", code); fn() } else Toast.makeText(this, "❌ رقم سري خاطئ", Toast.LENGTH_SHORT).show() }
+            .setNegativeButton("إلغاء", null).show()
     }
     private fun localCustom(): JSONObject = Repo.getObj(this, "custom")
     private fun saveCustom(o: JSONObject) { Repo.sp(this).edit().putString("custom", o.toString()).apply(); Repo.invalidateCustom() }
