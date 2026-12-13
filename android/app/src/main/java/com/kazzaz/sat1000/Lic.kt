@@ -29,14 +29,17 @@ object Lic {
         JSONObject((if (con.responseCode < 400) con.inputStream else con.errorStream).bufferedReader().readText())
     } catch (e: Exception) { JSONObject().put("ok", false).put("net", true).put("msg", "تعذّر الاتصال بالسيرفر") }
 
-    private fun grant(c: Context, code: String, exp: Long) {
+    fun ownM3u(c: Context) = Repo.getStr(c, "ownM3u")
+    fun useOwn(c: Context) = ownM3u(c).isNotEmpty() && active(c) && Repo.sp(c).getString("useOwn", "true") != "false"
+    private fun grant(c: Context, code: String, exp: Long, m3u: String) {
+        Repo.putStr(c, "ownM3u", m3u)
         val e = Repo.sp(c).edit().putLong("actExp", exp)
         PAID.forEach { e.putString(it, "true") }
         e.putString("editOn", JSONObject.quote(Repo.cfg.optString("editCode", "9900").ifEmpty { "9900" }))
         e.apply(); Repo.putStr(c, "actCode", code)
     }
     fun revoke(c: Context) {
-        val e = Repo.sp(c).edit().remove("actCode").remove("actExp").putString("liveTr", "false").putString("diag", "false").remove("editOn")
+        val e = Repo.sp(c).edit().remove("actCode").remove("actExp").putString("liveTr", "false").putString("diag", "false").remove("editOn").remove("ownM3u")
         PAID.forEach { e.putString(it, "false") }; e.apply()
     }
 
@@ -48,7 +51,10 @@ object Lic {
         Thread {
             val r = call(a, code)
             a.runOnUiThread {
-                if (r.optBoolean("ok")) { grant(a, code, r.optLong("exp")); Toast.makeText(a, "✅ تم تفعيل الاشتراك حتى " + expText(a), Toast.LENGTH_LONG).show(); then() }
+                if (r.optBoolean("ok")) {
+                    grant(a, code, r.optLong("exp"), r.optString("m3u")); Toast.makeText(a, "✅ تم تفعيل الاشتراك حتى " + expText(a), Toast.LENGTH_LONG).show()
+                    if (useOwn(a)) { Toast.makeText(a, "⏳ جارِ تحميل قائمتك الخاصة…", Toast.LENGTH_SHORT).show(); Thread { Repo.refresh(a); a.runOnUiThread { then() } }.start() } else then()
+                }
                 else Toast.makeText(a, "❌ " + r.optString("msg", "كود غير صالح"), Toast.LENGTH_LONG).show()
             }
         }.start()
@@ -61,8 +67,10 @@ object Lic {
         val last = Repo.sp(c).getLong("actChk", 0L)
         if (System.currentTimeMillis() - last < 24 * 3600 * 1000L) return
         val r = call(c, code)
-        if (r.optBoolean("net")) return            // offline: keep working until expiry
+        if (r.optBoolean("net")) return
+        val before = ownM3u(c)            // offline: keep working until expiry
         Repo.sp(c).edit().putLong("actChk", System.currentTimeMillis()).apply()
-        if (r.optBoolean("ok")) grant(c, code, r.optLong("exp")) else revoke(c)
+        if (r.optBoolean("ok")) grant(c, code, r.optLong("exp"), r.optString("m3u")) else revoke(c)
+        if (before != ownM3u(c)) Repo.refresh(c)
     }
 }

@@ -127,22 +127,24 @@ object Repo {
         val url = getStr(ctx, "cfgUrl").ifEmpty { DEF_CFG }
         val t = httpGet(url)
         if (t.isNotEmpty()) try { cfg = JSONObject(t); sp(ctx).edit().putString("cfgCache", cfg.toString()).apply() } catch (_: Exception) {}
-        val sig = ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "")).hashCode().toString()
+        val own = if (Lic.useOwn(ctx)) Lic.ownM3u(ctx) else ""
+        val sig = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "")).hashCode().toString()
         val age = System.currentTimeMillis() - sp(ctx).getLong("dataTs", 0L)
         if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) return t.isNotEmpty()
         val src = ArrayList<JSONObject>()
         cfg.optJSONArray("sources")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optBoolean("on", true)) src.add(it) } }
         if (src.none { it.optString("section") == "radio" }) src.add(JSONObject().put("name", "راديو").put("url", "https://kazzaz.site/sat1000/pl_radio.m3u").put("section", "radio"))
         if (src.none { it.optString("url").contains("countries/sa.m3u") }) src.add(JSONObject().put("name", "السعودية").put("url", "https://iptv-org.github.io/iptv/countries/sa.m3u").put("section", "live").put("group", "السعودية"))
+        if (own.isNotEmpty()) { src.clear(); src.add(JSONObject().put("name", "قائمتي").put("url", own).put("section", "live")) }
         val nd = HashMap<String, MutableList<Ch>>(); val bad = ArrayList<String>()
-        cfg.optJSONArray("channels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { j ->
+        if (own.isEmpty()) cfg.optJSONArray("channels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { j ->
             val (cn, q) = cleanName(j.optString("name")); val s = j.optString("section", "live")
             nd.getOrPut(s) { ArrayList() }.add(Ch(j.optString("name"), j.optString("url"), j.optString("logo"), j.optString("group", "عام"), s, quality = q, clean = cn)) } }
         val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
         val futures = src.map { s -> pool.submit<Pair<JSONObject, List<Ch>>> { val tx = httpGet(s.optString("url")); s to (if (tx.isNotEmpty()) parseM3U(tx, s.optString("section", "live"), s.optString("group").ifEmpty { null }) else emptyList()) } }
         for (f in futures) { val (s, l) = f.get(); if (l.isEmpty()) bad.add(s.optString("name")) else nd.getOrPut(s.optString("section", "live")) { ArrayList() }.addAll(l) }
         pool.shutdown()
-        if (bad.isNotEmpty()) data.forEach { (k, l) -> if ((nd[k] ?: emptyList<Ch>()).isEmpty() && l.isNotEmpty()) nd[k] = l }
+        if (bad.isNotEmpty() && own.isEmpty()) data.forEach { (k, l) -> if ((nd[k] ?: emptyList<Ch>()).isEmpty() && l.isNotEmpty()) nd[k] = l }
         nd.forEach { (k, l) -> val seen = HashSet<String>(); nd[k] = l.filter { seen.add(it.url) }.toMutableList() }
         srvTotal = src.size; srvOk = src.size - bad.size; srvBad = bad
         val total = nd.values.sumOf { it.size }

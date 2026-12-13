@@ -228,9 +228,17 @@ class SettingsActivity : AppCompatActivity() {
         val on = Lic.active(this)
         val c = card("🔑", "الاشتراك", if (on) "✅ مفعّل حتى ${Lic.expText(this)} — كل المميزات المدفوعة مفتوحة" else "أدخل كود التفعيل لفتح كل المميزات المدفوعة: التسجيل، الترجمة الفورية، التشخيص، التعديل", 0xFFD9B44A.toInt(), vip = true)
         if (!on) c.addView(codeBox("كود التفعيل", 0xFFD9B44A.toInt()) { Lic.tryCode(this, it) { render() } })
-        else c.addView(Ui.text(this, "الكود: " + Lic.code(this).replace(Regex("(?<=.{4}).(?=.{2})"), "•"), 13f, 0xFFAAB4C8.toInt()))
+        if (on && Lic.ownM3u(this).isNotEmpty()) {
+            val own = Lic.useOwn(this)
+            c.addView(Ui.text(this, "📺 القنوات المعروضة:", 13f, 0xFFAAB4C8.toInt()))
+            c.addView(btnRow(
+                btn("قائمتي الخاصة", 0xFFD9B44A.toInt(), own) { if (!own) { setFlag("useOwn", true); reload() } },
+                btn("قنوات SAT المجانية", 0xFFD9B44A.toInt(), !own) { if (own) { setFlag("useOwn", false); reload() } }))
+        }
+        if (on) c.addView(Ui.text(this, "الكود: " + Lic.code(this).replace(Regex("(?<=.{4}).(?=.{2})"), "•"), 13f, 0xFFAAB4C8.toInt()))
         return c
     }
+    private fun reload() { toast("⏳ جارِ تحميل القنوات…"); Thread { val ok = Repo.refresh(this); runOnUiThread { toast(if (ok) "✅ تم تحميل ${Repo.data.values.sumOf { it.size }} قناة" else "تعذّر تحميل القائمة"); render() } }.start() }
     private fun cLiveTr(): View {
         val paid = flag("liveTrPaid"); val on = flag("liveTr"); val l = LiveCaptions.lang(this)
         val c = card("💬", "الترجمة الفورية للعربية", "تحويل كلام المذيع إلى ترجمة عربية على الشاشة (الإنجليزية والألمانية) — تُنزَّل كإضافة داخل التطبيق فلا يكبر حجمه", 0xFF0EA5E9.toInt(), vip = true)
