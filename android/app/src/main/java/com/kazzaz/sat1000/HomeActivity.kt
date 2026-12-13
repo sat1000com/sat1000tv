@@ -56,7 +56,7 @@ class HomeActivity : AppCompatActivity() {
             try { setImageBitmap(BitmapFactory.decodeStream(assets.open(if (wide) "splash_wide.jpg" else "splash.jpg"))) } catch (_: Exception) {}
         }
         root.addView(iv, FrameLayout.LayoutParams(-1, -1)); splash = iv
-        root.postDelayed({ iv.animate().alpha(0f).setDuration(300).withEndAction { root.removeView(iv); splash = null; focusFirst(); checkGate() } }, 1300)
+        root.postDelayed({ iv.animate().alpha(0f).setDuration(300).withEndAction { root.removeView(iv); splash = null; focusFirst(); checkGate(); checkBroadcast() } }, 1300)
     }
 
     private fun icon(res: Int, color: Int, size: Float) = ImageView(this).apply { setImageResource(res); setColorFilter(color); layoutParams = LinearLayout.LayoutParams(Ui.dp(context, size), Ui.dp(context, size)) }
@@ -183,7 +183,7 @@ class HomeActivity : AppCompatActivity() {
         welcome.text = c.optString("welcomeTitle").ifEmpty { "مرحباً بك في عالم SAT 1000 TV" }
         welcomeSub.text = c.optString("welcomeText").ifEmpty { "اختر من القائمة بالأسفل لمشاهدة القنوات المجانية." }
         root.findViewWithTag<TextView>("appName")?.text = c.optString("appName", "SAT 1000 TV")
-        buildTiles(Repo.accent(this)); if (splash == null) { focusFirst(); if (needLogin() && (gateView == null || gateUser != Lic.userMode())) showGate() else if (!needLogin()) checkGate() }
+        buildTiles(Repo.accent(this)); if (splash == null) checkBroadcast(); if (splash == null) { focusFirst(); if (needLogin() && (gateView == null || gateUser != Lic.userMode())) showGate() else if (!needLogin()) checkGate() }
     }
 
     // ---------- mandatory login (off until the admin enables forceLogin) ----------
@@ -191,6 +191,42 @@ class HomeActivity : AppCompatActivity() {
     private var gateUser = false
     private fun needLogin() = !Repo.cfg.optBoolean("freeAccess", false) && !Lic.active(this)
     private var lastOwn = ""
+    // ---------- broadcast message from the panel: stays until the user presses OK ----------
+    private var bcShowing = false
+    private var bcView: View? = null
+    private fun checkBroadcast() {
+        val b = Repo.cfg.optJSONObject("broadcast") ?: return
+        val id = b.optString("id"); val txt = b.optString("text").trim()
+        if (!b.optBoolean("on") || id.isEmpty() || txt.isEmpty() || bcShowing || isFinishing) return
+        if (Repo.sp(this).getString("bcSeen", "") == id) return
+        bcShowing = true
+        val d = { v: Float -> Ui.dp(this, v) }
+        val ov = FrameLayout(this).apply { isClickable = true; setBackgroundColor(0xCC000000.toInt()); alpha = 0f }
+        val box = Ui.row(this, true).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(34f), d(22f), d(34f), d(22f))
+            background = android.graphics.drawable.LayerDrawable(arrayOf(
+                GradientDrawable().apply { cornerRadius = d(30f).toFloat(); setColor(0); setStroke(d(10f), 0x33D9B44A) },
+                GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF16306E.toInt(), 0xFF0A1230.toInt(), 0xFF2A1450.toInt())).apply { cornerRadius = d(24f).toFloat(); setStroke(d(3f), Ui.GOLD) }
+            )).apply { setLayerInset(1, d(5f), d(5f), d(5f), d(5f)) }
+        }
+        box.addView(ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_sat.jpg"))) } catch (_: Exception) {} }, LinearLayout.LayoutParams(d(86f), d(86f)))
+        box.addView(Ui.text(this, "📢  " + b.optString("title").ifBlank { "رسالة من الإدارة" }, 26f, Ui.GOLD, true).apply { gravity = Gravity.CENTER; setPadding(0, d(10f), 0, d(6f)); setShadowLayer(12f, 0f, 0f, 0x88D9B44A.toInt()) })
+        box.addView(View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0x00D9B44A, Ui.GOLD, 0x00D9B44A)) }, LinearLayout.LayoutParams(d(300f), d(2f)).apply { bottomMargin = d(12f) })
+        val sc = android.widget.ScrollView(this)
+        sc.addView(Ui.text(this, txt, 20f, Color.WHITE).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.25f) })
+        box.addView(sc, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(16f) })
+        val ok = goldBtn("✔  موافق", true) {
+            Repo.sp(this).edit().putString("bcSeen", id).apply()
+            ov.animate().alpha(0f).setDuration(200).withEndAction { root.removeView(ov); bcShowing = false; focusFirst() }.start()
+        }.apply { textSize = 20f }
+        box.addView(ok, LinearLayout.LayoutParams(d(260f), -2))
+        val w = (resources.displayMetrics.widthPixels * 0.62f).toInt().coerceAtMost(d(760f))
+        ov.addView(box, FrameLayout.LayoutParams(w, -2, Gravity.CENTER))
+        root.addView(ov, FrameLayout.LayoutParams(-1, -1)); bcView = ov
+        box.scaleX = 0.85f; box.scaleY = 0.85f
+        ov.animate().alpha(1f).setDuration(250).start(); box.animate().scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(android.view.animation.OvershootInterpolator()).start()
+        ok.post { ok.requestFocus() }
+    }
     private fun checkGate() { if (needLogin()) showGate() else if (gateView != null) { root.removeView(gateView); gateView = null; focusFirst() } }
     private fun showGate() {
         gateView?.let { root.removeView(it) }
@@ -226,7 +262,7 @@ class HomeActivity : AppCompatActivity() {
         (u ?: p).requestFocus()
     }
 
-    private fun focusFirst() { if (gateView != null) return; (grid.getChildAt(0) as? LinearLayout)?.getChildAt(0)?.requestFocus() }
+    private fun focusFirst() { if (gateView != null || bcShowing) return; (grid.getChildAt(0) as? LinearLayout)?.getChildAt(0)?.requestFocus() }
 
     private fun maintenance() {
         root.removeAllViews()
@@ -238,10 +274,11 @@ class HomeActivity : AppCompatActivity() {
         openList(k, false)
     }
 
-    override fun onResume() { super.onResume(); Presence.channel = ""; if (::grid.isInitialized && splash == null) checkGate(); if (::grid.isInitialized && Repo.accent(this) != lastAcc) { lastAcc = Repo.accent(this); buildTiles(lastAcc); focusFirst() } }
+    override fun onResume() { super.onResume(); Presence.channel = ""; if (::grid.isInitialized && splash == null) { checkGate(); checkBroadcast(); Thread { if (Repo.refresh(this, false)) runOnUiThread { checkBroadcast() } }.start() } if (::grid.isInitialized && Repo.accent(this) != lastAcc) { lastAcc = Repo.accent(this); buildTiles(lastAcc); focusFirst() } }
     private var lastAcc = 0
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK && bcShowing) return true
         if (keyCode == KeyEvent.KEYCODE_BACK) { finish(); return true }
         return super.onKeyDown(keyCode, event)
     }
