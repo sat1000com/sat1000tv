@@ -41,6 +41,10 @@ class ListActivity : AppCompatActivity() {
     private val gAdapter = GAdapter()
     private val cAdapter = CAdapter()
     private var favSet: Set<String> = emptySet()
+    // multi-select (bulk move / hide)
+    private var sel: MutableSet<String>? = null
+    private lateinit var selBar: LinearLayout
+    private lateinit var selInfo: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,6 +89,15 @@ class ListActivity : AppCompatActivity() {
             setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
         }
         body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 0.76f).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
+        selBar = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE
+            setPadding(Ui.dp(context, 12f), Ui.dp(context, 6f), Ui.dp(context, 12f), Ui.dp(context, 6f)); background = Ui.round(0xEE0A0F24.toInt(), Ui.dp(context, 14f).toFloat(), Ui.GOLD, Ui.dp(context, 2f)) }
+        selInfo = Ui.text(this, "", 15f, Ui.GOLD, true)
+        selBar.addView(selInfo, LinearLayout.LayoutParams(0, -2, 1f))
+        fun sb(t: String, f: () -> Unit) = Ui.text(this, t, 14f, Color.WHITE, true).apply { isFocusable = true; isClickable = true; gravity = Gravity.CENTER
+            setPadding(Ui.dp(context, 14f), Ui.dp(context, 8f), Ui.dp(context, 14f), Ui.dp(context, 8f)); background = Ui.focusBg(context, 0x22FFFFFF, 0x66D9B44A, Color.WHITE, Ui.dp(context, 18f).toFloat()); setOnClickListener { f() } }
+        listOf("☑ الكل" to { selAll() }, "📂 نقل المحدد" to { selMove() }, "🗑 حذف المحدد" to { selHide() }, "✖ إلغاء" to { selEnd() }).forEach { (t, f) ->
+            selBar.addView(sb(t, f), LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@ListActivity, 8f) }) }
+        root.addView(selBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@ListActivity, 6f) })
         load()
     }
 
@@ -170,7 +183,7 @@ class ListActivity : AppCompatActivity() {
     private fun channelMenu(i: Int) = editGate {
         val c = shown.getOrNull(i) ?: return@editGate
         val fav = Repo.isFav(this, c.url)
-        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", if (fav) "💔 إزالة من المفضلة" else "⭐ إضافة للمفضلة", "🖼 تعديل الشعار", "🗑 حذف (إخفاء)", "📂 نقل إلى مجموعة أخرى")
+        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", if (fav) "💔 إزالة من المفضلة" else "⭐ إضافة للمفضلة", "🖼 تعديل الشعار", "🗑 حذف (إخفاء)", "📂 نقل إلى مجموعة أخرى", "☑ تحديد متعدد (نقل أو حذف جماعي)")
         AlertDialog.Builder(this).setTitle("📺 " + c.clean).setItems(items) { _, w ->
             val o = localCustom()
             when (w) {
@@ -178,12 +191,24 @@ class ListActivity : AppCompatActivity() {
                 4 -> { val on = Repo.toggleFav(this, c); Toast.makeText(this, if (on) "أُضيف للمفضلة" else "حُذف من المفضلة", Toast.LENGTH_SHORT).show(); return@setItems }
                 5 -> { prompt("رابط صورة الشعار", c.logo) { v -> val r = o.optJSONObject("logo") ?: JSONObject(); if (v.isBlank()) r.remove(c.url) else r.put(c.url, v); o.put("logo", r); saveCustom(o); load() }; return@setItems }
                 6 -> { val h = o.optJSONArray("hidden") ?: JSONArray(); h.put("c:" + c.url); o.put("hidden", h) }
+                8 -> { selStart(c.url); return@setItems }
                 7 -> { pickGroup("نقل «${c.clean}» إلى:", c.group) { t -> val m = o.optJSONObject("cmove") ?: JSONObject(); m.put(c.url, t); o.put("cmove", m); saveCustom(o); load() }; return@setItems }
                 else -> { val co = o.optJSONObject("corder") ?: JSONObject(); co.put(curGroup, JSONArray(move(shown.map { it.url }.toMutableList(), c.url, when (w) { 1 -> -1; 2 -> 1; else -> 0 }))); o.put("corder", co) }
             }
             saveCustom(o); load()
         }.show()
     }
+    private fun selStart(url: String) { sel = mutableSetOf(url); selBar.visibility = View.VISIBLE; selUpd() }
+    private fun selUpd() { selInfo.text = "☑ محدد: ${sel?.size ?: 0} قناة — اضغط القنوات للتحديد"; cAdapter.notifyDataSetChanged() }
+    private fun selEnd() { sel = null; selBar.visibility = View.GONE; cAdapter.notifyDataSetChanged() }
+    private fun selAll() { val s = sel ?: return; if (s.size == shown.size) s.clear() else s.addAll(shown.map { it.url }); selUpd() }
+    private fun selMove() { val s = sel ?: return; if (s.isEmpty()) return
+        pickGroup("نقل ${s.size} قناة إلى:", curGroup) { t -> val o = localCustom(); val m = o.optJSONObject("cmove") ?: JSONObject(); s.forEach { m.put(it, t) }; o.put("cmove", m); saveCustom(o)
+            Toast.makeText(this, "✅ نُقلت ${s.size} قناة إلى «$t»", Toast.LENGTH_SHORT).show(); selEnd(); load() } }
+    private fun selHide() { val s = sel ?: return; if (s.isEmpty()) return
+        AlertDialog.Builder(this).setMessage("حذف (إخفاء) ${s.size} قناة؟").setPositiveButton("حذف") { _, _ ->
+            val o = localCustom(); val h = o.optJSONArray("hidden") ?: JSONArray(); s.forEach { h.put("c:$it") }; o.put("hidden", h); saveCustom(o); selEnd(); load() }.setNegativeButton("إلغاء", null).show() }
+
     /** Choose an existing group or type a new one. */
     private fun pickGroup(title: String, except: String, ok: (String) -> Unit) {
         val gs = groups.map { it.first }.filter { it != except }
@@ -199,6 +224,7 @@ class ListActivity : AppCompatActivity() {
 
     // ---------- keys ----------
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        if (sel != null && e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_UP) selEnd(); return true }
         if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 3) {
             when (e.keyCode) {
                 KeyEvent.KEYCODE_DPAD_RIGHT -> { val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 60); return true }
@@ -263,6 +289,7 @@ class ListActivity : AppCompatActivity() {
             tags.addView(Ui.text(ctx, "", 13f, Ui.GOLD).apply { id = 15 })
             bottom.addView(tags)
             card.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+            card.addView(Ui.text(ctx, "✔", 18f, Color.WHITE, true).apply { id = 16; gravity = Gravity.CENTER; visibility = View.GONE; background = Ui.round(0xFF22C55E.toInt(), d(14f).toFloat()) }, FrameLayout.LayoutParams(d(28f), d(28f), Gravity.TOP or Gravity.START).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) })
             card.setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) 1.05f else 1f).scaleY(if (f) 1.05f else 1f).setDuration(70).start(); if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url) } } }
             return object : RecyclerView.ViewHolder(card) {}
         }
@@ -276,8 +303,11 @@ class ListActivity : AppCompatActivity() {
             val q = v.findViewById<TextView>(13); q.text = c.quality; Ui.gone(q, c.quality.isEmpty())
             Ui.gone(v.findViewById(14), section != "live")
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
-            v.setOnClickListener { play(i) }
-            v.setOnLongClickListener { channelMenu(i); true }
+            val on = sel?.contains(c.url) == true
+            v.findViewById<TextView>(16).visibility = if (on) View.VISIBLE else View.GONE
+            v.alpha = if (sel != null && !on) 0.6f else 1f
+            v.setOnClickListener { val s = sel; if (s != null) { if (!s.add(c.url)) s.remove(c.url); selUpd() } else play(i) }
+            v.setOnLongClickListener { if (sel != null) selMove() else channelMenu(i); true }
         }
     }
 }
