@@ -105,13 +105,7 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
     private fun recOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("recOn", "false") == "true"
-    private fun askRecCode(then: () -> Unit) {
-        val et = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "رمز الاشتراك"; gravity = Gravity.CENTER }
-        android.app.AlertDialog.Builder(this).setTitle("👑 التسجيل ميزة مدفوعة").setMessage("أدخل كود التفعيل")
-            .setView(et).setPositiveButton("تفعيل") { _, _ ->
-                Lic.tryCode(this, et.text.toString().trim()) { recBtn.visibility = View.VISIBLE; then() }
-            }.setNegativeButton("إلغاء", null).show()
-    }
+    private fun askRecCode(then: () -> Unit) = Lic.loginDialog(this, "👑 التسجيل ميزة مدفوعة") { recBtn.visibility = View.VISIBLE; then() }
     private fun recToggle() {
         if (!recOn()) { askRecCode { recToggle() }; return }
         when {

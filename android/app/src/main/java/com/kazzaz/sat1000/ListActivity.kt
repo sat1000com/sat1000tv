@@ -143,10 +143,7 @@ class ListActivity : AppCompatActivity() {
         val paid = Repo.cfg.opt("editPaid") != false
         val code = Repo.cfg.optString("editCode", "9900").ifEmpty { "9900" }
         if (!paid || Repo.getStr(this, "editOn") == code) { fn(); return }
-        val et = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "رمز الاشتراك"; gravity = Gravity.CENTER }
-        AlertDialog.Builder(this).setTitle("👑 التعديل خدمة مدفوعة").setMessage("أدخل كود التفعيل").setView(et)
-            .setPositiveButton("تفعيل") { _, _ -> Lic.tryCode(this, et.text.toString().trim()) { Repo.putStr(this, "editOn", code); fn() } }
-            .setNegativeButton("إلغاء", null).show()
+        Lic.loginDialog(this, "👑 التعديل خدمة مدفوعة") { Repo.putStr(this, "editOn", code); fn() }
     }
     private fun localCustom(): JSONObject = Repo.getObj(this, "custom")
     private fun saveCustom(o: JSONObject) { Repo.sp(this).edit().putString("custom", o.toString()).apply(); Repo.invalidateCustom() }
