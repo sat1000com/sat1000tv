@@ -128,8 +128,8 @@ class SettingsActivity : AppCompatActivity() {
         h.addView(Ui.text(this, icon, 20f).apply { gravity = Gravity.CENTER; background = Ui.round((color and 0x00FFFFFF) or 0x33000000, d(10f).toFloat(), color, d(1f)) }, LinearLayout.LayoutParams(d(40f), d(40f)))
         val tc = Ui.row(this, true).apply { gravity = Gravity.START }
         val tt = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        tt.addView(Ui.text(this, title, 16f, Color.WHITE, true))
-        if (vip) tt.addView(Ui.pill(this, "👑 مدفوع", 0xFFF7D774.toInt()), LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(8f) })
+        tt.addView(Ui.text(this, title, 16f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
+        if (vip) tt.addView(Ui.pill(this, "👑 مدفوع", 0xFFF7D774.toInt()).apply { maxLines = 1 }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(8f) })
         tc.addView(tt); if (sub.isNotEmpty()) tc.addView(Ui.text(this, sub, 12f, 0xFFAAB4C8.toInt()))
         h.addView(tc, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = d(10f) })
         c.addView(h, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) })
@@ -143,11 +143,11 @@ class SettingsActivity : AppCompatActivity() {
     }
     /** Buttons in tidy rows of equal width (max 3 per row) so they never squeeze or overflow. */
     private fun btnRow(vararg b: View) = Ui.row(this, true).apply {
-        b.toList().chunked(3).forEach { part ->
+        val per = if (b.size >= 3 && b.all { ((it as? TextView)?.text?.length ?: 0) <= 8 }) 3 else 2   // short labels 3 per row, others 2
+        b.toList().chunked(per).forEach { part ->
             val r = Ui.row(this@SettingsActivity).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-            part.forEach { v -> (v as? TextView)?.apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER }
+            part.forEach { v -> (v as? TextView)?.apply { maxLines = 2; ellipsize = null; gravity = Gravity.CENTER }
                 r.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(d(4f), d(4f), d(4f), d(4f)) }) }
-            repeat(3 - part.size) { r.addView(View(this@SettingsActivity), LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins(d(4f), 0, d(4f), 0) }) }
             addView(r, LinearLayout.LayoutParams(-1, -2))
         }
     }
