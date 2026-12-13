@@ -1,0 +1,29 @@
+name: Build FFmpeg extension (+mp2/mp1/opus/vorbis)
+on: { workflow_dispatch: {}, push: { paths: ['.github/workflows/ffmpeg-ext.yml'] } }
+permissions: { contents: write }
+env: { NDK_VER: 26.1.10909125, CMAKE_VER: 3.31.1 }
+jobs:
+  b:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with: { repository: jellyfin/jellyfin-androidx-media, ref: 'v1.9.0+1', submodules: recursive, path: jf }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - run: sudo ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager --install "ndk;${NDK_VER}" "cmake;${CMAKE_VER}" >/dev/null
+      - name: Build ffmpeg with extra decoders
+        working-directory: jf
+        run: |
+          sed -i 's/ENABLED_DECODERS=(\(.*\))/ENABLED_DECODERS=(\1 mp2 mp2float mp1 mp1float opus vorbis)/' build.sh
+          grep ENABLED_DECODERS= build.sh
+          ./build.sh
+      - name: Build AAR
+        working-directory: jf
+        run: ./gradlew -q :media3-ffmpeg-decoder:publishToMavenLocal && find ~/.m2 -name "*.aar" | head
+      - name: Commit AAR into app
+        run: |
+          A=$(find ~/.m2 -name "media3-ffmpeg-decoder*.aar" | head -1); ls -la "$A"
+          git clone -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} app && cd app
+          mkdir -p android/app/libs && cp "$A" android/app/libs/media3-ffmpeg-decoder-mp2.aar
+          git config user.name sat1000com; git config user.email sat1000com@users.noreply.github.com
+          git add android/app/libs && git commit -qm "FFmpeg extension with mp2 audio (built by CI)" && git push -q
