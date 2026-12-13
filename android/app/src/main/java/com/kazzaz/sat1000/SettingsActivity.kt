@@ -242,7 +242,7 @@ class SettingsActivity : AppCompatActivity() {
         r.addView(tc, LinearLayout.LayoutParams(0, -2, 1f)); actions.forEach { r.addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(6f) }) }
         p.addView(r, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) })
     }
-    private fun showRecs() = page("⏺ التسجيلات") { p ->
+    private fun showRecs(): Unit = page("⏺ التسجيلات") { p ->
         if (Recorder.active) line(p, (if (Recorder.paused) "⏸ متوقف مؤقتاً: " else "🔴 جارِ التسجيل: ") + Recorder.channel, "${Recorder.bytes / 1048576} MB",
             btn(if (Recorder.paused) "▶ استكمال" else "⏸ إيقاف مؤقت", Ui.GOLD, false) { Recorder.paused = !Recorder.paused; showRecs() },
             btn("⏹ إنهاء وحفظ", 0xFFEF4444.toInt(), false) { Recorder.stop(); p.postDelayed({ showRecs() }, 300) })
@@ -255,14 +255,14 @@ class SettingsActivity : AppCompatActivity() {
                 btn("🗑 حذف", 0xFFEF4444.toInt(), false) { AlertDialog.Builder(this).setMessage("حذف التسجيل؟").setPositiveButton("حذف") { _, _ -> if (Recorder.file == f) Recorder.stop(); f.delete(); side.delete(); showRecs() }.setNegativeButton("إلغاء", null).show() })
         }
     }
-    private fun showDiag() = page("📋 سجل الأخطاء") { p ->
+    private fun showDiag(): Unit = page("📋 سجل الأخطاء") { p ->
         val a = try { JSONArray(Repo.sp(this).getString("diagLog", "[]")) } catch (_: Exception) { JSONArray() }
         val l = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.reversed()
         line(p, "المجموع ${l.size} • 🌐 سيرفر ${l.count { it.optString("who").contains("السيرفر") }} • 📱 تطبيق ${l.count { it.optString("who").contains("التطبيق") }}", "",
             btn("🗑 مسح السجل", 0xFFEF4444.toInt(), false) { Repo.sp(this).edit().putString("diagLog", "[]").apply(); showDiag() })
         l.take(100).forEach { x -> line(p, "${x.optString("who")} — ${x.optString("ch")}", "${x.optString("why")}\n${x.optString("d")} ${x.optString("t")} • ${x.optString("code")}${if (x.optInt("http") > 0) " • HTTP " + x.optInt("http") else ""}") }
     }
-    private fun showOnline() = page("📡 المتصلون الآن") { p ->
+    private fun showOnline(): Unit = page("📡 المتصلون الآن") { p ->
         val st = Ui.text(this, "⏳ جارِ التحميل...", 14f, 0xFFAAB4C8.toInt()); p.addView(st)
         Thread {
             val t = Repo.httpGet(Presence.BASE + "stats.php?code=3300&_=" + System.currentTimeMillis())
