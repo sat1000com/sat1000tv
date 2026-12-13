@@ -96,8 +96,8 @@ class HomeActivity : AppCompatActivity() {
         root.addView(col, FrameLayout.LayoutParams(-1, -1))
         // header: logo + title on the right, tools on the left
         val head = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        val logo = ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_inf.jpg"))) } catch (_: Exception) {}; scaleType = ImageView.ScaleType.FIT_CENTER }
-        head.addView(logo, LinearLayout.LayoutParams(Ui.dp(this, 120f), Ui.dp(this, 64f)))
+        val logo = ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_sat.jpg"))) } catch (_: Exception) {}; scaleType = ImageView.ScaleType.FIT_CENTER }
+        head.addView(logo, LinearLayout.LayoutParams(Ui.dp(this, 92f), Ui.dp(this, 92f)))
         val tcol = Ui.row(this, true).apply { gravity = Gravity.START }
         val title = Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), 38f, Color.WHITE, true).apply { tag = "appName"; letterSpacing = 0.04f; setShadowLayer(14f, 0f, 0f, 0x885AA0FF.toInt()) }
         title.post { title.paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, title.textSize, intArrayOf(Color.WHITE, 0xFFE6ECF5.toInt(), 0xFFA9B4C6.toInt()), null, android.graphics.Shader.TileMode.CLAMP); title.invalidate() }
@@ -200,7 +200,7 @@ class HomeActivity : AppCompatActivity() {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF16357A.toInt(), 0xFF0A1636.toInt(), 0xFF2A1450.toInt())) }
         val box = Ui.row(this, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(34f), d(24f), d(34f), d(24f))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xEE03050C.toInt(), 0xEE070B18.toInt())).apply { cornerRadius = d(22f).toFloat(); setStroke(d(2f), Ui.GOLD) } }
-        box.addView(ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_inf.jpg"))) } catch (_: Exception) {} }, LinearLayout.LayoutParams(d(130f), d(66f)))
+        box.addView(ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_sat.jpg"))) } catch (_: Exception) {} }, LinearLayout.LayoutParams(d(130f), d(130f)))
         box.addView(Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), 30f, Color.WHITE, true))
         box.addView(Ui.text(this, if (user) "سجّل الدخول باسم المستخدم وكلمة المرور" else "أدخل كود التفعيل للدخول", 16f, Ui.GOLD, true).apply { setPadding(0, d(6f), 0, d(12f)) })
         fun field(h: String, type: Int) = android.widget.EditText(this).apply {
