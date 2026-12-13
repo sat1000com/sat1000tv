@@ -31,6 +31,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var hTitle: TextView
     private lateinit var hSub: TextView
     private var tab = "gen"
+    private val startTab by lazy { intent.getStringExtra("tab") }
     private var admTaps = 0; private var admT = 0L
     private val tabs = listOf(
         listOf("gen", "⚙️", "الإعدادات العامة", "تخصيص وإعدادات التطبيق"), listOf("view", "🖥", "خيارات العرض", "جودة الصورة والتشغيل"),
@@ -44,6 +45,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        startTab?.let { tab = it }
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         val root = Ui.row(this).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.TOP

@@ -97,6 +97,7 @@ class ListActivity : AppCompatActivity() {
         }.start()
     }
     private fun afterLoad() {
+        if (intent.getBooleanExtra("search", false)) search.postDelayed({ search.requestFocus(); (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(search, 0) }, 300)
         val last = Repo.getStr(this, "lastGrp_$section")
         curGroup = when { groups.any { it.first == last } -> last; groups.any { it.first == "سوريا" } -> "سوريا"; groups.isNotEmpty() -> groups[0].first; else -> "" }
         gAdapter.notifyDataSetChanged()
