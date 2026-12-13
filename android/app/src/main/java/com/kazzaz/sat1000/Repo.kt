@@ -135,13 +135,14 @@ object Repo {
         cfg.optJSONArray("sources")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optBoolean("on", true)) src.add(it) } }
         if (src.none { it.optString("section") == "radio" }) src.add(JSONObject().put("name", "راديو").put("url", "https://kazzaz.site/sat1000/pl_radio.m3u").put("section", "radio"))
         if (src.none { it.optString("url").contains("countries/sa.m3u") }) src.add(JSONObject().put("name", "السعودية").put("url", "https://iptv-org.github.io/iptv/countries/sa.m3u").put("section", "live").put("group", "السعودية"))
-        if (own.isNotEmpty()) { src.clear(); src.add(JSONObject().put("name", "قائمتي").put("url", own).put("section", "live")) }
+        if (own.isNotEmpty()) { src.clear(); src.add(JSONObject().put("name", if (Lic.isTest(ctx)) "قناة التجربة" else "قائمتي").put("url", own).put("section", "live")) }
         val nd = HashMap<String, MutableList<Ch>>(); val bad = ArrayList<String>()
         if (own.isEmpty()) cfg.optJSONArray("channels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { j ->
             val (cn, q) = cleanName(j.optString("name")); val s = j.optString("section", "live")
             nd.getOrPut(s) { ArrayList() }.add(Ch(j.optString("name"), j.optString("url"), j.optString("logo"), j.optString("group", "عام"), s, quality = q, clean = cn)) } }
         val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
-        val futures = src.map { s -> pool.submit<Pair<JSONObject, List<Ch>>> { val tx = httpGet(s.optString("url")); s to (if (tx.isNotEmpty()) parseM3U(tx, s.optString("section", "live"), s.optString("group").ifEmpty { null }) else emptyList()) } }
+        val futures = src.map { s -> pool.submit<Pair<JSONObject, List<Ch>>> { val tx = httpGet(s.optString("url")); s to (if (tx.contains("#EXT-X-")) listOf(Ch(s.optString("name", "قناة"), s.optString("url"), "", s.optString("group").ifEmpty { s.optString("name", "قناتي") }, s.optString("section", "live"), clean = s.optString("name", "قناة")))   // a single HLS stream, not a channel list
+            else if (tx.isNotEmpty()) parseM3U(tx, s.optString("section", "live"), s.optString("group").ifEmpty { null }) else emptyList()) } }
         for (f in futures) { val (s, l) = f.get(); if (l.isEmpty()) bad.add(s.optString("name")) else nd.getOrPut(s.optString("section", "live")) { ArrayList() }.addAll(l) }
         pool.shutdown()
         if (bad.isNotEmpty() && own.isEmpty()) data.forEach { (k, l) -> if ((nd[k] ?: emptyList<Ch>()).isEmpty() && l.isNotEmpty()) nd[k] = l }
