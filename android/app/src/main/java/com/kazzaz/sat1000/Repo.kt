@@ -149,7 +149,15 @@ object Repo {
     data class Custom(val ren: Map<String, String>, val hidden: Set<String>, val logo: Map<String, String>, val gorder: List<String>, val corder: Map<String, List<String>>)
     private fun objMap(o: JSONObject?): Map<String, String> { val m = HashMap<String, String>(); o?.keys()?.forEach { m[it] = o.optString(it) }; return m }
     private fun arrList(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+    @Volatile private var customCache: Custom? = null; private var customKey = ""
+    fun invalidateCustom() { customCache = null }
     fun custom(ctx: Context): Custom {
+        val key = (sp(ctx).getString("custom", "") ?: "") + "|" + (cfg.optJSONObject("custom")?.toString()?.length ?: 0)
+        customCache?.let { if (key == customKey) return it }
+        customKey = key
+        return customRaw(ctx).also { customCache = it }
+    }
+    private fun customRaw(ctx: Context): Custom {
         val g = cfg.optJSONObject("custom") ?: JSONObject(); val l = getObj(ctx, "custom")
         val co = HashMap<String, List<String>>()
         listOf(g, l).forEach { o -> o.optJSONObject("corder")?.let { c -> c.keys().forEach { co[it] = arrList(c.optJSONArray(it)) } } }

@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 23; targetSdk = 34
-        versionCode = 69; versionName = "8.1"
+        versionCode = 70; versionName = "8.2"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     val ks = file("release.jks")

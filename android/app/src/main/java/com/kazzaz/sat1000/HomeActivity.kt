@@ -33,11 +33,11 @@ class HomeActivity : AppCompatActivity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         root = FrameLayout(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0E1E52.toInt(), Ui.BG2, 0xFF1C1040.toInt())) }
         setContentView(root)
-        Repo.loadCache(this)
         build()
         showSplash()
         Presence.start(this)
         Thread {
+            if (Repo.loadCache(this)) runOnUiThread { applyCfg() }
             val ok = Repo.refresh(this)
             runOnUiThread {
                 if (ok) applyCfg()

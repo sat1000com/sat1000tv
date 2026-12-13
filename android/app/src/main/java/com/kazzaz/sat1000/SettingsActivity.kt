@@ -195,7 +195,7 @@ class SettingsActivity : AppCompatActivity() {
         addView(btnRow(
             btn("🕘 مسح السجل", 0xFF14B8A6.toInt(), false) { Repo.sp(this@SettingsActivity).edit().putString("recent", "[]").apply(); toast("تم مسح السجل"); render() },
             btn("⭐ مسح المفضلة", 0xFFEF4444.toInt(), false) { Repo.sp(this@SettingsActivity).edit().putString("favs", "[]").apply(); toast("تم مسح المفضلة"); render() },
-            btn("♻ استعادة الأصل", 0xFF2F9BFF.toInt(), false) { AlertDialog.Builder(this@SettingsActivity).setMessage("استعادة كل القنوات والمجموعات المحذوفة والأسماء والترتيب الأصلي؟").setPositiveButton("نعم") { _, _ -> Repo.sp(this@SettingsActivity).edit().putString("custom", "{}").apply(); toast("تمت الاستعادة") }.setNegativeButton("لا", null).show() }))
+            btn("♻ استعادة الأصل", 0xFF2F9BFF.toInt(), false) { AlertDialog.Builder(this@SettingsActivity).setMessage("استعادة كل القنوات والمجموعات المحذوفة والأسماء والترتيب الأصلي؟").setPositiveButton("نعم") { _, _ -> Repo.sp(this@SettingsActivity).edit().putString("custom", "{}").apply(); Repo.invalidateCustom(); toast("تمت الاستعادة") }.setNegativeButton("لا", null).show() }))
     }
     private fun cServer(): View {
         val c = card("🌐", "إعدادات السيرفر", "رابط ملف الإعدادات والمصادر", 0xFF3B82F6.toInt())

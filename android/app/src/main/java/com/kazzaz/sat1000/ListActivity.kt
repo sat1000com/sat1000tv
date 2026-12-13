@@ -89,8 +89,14 @@ class ListActivity : AppCompatActivity() {
     }
 
     private fun load() {
-        all = Repo.items(this, section)
-        groups = Repo.groups(this, section, all)
+        title.text = "⏳ جارِ التحميل..."
+        Thread {
+            if (Repo.data.isEmpty()) Repo.loadCache(this)
+            val a = Repo.items(this, section); val g = Repo.groups(this, section, a)
+            runOnUiThread { if (!isFinishing) { all = a; groups = g; afterLoad() } }
+        }.start()
+    }
+    private fun afterLoad() {
         val last = Repo.getStr(this, "lastGrp_$section")
         curGroup = when { groups.any { it.first == last } -> last; groups.any { it.first == "سوريا" } -> "سوريا"; groups.isNotEmpty() -> groups[0].first; else -> "" }
         gAdapter.notifyDataSetChanged()
@@ -142,7 +148,7 @@ class ListActivity : AppCompatActivity() {
             .setNegativeButton("إلغاء", null).show()
     }
     private fun localCustom(): JSONObject = Repo.getObj(this, "custom")
-    private fun saveCustom(o: JSONObject) { Repo.sp(this).edit().putString("custom", o.toString()).apply() }
+    private fun saveCustom(o: JSONObject) { Repo.sp(this).edit().putString("custom", o.toString()).apply(); Repo.invalidateCustom() }
     private fun move(keys: MutableList<String>, key: String, dir: Int): MutableList<String> {
         val i = keys.indexOf(key); if (i < 0) return keys; keys.removeAt(i)
         keys.add(if (dir == 0) 0 else (i + dir).coerceIn(0, keys.size), key); return keys
