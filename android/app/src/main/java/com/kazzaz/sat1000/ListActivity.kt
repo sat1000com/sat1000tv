@@ -72,6 +72,9 @@ class ListActivity : AppCompatActivity() {
             setPadding(Ui.dp(context, 14f), Ui.dp(context, 6f), Ui.dp(context, 14f), Ui.dp(context, 6f))
             addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable?) { renderChannels(false) }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {} })
         }
+        saveBtn = Ui.text(this, "", 15f, 0xFF1A1405.toInt(), true).apply { isFocusable = true; isClickable = true; gravity = Gravity.CENTER; visibility = View.GONE
+            setPadding(Ui.dp(context, 16f), Ui.dp(context, 8f), Ui.dp(context, 16f), Ui.dp(context, 8f)); background = Ui.focusBg(context, Ui.GOLD, 0xFFF2CF62.toInt(), Color.WHITE, Ui.dp(context, 18f).toFloat()); setOnClickListener { publish() } }
+        head.addView(saveBtn, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = Ui.dp(this@ListActivity, 10f) })
         head.addView(search, LinearLayout.LayoutParams(Ui.dp(this, 220f), -2))
         root.addView(head)
         root.addView(View(this).apply { setBackgroundColor(0x66D9B44A) }, LinearLayout.LayoutParams(-1, Ui.dp(this, 1f)).apply { topMargin = Ui.dp(this@ListActivity, 8f); bottomMargin = Ui.dp(this@ListActivity, 10f) })
@@ -155,7 +158,7 @@ class ListActivity : AppCompatActivity() {
     /** Editing (hide / merge / move / rename) is for the admin only: secret code set in the panel. */
     private fun editGate(fn: () -> Unit) {
         val code = Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" }
-        if (Repo.getStr(this, "admEdit") == code) { fn(); return }
+        if (Repo.getStr(this, "admEdit") == code || Repo.isManager(this)) { fn(); return }
         val et = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; gravity = android.view.Gravity.CENTER; hint = "الرقم السري" }
         AlertDialog.Builder(this).setTitle("🔐 التعديل للأدمن فقط").setMessage("أدخل الرقم السري للأدمن").setView(et)
             .setPositiveButton("دخول") { _, _ -> if (et.text.toString().trim() == code) { Repo.putStr(this, "admEdit", code); fn() } else Toast.makeText(this, "❌ رقم سري خاطئ", Toast.LENGTH_SHORT).show() }
@@ -164,8 +167,17 @@ class ListActivity : AppCompatActivity() {
     private fun localCustom(): JSONObject = Repo.getObj(this, "custom")
     private fun saveCustom(o: JSONObject) {
         Repo.sp(this).edit().putString("custom", o.toString()).apply(); Repo.invalidateCustom()
-        if (Repo.isManager(this)) Thread { val ok = Repo.managerPush(this)
-            runOnUiThread { Toast.makeText(this, if (ok) "✅ حُفظ عند جميع المستخدمين" else "⚠ حُفظ على جهازك فقط — تعذّر الاتصال بالسيرفر", Toast.LENGTH_SHORT).show() } }.start()
+        updSave()
+    }
+    // manager: edits collect on this device, then one press on «💾 حفظ للجميع» publishes them to everyone
+    private lateinit var saveBtn: TextView
+    private fun pending() = Repo.getObj(this, "custom").let { o -> listOf("ren", "logo", "gmap", "cmove", "corder").sumOf { o.optJSONObject(it)?.length() ?: 0 } + (o.optJSONArray("hidden")?.length() ?: 0) + (if (o.has("gorder")) 1 else 0) }
+    private fun updSave() { if (!::saveBtn.isInitialized) return; val n = pending()
+        saveBtn.visibility = if (Repo.isManager(this) && n > 0) View.VISIBLE else View.GONE; saveBtn.text = "💾 حفظ للجميع ($n)" }
+    private fun publish() {
+        saveBtn.text = "⏳ جارِ الحفظ…"
+        Thread { val ok = Repo.managerPush(this)
+            runOnUiThread { Toast.makeText(this, if (ok) "✅ تم الحفظ عند جميع المستخدمين" else "❌ تعذّر الاتصال بالسيرفر — حاول مرة أخرى", Toast.LENGTH_LONG).show(); updSave() } }.start()
     }
     private fun move(keys: MutableList<String>, key: String, dir: Int): MutableList<String> {
         val i = keys.indexOf(key); if (i < 0) return keys; keys.removeAt(i)
