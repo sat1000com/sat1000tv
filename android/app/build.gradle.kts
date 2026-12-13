@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 23; targetSdk = 34
-        versionCode = 74; versionName = "8.6"
+        versionCode = 75; versionName = "8.7"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     val ks = file("release.jks")
@@ -28,5 +28,5 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.9.0")
     implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
     implementation("androidx.media3:media3-ui:1.9.0")
-    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
+    implementation(files("libs/media3-ffmpeg-decoder-mp2.aar"))
 }
