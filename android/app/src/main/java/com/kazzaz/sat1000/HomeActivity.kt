@@ -56,7 +56,7 @@ class HomeActivity : AppCompatActivity() {
             try { setImageBitmap(BitmapFactory.decodeStream(assets.open(if (wide) "splash_wide.jpg" else "splash.jpg"))) } catch (_: Exception) {}
         }
         root.addView(iv, FrameLayout.LayoutParams(-1, -1)); splash = iv
-        root.postDelayed({ iv.animate().alpha(0f).setDuration(300).withEndAction { root.removeView(iv); splash = null; focusFirst() } }, 1300)
+        root.postDelayed({ iv.animate().alpha(0f).setDuration(300).withEndAction { root.removeView(iv); splash = null; focusFirst(); checkGate() } }, 1300)
     }
 
     private fun icon(res: Int, color: Int, size: Float) = ImageView(this).apply { setImageResource(res); setColorFilter(color); layoutParams = LinearLayout.LayoutParams(Ui.dp(context, size), Ui.dp(context, size)) }
@@ -183,10 +183,48 @@ class HomeActivity : AppCompatActivity() {
         welcome.text = c.optString("welcomeTitle").ifEmpty { "مرحباً بك في عالم SAT 1000 TV" }
         welcomeSub.text = c.optString("welcomeText").ifEmpty { "اختر من القائمة بالأسفل لمشاهدة القنوات المجانية." }
         root.findViewWithTag<TextView>("appName")?.text = c.optString("appName", "SAT 1000 TV")
-        buildTiles(Repo.accent(this)); if (splash == null) focusFirst()
+        buildTiles(Repo.accent(this)); if (splash == null) { focusFirst(); if (needLogin() && (gateView == null || gateUser != Lic.userMode())) showGate() else if (!needLogin()) checkGate() }
     }
 
-    private fun focusFirst() { (grid.getChildAt(0) as? LinearLayout)?.getChildAt(0)?.requestFocus() }
+    // ---------- mandatory login (admin can turn it off: freeAccess=true) ----------
+    private var gateView: View? = null
+    private var gateUser = false
+    private fun needLogin() = !Repo.cfg.optBoolean("freeAccess", false) && !Lic.active(this)
+    private fun checkGate() { if (needLogin()) showGate() else if (gateView != null) { root.removeView(gateView); gateView = null; focusFirst() } }
+    private fun showGate() {
+        gateView?.let { root.removeView(it) }
+        val d = { v: Float -> Ui.dp(this, v) }
+        val user = Lic.userMode(); gateUser = user
+        val g = FrameLayout(this).apply { isClickable = true; isFocusable = false
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF16357A.toInt(), 0xFF0A1636.toInt(), 0xFF2A1450.toInt())) }
+        val box = Ui.row(this, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(34f), d(24f), d(34f), d(24f))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xEE03050C.toInt(), 0xEE070B18.toInt())).apply { cornerRadius = d(22f).toFloat(); setStroke(d(2f), Ui.GOLD) } }
+        box.addView(ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_inf.jpg"))) } catch (_: Exception) {} }, LinearLayout.LayoutParams(d(130f), d(66f)))
+        box.addView(Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), 30f, Color.WHITE, true))
+        box.addView(Ui.text(this, if (user) "سجّل الدخول باسم المستخدم وكلمة المرور" else "أدخل كود التفعيل للدخول", 16f, Ui.GOLD, true).apply { setPadding(0, d(6f), 0, d(12f)) })
+        fun field(h: String, type: Int) = android.widget.EditText(this).apply {
+            hint = h; inputType = type; gravity = Gravity.CENTER; textSize = 18f; setTextColor(Color.WHITE); setHintTextColor(0x88FFFFFF.toInt()); isSingleLine = true
+            background = Ui.focusBg(context, 0x55000000, 0x88000000.toInt(), Ui.GOLD, d(12f).toFloat()); setPadding(d(14f), d(10f), d(14f), d(10f))
+        }.also { box.addView(it, LinearLayout.LayoutParams(d(320f), -2).apply { bottomMargin = d(10f) }) }
+        val u = if (user) field("اسم المستخدم", android.text.InputType.TYPE_CLASS_TEXT) else null
+        val p = field(if (user) "كلمة المرور" else "كود التفعيل", if (user) android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD else android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+        val ok = { _: Any? -> checkGate(); if (gateView == null) applyCfg() }
+        val go = { if (u != null) Lic.tryLogin(this, u.text.toString().trim(), p.text.toString()) { ok(null) } else Lic.tryCode(this, p.text.toString().trim()) { ok(null) } }
+        p.setOnEditorActionListener { _, _, _ -> go(); true }
+        box.addView(goldBtn("🔓  دخول", true) { go() }, LinearLayout.LayoutParams(d(320f), -2))
+        box.addView(goldBtn("طريقة إشتراك رسمي", false) {
+            val url = Repo.cfg.optString("subscribeUrl").ifEmpty { Repo.cfg.optString("contactUrl").ifEmpty { "https://kazzaz.site/sapro/" } }
+            try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {}
+        }.apply { textSize = 14f }, LinearLayout.LayoutParams(d(320f), -2).apply { topMargin = d(10f) })
+        Repo.cfg.optString("paymentInfo").takeIf { it.isNotBlank() }?.let { box.addView(Ui.text(this, it, 13f, 0xFFC9D1E3.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, d(10f), 0, 0); maxLines = 4 }) }
+        val sc = android.widget.ScrollView(this).apply { isFillViewport = true }
+        val wrap = FrameLayout(this); wrap.addView(box, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); sc.addView(wrap)
+        g.addView(sc, FrameLayout.LayoutParams(-1, -1))
+        root.addView(g, FrameLayout.LayoutParams(-1, -1)); gateView = g
+        (u ?: p).requestFocus()
+    }
+
+    private fun focusFirst() { if (gateView != null) return; (grid.getChildAt(0) as? LinearLayout)?.getChildAt(0)?.requestFocus() }
 
     private fun maintenance() {
         root.removeAllViews()
@@ -198,7 +236,7 @@ class HomeActivity : AppCompatActivity() {
         openList(k, false)
     }
 
-    override fun onResume() { super.onResume(); Presence.channel = ""; if (::grid.isInitialized && Repo.accent(this) != lastAcc) { lastAcc = Repo.accent(this); buildTiles(lastAcc); focusFirst() } }
+    override fun onResume() { super.onResume(); Presence.channel = ""; if (::grid.isInitialized && splash == null) checkGate(); if (::grid.isInitialized && Repo.accent(this) != lastAcc) { lastAcc = Repo.accent(this); buildTiles(lastAcc); focusFirst() } }
     private var lastAcc = 0
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
