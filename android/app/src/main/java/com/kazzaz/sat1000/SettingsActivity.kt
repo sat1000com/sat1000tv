@@ -59,7 +59,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         root.addView(side, LinearLayout.LayoutParams(d(250f), -1))
         val brand = Ui.row(this, true).apply { gravity = Gravity.CENTER; isClickable = true; setOnClickListener { admTap() } }
-        brand.addView(ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_inf.jpg"))) } catch (_: Exception) {} }, LinearLayout.LayoutParams(d(110f), d(54f)))
+        brand.addView(ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_sat.jpg"))) } catch (_: Exception) {} }, LinearLayout.LayoutParams(d(90f), d(90f)))
         brand.addView(Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), 20f, Ui.GOLD, true))
         brand.addView(Ui.text(this, "4K UHD • BROADCAST", 11f, Ui.GOLD))
         brand.addView(Ui.text(this, "الإصدار ${BuildConfig.VERSION_NAME} | ${Repo.data.values.sumOf { it.size }} قناة", 11f, 0xFFAAB4C8.toInt()))
@@ -72,7 +72,7 @@ class SettingsActivity : AppCompatActivity() {
         scroll = ScrollView(this).apply { isFillViewport = true }
         root.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
         val main = Ui.row(this, true).apply { gravity = Gravity.TOP; setPadding(d(26f), d(20f), d(26f), d(20f)) }
-        scroll.addView(main)
+        scroll.addView(main, android.widget.FrameLayout.LayoutParams(-1, -2))
         hTitle = Ui.text(this, "", 28f, Color.WHITE, true); hSub = Ui.text(this, "", 14f, 0xFFAAB4C8.toInt())
         main.addView(hTitle); main.addView(hSub)
         content = Ui.row(this, true).apply { gravity = Gravity.TOP }
@@ -110,7 +110,7 @@ class SettingsActivity : AppCompatActivity() {
         val r = Ui.row(this).apply { gravity = Gravity.TOP; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         listOf(a to ta, b to tb).forEach { (list, title) ->
             val c = Ui.row(this, true).apply { gravity = Gravity.TOP; setPadding(d(12f), d(12f), d(12f), d(12f)); background = Ui.round(0x0AFFFFFF, d(18f).toFloat(), 0x14FFFFFF, d(1f)) }
-            if (list.isEmpty()) { r.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)); return@forEach }
+            if (list.isEmpty()) return@forEach
             c.addView(Ui.text(this, title, 18f, Color.WHITE, true), LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = d(8f) })
             list.forEach { f -> c.addView(f(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) }) }
             r.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(d(6f), 0, d(6f), 0) })
@@ -141,7 +141,16 @@ class SettingsActivity : AppCompatActivity() {
         background = Ui.focusBg(context, if (filled) color else 0x22000000, if (filled) color else (color and 0x00FFFFFF) or 0x55000000, Color.WHITE, d(20f).toFloat())
         setOnClickListener { onClick() }
     }
-    private fun btnRow(vararg b: View) = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; b.forEach { addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = d(8f) }) } }
+    /** Buttons in tidy rows of equal width (max 3 per row) so they never squeeze or overflow. */
+    private fun btnRow(vararg b: View) = Ui.row(this, true).apply {
+        b.toList().chunked(3).forEach { part ->
+            val r = Ui.row(this@SettingsActivity).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+            part.forEach { v -> (v as? TextView)?.apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER }
+                r.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(d(4f), d(4f), d(4f), d(4f)) }) }
+            repeat(3 - part.size) { r.addView(View(this@SettingsActivity), LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins(d(4f), 0, d(4f), 0) }) }
+            addView(r, LinearLayout.LayoutParams(-1, -2))
+        }
+    }
     private fun codeBox(hint: String, color: Int, ok: (String) -> Unit): View {
         if (Lic.userMode()) return btnRow(btn("🔑 تسجيل الدخول", color, true) { Lic.loginDialog(this, "🔑 تسجيل الدخول") { render() } })
         val et = EditText(this).apply { this.hint = hint; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD; setTextColor(Color.WHITE); setHintTextColor(0x88FFFFFF.toInt()); textSize = 14f
@@ -191,7 +200,7 @@ class SettingsActivity : AppCompatActivity() {
         val st = listOf(Triple("blue", "أزرق", 0xFF2F9BFF), Triple("gold", "ذهبي", 0xFFD9B44A), Triple("purple", "بنفسجي", 0xFFA855F7), Triple("green", "أخضر", 0xFF22C55E),
             Triple("red", "أحمر", 0xFFEF4444), Triple("cyan", "سماوي", 0xFF06B6D4), Triple("pink", "وردي", 0xFFEC4899))
         val c = card("🎨", "ستايل الواجهة", "7 ألوان للواجهة الرئيسية", 0xFFF59E0B.toInt())
-        st.chunked(4).forEach { row -> c.addView(btnRow(*row.map { (k, t, col) -> btn("● $t", col.toInt(), cur == k) { Repo.putStr(this, "style", k); toast("الستايل: $t"); render() } }.toTypedArray()), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) }) }
+        st.chunked(3).forEach { row -> c.addView(btnRow(*row.map { (k, t, col) -> btn("● $t", col.toInt(), cur == k) { Repo.putStr(this, "style", k); toast("الستايل: $t"); render() } }.toTypedArray()), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) }) }
         return c
     }
     private fun cData(): View = card("🗂️", "إدارة البيانات", "المفضلة: ${Repo.getArr(this, "favs").length()} • السجل: ${Repo.getArr(this, "recent").length()}", 0xFF14B8A6.toInt()).apply {
