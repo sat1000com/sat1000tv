@@ -152,12 +152,13 @@ class ListActivity : AppCompatActivity() {
         keys.add(if (dir == 0) 0 else (i + dir).coerceIn(0, keys.size), key); return keys
     }
     private fun groupMenu(g: String) = editGate {
-        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", "🗑 حذف (إخفاء)")
+        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", "🗑 حذف (إخفاء)", "🔗 دمج في مجموعة أخرى")
         AlertDialog.Builder(this).setTitle("📁 " + Repo.groupLabel(this, g)).setItems(items) { _, w ->
             val o = localCustom()
             when (w) {
                 0 -> { prompt("الاسم الجديد", Repo.groupLabel(this, g)) { v -> val r = o.optJSONObject("ren") ?: JSONObject(); if (v.isBlank()) r.remove("g:$g") else r.put("g:$g", v); o.put("ren", r); saveCustom(o); load() }; return@setItems }
                 4 -> { val h = o.optJSONArray("hidden") ?: JSONArray(); h.put("g:$g"); o.put("hidden", h) }
+                5 -> { pickGroup("دمج «${Repo.groupLabel(this, g)}» في:", g) { t -> val m = o.optJSONObject("gmap") ?: JSONObject(); m.put(g, t); o.put("gmap", m); saveCustom(o); load() }; return@setItems }
                 else -> { val keys = groups.map { it.first }.toMutableList(); o.put("gorder", JSONArray(move(keys, g, when (w) { 1 -> -1; 2 -> 1; else -> 0 }))) }
             }
             saveCustom(o); load()
@@ -166,7 +167,7 @@ class ListActivity : AppCompatActivity() {
     private fun channelMenu(i: Int) = editGate {
         val c = shown.getOrNull(i) ?: return@editGate
         val fav = Repo.isFav(this, c.url)
-        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", if (fav) "💔 إزالة من المفضلة" else "⭐ إضافة للمفضلة", "🖼 تعديل الشعار", "🗑 حذف (إخفاء)")
+        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", if (fav) "💔 إزالة من المفضلة" else "⭐ إضافة للمفضلة", "🖼 تعديل الشعار", "🗑 حذف (إخفاء)", "📂 نقل إلى مجموعة أخرى")
         AlertDialog.Builder(this).setTitle("📺 " + c.clean).setItems(items) { _, w ->
             val o = localCustom()
             when (w) {
@@ -174,9 +175,18 @@ class ListActivity : AppCompatActivity() {
                 4 -> { val on = Repo.toggleFav(this, c); Toast.makeText(this, if (on) "أُضيف للمفضلة" else "حُذف من المفضلة", Toast.LENGTH_SHORT).show(); return@setItems }
                 5 -> { prompt("رابط صورة الشعار", c.logo) { v -> val r = o.optJSONObject("logo") ?: JSONObject(); if (v.isBlank()) r.remove(c.url) else r.put(c.url, v); o.put("logo", r); saveCustom(o); load() }; return@setItems }
                 6 -> { val h = o.optJSONArray("hidden") ?: JSONArray(); h.put("c:" + c.url); o.put("hidden", h) }
+                7 -> { pickGroup("نقل «${c.clean}» إلى:", c.group) { t -> val m = o.optJSONObject("cmove") ?: JSONObject(); m.put(c.url, t); o.put("cmove", m); saveCustom(o); load() }; return@setItems }
                 else -> { val co = o.optJSONObject("corder") ?: JSONObject(); co.put(curGroup, JSONArray(move(shown.map { it.url }.toMutableList(), c.url, when (w) { 1 -> -1; 2 -> 1; else -> 0 }))); o.put("corder", co) }
             }
             saveCustom(o); load()
+        }.show()
+    }
+    /** Choose an existing group or type a new one. */
+    private fun pickGroup(title: String, except: String, ok: (String) -> Unit) {
+        val gs = groups.map { it.first }.filter { it != except }
+        val labels = (listOf("➕ مجموعة جديدة…") + gs.map { Repo.groupLabel(this, it) }).toTypedArray()
+        AlertDialog.Builder(this).setTitle(title).setItems(labels) { _, w ->
+            if (w == 0) prompt("اسم المجموعة الجديدة", "") { v -> if (v.isNotBlank()) ok(v.trim()) } else ok(gs[w - 1])
         }.show()
     }
     private fun prompt(t: String, v: String, ok: (String) -> Unit) {

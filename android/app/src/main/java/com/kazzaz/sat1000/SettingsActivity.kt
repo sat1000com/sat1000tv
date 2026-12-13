@@ -101,7 +101,7 @@ class SettingsActivity : AppCompatActivity() {
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
             "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
-            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate, ::cPush) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
     }
@@ -272,6 +272,28 @@ class SettingsActivity : AppCompatActivity() {
                     runOnUiThread { if (ok) { setFlag("liveTr", true); toast("✅ جاهزة — افتح قناة ${LiveCaptions.LANGS[l]}") } else toast("فشل التنزيل، حاول مرة أخرى"); render() } }.start()
             },
             btn("⛔ إيقاف", 0xFF0EA5E9.toInt(), !on) { setFlag("liveTr", false); render() }))
+        return c
+    }
+    /** Send my in-app edits (hide / rename / move / merge / order) to the admin panel, which applies them for everyone. */
+    private fun cPush(): View {
+        val o = Repo.getObj(this, "custom"); val n = listOf("ren", "logo", "gmap", "cmove", "corder").sumOf { o.optJSONObject(it)?.length() ?: 0 } + (o.optJSONArray("hidden")?.length() ?: 0) + (if (o.has("gorder")) 1 else 0)
+        val c = card("📤", "رفع تعديلاتي إلى لوحة التحكم", "الحذف والعزل والنقل والدمج وتغيير الأسماء التي عملتها داخل التطبيق تُرسل إلى اللوحة، ومن هناك تعطي أمر تطبيقها على كل المستخدمين", 0xFF22C55E.toInt())
+        c.addView(Ui.text(this, "عدد تعديلاتك المحلية: $n", 13f, 0xFFAAB4C8.toInt()))
+        c.addView(btnRow(
+            btn("📤 رفع إلى اللوحة", 0xFF22C55E.toInt(), true) {
+                if (n == 0) { toast("لا توجد تعديلات"); return@btn }
+                toast("⏳ جارِ الرفع…")
+                Thread {
+                    val ok = try {
+                        val con = java.net.URL("https://kazzaz.site/sapro/custom_inbox.php").openConnection() as java.net.HttpURLConnection
+                        con.connectTimeout = 10000; con.readTimeout = 15000; con.doOutput = true; con.requestMethod = "POST"; con.setRequestProperty("Content-Type", "application/json")
+                        con.outputStream.use { it.write(JSONObject().put("mac", Lic.mac(this)).put("model", android.os.Build.MODEL).put("ver", BuildConfig.VERSION_NAME).put("custom", o).toString().toByteArray()) }
+                        con.responseCode == 200
+                    } catch (_: Exception) { false }
+                    runOnUiThread { toast(if (ok) "✅ وصلت التعديلات إلى لوحة التحكم — افتح «تنظيم القنوات» واضغط تطبيق" else "❌ تعذّر الرفع") }
+                }.start()
+            },
+            btn("♻ مسح تعديلاتي المحلية", 0xFF22C55E.toInt(), false) { Repo.sp(this).edit().remove("custom").apply(); Repo.invalidateCustom(); toast("تم المسح"); render() }))
         return c
     }
     private fun cUpdate(): View = card("🔄", "التحديثات", "الإصدار الحالي ${BuildConfig.VERSION_NAME}", Ui.GOLD).apply {
