@@ -1,0 +1,220 @@
+package com.kazzaz.sat1000
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class Ch(
+    val name: String, val url: String, val logo: String, val group: String, val section: String,
+    val virt: Boolean = false, val quality: String = "", val clean: String = name
+)
+
+/** Native data layer: config, playlists, cache, groups, customizations (compatible with the old web UI files). */
+object Repo {
+    const val DEF_CFG = "https://kazzaz.site/sapro/config.json"
+    const val QURAN = "القرآن الكريم"
+    const val TARAB = "طرب"
+    var cfg = JSONObject()
+    var data = HashMap<String, MutableList<Ch>>()
+    var srvOk = 0; var srvTotal = 0; var srvBad = listOf<String>()
+    private var worldLogos: Map<String, String> = emptyMap()
+
+    val FLAGS = mapOf("سوريا" to "🇸🇾", "مصر" to "🇪🇬", "السعودية" to "🇸🇦", "العراق" to "🇮🇶", "فلسطين" to "🇵🇸", "الأردن" to "🇯🇴",
+        "لبنان" to "🇱🇧", "اليمن" to "🇾🇪", "الإمارات" to "🇦🇪", "الكويت" to "🇰🇼", "قطر" to "🇶🇦", "البحرين" to "🇧🇭", "عمان" to "🇴🇲",
+        "عُمان" to "🇴🇲", "تونس" to "🇹🇳", "الجزائر" to "🇩🇿", "المغرب" to "🇲🇦", "ليبيا" to "🇱🇾", "السودان" to "🇸🇩", "تركيا" to "🇹🇷",
+        "ألمانيا" to "🇩🇪", "أمريكا" to "🇺🇸", "بريطانيا" to "🇬🇧", "فرنسا" to "🇫🇷", "إيطاليا" to "🇮🇹", "إسبانيا" to "🇪🇸",
+        QURAN to "📖", TARAB to "🎵", "أخبار" to "📰", "رياضة" to "⚽", "أطفال" to "🧸", "عالمي" to "🌐")
+
+    private val TARAB_RE = Regex("rotana|mazzika|mazika|melody|nogoum|nojoom|aghani|aghany|wanasah|wanasa|tarab|mawwal|funoon|arabica|music|musiqa|طرب|أغاني|اغاني|موسيقى|مزيكا|روتانا|ميلودي|وناسة|نجوم|مواويل|فنون|كليب|clip|زمان|طربيات|انغام|نغم|nagham|شعبي|dabke|دبكة", RegexOption.IGNORE_CASE)
+    private val ARAB_G = Regex("سوريا|مصر|السعودية|العراق|فلسطين|الأردن|لبنان|اليمن|الإمارات|الكويت|قطر|البحرين|عمان|عُمان|تونس|الجزائر|المغرب|ليبيا|السودان|عربي|arab|موسيقى|music", RegexOption.IGNORE_CASE)
+    private val QURAN_RE = Regex("quran|qur'an|koran|القرآن|قرآن|قران|makkah|mecca|makka|مكة|المكرمة|madinah|madina|medina|المدينة|النبوي|haram|الحرم|sunnah|sunna|السنة|iqraa|iqra|اقرأ|إقرأ|majd|المجد|hidayah|hidaya|الهداية|resalah|الرسالة|rahma|الرحمة|azhari|أزهري|الأزهر|islam|إسلام|إسلامية|اسلامي|huda|الهدى|nas tv|الناس", RegexOption.IGNORE_CASE)
+    private val Q_RE = Regex("\\((\\d{3,4})[pi]\\)", RegexOption.IGNORE_CASE)
+
+    // ---------- prefs (shared with web UI: values are JSON strings) ----------
+    fun sp(c: Context) = c.getSharedPreferences("sat", Context.MODE_PRIVATE)
+    fun getStr(c: Context, k: String, d: String = ""): String {
+        val v = sp(c).getString(k, null) ?: return d
+        return try { val t = org.json.JSONTokener(v).nextValue(); if (t is String) t else v } catch (_: Exception) { v.trim('"') }
+    }
+    fun putStr(c: Context, k: String, v: String) { sp(c).edit().putString(k, JSONObject.quote(v)).apply() }
+    fun getArr(c: Context, k: String): JSONArray = try { JSONArray(sp(c).getString(k, "[]")) } catch (_: Exception) { JSONArray() }
+    fun putArr(c: Context, k: String, a: JSONArray) { sp(c).edit().putString(k, a.toString()).apply() }
+    fun getObj(c: Context, k: String): JSONObject = try { JSONObject(sp(c).getString(k, "{}")!!) } catch (_: Exception) { JSONObject() }
+
+    fun accent(c: Context): Int {
+        val k = getStr(c, "style").ifEmpty { cfg.optString("style", "blue") }
+        return when (k) { "gold" -> 0xFFD9B44A; "purple" -> 0xFFA855F7; "green" -> 0xFF22C55E; "red" -> 0xFFEF4444; "cyan" -> 0xFF06B6D4; "pink" -> 0xFFEC4899; else -> 0xFF2F9BFF }.toInt()
+    }
+
+    // ---------- http ----------
+    fun httpGet(u: String): String = try {
+        var c = URL(u).openConnection() as HttpURLConnection
+        c.connectTimeout = 10000; c.readTimeout = 25000; c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) SAT1000TV")
+        if (c.responseCode in 300..399) { val l = c.getHeaderField("Location"); c.disconnect(); c = URL(URL(u), l).openConnection() as HttpURLConnection }
+        if (c.responseCode == 200) {
+            var b = c.inputStream.use { it.readBytes() }
+            if (b.size > 2 && b[0] == 0x1f.toByte() && b[1] == 0x8b.toByte()) b = java.util.zip.GZIPInputStream(b.inputStream()).use { it.readBytes() }
+            String(b, Charsets.UTF_8).removePrefix("﻿")
+        } else ""
+    } catch (_: Exception) { "" }
+
+    // ---------- world logos ----------
+    private fun loadWorld(ctx: Context) {
+        if (worldLogos.isNotEmpty()) return
+        try {
+            val t = ctx.assets.open("world_logos.js").bufferedReader().use { it.readText() }
+            val o = JSONObject(t.substringAfter("=").trim().trimEnd(';'))
+            val m = HashMap<String, String>(o.length()); o.keys().forEach { m[it] = o.getString(it) }; worldLogos = m
+        } catch (_: Exception) {}
+    }
+    private fun wlogo(n: String): String {
+        val k = n.lowercase().replace(Regex("[^0-9a-z\\u0600-\\u06ff]"), "").replace(Regex("(hd|fhd|uhd|4k)$"), "")
+        return worldLogos[k] ?: worldLogos[k.removeSuffix("tv")] ?: worldLogos[k + "tv"] ?: ""
+    }
+    fun cleanName(n: String): Pair<String, String> {
+        val q = Q_RE.find(n)?.groupValues?.get(1)?.toIntOrNull()
+        val nm = n.replace(Regex("\\(\\d{3,4}[pi]\\)", RegexOption.IGNORE_CASE), "").replace(Regex("\\[[^\\]]*]"), "").replace(Regex("\\s+"), " ").trim()
+        val ql = when { q == null -> ""; q >= 1080 -> "${q}p FHD"; q >= 720 -> "${q}p HD"; else -> "${q}p" }
+        return nm to ql
+    }
+
+    // ---------- m3u ----------
+    fun parseM3U(t: String, section: String, forceGroup: String?): List<Ch> {
+        val out = ArrayList<Ch>(); var name: String? = null; var logo = ""; var group = "عام"
+        for (raw in t.lineSequence()) {
+            val l = raw.trim(); if (l.isEmpty()) continue
+            if (l.startsWith("#EXTINF")) {
+                name = l.substringAfterLast(",").trim()
+                logo = Regex("tvg-logo=\"([^\"]*)\"").find(l)?.groupValues?.get(1) ?: ""
+                group = Regex("group-title=\"([^\"]*)\"").find(l)?.groupValues?.get(1)?.ifEmpty { "عام" } ?: "عام"
+            } else if (!l.startsWith("#")) {
+                val n = name ?: l.substringAfterLast('/')
+                val (cn, q) = cleanName(n)
+                out.add(Ch(n, l, logo.ifEmpty { wlogo(cn) }, forceGroup ?: group, section, quality = q, clean = cn)); name = null; logo = ""
+            }
+        }
+        return out
+    }
+
+    // ---------- cache ----------
+    private fun chToJson(c: Ch) = JSONObject().put("name", c.name).put("url", c.url).put("logo", c.logo).put("group", c.group).put("section", c.section)
+    fun loadCache(ctx: Context): Boolean {
+        loadWorld(ctx)
+        try { cfg = JSONObject(getStr(ctx, "cfgCache", "{}").ifEmpty { "{}" }) } catch (_: Exception) {}
+        val f = File(ctx.filesDir, "c_data.json"); if (!f.exists()) return false
+        return try {
+            val o = JSONObject(f.readText()); val d = HashMap<String, MutableList<Ch>>()
+            o.keys().forEach { k -> val a = o.getJSONArray(k); val l = ArrayList<Ch>(a.length())
+                for (i in 0 until a.length()) { val j = a.getJSONObject(i); val (cn, q) = cleanName(j.optString("name"))
+                    l.add(Ch(j.optString("name"), j.optString("url"), j.optString("logo").ifEmpty { wlogo(cn) }, j.optString("group", "عام"), k, quality = q, clean = cn)) }
+                d[k] = l }
+            data = d; d.values.sumOf { it.size } > 0
+        } catch (_: Exception) { false }
+    }
+    private fun saveCache(ctx: Context) {
+        val o = JSONObject(); data.forEach { (k, l) -> val a = JSONArray(); l.forEach { a.put(chToJson(it)) }; o.put(k, a) }
+        try { File(ctx.filesDir, "c_data.json").writeText(o.toString()) } catch (_: Exception) {}
+    }
+
+    /** Download config + all sources (blocking, call from a background thread). */
+    fun refresh(ctx: Context): Boolean {
+        loadWorld(ctx)
+        val url = getStr(ctx, "cfgUrl").ifEmpty { DEF_CFG }
+        val t = httpGet(url)
+        if (t.isNotEmpty()) try { cfg = JSONObject(t); sp(ctx).edit().putString("cfgCache", cfg.toString()).apply() } catch (_: Exception) {}
+        val src = ArrayList<JSONObject>()
+        cfg.optJSONArray("sources")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optBoolean("on", true)) src.add(it) } }
+        if (src.none { it.optString("section") == "radio" }) src.add(JSONObject().put("name", "راديو").put("url", "https://kazzaz.site/sat1000/pl_radio.m3u").put("section", "radio"))
+        if (src.none { it.optString("url").contains("countries/sa.m3u") }) src.add(JSONObject().put("name", "السعودية").put("url", "https://iptv-org.github.io/iptv/countries/sa.m3u").put("section", "live").put("group", "السعودية"))
+        val nd = HashMap<String, MutableList<Ch>>(); val bad = ArrayList<String>()
+        cfg.optJSONArray("channels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { j ->
+            val (cn, q) = cleanName(j.optString("name")); val s = j.optString("section", "live")
+            nd.getOrPut(s) { ArrayList() }.add(Ch(j.optString("name"), j.optString("url"), j.optString("logo"), j.optString("group", "عام"), s, quality = q, clean = cn)) } }
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+        val futures = src.map { s -> pool.submit<Pair<JSONObject, List<Ch>>> { val tx = httpGet(s.optString("url")); s to (if (tx.isNotEmpty()) parseM3U(tx, s.optString("section", "live"), s.optString("group").ifEmpty { null }) else emptyList()) } }
+        for (f in futures) { val (s, l) = f.get(); if (l.isEmpty()) bad.add(s.optString("name")) else nd.getOrPut(s.optString("section", "live")) { ArrayList() }.addAll(l) }
+        pool.shutdown()
+        if (bad.isNotEmpty()) data.forEach { (k, l) -> if ((nd[k] ?: emptyList<Ch>()).isEmpty() && l.isNotEmpty()) nd[k] = l }
+        nd.forEach { (k, l) -> val seen = HashSet<String>(); nd[k] = l.filter { seen.add(it.url) }.toMutableList() }
+        srvTotal = src.size; srvOk = src.size - bad.size; srvBad = bad
+        val total = nd.values.sumOf { it.size }
+        if (total > 0) { data = nd; saveCache(ctx) }
+        return total > 0
+    }
+
+    // ---------- customizations (server cfg.custom + local "custom") ----------
+    data class Custom(val ren: Map<String, String>, val hidden: Set<String>, val logo: Map<String, String>, val gorder: List<String>, val corder: Map<String, List<String>>)
+    private fun objMap(o: JSONObject?): Map<String, String> { val m = HashMap<String, String>(); o?.keys()?.forEach { m[it] = o.optString(it) }; return m }
+    private fun arrList(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+    fun custom(ctx: Context): Custom {
+        val g = cfg.optJSONObject("custom") ?: JSONObject(); val l = getObj(ctx, "custom")
+        val co = HashMap<String, List<String>>()
+        listOf(g, l).forEach { o -> o.optJSONObject("corder")?.let { c -> c.keys().forEach { co[it] = arrList(c.optJSONArray(it)) } } }
+        return Custom(objMap(g.optJSONObject("ren")) + objMap(l.optJSONObject("ren")),
+            (arrList(g.optJSONArray("hidden")) + arrList(l.optJSONArray("hidden"))).toSet(),
+            objMap(g.optJSONObject("logo")) + objMap(l.optJSONObject("logo")),
+            arrList(l.optJSONArray("gorder")).ifEmpty { arrList(g.optJSONArray("gorder")) }, co)
+    }
+
+    fun sectionTitle(s: String, def: String) = cfg.optJSONObject("sections")?.optJSONObject(s)?.optString("title")?.ifEmpty { null } ?: def
+
+    /** Items of a section with customizations applied (+ virtual Quran/Tarab groups for live). */
+    fun items(ctx: Context, section: String): List<Ch> {
+        val cu = custom(ctx)
+        val base: List<Ch> = when (section) {
+            "favorites" -> jsonList(getArr(ctx, "favs"), section)
+            "recent" -> jsonList(getArr(ctx, "recent"), section)
+            "top" -> { val cnt = getObj(ctx, "counts"); data.values.flatten().filter { cnt.optInt(it.url) > 0 }.sortedByDescending { cnt.optInt(it.url) }.take(60) }
+            else -> data[section] ?: emptyList()
+        }
+        var l = base.filter { "c:" + it.url !in cu.hidden }.map { c ->
+            val nn = cu.ren["c:" + c.url]; val lg = cu.logo[c.url]
+            if (nn != null || lg != null) c.copy(name = nn ?: c.name, clean = nn ?: c.clean, logo = lg ?: c.logo) else c }
+        if (section == "live") {
+            val seenT = HashSet<String>(); val seenQ = HashSet<String>()
+            val tarab = l.filter { TARAB_RE.containsMatchIn(it.name) && (ARAB_G.containsMatchIn(it.group) || Regex("[\\u0600-\\u06FF]").containsMatchIn(it.name) || Regex("rotana|mazzika|mazika|melody|nogoum|aghani|wanasah|arabica|funoon|mawwal|tarab", RegexOption.IGNORE_CASE).containsMatchIn(it.name)) && seenT.add(it.url) }.map { it.copy(group = TARAB, virt = true) }
+            val quran = l.filter { (QURAN_RE.containsMatchIn(it.name) || Regex("قرآن|quran|religio|islam|دين", RegexOption.IGNORE_CASE).containsMatchIn(it.group)) && seenQ.add(it.url) }.map { it.copy(group = QURAN, virt = true) }
+            l = l + tarab + quran
+        }
+        return l
+    }
+    private fun jsonList(a: JSONArray, section: String): List<Ch> = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { j ->
+        val (cn, q) = cleanName(j.optString("name")); Ch(j.optString("name"), j.optString("url"), j.optString("logo"), j.optString("group", "عام"), section, quality = q, clean = cn) }
+
+    fun groups(ctx: Context, section: String, items: List<Ch>): List<Pair<String, Int>> {
+        val cu = custom(ctx); val cnt = LinkedHashMap<String, Int>()
+        items.forEach { cnt[it.group] = (cnt[it.group] ?: 0) + 1 }
+        val front = listOf(QURAN, TARAB).filter { cnt.containsKey(it) }
+        var gs = front + cnt.keys.filter { it !in front }
+        gs = gs.filter { "g:$it" !in cu.hidden }
+        if (cu.gorder.isNotEmpty()) gs = gs.sortedBy { val i = cu.gorder.indexOf(it); if (i < 0) 1_000_000 else i }
+        return gs.map { it to (cnt[it] ?: 0) }
+    }
+    fun groupLabel(ctx: Context, g: String) = custom(ctx).ren["g:$g"] ?: g
+    fun channelsOf(ctx: Context, items: List<Ch>, g: String): List<Ch> {
+        val o = custom(ctx).corder[g] ?: emptyList()
+        val l = items.filter { it.group == g }
+        return if (o.isEmpty()) l else l.sortedBy { val i = o.indexOf(it.url); if (i < 0) 1_000_000 else i }
+    }
+
+    fun recordPlay(ctx: Context, c: Ch) {
+        val o = JSONObject().put("name", c.name).put("url", c.url).put("logo", c.logo).put("group", c.group).put("section", c.section)
+        val r = getArr(ctx, "recent"); val n = JSONArray(); n.put(o)
+        for (i in 0 until r.length()) { val j = r.optJSONObject(i) ?: continue; if (j.optString("url") != c.url && n.length() < 50) n.put(j) }
+        putArr(ctx, "recent", n)
+        val cnt = getObj(ctx, "counts"); cnt.put(c.url, cnt.optInt(c.url) + 1); sp(ctx).edit().putString("counts", cnt.toString()).apply()
+        sp(ctx).edit().putString("last", o.toString()).apply()
+    }
+    fun isFav(ctx: Context, url: String): Boolean { val a = getArr(ctx, "favs"); return (0 until a.length()).any { a.optJSONObject(it)?.optString("url") == url } }
+    fun toggleFav(ctx: Context, c: Ch): Boolean {
+        val a = getArr(ctx, "favs"); val n = JSONArray(); var had = false
+        for (i in 0 until a.length()) { val j = a.optJSONObject(i) ?: continue; if (j.optString("url") == c.url) had = true else n.put(j) }
+        if (!had) { val m = JSONArray(); m.put(JSONObject().put("name", c.name).put("url", c.url).put("logo", c.logo).put("group", c.group)); for (i in 0 until n.length()) m.put(n.get(i)); putArr(ctx, "favs", m) } else putArr(ctx, "favs", n)
+        return !had
+    }
+
+    fun verNum(v: String) = v.split(".").map { it.toIntOrNull() ?: 0 }.let { (it + listOf(0, 0, 0)).take(3) }.fold(0L) { a, n -> a * 1000 + n }
+}

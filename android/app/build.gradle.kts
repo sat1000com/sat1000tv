@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 23; targetSdk = 34
-        versionCode = 67; versionName = "7.6"
+        versionCode = 68; versionName = "8.0"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     val ks = file("release.jks")
@@ -22,6 +22,8 @@ android {
 }
 dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("io.coil-kt:coil:2.7.0")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.media3:media3-exoplayer:1.9.0")
     implementation("androidx.media3:media3-exoplayer-hls:1.9.0")

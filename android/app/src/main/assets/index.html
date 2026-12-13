@@ -306,7 +306,7 @@ let cfg={sections:{}},data={live:[],radio:[],movies:[],series:[]},cur=null,curGr
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const st=(k,d)=>{try{return JSON.parse(A.getPref(k))??d}catch(e){return d}},sv=(k,v)=>A.setPref(k,JSON.stringify(v));
 function toast(m){$("toast").textContent=m;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",2500)}
-function show(id){if(id!="page"||!document.querySelector("#pBody .slay"))$("page")?.classList.remove("setmode");document.querySelectorAll(".scr").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");setTimeout(()=>($(id).querySelector(".tile.sel,.item,.grp,button,input")||{}).focus?.(),50)}
+function show(id){if(typeof SETMODE!="undefined"&&SETMODE&&id=="home"){A.exit();return}if(id!="page"||!document.querySelector("#pBody .slay"))$("page")?.classList.remove("setmode");document.querySelectorAll(".scr").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");setTimeout(()=>($(id).querySelector(".tile.sel,.item,.grp,button,input")||{}).focus?.(),50)}
 function tick(){const d=new Date();if($("lclock"))$("lclock").textContent=d.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"});if($("clock"))$("clock").textContent=d.toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})+" • "+d.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}
 setInterval(tick,30000);tick();
 function parseM3U(txt,section){const out=[];let meta=null;for(const raw of txt.split(/\r?\n/)){const l=raw.trim();if(!l)continue;
@@ -326,7 +326,7 @@ function applyCfg(){const c=cfg.colors||{},r=document.documentElement.style;
  if(cfg.minVersion&&verNum(A.versionName())<verNum(cfg.minVersion)){$("lockMsg").innerHTML="يوجد تحديث إلزامي للتطبيق<br><br>"+(cfg.updateUrl?`<button class="gbtn fill" onclick="maybeUpdate(true)">تحديث الآن</button>`:"");show("lock");return false}
  if(cfg.requireCode&&!(cfg.codes||[]).includes(st("code",""))){askCode();return false}
 maybeUpdate();return true}
-function maybeUpdate(force){if(!force&&(!cfg.latestVersion||!cfg.updateUrl||verNum(A.versionName())>=verNum(cfg.latestVersion)||st("skipVer","")==cfg.latestVersion))return;
+function maybeUpdate(force){if(window.SETMODE)return;if(!force&&(!cfg.latestVersion||!cfg.updateUrl||verNum(A.versionName())>=verNum(cfg.latestVersion)||st("skipVer","")==cfg.latestVersion))return;
  $("pTitle").textContent="تحديث جديد "+cfg.latestVersion;
  $("pBody").innerHTML=`<div style="white-space:pre-line">${esc(cfg.changelog||"يتوفر إصدار جديد من التطبيق")}</div><br><button class="gbtn fill sbtn" id="updBtn" onclick="doUpdate()">⬇ تحديث الآن</button><div id="updBar" style="height:1vw;background:#222;border-radius:1vw;margin:1vw 0;overflow:hidden;display:none"><div id="updFill" style="height:100%;width:0;background:var(--p)"></div></div><span id="updTxt"></span><button class="gbtn sbtn" onclick="sv('skipVer',cfg.latestVersion);show('home')">لاحقاً</button>`;show("page")}
 function curQ(){return st("quality","")||cfg.defaultQuality||"auto"}
@@ -525,7 +525,8 @@ document.addEventListener("keydown",e=>{const k={37:"l",38:"u",39:"r",40:"d"}[e.
   if((k=="l"&&dx>=-2)||(k=="r"&&dx<=2)||(k=="u"&&dy>=-2)||(k=="d"&&dy<=2))continue;const d=(k=="l"||k=="r")?Math.abs(dx)+Math.abs(dy)*3:Math.abs(dy)+Math.abs(dx)*3;if(d<bd){bd=d;best=el}}
  if(best){e.preventDefault();document.querySelectorAll(".tile.sel").forEach(t=>t.classList.remove("sel"));best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"})}});
 function onBack(){if($("page").classList.contains("setmode")&&!document.querySelector("#pBody .slay")){openSettings();return}if($("emenu").classList.contains("on"))return closeMenu();if($("list").classList.contains("on"))return listBack();if($("home").classList.contains("on")||$("lock").classList.contains("on"))A.exit();else if(!document.querySelector("#page .bar button").hidden)show("home")}
-setTimeout(()=>{$("splash").classList.add("out");setTimeout(()=>$("splash").remove(),300)},1400);let cacheOk=false;try{const c=A.readCache?A.readCache("data"):"";if(c){data=JSON.parse(c);cfg=st("cfgCache",cfg);cacheOk=true}}catch(e){}
-applyCfg();setTimeout(()=>loadAll(false),cacheOk?1500:0);setInterval(()=>{const t=A.httpGet(st("cfgUrl",DEF_URL));try{const c=JSON.parse(t);if(c.latestVersion!=cfg.latestVersion){cfg.latestVersion=c.latestVersion;cfg.changelog=c.changelog;cfg.updateUrl=c.updateUrl;maybeUpdate()}}catch(e){}},1800000);
+var SETMODE=location.hash=="#settings";
+if(SETMODE){$("splash").remove()}else setTimeout(()=>{$("splash").classList.add("out");setTimeout(()=>$("splash").remove(),300)},1400);let cacheOk=false;try{const c=A.readCache?A.readCache("data"):"";if(c){data=JSON.parse(c);cfg=st("cfgCache",cfg);cacheOk=true}}catch(e){}
+applyCfg();if(SETMODE)openSettings("gen");setTimeout(()=>loadAll(false),cacheOk?1500:0);setInterval(()=>{const t=A.httpGet(st("cfgUrl",DEF_URL));try{const c=JSON.parse(t);if(c.latestVersion!=cfg.latestVersion){cfg.latestVersion=c.latestVersion;cfg.changelog=c.changelog;cfg.updateUrl=c.updateUrl;maybeUpdate()}}catch(e){}},1800000);
 </script>
 </body></html>

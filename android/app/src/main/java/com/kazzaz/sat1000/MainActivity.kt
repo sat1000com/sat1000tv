@@ -38,7 +38,7 @@ class MainActivity : AppCompatActivity() {
         web.webViewClient = WebViewClient()
         web.webChromeClient = android.webkit.WebChromeClient()
         web.addJavascriptInterface(Bridge(), "Android")
-        web.loadUrl("file:///android_asset/index.html")
+        web.loadUrl("file:///android_asset/index.html" + if (intent.getBooleanExtra("settings", false)) "#settings" else "")
         Presence.start(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { web.evaluateJavascript("onBack()", null) }

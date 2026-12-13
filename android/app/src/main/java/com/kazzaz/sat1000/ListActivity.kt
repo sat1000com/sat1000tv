@@ -1,0 +1,266 @@
+package com.kazzaz.sat1000
+
+import android.app.AlertDialog
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import coil.load
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Native channel browser: groups column + channel cards grid (RecyclerView = smooth with thousands of channels). */
+class ListActivity : AppCompatActivity() {
+    private var section = "live"
+    private var all: List<Ch> = emptyList()
+    private var groups: List<Pair<String, Int>> = emptyList()
+    private var curGroup = ""
+    private var shown: List<Ch> = emptyList()
+    private var acc = 0
+    private lateinit var gList: RecyclerView
+    private lateinit var cGrid: RecyclerView
+    private lateinit var title: TextView
+    private lateinit var sub: TextView
+    private lateinit var search: EditText
+    private val gAdapter = GAdapter()
+    private val cAdapter = CAdapter()
+    private var favSet: Set<String> = emptySet()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        section = intent.getStringExtra("section") ?: "live"
+        acc = Repo.accent(this)
+        val root = Ui.row(this, true).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0E1E52.toInt(), Ui.BG2, 0xFF1C1040.toInt()))
+            setPadding(Ui.dp(context, 18f), Ui.dp(context, 12f), Ui.dp(context, 18f), Ui.dp(context, 8f)); gravity = Gravity.TOP
+        }
+        setContentView(root)
+        // header
+        val head = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val brand = Ui.row(this, true).apply { gravity = Gravity.START }
+        brand.addView(Ui.text(this, "SAT 1000", 24f, Ui.GOLD, true)); brand.addView(Ui.text(this, "4K UHD", 11f, Ui.GOLD))
+        head.addView(brand)
+        val tcol = Ui.row(this, true).apply { gravity = Gravity.CENTER }
+        title = Ui.text(this, "", 20f, Ui.GOLD, true).apply { gravity = Gravity.CENTER; maxLines = 1 }
+        sub = Ui.text(this, "", 12f, 0xFFB8C2D8.toInt()).apply { gravity = Gravity.CENTER }
+        tcol.addView(title); tcol.addView(sub)
+        head.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f))
+        search = EditText(this).apply {
+            hint = "🔍 بحث"; setHintTextColor(0x88FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 14f; isSingleLine = true
+            background = Ui.focusBg(context, 0x55000000, 0x88000000.toInt(), Ui.GOLD, Ui.dp(context, 18f).toFloat())
+            setPadding(Ui.dp(context, 14f), Ui.dp(context, 6f), Ui.dp(context, 14f), Ui.dp(context, 6f))
+            addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable?) { renderChannels(false) }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {} })
+        }
+        head.addView(search, LinearLayout.LayoutParams(Ui.dp(this, 220f), -2))
+        root.addView(head)
+        root.addView(View(this).apply { setBackgroundColor(0x66D9B44A) }, LinearLayout.LayoutParams(-1, Ui.dp(this, 1f)).apply { topMargin = Ui.dp(this@ListActivity, 8f); bottomMargin = Ui.dp(this@ListActivity, 10f) })
+        // body
+        val body = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.TOP }
+        root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+        gList = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(context); adapter = gAdapter; itemAnimator = null
+            background = Ui.round(0x33000000, Ui.dp(context, 16f).toFloat(), 0x14FFFFFF, Ui.dp(context, 1f)); setPadding(Ui.dp(context, 6f), Ui.dp(context, 6f), Ui.dp(context, 6f), Ui.dp(context, 6f)); clipToPadding = false
+        }
+        body.addView(gList, LinearLayout.LayoutParams(0, -1, 0.24f))
+        val wide = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
+        cGrid = RecyclerView(this).apply {
+            layoutManager = GridLayoutManager(context, if (wide) 5 else 3); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
+            setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
+        }
+        body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 0.76f).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
+        load()
+    }
+
+    private fun load() {
+        all = Repo.items(this, section)
+        groups = Repo.groups(this, section, all)
+        val last = Repo.getStr(this, "lastGrp_$section")
+        curGroup = when { groups.any { it.first == last } -> last; groups.any { it.first == "سوريا" } -> "سوريا"; groups.isNotEmpty() -> groups[0].first; else -> "" }
+        gAdapter.notifyDataSetChanged()
+        renderChannels(true)
+        gList.post { gList.scrollToPosition(maxOf(0, groups.indexOfFirst { it.first == curGroup })) }
+    }
+
+    private fun renderChannels(restoreFocus: Boolean) {
+        val q = search.text.toString().trim().lowercase()
+        val list = Repo.channelsOf(this, all, curGroup)
+        shown = if (q.isEmpty()) list else list.filter { it.name.lowercase().contains(q) }
+        val secTitle = Repo.sectionTitle(section, mapOf("live" to "بث مباشر", "radio" to "راديو", "movies" to "أفلام", "series" to "مسلسلات", "favorites" to "المفضلة", "recent" to "المشاهدة الأخيرة", "top" to "الأكثر")[section] ?: section)
+        title.text = "${Repo.groupLabel(this, curGroup).ifEmpty { secTitle }} • ${shown.size} قناة"
+        sub.text = "$secTitle | كل القنوات ${all.count { !it.virt }}"
+        favSet = Repo.getArr(this, "favs").let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("url") }.toSet() }
+        cAdapter.notifyDataSetChanged()
+        gAdapter.notifyDataSetChanged()
+        Repo.putStr(this, "lastGrp_$section", curGroup)
+        if (restoreFocus) {
+            val lu = Repo.getStr(this, "lastUrl_$section"); val i = shown.indexOfFirst { it.url == lu }.coerceAtLeast(0)
+            cGrid.scrollToPosition(i)
+            cGrid.postDelayed({ (cGrid.findViewHolderForAdapterPosition(i)?.itemView ?: cGrid.getChildAt(0))?.requestFocus() }, 80)
+        } else cGrid.scrollToPosition(0)
+        prefetch()
+    }
+
+    private fun prefetch() {
+        val imgLoader = coil.Coil.imageLoader(this)
+        shown.take(60).forEach { if (it.logo.startsWith("http")) imgLoader.enqueue(coil.request.ImageRequest.Builder(this).data(it.logo).size(200).build()) }
+    }
+
+    private fun play(i: Int) {
+        val c = shown.getOrNull(i) ?: return
+        Repo.recordPlay(this, c); Repo.putStr(this, "lastUrl_$section", c.url)
+        var from = 0; var list = shown
+        if (list.size > 300) { from = maxOf(0, i - 150); list = list.subList(from, minOf(list.size, from + 300)) }
+        val a = JSONArray(); list.forEach { a.put(JSONObject().put("u", it.url).put("n", it.clean).put("l", it.logo).put("q", it.quality).put("g", Repo.groupLabel(this, it.group))) }
+        startActivity(Intent(this, PlayerActivity::class.java).putExtra("list", a.toString()).putExtra("idx", i - from))
+    }
+
+    // ---------- edit menu (long press) ----------
+    private fun editGate(fn: () -> Unit) {
+        val paid = Repo.cfg.opt("editPaid") != false
+        val code = Repo.cfg.optString("editCode", "9900").ifEmpty { "9900" }
+        if (!paid || Repo.getStr(this, "editOn") == code) { fn(); return }
+        val et = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "رمز الاشتراك"; gravity = Gravity.CENTER }
+        AlertDialog.Builder(this).setTitle("👑 التعديل خدمة مدفوعة").setMessage("أدخل رمز الاشتراك").setView(et)
+            .setPositiveButton("تفعيل") { _, _ -> if (et.text.toString().trim() == code) { Repo.putStr(this, "editOn", code); fn() } else Toast.makeText(this, "❌ رمز خاطئ", Toast.LENGTH_SHORT).show() }
+            .setNegativeButton("إلغاء", null).show()
+    }
+    private fun localCustom(): JSONObject = Repo.getObj(this, "custom")
+    private fun saveCustom(o: JSONObject) { Repo.sp(this).edit().putString("custom", o.toString()).apply() }
+    private fun move(keys: MutableList<String>, key: String, dir: Int): MutableList<String> {
+        val i = keys.indexOf(key); if (i < 0) return keys; keys.removeAt(i)
+        keys.add(if (dir == 0) 0 else (i + dir).coerceIn(0, keys.size), key); return keys
+    }
+    private fun groupMenu(g: String) = editGate {
+        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", "🗑 حذف (إخفاء)")
+        AlertDialog.Builder(this).setTitle("📁 " + Repo.groupLabel(this, g)).setItems(items) { _, w ->
+            val o = localCustom()
+            when (w) {
+                0 -> { prompt("الاسم الجديد", Repo.groupLabel(this, g)) { v -> val r = o.optJSONObject("ren") ?: JSONObject(); if (v.isBlank()) r.remove("g:$g") else r.put("g:$g", v); o.put("ren", r); saveCustom(o); load() }; return@setItems }
+                4 -> { val h = o.optJSONArray("hidden") ?: JSONArray(); h.put("g:$g"); o.put("hidden", h) }
+                else -> { val keys = groups.map { it.first }.toMutableList(); o.put("gorder", JSONArray(move(keys, g, when (w) { 1 -> -1; 2 -> 1; else -> 0 }))) }
+            }
+            saveCustom(o); load()
+        }.show()
+    }
+    private fun channelMenu(i: Int) = editGate {
+        val c = shown.getOrNull(i) ?: return@editGate
+        val fav = Repo.isFav(this, c.url)
+        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", if (fav) "💔 إزالة من المفضلة" else "⭐ إضافة للمفضلة", "🖼 تعديل الشعار", "🗑 حذف (إخفاء)")
+        AlertDialog.Builder(this).setTitle("📺 " + c.clean).setItems(items) { _, w ->
+            val o = localCustom()
+            when (w) {
+                0 -> { prompt("الاسم الجديد", c.clean) { v -> val r = o.optJSONObject("ren") ?: JSONObject(); if (v.isBlank()) r.remove("c:" + c.url) else r.put("c:" + c.url, v); o.put("ren", r); saveCustom(o); load() }; return@setItems }
+                4 -> { val on = Repo.toggleFav(this, c); Toast.makeText(this, if (on) "أُضيف للمفضلة" else "حُذف من المفضلة", Toast.LENGTH_SHORT).show(); return@setItems }
+                5 -> { prompt("رابط صورة الشعار", c.logo) { v -> val r = o.optJSONObject("logo") ?: JSONObject(); if (v.isBlank()) r.remove(c.url) else r.put(c.url, v); o.put("logo", r); saveCustom(o); load() }; return@setItems }
+                6 -> { val h = o.optJSONArray("hidden") ?: JSONArray(); h.put("c:" + c.url); o.put("hidden", h) }
+                else -> { val co = o.optJSONObject("corder") ?: JSONObject(); co.put(curGroup, JSONArray(move(shown.map { it.url }.toMutableList(), c.url, when (w) { 1 -> -1; 2 -> 1; else -> 0 }))); o.put("corder", co) }
+            }
+            saveCustom(o); load()
+        }.show()
+    }
+    private fun prompt(t: String, v: String, ok: (String) -> Unit) {
+        val et = EditText(this).apply { setText(v); setSelection(v.length) }
+        AlertDialog.Builder(this).setTitle(t).setView(et).setPositiveButton("حفظ") { _, _ -> ok(et.text.toString().trim()) }.setNegativeButton("إلغاء", null).show()
+    }
+
+    // ---------- keys ----------
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 3) {
+            when (e.keyCode) {
+                KeyEvent.KEYCODE_DPAD_RIGHT -> { val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 60); return true }
+                KeyEvent.KEYCODE_DPAD_UP -> { val inG = currentFocus?.parent == gList; val rv = if (inG) gList else cGrid; rv.scrollToPosition(0); rv.postDelayed({ rv.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus() }, 60); return true }
+            }
+        }
+        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount > 0 && (e.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || e.keyCode == KeyEvent.KEYCODE_DPAD_UP)) return true
+        return super.dispatchKeyEvent(e)
+    }
+
+    override fun onResume() {
+        super.onResume(); Presence.channel = ""
+        if (MainActivity.openGroups) { MainActivity.openGroups = false; val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 120) }
+        else if (::cGrid.isInitialized && section in listOf("recent", "favorites", "top")) load()
+    }
+
+    // ---------- adapters ----------
+    inner class GAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun getItemCount() = groups.size
+        override fun onCreateViewHolder(p: ViewGroup, t: Int): RecyclerView.ViewHolder {
+            val v = Ui.row(p.context).apply {
+                isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(Ui.dp(context, 12f), Ui.dp(context, 11f), Ui.dp(context, 12f), Ui.dp(context, 11f))
+                addView(Ui.text(context, "", 18f).apply { id = 1 })
+                addView(Ui.text(context, "", 15f, Color.WHITE, true).apply { id = 2; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 8f) })
+                addView(Ui.pill(context, "", Ui.GOLD).apply { id = 3 })
+                layoutParams = RecyclerView.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(context, 6f) }
+            }
+            return object : RecyclerView.ViewHolder(v) {}
+        }
+        override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) {
+            val (g, n) = groups[i]; val v = h.itemView as LinearLayout
+            v.findViewById<TextView>(1).text = Repo.FLAGS[g] ?: "📺"
+            v.findViewById<TextView>(2).text = Repo.groupLabel(v.context, g)
+            v.findViewById<TextView>(3).text = n.toString()
+            val sel = g == curGroup
+            v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
+            v.setOnClickListener { curGroup = g; search.setText(""); renderChannels(false); cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 80) }
+            v.setOnLongClickListener { groupMenu(g); true }
+        }
+    }
+
+    inner class CAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun getItemCount() = shown.size
+        override fun getItemId(position: Int) = shown[position].url.hashCode().toLong()
+        override fun onCreateViewHolder(p: ViewGroup, t: Int): RecyclerView.ViewHolder {
+            val ctx = p.context; val d = { f: Float -> Ui.dp(ctx, f) }
+            val card = FrameLayout(ctx).apply {
+                isFocusable = true; isClickable = true
+                background = Ui.focusBg(ctx, 0x12FFFFFF, 0x33D9B44A, acc, d(14f).toFloat())
+                layoutParams = RecyclerView.LayoutParams(-1, d(150f)).apply { setMargins(d(5f), d(5f), d(5f), d(5f)) }
+            }
+            val ini = Ui.text(ctx, "", 30f, Ui.GOLD, true).apply { id = 10; gravity = Gravity.CENTER }
+            card.addView(ini, FrameLayout.LayoutParams(-1, d(96f)))
+            val img = ImageView(ctx).apply { id = 11; scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(d(16f), d(14f), d(16f), d(6f)) }
+            card.addView(img, FrameLayout.LayoutParams(-1, d(96f)))
+            val bottom = Ui.row(ctx, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(6f), 0, d(6f), d(8f)) }
+            bottom.addView(Ui.text(ctx, "", 14f, Color.WHITE, true).apply { id = 12; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER })
+            val tags = Ui.row(ctx).apply { gravity = Gravity.CENTER }
+            tags.addView(Ui.pill(ctx, "", Ui.GOLD).apply { id = 13 })
+            tags.addView(Ui.text(ctx, "  ● مباشر", 11f, 0xFFFF5A6A.toInt(), true).apply { id = 14 })
+            tags.addView(Ui.text(ctx, "", 13f, Ui.GOLD).apply { id = 15 })
+            bottom.addView(tags)
+            card.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+            card.setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) 1.05f else 1f).scaleY(if (f) 1.05f else 1f).setDuration(70).start(); if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url) } } }
+            return object : RecyclerView.ViewHolder(card) {}
+        }
+        override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) {
+            val c = shown[i]; val v = h.itemView; v.tag = i
+            val ini = v.findViewById<TextView>(10); val img = v.findViewById<ImageView>(11)
+            ini.text = if (section == "radio") "📻" else Ui.initials(c.clean); ini.visibility = View.VISIBLE
+            if (c.logo.startsWith("http")) img.load(c.logo) { crossfade(false); size(240); listener(onSuccess = { _, _ -> ini.visibility = View.INVISIBLE }, onError = { _, _ -> ini.visibility = View.VISIBLE }) }
+            else img.setImageDrawable(null)
+            v.findViewById<TextView>(12).text = c.clean
+            val q = v.findViewById<TextView>(13); q.text = c.quality; Ui.gone(q, c.quality.isEmpty())
+            Ui.gone(v.findViewById(14), section != "live")
+            v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
+            v.setOnClickListener { play(i) }
+            v.setOnLongClickListener { channelMenu(i); true }
+        }
+    }
+}
