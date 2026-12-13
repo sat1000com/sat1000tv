@@ -17,7 +17,12 @@ object Lic {
     private val PAID = listOf("recOn", "liveTrPaid")
     fun code(c: Context) = Repo.getStr(c, "actCode")
     fun exp(c: Context) = Repo.sp(c).getLong("actExp", 0L)
-    fun active(c: Context) = code(c).isNotEmpty() && exp(c) * 1000 > System.currentTimeMillis()
+    fun active(c: Context) = isTest(c) || (code(c).isNotEmpty() && exp(c) * 1000 > System.currentTimeMillis())
+    /** Device ID shown as a MAC-like value; the admin pastes it in the panel to make a test device. */
+    fun mac(c: Context): String = dev(c).lowercase().filter { it in "0123456789abcdef" }.padEnd(12, '0').take(12).uppercase().chunked(2).joinToString(":")
+    private fun test(): org.json.JSONObject? = Repo.cfg.optJSONObject("testDev")
+    fun isTest(c: Context): Boolean { val t = test() ?: return false
+        return t.optBoolean("on") && t.optString("mac").uppercase().filter { it.isLetterOrDigit() } == mac(c).filter { it.isLetterOrDigit() } }
     fun expText(c: Context): String = java.text.SimpleDateFormat("yyyy/MM/dd", java.util.Locale.US).format(java.util.Date(exp(c) * 1000))
     private fun dev(c: Context) = android.provider.Settings.Secure.getString(c.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "x"
 
@@ -31,7 +36,7 @@ object Lic {
         JSONObject((if (con.responseCode < 400) con.inputStream else con.errorStream).bufferedReader().readText())
     } catch (e: Exception) { JSONObject().put("ok", false).put("net", true).put("msg", "تعذّر الاتصال بالسيرفر") }
 
-    fun ownM3u(c: Context) = Repo.getStr(c, "ownM3u")
+    fun ownM3u(c: Context) = if (isTest(c)) test()?.optString("m3u").orEmpty().trim() else Repo.getStr(c, "ownM3u")
     fun useOwn(c: Context) = ownM3u(c).isNotEmpty() && active(c) && Repo.sp(c).getString("useOwn", "true") != "false"
     private fun grant(c: Context, code: String, exp: Long, m3u: String) {
         Repo.putStr(c, "ownM3u", m3u)
@@ -84,7 +89,7 @@ object Lic {
 
     /** Background re-check (at most once a day). Never blocks the UI. */
     fun verify(c: Context) {
-        val code = code(c); if (code.isEmpty()) return
+        val code = code(c); if (code.isEmpty() || isTest(c)) return
         if (exp(c) * 1000 < System.currentTimeMillis()) { revoke(c); return }
         val last = Repo.sp(c).getLong("actChk", 0L)
         if (System.currentTimeMillis() - last < 24 * 3600 * 1000L) return

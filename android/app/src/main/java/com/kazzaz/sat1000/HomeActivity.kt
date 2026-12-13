@@ -190,6 +190,7 @@ class HomeActivity : AppCompatActivity() {
     private var gateView: View? = null
     private var gateUser = false
     private fun needLogin() = !Repo.cfg.optBoolean("freeAccess", false) && !Lic.active(this)
+    private var lastOwn = ""
     private fun checkGate() { if (needLogin()) showGate() else if (gateView != null) { root.removeView(gateView); gateView = null; focusFirst() } }
     private fun showGate() {
         gateView?.let { root.removeView(it) }
@@ -216,6 +217,7 @@ class HomeActivity : AppCompatActivity() {
             val url = Repo.cfg.optString("subscribeUrl").ifEmpty { Repo.cfg.optString("contactUrl").ifEmpty { "https://kazzaz.site/sapro/" } }
             try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {}
         }.apply { textSize = 14f }, LinearLayout.LayoutParams(d(320f), -2).apply { topMargin = d(10f) })
+        box.addView(Ui.text(this, "معرّف الجهاز (MAC): " + Lic.mac(this), 14f, 0xFF7CFFB2.toInt(), true).apply { gravity = Gravity.CENTER; setPadding(0, d(12f), 0, 0); textDirection = View.TEXT_DIRECTION_LTR })
         Repo.cfg.optString("paymentInfo").takeIf { it.isNotBlank() }?.let { box.addView(Ui.text(this, it, 13f, 0xFFC9D1E3.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, d(10f), 0, 0); maxLines = 4 }) }
         val sc = android.widget.ScrollView(this).apply { isFillViewport = true }
         val wrap = FrameLayout(this); wrap.addView(box, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); sc.addView(wrap)

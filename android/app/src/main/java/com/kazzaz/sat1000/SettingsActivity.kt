@@ -227,7 +227,8 @@ class SettingsActivity : AppCompatActivity() {
     }
     private fun cLic(): View {
         val on = Lic.active(this)
-        val c = card("🔑", "الاشتراك", if (on) "✅ مفعّل حتى ${Lic.expText(this)} — كل المميزات المدفوعة مفتوحة" else (if (Lic.userMode()) "سجّل الدخول باسم المستخدم وكلمة المرور" else "أدخل كود التفعيل") + " لفتح كل المميزات المدفوعة: التسجيل، الترجمة الفورية، التشخيص، التعديل", 0xFFD9B44A.toInt(), vip = true)
+        val c = card("🔑", "الاشتراك", if (on) (if (Lic.isTest(this)) "🧪 جهاز التجربة مفعّل من لوحة التحكم" else "✅ مفعّل حتى ${Lic.expText(this)} — كل المميزات المدفوعة مفتوحة") else (if (Lic.userMode()) "سجّل الدخول باسم المستخدم وكلمة المرور" else "أدخل كود التفعيل") + " لفتح كل المميزات المدفوعة: التسجيل، الترجمة الفورية، التشخيص، التعديل", 0xFFD9B44A.toInt(), vip = true)
+        c.addView(Ui.text(this, (if (Lic.isTest(this)) "🧪 جهاز تجربة — " else "") + "معرّف الجهاز (MAC): " + Lic.mac(this), 13f, 0xFF7CFFB2.toInt()).apply { textDirection = View.TEXT_DIRECTION_LTR })
         if (!on) c.addView(codeBox("كود التفعيل", 0xFFD9B44A.toInt()) { Lic.tryCode(this, it) { render() } })
         if (on && Lic.ownM3u(this).isNotEmpty()) {
             val own = Lic.useOwn(this)
@@ -236,8 +237,8 @@ class SettingsActivity : AppCompatActivity() {
                 btn("قائمتي الخاصة", 0xFFD9B44A.toInt(), own) { if (!own) { setFlag("useOwn", true); reload() } },
                 btn("قنوات SAT المجانية", 0xFFD9B44A.toInt(), !own) { if (own) { setFlag("useOwn", false); reload() } }))
         }
-        if (on) c.addView(Ui.text(this, if (Lic.code(this).startsWith("u:")) "المستخدم: " + Lic.code(this).substring(2) else "الكود: " + Lic.code(this).replace(Regex("(?<=.{2}).(?=.{2})"), "•"), 13f, 0xFFAAB4C8.toInt()))
-        if (on) c.addView(btnRow(btn("🚪 تسجيل الخروج", 0xFFD9B44A.toInt(), false) { Lic.revoke(this); reload() }))
+        if (on && !Lic.isTest(this)) c.addView(Ui.text(this, if (Lic.code(this).startsWith("u:")) "المستخدم: " + Lic.code(this).substring(2) else "الكود: " + Lic.code(this).replace(Regex("(?<=.{2}).(?=.{2})"), "•"), 13f, 0xFFAAB4C8.toInt()))
+        if (on && !Lic.isTest(this)) c.addView(btnRow(btn("🚪 تسجيل الخروج", 0xFFD9B44A.toInt(), false) { Lic.revoke(this); reload() }))
         return c
     }
     private fun reload() { toast("⏳ جارِ تحميل القنوات…"); Thread { val ok = Repo.refresh(this); runOnUiThread { toast(if (ok) "✅ تم تحميل ${Repo.data.values.sumOf { it.size }} قناة" else "تعذّر تحميل القائمة"); render() } }.start() }
