@@ -101,7 +101,7 @@ class SettingsActivity : AppCompatActivity() {
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
             "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
-            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (Repo.getStr(this, "admEdit").let { it.isNotEmpty() && it == Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" } }) listOf(::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (Repo.getStr(this, "admEdit").let { it.isNotEmpty() && it == Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" } }) listOf(::cManager, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
     }
@@ -275,6 +275,22 @@ class SettingsActivity : AppCompatActivity() {
         return c
     }
     /** Send my in-app edits (hide / rename / move / merge / order) to the admin panel, which applies them for everyone. */
+    private fun cManager(): View {
+        val on = Repo.isManager(this)
+        val c = card("🛠", "نسخة المدير", if (on) "✅ مفعّلة — أي تعديل تعمله في التطبيق (حذف، عزل، نقل، دمج، أسماء، ترتيب) يُحفظ فوراً عند جميع المستخدمين بدون لوحة التحكم" else "أدخل كلمة مرور لوحة التحكم لتصبح تعديلاتك داخل التطبيق تُحفظ عند الجميع مباشرة", 0xFFEF4444.toInt())
+        if (!on) {
+            val et = android.widget.EditText(this).apply { hint = "كلمة مرور لوحة التحكم"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD; setTextColor(Color.WHITE); setHintTextColor(0x88FFFFFF.toInt()); gravity = Gravity.CENTER }
+            c.addView(et, LinearLayout.LayoutParams(-1, -2))
+            c.addView(btnRow(btn("🔓 تفعيل نسخة المدير", 0xFFEF4444.toInt(), true) {
+                val p = et.text.toString(); if (p.isEmpty()) return@btn; toast("⏳ جارِ التحقق…")
+                Thread { val ok = Repo.managerPush(this, check = true, pass = p)
+                    runOnUiThread { if (ok) { Repo.putStr(this, "mgrPass", p); toast("✅ نسخة المدير مفعّلة"); render() } else toast("❌ كلمة المرور خاطئة أو لا يوجد اتصال") } }.start()
+            }))
+        } else c.addView(btnRow(
+            btn("📤 نشر تعديلاتي الحالية للجميع", 0xFFEF4444.toInt(), true) { toast("⏳ جارِ النشر…"); Thread { val ok = Repo.managerPush(this); runOnUiThread { toast(if (ok) "✅ نُشر عند الجميع" else "❌ تعذّر النشر"); render() } }.start() },
+            btn("🚪 إيقاف نسخة المدير", 0xFFEF4444.toInt(), false) { Repo.sp(this).edit().remove("mgrPass").apply(); render() }))
+        return c
+    }
     private fun cPush(): View {
         val o = Repo.getObj(this, "custom"); val n = listOf("ren", "logo", "gmap", "cmove", "corder").sumOf { o.optJSONObject(it)?.length() ?: 0 } + (o.optJSONArray("hidden")?.length() ?: 0) + (if (o.has("gorder")) 1 else 0)
         val c = card("📤", "رفع تعديلاتي إلى لوحة التحكم", "الحذف والعزل والنقل والدمج وتغيير الأسماء التي عملتها داخل التطبيق تُرسل إلى اللوحة، ومن هناك تعطي أمر تطبيقها على كل المستخدمين", 0xFF22C55E.toInt())

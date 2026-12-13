@@ -162,7 +162,11 @@ class ListActivity : AppCompatActivity() {
             .setNegativeButton("إلغاء", null).show()
     }
     private fun localCustom(): JSONObject = Repo.getObj(this, "custom")
-    private fun saveCustom(o: JSONObject) { Repo.sp(this).edit().putString("custom", o.toString()).apply(); Repo.invalidateCustom() }
+    private fun saveCustom(o: JSONObject) {
+        Repo.sp(this).edit().putString("custom", o.toString()).apply(); Repo.invalidateCustom()
+        if (Repo.isManager(this)) Thread { val ok = Repo.managerPush(this)
+            runOnUiThread { Toast.makeText(this, if (ok) "✅ حُفظ عند جميع المستخدمين" else "⚠ حُفظ على جهازك فقط — تعذّر الاتصال بالسيرفر", Toast.LENGTH_SHORT).show() } }.start()
+    }
     private fun move(keys: MutableList<String>, key: String, dir: Int): MutableList<String> {
         val i = keys.indexOf(key); if (i < 0) return keys; keys.removeAt(i)
         keys.add(if (dir == 0) 0 else (i + dir).coerceIn(0, keys.size), key); return keys

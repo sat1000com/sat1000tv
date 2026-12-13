@@ -175,6 +175,26 @@ object Repo {
             objMap(g.optJSONObject("gmap")) + objMap(l.optJSONObject("gmap")), objMap(g.optJSONObject("cmove")) + objMap(l.optJSONObject("cmove")))
     }
 
+    /** Panel organisation + my local edits = the final organisation I see. */
+    fun mergedCustom(ctx: Context): JSONObject {
+        val o = getObj(ctx, "custom"); val srv = cfg.optJSONObject("custom") ?: JSONObject(); val full = JSONObject()
+        listOf("ren", "logo", "gmap", "cmove", "corder").forEach { k -> val m = JSONObject(); listOf(srv, o).forEach { src -> src.optJSONObject(k)?.let { x -> x.keys().forEach { m.put(it, x.get(it)) } } }; full.put(k, m) }
+        val hid = LinkedHashSet<String>(); listOf(srv, o).forEach { src -> src.optJSONArray("hidden")?.let { a -> for (i in 0 until a.length()) hid.add(a.optString(i)) } }; full.put("hidden", JSONArray(hid.toList()))
+        full.put("gorder", o.optJSONArray("gorder") ?: srv.optJSONArray("gorder") ?: JSONArray()); return full
+    }
+    /** Manager mode: send the final organisation straight to the server for everyone. Blocking. */
+    fun managerPush(ctx: Context, check: Boolean = false, pass: String = getStr(ctx, "mgrPass")): Boolean = try {
+        val full = if (check) null else mergedCustom(ctx)
+        val con = URL("https://kazzaz.site/sapro/admin/custom_apply.php").openConnection() as HttpURLConnection
+        con.connectTimeout = 10000; con.readTimeout = 20000; con.doOutput = true; con.requestMethod = "POST"
+        con.setRequestProperty("X-Pass", pass); con.setRequestProperty("Content-Type", "application/json")
+        con.outputStream.use { it.write((if (check) JSONObject().put("action", "check") else JSONObject().put("custom", full)).toString().toByteArray()) }
+        val ok = con.responseCode == 200
+        if (ok && full != null) { cfg.put("custom", full); sp(ctx).edit().remove("custom").putString("cfgCache", cfg.toString()).apply(); invalidateCustom() }
+        ok
+    } catch (_: Exception) { false }
+    fun isManager(ctx: Context) = getStr(ctx, "mgrPass").isNotEmpty()
+
     fun sectionTitle(s: String, def: String) = cfg.optJSONObject("sections")?.optJSONObject(s)?.optString("title")?.ifEmpty { null } ?: def
 
     /** Items of a section with customizations applied (+ virtual Quran/Tarab groups for live). */
