@@ -274,7 +274,7 @@ class HomeActivity : AppCompatActivity() {
         openList(k, false)
     }
 
-    override fun onResume() { super.onResume(); Presence.channel = ""; if (::grid.isInitialized && splash == null) { checkGate(); checkBroadcast(); Thread { if (Repo.refresh(this, false)) runOnUiThread { checkBroadcast() } }.start() } if (::grid.isInitialized && Repo.accent(this) != lastAcc) { lastAcc = Repo.accent(this); buildTiles(lastAcc); focusFirst() } }
+    override fun onResume() { super.onResume(); Presence.channel = ""; if (::grid.isInitialized && splash == null) { checkGate(); checkBroadcast(); Thread { if (Repo.refresh(this, false)) runOnUiThread { checkBroadcast() } }.start() }; if (::grid.isInitialized && Repo.accent(this) != lastAcc) { lastAcc = Repo.accent(this); buildTiles(lastAcc); focusFirst() } }
     private var lastAcc = 0
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
