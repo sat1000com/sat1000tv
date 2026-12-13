@@ -144,8 +144,8 @@ class ListActivity : AppCompatActivity() {
         val code = Repo.cfg.optString("editCode", "9900").ifEmpty { "9900" }
         if (!paid || Repo.getStr(this, "editOn") == code) { fn(); return }
         val et = EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "رمز الاشتراك"; gravity = Gravity.CENTER }
-        AlertDialog.Builder(this).setTitle("👑 التعديل خدمة مدفوعة").setMessage("أدخل رمز الاشتراك").setView(et)
-            .setPositiveButton("تفعيل") { _, _ -> if (et.text.toString().trim() == code) { Repo.putStr(this, "editOn", code); fn() } else Toast.makeText(this, "❌ رمز خاطئ", Toast.LENGTH_SHORT).show() }
+        AlertDialog.Builder(this).setTitle("👑 التعديل خدمة مدفوعة").setMessage("أدخل كود التفعيل").setView(et)
+            .setPositiveButton("تفعيل") { _, _ -> Lic.tryCode(this, et.text.toString().trim()) { Repo.putStr(this, "editOn", code); fn() } }
             .setNegativeButton("إلغاء", null).show()
     }
     private fun localCustom(): JSONObject = Repo.getObj(this, "custom")

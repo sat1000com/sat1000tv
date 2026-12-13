@@ -39,7 +39,8 @@ class HomeActivity : AppCompatActivity() {
         Presence.start(this)
         Thread {
             if (Repo.loadCache(this)) runOnUiThread { applyCfg() }
-            val ok = Repo.refresh(this)
+            val ok = Repo.refresh(this, false)
+            Lic.verify(this)
             runOnUiThread {
                 if (ok) applyCfg()
                 if (Repo.cfg.optBoolean("maintenance")) { maintenance(); return@runOnUiThread }

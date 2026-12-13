@@ -120,11 +120,16 @@ object Repo {
     }
 
     /** Download config + all sources (blocking, call from a background thread). */
-    fun refresh(ctx: Context): Boolean {
+    /** force=false: channels are downloaded only once and kept; they are re-downloaded only when
+     *  the admin changes the servers, after 24 h, or when the user presses «تحديث السيرفرات». */
+    fun refresh(ctx: Context, force: Boolean = true): Boolean {
         loadWorld(ctx)
         val url = getStr(ctx, "cfgUrl").ifEmpty { DEF_CFG }
         val t = httpGet(url)
         if (t.isNotEmpty()) try { cfg = JSONObject(t); sp(ctx).edit().putString("cfgCache", cfg.toString()).apply() } catch (_: Exception) {}
+        val sig = ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "")).hashCode().toString()
+        val age = System.currentTimeMillis() - sp(ctx).getLong("dataTs", 0L)
+        if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) return t.isNotEmpty()
         val src = ArrayList<JSONObject>()
         cfg.optJSONArray("sources")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optBoolean("on", true)) src.add(it) } }
         if (src.none { it.optString("section") == "radio" }) src.add(JSONObject().put("name", "راديو").put("url", "https://kazzaz.site/sat1000/pl_radio.m3u").put("section", "radio"))
@@ -141,7 +146,7 @@ object Repo {
         nd.forEach { (k, l) -> val seen = HashSet<String>(); nd[k] = l.filter { seen.add(it.url) }.toMutableList() }
         srvTotal = src.size; srvOk = src.size - bad.size; srvBad = bad
         val total = nd.values.sumOf { it.size }
-        if (total > 0) { data = nd; saveCache(ctx) }
+        if (total > 0) { data = nd; saveCache(ctx); sp(ctx).edit().putString("srcSig", sig).putLong("dataTs", System.currentTimeMillis()).apply() }
         return total > 0
     }
 

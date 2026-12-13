@@ -107,10 +107,9 @@ class PlayerActivity : AppCompatActivity() {
     private fun recOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("recOn", "false") == "true"
     private fun askRecCode(then: () -> Unit) {
         val et = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "رمز الاشتراك"; gravity = Gravity.CENTER }
-        android.app.AlertDialog.Builder(this).setTitle("👑 التسجيل ميزة مدفوعة").setMessage("أدخل رمز الاشتراك لتفعيل التسجيل")
+        android.app.AlertDialog.Builder(this).setTitle("👑 التسجيل ميزة مدفوعة").setMessage("أدخل كود التفعيل")
             .setView(et).setPositiveButton("تفعيل") { _, _ ->
-                if (et.text.toString() == "9900") { getSharedPreferences("sat", MODE_PRIVATE).edit().putString("recOn", "true").apply(); recBtn.visibility = View.VISIBLE; Toast.makeText(this, "✅ تم تفعيل التسجيل", Toast.LENGTH_SHORT).show(); then() }
-                else Toast.makeText(this, "❌ رقم خاطئ", Toast.LENGTH_SHORT).show()
+                Lic.tryCode(this, et.text.toString().trim()) { recBtn.visibility = View.VISIBLE; then() }
             }.setNegativeButton("إلغاء", null).show()
     }
     private fun recToggle() {

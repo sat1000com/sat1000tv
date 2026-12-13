@@ -101,7 +101,7 @@ class SettingsActivity : AppCompatActivity() {
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
             "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
-            "acc" -> cols(listOf(::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
     }
@@ -214,20 +214,27 @@ class SettingsActivity : AppCompatActivity() {
         val on = flag("recOn")
         val c = card("⏺", "التسجيل", if (on) "مفعّل — التسجيلات محفوظة على هذا الجهاز فقط" else "🔒 ميزة مدفوعة — أدخل رمز الاشتراك", 0xFFEF4444.toInt(), vip = true)
         if (on) c.addView(btnRow(btn("📁 عرض التسجيلات", 0xFFEF4444.toInt(), true) { showRecs() }, btn("⛔ إيقاف الميزة", 0xFFEF4444.toInt(), false) { Recorder.stop(); setFlag("recOn", false); render() }))
-        else c.addView(codeBox("رمز الاشتراك", 0xFFEF4444.toInt()) { if (it == "9900") { setFlag("recOn", true); toast("✅ تم تفعيل التسجيل"); render() } else toast("❌ رمز خاطئ") })
+        else c.addView(codeBox("كود التفعيل", 0xFFEF4444.toInt()) { Lic.tryCode(this, it) { render() } })
         return c
     }
     private fun cDiag(): View {
         val on = flag("diag")
         val c = card("🛠", "وضع تشخيص الأخطاء", if (on) "مفعّل: يظهر سبب أي خطأ في القناة (سيرفر أم تطبيق)" else "🔒 ميزة مدفوعة — أدخل رمز الاشتراك", 0xFFF97316.toInt(), vip = true)
         if (on) c.addView(btnRow(btn("📋 سجل الأخطاء", 0xFFF97316.toInt(), true) { showDiag() }, btn("⛔ إيقاف", 0xFFF97316.toInt(), false) { setFlag("diag", false); render() }))
-        else c.addView(codeBox("رمز الاشتراك", 0xFFF97316.toInt()) { if (it == "9900") { setFlag("diag", true); toast("✅ تم تفعيل التشخيص"); render() } else toast("❌ رمز خاطئ") })
+        else c.addView(codeBox("كود التفعيل", 0xFFF97316.toInt()) { Lic.tryCode(this, it) { setFlag("diag", true); render() } })
+        return c
+    }
+    private fun cLic(): View {
+        val on = Lic.active(this)
+        val c = card("🔑", "الاشتراك", if (on) "✅ مفعّل حتى ${Lic.expText(this)} — كل المميزات المدفوعة مفتوحة" else "أدخل كود التفعيل لفتح كل المميزات المدفوعة: التسجيل، الترجمة الفورية، التشخيص، التعديل", 0xFFD9B44A.toInt(), vip = true)
+        if (!on) c.addView(codeBox("كود التفعيل", 0xFFD9B44A.toInt()) { Lic.tryCode(this, it) { render() } })
+        else c.addView(Ui.text(this, "الكود: " + Lic.code(this).replace(Regex("(?<=.{4}).(?=.{2})"), "•"), 13f, 0xFFAAB4C8.toInt()))
         return c
     }
     private fun cLiveTr(): View {
         val paid = flag("liveTrPaid"); val on = flag("liveTr"); val l = LiveCaptions.lang(this)
         val c = card("💬", "الترجمة الفورية للعربية", "تحويل كلام المذيع إلى ترجمة عربية على الشاشة (الإنجليزية والألمانية) — تُنزَّل كإضافة داخل التطبيق فلا يكبر حجمه", 0xFF0EA5E9.toInt(), vip = true)
-        if (!paid) { c.addView(codeBox("رمز الاشتراك", 0xFF0EA5E9.toInt()) { if (it == Repo.cfg.optString("transCode", "9900").ifEmpty { "9900" }) { setFlag("liveTrPaid", true); toast("✅ تم تفعيل الاشتراك"); render() } else toast("❌ رمز خاطئ") }); return c }
+        if (!paid) { c.addView(codeBox("كود التفعيل", 0xFF0EA5E9.toInt()) { Lic.tryCode(this, it) { render() } }); return c }
         c.addView(Ui.text(this, "لغة القناة:", 13f, 0xFFAAB4C8.toInt()))
         c.addView(btnRow(*LiveCaptions.LANGS.map { (k, t) -> btn(t, 0xFF0EA5E9.toInt(), l == k) { Repo.putStr(this, "liveTrLang", k); render() } }.toTypedArray()), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) })
         val st = Ui.text(this, if (LiveCaptions.modelReady(this)) "✅ نموذج ${LiveCaptions.LANGS[l]} جاهز" else (if (LiveCaptions.addonReady(this)) "⬇ يحتاج تنزيل لغة ${LiveCaptions.LANGS[l]} مرة واحدة (~40 MB)" else "⬇ إضافة مدفوعة تُنزَّل داخل التطبيق مرة واحدة (المحرك ~8 MB + اللغة ~40 MB)"), 12f, 0xFF7CFFB2.toInt())
