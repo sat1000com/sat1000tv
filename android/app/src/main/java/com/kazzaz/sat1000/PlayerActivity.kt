@@ -42,6 +42,18 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var osdIni: TextView
     private lateinit var hint: TextView
     private lateinit var recBtn: TextView
+    private var capView: TextView? = null
+    private val capHide = Runnable { capView?.visibility = View.GONE }
+    private fun showCap(t: String) {
+        val d = resources.displayMetrics.density
+        if (capView == null) {
+            capView = TextView(this).apply { setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER; setShadowLayer(4f, 0f, 0f, Color.BLACK)
+                setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt()); background = GradientDrawable().apply { cornerRadius = 10 * d; setColor(0xAA000000.toInt()) } }
+            (window.decorView.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as FrameLayout)
+                .addView(capView, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins((40 * d).toInt(), 0, (40 * d).toInt(), (56 * d).toInt()) })
+        }
+        capView!!.text = t; capView!!.visibility = View.VISIBLE; h.removeCallbacks(capHide); h.postDelayed(capHide, 7000)
+    }
 
     private lateinit var recRow: TextView
     private var leftDown = 0L; private var leftFired = false
@@ -169,7 +181,13 @@ class PlayerActivity : AppCompatActivity() {
         intent.getStringExtra("file")?.let { list.add(Ch(android.net.Uri.fromFile(java.io.File(it)).toString(), java.io.File(it).nameWithoutExtension, "")) }
         if (list.isEmpty()) { val u = intent.getStringExtra("url") ?: return finish(); list.add(Ch(u, intent.getStringExtra("title") ?: "", "")) }
 
-        val rf = androidx.media3.exoplayer.DefaultRenderersFactory(this)
+        val liveTr = LiveCaptions.enabled(this) && LiveCaptions.modelReady(this)
+        val rf = object : androidx.media3.exoplayer.DefaultRenderersFactory(this) {
+            override fun buildAudioSink(context: android.content.Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): androidx.media3.exoplayer.audio.AudioSink? =
+                if (!liveTr) super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)
+                else androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                    .setAudioProcessors(arrayOf(androidx.media3.exoplayer.audio.TeeAudioProcessor(LiveCaptions.sink))).build()
+        }
             .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
             .setEnableDecoderFallback(true)
         val ts = androidx.media3.exoplayer.trackselection.DefaultTrackSelector(this).apply {
@@ -214,6 +232,7 @@ class PlayerActivity : AppCompatActivity() {
             }
         })
         view.setOnTouchListener { _, ev -> gd.onTouchEvent(ev); false }
+        if (liveTr) { LiveCaptions.start(this) { t -> runOnUiThread { showCap(t) } }; Toast.makeText(this, "💬 الترجمة الفورية (" + (LiveCaptions.LANGS[LiveCaptions.lang(this)] ?: "") + " → العربية) تعمل", Toast.LENGTH_SHORT).show() }
         playCurrent()
     }
 
@@ -454,5 +473,5 @@ class PlayerActivity : AppCompatActivity() {
     private fun bgEnabled() = getSharedPreferences("sat", MODE_PRIVATE).getString("bg", "false") == "true"
     override fun onStop() { super.onStop(); if (!bgEnabled() || isFinishing) player?.pause() }
     override fun onStart() { super.onStart(); player?.play() }
-    override fun onDestroy() { h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() { LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }

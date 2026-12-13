@@ -95,11 +95,11 @@ class SettingsActivity : AppCompatActivity() {
         content.removeAllViews()
         when (tab) {
             "gen" -> cols(listOf(::cQuality, ::cSpeed, ::cBg), listOf(::cStyle, ::cData, ::cServer), "خيارات المشاهدة والبث", "المظهر والبيانات")
-            "view" -> cols(listOf(::cQuality), listOf(::cBg), "الصورة", "التشغيل")
+            "view" -> cols(listOf(::cQuality, ::cLiveTr), listOf(::cBg), "الصورة", "التشغيل")
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
             "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
-            "acc" -> cols(listOf(::cRec, ::cDiag), listOf(::cUpdate) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+            "acc" -> cols(listOf(::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
     }
@@ -220,6 +220,24 @@ class SettingsActivity : AppCompatActivity() {
         val c = card("🛠", "وضع تشخيص الأخطاء", if (on) "مفعّل: يظهر سبب أي خطأ في القناة (سيرفر أم تطبيق)" else "🔒 ميزة مدفوعة — أدخل رمز الاشتراك", 0xFFF97316.toInt(), vip = true)
         if (on) c.addView(btnRow(btn("📋 سجل الأخطاء", 0xFFF97316.toInt(), true) { showDiag() }, btn("⛔ إيقاف", 0xFFF97316.toInt(), false) { setFlag("diag", false); render() }))
         else c.addView(codeBox("رمز الاشتراك", 0xFFF97316.toInt()) { if (it == "9900") { setFlag("diag", true); toast("✅ تم تفعيل التشخيص"); render() } else toast("❌ رمز خاطئ") })
+        return c
+    }
+    private fun cLiveTr(): View {
+        val paid = flag("liveTrPaid"); val on = flag("liveTr"); val l = LiveCaptions.lang(this)
+        val c = card("💬", "الترجمة الفورية للعربية", "تحويل كلام المذيع إلى ترجمة عربية على الشاشة (الإنجليزية والألمانية) — على الجهاز بدون إنترنت إضافي", 0xFF0EA5E9.toInt(), vip = true)
+        if (!paid) { c.addView(codeBox("رمز الاشتراك", 0xFF0EA5E9.toInt()) { if (it == Repo.cfg.optString("transCode", "9900").ifEmpty { "9900" }) { setFlag("liveTrPaid", true); toast("✅ تم تفعيل الاشتراك"); render() } else toast("❌ رمز خاطئ") }); return c }
+        c.addView(Ui.text(this, "لغة القناة:", 13f, 0xFFAAB4C8.toInt()))
+        c.addView(btnRow(*LiveCaptions.LANGS.map { (k, t) -> btn(t, 0xFF0EA5E9.toInt(), l == k) { Repo.putStr(this, "liveTrLang", k); render() } }.toTypedArray()), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) })
+        val st = Ui.text(this, if (LiveCaptions.modelReady(this)) "✅ نموذج ${LiveCaptions.LANGS[l]} جاهز" else "⬇ يحتاج تنزيل نموذج اللغة مرة واحدة (~45 MB)", 12f, 0xFF7CFFB2.toInt())
+        c.addView(st)
+        c.addView(btnRow(
+            btn("✅ تشغيل", 0xFF0EA5E9.toInt(), on) {
+                if (LiveCaptions.modelReady(this)) { setFlag("liveTr", true); toast("💬 الترجمة مفعّلة — تعمل عند فتح القناة"); render(); return@btn }
+                st.text = "⏳ جارِ التنزيل 0%"
+                Thread { val ok = LiveCaptions.install(this) { pr -> runOnUiThread { st.text = "⏳ جارِ التنزيل $pr%" } }
+                    runOnUiThread { if (ok) { setFlag("liveTr", true); toast("✅ جاهزة — افتح قناة ${LiveCaptions.LANGS[l]}") } else toast("فشل التنزيل، حاول مرة أخرى"); render() } }.start()
+            },
+            btn("⛔ إيقاف", 0xFF0EA5E9.toInt(), !on) { setFlag("liveTr", false); render() }))
         return c
     }
     private fun cUpdate(): View = card("🔄", "التحديثات", "الإصدار الحالي ${BuildConfig.VERSION_NAME}", Ui.GOLD).apply {
