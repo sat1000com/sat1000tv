@@ -128,7 +128,7 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun open(k: String) {
-        if (k == "settings") { startActivity(Intent(this, MainActivity::class.java).putExtra("settings", true)); return }
+        if (k == "settings") { startActivity(Intent(this, SettingsActivity::class.java)); return }
         startActivity(Intent(this, ListActivity::class.java).putExtra("section", k))
     }
 

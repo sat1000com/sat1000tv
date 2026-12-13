@@ -1,0 +1,290 @@
+package com.kazzaz.sat1000
+
+import android.app.AlertDialog
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Native settings: sidebar + sections of cards. */
+class SettingsActivity : AppCompatActivity() {
+    private lateinit var content: LinearLayout
+    private lateinit var scroll: ScrollView
+    private lateinit var nav: LinearLayout
+    private lateinit var hTitle: TextView
+    private lateinit var hSub: TextView
+    private var tab = "gen"
+    private var admTaps = 0; private var admT = 0L
+    private val tabs = listOf(
+        listOf("gen", "⚙️", "الإعدادات العامة", "تخصيص وإعدادات التطبيق"), listOf("view", "🖥", "خيارات العرض", "جودة الصورة والتشغيل"),
+        listOf("net", "📶", "الشبكة والاتصال", "السرعة والسيرفر"), listOf("look", "🎨", "المظهر والألوان", "ألوان الواجهة"),
+        listOf("data", "🗂️", "إدارة البيانات", "المفضلة والسجل والتسجيلات"), listOf("acc", "🔐", "الحساب والسيرفر", "المميزات المدفوعة والتحديثات"))
+    private fun d(f: Float) = Ui.dp(this, f)
+
+    // ---- prefs helpers (compatible with old web UI) ----
+    private fun flag(k: String) = Repo.sp(this).getString(k, "false") == "true"
+    private fun setFlag(k: String, v: Boolean) { Repo.sp(this).edit().putString(k, if (v) "true" else "false").apply() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        val root = Ui.row(this).apply {
+            layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.TOP
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0E1E52.toInt(), Ui.BG2, 0xFF1C1040.toInt()))
+        }
+        setContentView(root)
+        // sidebar
+        val side = Ui.row(this, true).apply {
+            gravity = Gravity.TOP; setPadding(d(16f), d(18f), d(16f), d(14f))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xEE142046.toInt(), 0xEE0A0E20.toInt()))
+        }
+        root.addView(side, LinearLayout.LayoutParams(d(250f), -1))
+        val brand = Ui.row(this, true).apply { gravity = Gravity.CENTER; isClickable = true; setOnClickListener { admTap() } }
+        brand.addView(ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_inf.jpg"))) } catch (_: Exception) {} }, LinearLayout.LayoutParams(d(110f), d(54f)))
+        brand.addView(Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), 20f, Ui.GOLD, true))
+        brand.addView(Ui.text(this, "4K UHD • BROADCAST", 11f, Ui.GOLD))
+        brand.addView(Ui.text(this, "الإصدار ${BuildConfig.VERSION_NAME} | ${Repo.data.values.sumOf { it.size }} قناة", 11f, 0xFFAAB4C8.toInt()))
+        side.addView(brand)
+        side.addView(View(this).apply { setBackgroundColor(0x22FFFFFF) }, LinearLayout.LayoutParams(-1, d(1f)).apply { setMargins(0, d(12f), 0, d(10f)) })
+        nav = Ui.row(this, true)
+        side.addView(nav, LinearLayout.LayoutParams(-1, 0, 1f))
+        side.addView(btn("↩ رجوع", Ui.GOLD, false) { finish() }, LinearLayout.LayoutParams(-1, -2))
+        // main
+        scroll = ScrollView(this).apply { isFillViewport = true }
+        root.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
+        val main = Ui.row(this, true).apply { gravity = Gravity.TOP; setPadding(d(26f), d(20f), d(26f), d(20f)) }
+        scroll.addView(main)
+        hTitle = Ui.text(this, "", 28f, Color.WHITE, true); hSub = Ui.text(this, "", 14f, 0xFFAAB4C8.toInt())
+        main.addView(hTitle); main.addView(hSub)
+        content = Ui.row(this, true).apply { gravity = Gravity.TOP }
+        main.addView(content, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(14f) })
+        render()
+    }
+
+    private fun render() {
+        nav.removeAllViews()
+        tabs.forEach { (k, ic, t) ->
+            val on = k == tab
+            val b = Button(this).apply {
+                text = "$ic   $t"; isAllCaps = false; textSize = 15f; gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                setTextColor(if (on) 0xFF1B1300.toInt() else Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
+                background = Ui.focusBg(context, if (on) Ui.GOLD else 0x00000000, if (on) 0xFFF0CF74.toInt() else 0x33D9B44A, Color.WHITE, d(12f).toFloat())
+                stateListAnimator = null; setPadding(d(14f), d(10f), d(14f), d(10f))
+                setOnClickListener { tab = k; render(); scroll.scrollTo(0, 0) }
+            }
+            nav.addView(b, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) })
+        }
+        val t = tabs.first { it[0] == tab }; hTitle.text = t[2]; hSub.text = t[3]
+        content.removeAllViews()
+        when (tab) {
+            "gen" -> cols(listOf(::cQuality, ::cSpeed, ::cBg), listOf(::cStyle, ::cData, ::cServer), "خيارات المشاهدة والبث", "المظهر والبيانات")
+            "view" -> cols(listOf(::cQuality), listOf(::cBg), "الصورة", "التشغيل")
+            "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
+            "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
+            "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
+            "acc" -> cols(listOf(::cRec, ::cDiag), listOf(::cUpdate) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+        }
+        nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
+    }
+
+    private fun cols(a: List<() -> View>, b: List<() -> View>, ta: String, tb: String) {
+        val r = Ui.row(this).apply { gravity = Gravity.TOP; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        listOf(a to ta, b to tb).forEach { (list, title) ->
+            val c = Ui.row(this, true).apply { gravity = Gravity.TOP; setPadding(d(12f), d(12f), d(12f), d(12f)); background = Ui.round(0x0AFFFFFF, d(18f).toFloat(), 0x14FFFFFF, d(1f)) }
+            if (list.isEmpty()) { r.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)); return@forEach }
+            c.addView(Ui.text(this, title, 18f, Color.WHITE, true), LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = d(8f) })
+            list.forEach { f -> c.addView(f(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) }) }
+            r.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(d(6f), 0, d(6f), 0) })
+        }
+        content.addView(r, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    // ---- building blocks ----
+    private fun card(icon: String, title: String, sub: String, color: Int, vip: Boolean = false): LinearLayout {
+        val c = Ui.row(this, true).apply {
+            gravity = Gravity.START; setPadding(d(14f), d(12f), d(14f), d(12f))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x16FFFFFF, 0x06FFFFFF)).apply { cornerRadius = d(14f).toFloat(); setStroke(d(1f), (color and 0x00FFFFFF) or 0x66000000) }
+        }
+        val h = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        h.addView(Ui.text(this, icon, 20f).apply { gravity = Gravity.CENTER; background = Ui.round((color and 0x00FFFFFF) or 0x33000000, d(10f).toFloat(), color, d(1f)) }, LinearLayout.LayoutParams(d(40f), d(40f)))
+        val tc = Ui.row(this, true).apply { gravity = Gravity.START }
+        val tt = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        tt.addView(Ui.text(this, title, 16f, Color.WHITE, true))
+        if (vip) tt.addView(Ui.pill(this, "👑 مدفوع", 0xFFF7D774.toInt()), LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(8f) })
+        tc.addView(tt); if (sub.isNotEmpty()) tc.addView(Ui.text(this, sub, 12f, 0xFFAAB4C8.toInt()))
+        h.addView(tc, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = d(10f) })
+        c.addView(h, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) })
+        return c
+    }
+    private fun btn(t: String, color: Int, filled: Boolean, onClick: () -> Unit) = Button(this).apply {
+        text = t; isAllCaps = false; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); stateListAnimator = null
+        setTextColor(if (filled) Color.WHITE else color); setPadding(d(14f), d(6f), d(14f), d(6f)); minHeight = d(40f); minimumHeight = d(40f)
+        background = Ui.focusBg(context, if (filled) color else 0x22000000, if (filled) color else (color and 0x00FFFFFF) or 0x55000000, Color.WHITE, d(20f).toFloat())
+        setOnClickListener { onClick() }
+    }
+    private fun btnRow(vararg b: View) = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; b.forEach { addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = d(8f) }) } }
+    private fun codeBox(hint: String, color: Int, ok: (String) -> Unit): View {
+        val et = EditText(this).apply { this.hint = hint; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD; setTextColor(Color.WHITE); setHintTextColor(0x88FFFFFF.toInt()); textSize = 14f
+            background = Ui.focusBg(context, 0x55000000, 0x88000000.toInt(), Ui.GOLD, d(10f).toFloat()); setPadding(d(12f), d(6f), d(12f), d(6f)) }
+        return Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL
+            addView(et, LinearLayout.LayoutParams(d(150f), -2)); addView(btn("🔓 تفعيل", color, false) { ok(et.text.toString().trim()) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(8f) }) }
+    }
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    // ---- cards ----
+    private fun cQuality(): View {
+        val q = Repo.getStr(this, "quality").ifEmpty { Repo.cfg.optString("defaultQuality", "auto") }
+        val names = mapOf("auto" to "تلقائي", "low" to "منخفضة 480p", "mid" to "متوسطة 720p", "high" to "عالية")
+        return card("📶", "جودة البث", "الحالية: ${names[q] ?: "تلقائي"}", 0xFF2F9BFF.toInt()).apply {
+            addView(btnRow(*listOf("auto" to "تلقائي", "low" to "منخفضة", "mid" to "متوسطة", "high" to "عالية").map { (k, t) -> btn(t, 0xFF2F9BFF.toInt(), q == k) { Repo.putStr(this@SettingsActivity, "quality", k); toast("الجودة: $t"); render() } }.toTypedArray()))
+        }
+    }
+    private fun cSpeed(): View {
+        val c = card("🚀", "فحص سرعة الإنترنت", "اضغط لقياس سرعة التحميل", 0xFF22C55E.toInt())
+        val res = Ui.text(this, "", 14f, 0xFF7CFFB2.toInt())
+        c.addView(btnRow(btn("⚡ فحص السرعة", 0xFF22C55E.toInt(), true) {
+            res.text = "⏳ جارِ الفحص..."
+            Thread {
+                val v = try {
+                    val conn = URL(Repo.cfg.optString("speedTestUrl").ifEmpty { "https://speed.cloudflare.com/__down?bytes=25000000" }).openConnection() as HttpURLConnection
+                    conn.connectTimeout = 8000; conn.readTimeout = 15000
+                    val t0 = System.nanoTime(); var b = 0L; val buf = ByteArray(65536)
+                    conn.inputStream.use { while (true) { val n = it.read(buf); if (n < 0) break; b += n; if (System.nanoTime() - t0 > 8_000_000_000L) break } }
+                    b * 8 / ((System.nanoTime() - t0) / 1e9) / 1_000_000
+                } catch (_: Exception) { -1.0 }
+                runOnUiThread {
+                    if (v < 0) { res.text = "تعذّر الفحص"; return@runOnUiThread }
+                    val rec = when { v < 3 -> "low" to "منخفضة"; v < 8 -> "mid" to "متوسطة"; else -> "high" to "عالية" }
+                    res.text = String.format(java.util.Locale.US, "السرعة: %.1f Mbps • المقترح: %s", v, rec.second)
+                    Repo.putStr(this, "quality", rec.first)
+                }
+            }.start()
+        }, res))
+        return c
+    }
+    private fun cBg(): View = card("🎧", "التشغيل في الخلفية", "استمرار الصوت عند الخروج من التطبيق أو إطفاء الشاشة", 0xFFA855F7.toInt()).apply {
+        val on = flag("bg")
+        addView(btnRow(btn("✅ تشغيل", 0xFFA855F7.toInt(), on) { setFlag("bg", true); render() }, btn("⛔ إيقاف", 0xFFA855F7.toInt(), !on) { setFlag("bg", false); render() }))
+    }
+    private fun cStyle(): View {
+        val cur = Repo.getStr(this, "style").ifEmpty { Repo.cfg.optString("style", "blue") }
+        val st = listOf(Triple("blue", "أزرق", 0xFF2F9BFF), Triple("gold", "ذهبي", 0xFFD9B44A), Triple("purple", "بنفسجي", 0xFFA855F7), Triple("green", "أخضر", 0xFF22C55E),
+            Triple("red", "أحمر", 0xFFEF4444), Triple("cyan", "سماوي", 0xFF06B6D4), Triple("pink", "وردي", 0xFFEC4899))
+        val c = card("🎨", "ستايل الواجهة", "7 ألوان للواجهة الرئيسية", 0xFFF59E0B.toInt())
+        st.chunked(4).forEach { row -> c.addView(btnRow(*row.map { (k, t, col) -> btn("● $t", col.toInt(), cur == k) { Repo.putStr(this, "style", k); toast("الستايل: $t"); render() } }.toTypedArray()), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) }) }
+        return c
+    }
+    private fun cData(): View = card("🗂️", "إدارة البيانات", "المفضلة: ${Repo.getArr(this, "favs").length()} • السجل: ${Repo.getArr(this, "recent").length()}", 0xFF14B8A6.toInt()).apply {
+        addView(btnRow(
+            btn("🕘 مسح السجل", 0xFF14B8A6.toInt(), false) { Repo.sp(this@SettingsActivity).edit().putString("recent", "[]").apply(); toast("تم مسح السجل"); render() },
+            btn("⭐ مسح المفضلة", 0xFFEF4444.toInt(), false) { Repo.sp(this@SettingsActivity).edit().putString("favs", "[]").apply(); toast("تم مسح المفضلة"); render() },
+            btn("♻ استعادة الأصل", 0xFF2F9BFF.toInt(), false) { AlertDialog.Builder(this@SettingsActivity).setMessage("استعادة كل القنوات والمجموعات المحذوفة والأسماء والترتيب الأصلي؟").setPositiveButton("نعم") { _, _ -> Repo.sp(this@SettingsActivity).edit().putString("custom", "{}").apply(); toast("تمت الاستعادة") }.setNegativeButton("لا", null).show() }))
+    }
+    private fun cServer(): View {
+        val c = card("🌐", "إعدادات السيرفر", "رابط ملف الإعدادات والمصادر", 0xFF3B82F6.toInt())
+        val et = EditText(this).apply { setText(Repo.getStr(this@SettingsActivity, "cfgUrl").ifEmpty { Repo.DEF_CFG }); setTextColor(Color.WHITE); textSize = 13f; isSingleLine = true; textDirection = View.TEXT_DIRECTION_LTR
+            background = Ui.focusBg(context, 0x55000000, 0x88000000.toInt(), Ui.GOLD, d(10f).toFloat()); setPadding(d(12f), d(8f), d(12f), d(8f)) }
+        c.addView(et, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(8f) })
+        c.addView(btnRow(btn("🔄 حفظ وتحديث السيرفر", Ui.GOLD, true) {
+            Repo.putStr(this, "cfgUrl", et.text.toString().trim()); toast("جارِ التحديث...")
+            Thread { val ok = Repo.refresh(this); runOnUiThread { toast(if (ok) "تم تحميل ${Repo.data.values.sumOf { it.size }} قناة" else "تعذّر الاتصال"); render() } }.start()
+        }))
+        return c
+    }
+    private fun cRec(): View {
+        val on = flag("recOn")
+        val c = card("⏺", "التسجيل", if (on) "مفعّل — التسجيلات محفوظة على هذا الجهاز فقط" else "🔒 ميزة مدفوعة — أدخل رمز الاشتراك", 0xFFEF4444.toInt(), vip = true)
+        if (on) c.addView(btnRow(btn("📁 عرض التسجيلات", 0xFFEF4444.toInt(), true) { showRecs() }, btn("⛔ إيقاف الميزة", 0xFFEF4444.toInt(), false) { Recorder.stop(); setFlag("recOn", false); render() }))
+        else c.addView(codeBox("رمز الاشتراك", 0xFFEF4444.toInt()) { if (it == "9900") { setFlag("recOn", true); toast("✅ تم تفعيل التسجيل"); render() } else toast("❌ رمز خاطئ") })
+        return c
+    }
+    private fun cDiag(): View {
+        val on = flag("diag")
+        val c = card("🛠", "وضع تشخيص الأخطاء", if (on) "مفعّل: يظهر سبب أي خطأ في القناة (سيرفر أم تطبيق)" else "🔒 ميزة مدفوعة — أدخل رمز الاشتراك", 0xFFF97316.toInt(), vip = true)
+        if (on) c.addView(btnRow(btn("📋 سجل الأخطاء", 0xFFF97316.toInt(), true) { showDiag() }, btn("⛔ إيقاف", 0xFFF97316.toInt(), false) { setFlag("diag", false); render() }))
+        else c.addView(codeBox("رمز الاشتراك", 0xFFF97316.toInt()) { if (it == "9900") { setFlag("diag", true); toast("✅ تم تفعيل التشخيص"); render() } else toast("❌ رمز خاطئ") })
+        return c
+    }
+    private fun cUpdate(): View = card("🔄", "التحديثات", "الإصدار الحالي ${BuildConfig.VERSION_NAME}", Ui.GOLD).apply {
+        addView(btnRow(btn("🔄 التحقق من التحديثات", Ui.GOLD, true) { toast("جارِ التحقق..."); Thread { Repo.refresh(this@SettingsActivity); runOnUiThread { Updater.check(this@SettingsActivity, true) } }.start() }))
+    }
+    private fun cOnline(): View = card("📡", "المتصلون والسيرفرات", "عدد المتصلين والـIP والدولة والسيرفرات العاملة", 0xFF06B6D4.toInt()).apply {
+        addView(btnRow(btn("📡 عرض", 0xFF06B6D4.toInt(), true) { showOnline() }))
+    }
+
+    // ---- sub pages ----
+    private fun page(title: String, build: (LinearLayout) -> Unit) {
+        content.removeAllViews(); hTitle.text = title; hSub.text = ""
+        val back = btn("→ رجوع للإعدادات", Ui.GOLD, false) { render() }
+        content.addView(btnRow(back), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) })
+        build(content); back.requestFocus(); scroll.scrollTo(0, 0)
+    }
+    private fun line(p: LinearLayout, t: String, sub: String, vararg actions: View) {
+        val r = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(d(12f), d(10f), d(12f), d(10f)); background = Ui.round(0x10FFFFFF, d(12f).toFloat(), 0x14FFFFFF, d(1f)) }
+        val tc = Ui.row(this, true).apply { gravity = Gravity.START }; tc.addView(Ui.text(this, t, 14f, Color.WHITE, true)); if (sub.isNotEmpty()) tc.addView(Ui.text(this, sub, 11f, 0xFFAAB4C8.toInt()))
+        r.addView(tc, LinearLayout.LayoutParams(0, -2, 1f)); actions.forEach { r.addView(it, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(6f) }) }
+        p.addView(r, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) })
+    }
+    private fun showRecs() = page("⏺ التسجيلات") { p ->
+        if (Recorder.active) line(p, (if (Recorder.paused) "⏸ متوقف مؤقتاً: " else "🔴 جارِ التسجيل: ") + Recorder.channel, "${Recorder.bytes / 1048576} MB",
+            btn(if (Recorder.paused) "▶ استكمال" else "⏸ إيقاف مؤقت", Ui.GOLD, false) { Recorder.paused = !Recorder.paused; showRecs() },
+            btn("⏹ إنهاء وحفظ", 0xFFEF4444.toInt(), false) { Recorder.stop(); p.postDelayed({ showRecs() }, 300) })
+        val files = Recorder.dir(this).listFiles()?.filter { !it.name.endsWith(".audio.ts") }?.sortedByDescending { it.lastModified() } ?: emptyList()
+        if (files.isEmpty()) p.addView(Ui.text(this, "لا توجد تسجيلات بعد.", 14f, 0xFFAAB4C8.toInt()))
+        files.forEach { f ->
+            val side = File(f.parentFile, f.nameWithoutExtension + ".audio.ts")
+            line(p, f.nameWithoutExtension, String.format(java.util.Locale.US, "%.1f MB", (f.length() + side.length()) / 1048576.0),
+                btn("▶ تشغيل", Ui.GOLD, true) { startActivity(Intent(this, PlayerActivity::class.java).putExtra("file", f.path)) },
+                btn("🗑 حذف", 0xFFEF4444.toInt(), false) { AlertDialog.Builder(this).setMessage("حذف التسجيل؟").setPositiveButton("حذف") { _, _ -> if (Recorder.file == f) Recorder.stop(); f.delete(); side.delete(); showRecs() }.setNegativeButton("إلغاء", null).show() })
+        }
+    }
+    private fun showDiag() = page("📋 سجل الأخطاء") { p ->
+        val a = try { JSONArray(Repo.sp(this).getString("diagLog", "[]")) } catch (_: Exception) { JSONArray() }
+        val l = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.reversed()
+        line(p, "المجموع ${l.size} • 🌐 سيرفر ${l.count { it.optString("who").contains("السيرفر") }} • 📱 تطبيق ${l.count { it.optString("who").contains("التطبيق") }}", "",
+            btn("🗑 مسح السجل", 0xFFEF4444.toInt(), false) { Repo.sp(this).edit().putString("diagLog", "[]").apply(); showDiag() })
+        l.take(100).forEach { x -> line(p, "${x.optString("who")} — ${x.optString("ch")}", "${x.optString("why")}\n${x.optString("d")} ${x.optString("t")} • ${x.optString("code")}${if (x.optInt("http") > 0) " • HTTP " + x.optInt("http") else ""}") }
+    }
+    private fun showOnline() = page("📡 المتصلون الآن") { p ->
+        val st = Ui.text(this, "⏳ جارِ التحميل...", 14f, 0xFFAAB4C8.toInt()); p.addView(st)
+        Thread {
+            val t = Repo.httpGet(Presence.BASE + "stats.php?code=3300&_=" + System.currentTimeMillis())
+            runOnUiThread {
+                val j = try { JSONObject(t) } catch (_: Exception) { null }
+                if (j == null || !j.optBoolean("ok")) { st.text = "تعذّر الاتصال بالسيرفر"; return@runOnUiThread }
+                st.text = "🟢 متصل الآن: ${j.optInt("online")}   •   سيرفرات تعمل: ${Repo.srvOk}/${Repo.srvTotal}" + if (Repo.srvBad.isNotEmpty()) "\n⚠️ متوقفة: " + Repo.srvBad.joinToString("، ") else ""
+                st.setTextColor(Color.WHITE); st.textSize = 16f
+                fun sec(title: String, o: JSONObject?) { p.addView(Ui.text(this, title, 16f, Ui.GOLD, true).apply { setPadding(0, d(10f), 0, d(4f)) }); o?.keys()?.forEach { k -> line(p, k, "", Ui.pill(this, o.optInt(k).toString(), Ui.GOLD)) } }
+                sec("📺 حسب القناة", j.optJSONObject("channels")); sec("🌍 حسب الدولة", j.optJSONObject("countries"))
+                p.addView(Ui.text(this, "🖥 الأجهزة", 16f, Ui.GOLD, true).apply { setPadding(0, d(10f), 0, d(4f)) })
+                val l = j.optJSONArray("list") ?: JSONArray()
+                for (i in 0 until l.length()) { val r = l.optJSONObject(i) ?: continue; line(p, "${r.optString("ip")} — ${r.optString("cn").ifEmpty { r.optString("cc") }}", "${r.optString("ch")} • v${r.optString("v")} • منذ ${r.optInt("mins")} د") }
+            }
+        }.start()
+    }
+
+    private fun admTap() {
+        val n = System.currentTimeMillis(); admTaps = if (n - admT < 800) admTaps + 1 else 1; admT = n
+        if (admTaps < 5) return; admTaps = 0
+        if (flag("adm")) { setFlag("adm", false); toast("تم إخفاء أدوات الإدارة"); render(); return }
+        val et = EditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD; gravity = Gravity.CENTER }
+        AlertDialog.Builder(this).setTitle("🔐 رمز الإدارة").setView(et).setPositiveButton("دخول") { _, _ -> if (et.text.toString() == "3300") { setFlag("adm", true); tab = "acc"; render() } else toast("❌ رمز خاطئ") }.setNegativeButton("إلغاء", null).show()
+    }
+}
