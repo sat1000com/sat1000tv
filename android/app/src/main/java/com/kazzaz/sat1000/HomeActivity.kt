@@ -98,7 +98,7 @@ class HomeActivity : AppCompatActivity() {
         val logo = ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_inf.jpg"))) } catch (_: Exception) {}; scaleType = ImageView.ScaleType.FIT_CENTER }
         head.addView(logo, LinearLayout.LayoutParams(Ui.dp(this, 120f), Ui.dp(this, 64f)))
         val tcol = Ui.row(this, true).apply { gravity = Gravity.START }
-        val title = Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), 38f, Color.WHITE, true).apply { tag = "appName"; letterSpacing = 0.04f; setShadowLayer(14f, 0f, 0f, 0x885AA0FF) }
+        val title = Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), 38f, Color.WHITE, true).apply { tag = "appName"; letterSpacing = 0.04f; setShadowLayer(14f, 0f, 0f, 0x885AA0FF.toInt()) }
         title.post { title.paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, title.textSize, intArrayOf(Color.WHITE, 0xFFE6ECF5.toInt(), 0xFFA9B4C6.toInt()), null, android.graphics.Shader.TileMode.CLAMP); title.invalidate() }
         tcol.addView(title)
         tcol.addView(Ui.text(this, "4K UHD  •  BROADCAST  •  STREAMING", 15f, Ui.GOLD, true).apply { letterSpacing = 0.14f })
