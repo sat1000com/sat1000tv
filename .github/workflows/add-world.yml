@@ -1,0 +1,28 @@
+name: Add world channels (keep edits)
+on: { workflow_dispatch: {}, push: { paths: ['.github/workflows/add-world.yml', 'data/SAT1000_working.m3u'] } }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Remove channels already in other servers, then upload (custom edits are kept)
+        env: { SAPRO_PASS: "${{ secrets.SAPRO_PASS }}" }
+        run: |
+          curl -s https://kazzaz.site/sapro/config.json -o c.json
+          python3 - <<'P'
+          import json,urllib.request,re
+          c=json.load(open('c.json')); have=set()
+          for s in c.get('sources',[]):
+              if s['url'].endswith('/SAT1000_working.m3u'): continue
+              try: have|=set(re.findall(r'^(https?://\S+)',urllib.request.urlopen(urllib.request.Request(s['url'],headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read().decode('utf-8','ignore'),re.M))
+              except Exception as e: print('skip',s['name'],e)
+          L=open('data/SAT1000_working.m3u',encoding='utf-8').read().splitlines(); out=['#EXTM3U']; n=d=0
+          for i,l in enumerate(L):
+              if l.startswith('#EXTINF') and i+1<len(L):
+                  u=L[i+1].strip()
+                  if u in have: d+=1; continue
+                  out+= [l,u]; n+=1
+          open('SAT1000_working.m3u','w',encoding='utf-8').write('\n'.join(out)+'\n'); print('upload',n,'skipped duplicates',d)
+          P
+          curl -sS -H "X-Pass: $SAPRO_PASS" -F "m3u=@SAT1000_working.m3u" -F "name=قنوات العالم" -F "section=live" https://kazzaz.site/sapro/admin/upload_m3u.php | python3 -c "import sys,json;j=json.load(sys.stdin);print('ok',j.get('ok'),'channels',j.get('channels'));[print(' -',s['name'],s['url']) for s in j.get('sources',[])]"
+          curl -s https://kazzaz.site/sapro/config.json | python3 -c "import sys,json;c=json.load(sys.stdin);print('custom after:',{k:len(v) for k,v in c.get('custom',{}).items()})"
