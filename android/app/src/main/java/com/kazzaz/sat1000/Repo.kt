@@ -52,7 +52,7 @@ object Repo {
     // ---------- http ----------
     fun httpGet(u: String): String = try {
         var c = URL(u).openConnection() as HttpURLConnection
-        c.connectTimeout = 10000; c.readTimeout = 25000; c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) SAT1000TV")
+        c.connectTimeout = 10000; c.readTimeout = 60000; c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) SAT1000TV")
         if (c.responseCode in 300..399) { val l = c.getHeaderField("Location"); c.disconnect(); c = URL(URL(u), l).openConnection() as HttpURLConnection }
         if (c.responseCode == 200) {
             var b = c.inputStream.use { it.readBytes() }

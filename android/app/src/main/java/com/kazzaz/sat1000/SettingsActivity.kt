@@ -229,6 +229,11 @@ class SettingsActivity : AppCompatActivity() {
         val on = Lic.active(this)
         val c = card("🔑", "الاشتراك", if (on) (if (Lic.isTest(this)) "🧪 جهاز التجربة مفعّل من لوحة التحكم" else "✅ مفعّل حتى ${Lic.expText(this)} — كل المميزات المدفوعة مفتوحة") else (if (Lic.userMode()) "سجّل الدخول باسم المستخدم وكلمة المرور" else "أدخل كود التفعيل") + " لفتح كل المميزات المدفوعة: التسجيل، الترجمة الفورية، التشخيص، التعديل", 0xFFD9B44A.toInt(), vip = true)
         c.addView(Ui.text(this, (if (Lic.isTest(this)) "🧪 جهاز تجربة — " else "") + "معرّف الجهاز (MAC): " + Lic.mac(this), 13f, 0xFF7CFFB2.toInt()).apply { textDirection = View.TEXT_DIRECTION_LTR })
+        if (Lic.isTest(this)) {
+            val u = Lic.ownM3u(this)
+            c.addView(Ui.text(this, if (u.isEmpty()) "🧪 لا يوجد سيرفر تجربة — تظهر قنواتنا المجانية" else "🧪 سيرفر التجربة: " + u.substringAfter("://").substringBefore("/") + " — القنوات المحمّلة: " + Repo.data.values.sumOf { it.size }, 13f, 0xFFAAB4C8.toInt()))
+            c.addView(btnRow(btn("🔄 إعادة تحميل سيرفر التجربة", 0xFF7CFFB2.toInt(), true) { reload() }))
+        }
         if (!on) c.addView(codeBox("كود التفعيل", 0xFFD9B44A.toInt()) { Lic.tryCode(this, it) { render() } })
         if (on && Lic.ownM3u(this).isNotEmpty()) {
             val own = Lic.useOwn(this)

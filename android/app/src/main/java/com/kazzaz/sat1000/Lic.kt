@@ -36,7 +36,16 @@ object Lic {
         JSONObject((if (con.responseCode < 400) con.inputStream else con.errorStream).bufferedReader().readText())
     } catch (e: Exception) { JSONObject().put("ok", false).put("net", true).put("msg", "تعذّر الاتصال بالسيرفر") }
 
-    fun ownM3u(c: Context) = if (isTest(c)) test()?.optString("m3u").orEmpty().trim() else Repo.getStr(c, "ownM3u")
+    fun ownM3u(c: Context) = if (isTest(c)) testUrl() else Repo.getStr(c, "ownM3u")
+    /** Test server: a full M3U link, or Xtream login (host + port + username + password). */
+    private fun testUrl(): String { val t = test() ?: return ""
+        val host = t.optString("host").trim().trimEnd('/'); val u = t.optString("user").trim(); val pw = t.optString("pass").trim()
+        if (host.isNotEmpty() && u.isNotEmpty() && pw.isNotEmpty()) {
+            val base = (if (host.startsWith("http")) host else "http://$host").let { b -> val port = t.optString("port").trim(); if (port.isNotEmpty() && !b.substringAfter("://").contains(':')) "$b:$port" else b }
+            return "$base/get.php?username=" + java.net.URLEncoder.encode(u, "UTF-8") + "&password=" + java.net.URLEncoder.encode(pw, "UTF-8") + "&type=m3u_plus&output=ts"
+        }
+        return t.optString("m3u").trim()
+    }
     fun useOwn(c: Context) = ownM3u(c).isNotEmpty() && active(c) && Repo.sp(c).getString("useOwn", "true") != "false"
     private fun grant(c: Context, code: String, exp: Long, m3u: String) {
         Repo.putStr(c, "ownM3u", m3u)
