@@ -287,10 +287,15 @@ class SettingsActivity : AppCompatActivity() {
                     val ok = try {
                         val con = java.net.URL("https://kazzaz.site/sapro/custom_inbox.php").openConnection() as java.net.HttpURLConnection
                         con.connectTimeout = 10000; con.readTimeout = 15000; con.doOutput = true; con.requestMethod = "POST"; con.setRequestProperty("Content-Type", "application/json")
-                        con.outputStream.use { it.write(JSONObject().put("mac", Lic.mac(this)).put("model", android.os.Build.MODEL).put("ver", BuildConfig.VERSION_NAME).put("custom", o).toString().toByteArray()) }
+                        // send the FULL final organisation (panel's current + my edits) — the panel replaces everything with it
+                        val full = JSONObject(); val srv = Repo.cfg.optJSONObject("custom") ?: JSONObject()
+                        listOf("ren", "logo", "gmap", "cmove", "corder").forEach { k -> val m = JSONObject(); listOf(srv, o).forEach { src -> src.optJSONObject(k)?.let { x -> x.keys().forEach { m.put(it, x.get(it)) } } }; full.put(k, m) }
+                        val hid = LinkedHashSet<String>(); listOf(srv, o).forEach { src -> src.optJSONArray("hidden")?.let { a -> for (i in 0 until a.length()) hid.add(a.optString(i)) } }; full.put("hidden", JSONArray(hid.toList()))
+                        full.put("gorder", o.optJSONArray("gorder") ?: srv.optJSONArray("gorder") ?: JSONArray())
+                        con.outputStream.use { it.write(JSONObject().put("mac", Lic.mac(this)).put("model", android.os.Build.MODEL).put("ver", BuildConfig.VERSION_NAME).put("full", true).put("custom", full).toString().toByteArray()) }
                         con.responseCode == 200
                     } catch (_: Exception) { false }
-                    runOnUiThread { toast(if (ok) "✅ وصلت التعديلات إلى لوحة التحكم — افتح «تنظيم القنوات» واضغط تطبيق" else "❌ تعذّر الرفع") }
+                    runOnUiThread { toast(if (ok) "✅ وصلت التعديلات إلى لوحة التحكم — اضغط «تطبيق ونشر» هناك، وبعدها «مسح تعديلاتي المحلية»" else "❌ تعذّر الرفع") }
                 }.start()
             },
             btn("♻ مسح تعديلاتي المحلية", 0xFF22C55E.toInt(), false) { Repo.sp(this).edit().remove("custom").apply(); Repo.invalidateCustom(); toast("تم المسح"); render() }))
