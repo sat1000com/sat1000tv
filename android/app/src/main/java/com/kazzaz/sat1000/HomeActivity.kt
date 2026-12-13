@@ -108,7 +108,7 @@ class HomeActivity : AppCompatActivity() {
         listOf(R.drawable.ic_search to { openList("live", true) }, R.drawable.ic_sun to { startActivity(Intent(this, SettingsActivity::class.java).putExtra("tab", "look")) }, R.drawable.ic_power to { finishAffinity() }).forEach { (r, f) ->
             icons.addView(icon(r, Color.WHITE, 30f).apply {
                 isFocusable = true; isClickable = true; setPadding(Ui.dp(context, 7f), Ui.dp(context, 7f), Ui.dp(context, 7f), Ui.dp(context, 7f))
-                background = android.graphics.drawable.StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_focused), Ui.round(0x332F9BFF, Ui.dp(context, 22f).toFloat(), lighten(acc), Ui.dp(context, 2f))); addState(intArrayOf(), Ui.round(0, 1f)) }
+                background = android.graphics.drawable.StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_focused), Ui.round(0x332F9BFF.toInt(), Ui.dp(context, 22f).toFloat(), lighten(acc), Ui.dp(context, 2f))); addState(intArrayOf(), Ui.round(0, 1f)) }
                 setOnClickListener { f() }
             }, LinearLayout.LayoutParams(Ui.dp(this, 46f), Ui.dp(this, 46f)).apply { marginStart = Ui.dp(this@HomeActivity, 8f) })
         }
