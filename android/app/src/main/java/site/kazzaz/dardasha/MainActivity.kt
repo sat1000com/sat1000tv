@@ -37,7 +37,7 @@ class MainActivity : AppCompatActivity() {
         val top = LinearLayout(this).apply { setBackgroundColor(Ui.green); gravity = Gravity.CENTER_VERTICAL; setPadding(d(16), d(14), d(10), d(6)) }
         top.addView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL
             addView(Ui.text(context, "دردشة بلدنا", 21f, Color.WHITE, true))
-            addView(Ui.text(context, "نسخة تجريبية", 11f, Color.parseColor("#CFE9E3"))) }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(Ui.text(context, "بيتك وأهلك · نسخة تجريبية", 11f, Color.parseColor("#CFEBDB"))) }, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(Ui.text(this, "🔍", 20f, Color.WHITE).apply { setPadding(d(10), 0, d(10), 0); setOnClickListener { search() } })
         top.addView(Ui.text(this, "⋮", 24f, Color.WHITE, true).apply { setPadding(d(10), 0, d(6), 0); setOnClickListener { menu(it) } })
         col.addView(top)
@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
             tabViews += t; tabs.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
         }
         col.addView(tabs)
+        col.addView(Ui.flag(this, 6))
         val frame = FrameLayout(this)
         list = RecyclerView(this).apply { layoutManager = LinearLayoutManager(this@MainActivity); adapter = Ad() }
         empty = Ui.text(this, "", 15f, Color.GRAY).apply { gravity = Gravity.CENTER; setPadding(d(30), 0, d(30), 0) }
@@ -54,7 +55,7 @@ class MainActivity : AppCompatActivity() {
         col.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(col, -1, -1)
         fab = Ui.text(this, "💬", 24f, Color.WHITE).apply { gravity = Gravity.CENTER; elevation = d(6).toFloat()
-            background = Ui.round(Ui.gold, d(18).toFloat()); setOnClickListener { fabClick() } }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Ui.green); setStroke(d(3), Color.WHITE) }; setOnClickListener { fabClick() } }
         root.addView(fab, FrameLayout.LayoutParams(d(58), d(58), Gravity.BOTTOM or Gravity.START).apply { setMargins(d(18), 0, d(18), d(22)) })
         setContentView(root)
         select(0)
@@ -113,7 +114,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val COLORS = listOf("#008069", "#5C6BC0", "#C2185B", "#F57C00", "#6D4C41", "#00838F", "#7B1FA2")
+    private val COLORS = listOf("#007A3D", "#000000", "#CE1126", "#5C6BC0", "#C2185B", "#F57C00", "#6D4C41", "#00838F", "#7B1FA2")
     private fun textStatus() {
         val e = EditText(this).apply { hint = "اكتب حالتك"; minLines = 3; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE }
         AlertDialog.Builder(this).setTitle("حالة جديدة").setView(e).setPositiveButton("نشر") { _, _ ->
@@ -179,7 +180,7 @@ class MainActivity : AppCompatActivity() {
             val c = this@MainActivity; val o = items[i]; val row = vh.itemView as LinearLayout; row.removeAllViews()
             val name = o.optString("name")
             val av: View = when (tab) {
-                1 -> Ui.avatar(c, name, 52).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#8E9BA8")); setStroke(d(3), Ui.gold) } }
+                1 -> Ui.avatar(c, name, 52).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#8E9BA8")); setStroke(d(3), Ui.red) } }
                 2 -> Ui.text(c, "#", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Ui.green) }; layoutParams = LinearLayout.LayoutParams(d(50), d(50)) }
                 else -> Ui.avatar(c, name, 50)
             }

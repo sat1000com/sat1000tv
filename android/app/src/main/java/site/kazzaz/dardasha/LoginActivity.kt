@@ -18,9 +18,9 @@ class LoginActivity : AppCompatActivity() {
         val root = ScrollView(this).apply { setBackgroundColor(Ui.green); isFillViewport = true }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(d(28), d(40), d(28), d(40)) }
         root.addView(col)
-        col.addView(Ui.text(this, "💬", 64f).apply { gravity = Gravity.CENTER })
+        col.addView(Ui.flag(this, 90).apply { layoutParams = LinearLayout.LayoutParams(d(150), d(90)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = d(18) } })
         col.addView(Ui.text(this, "دردشة بلدنا", 30f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-        col.addView(Ui.text(this, "دردشة خاصة وغرف عامة", 14f, Color.parseColor("#D8F0E0")).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, d(26)) })
+        col.addView(Ui.text(this, "بيتك وأهلك — دردشة أهل بلدنا", 14f, Color.parseColor("#D8F0E0")).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, d(26)) })
         fun field(h: String, type: Int) = EditText(this).apply {
             hint = h; inputType = type; setPadding(d(16), d(14), d(16), d(14)); background = Ui.round(Color.WHITE, d(12).toFloat())
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(12) } }
@@ -28,7 +28,7 @@ class LoginActivity : AppCompatActivity() {
         val phone = field("رقم الهاتف", InputType.TYPE_CLASS_PHONE)
         val pass = field("كلمة السر", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         col.addView(name); col.addView(phone); col.addView(pass)
-        val btn = Button(this).apply { setTextColor(Color.BLACK); textSize = 17f; background = Ui.round(Ui.gold, d(12).toFloat()) }
+        val btn = Button(this).apply { setTextColor(Ui.green); textSize = 17f; background = Ui.round(Color.WHITE, d(12).toFloat()) }
         col.addView(btn, LinearLayout.LayoutParams(-1, d(54)))
         val sw = Ui.text(this, "", 15f, Color.WHITE).apply { gravity = Gravity.CENTER; setPadding(0, d(20), 0, 0) }
         col.addView(sw)

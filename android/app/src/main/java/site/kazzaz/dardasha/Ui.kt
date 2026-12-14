@@ -9,7 +9,7 @@ import android.view.View
 import android.widget.*
 
 object Ui {
-    var green = Color.parseColor("#008069"); val gold = Color.parseColor("#25D366"); val chatBg = Color.parseColor("#EFEAE2"); val mine = Color.parseColor("#D9FDD3"); val blue = Color.parseColor("#53BDEB")
+    var green = Color.parseColor("#007A3D"); val gold = Color.parseColor("#0FA958"); val chatBg = Color.parseColor("#F3F7F4"); val mine = Color.parseColor("#DFF3E6"); val blue = Color.parseColor("#1E88E5"); val red = Color.parseColor("#CE1126")
     fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
     fun round(color: Int, r: Float, stroke: Int = 0) = GradientDrawable().apply { setColor(color); cornerRadius = r; if (stroke != 0) setStroke(2, stroke) }
     fun text(c: Context, s: String, size: Float = 15f, color: Int = Color.parseColor("#222222"), bold: Boolean = false) = TextView(c).apply {
@@ -31,4 +31,23 @@ object Ui {
         val f = if (System.currentTimeMillis() / 1000 - at < 86400) "HH:mm" else "dd/MM"
         return java.text.SimpleDateFormat(f, java.util.Locale.US).format(java.util.Date(at * 1000))
     }
+
+    /** شريط علم سوريا الجديد (أخضر - أبيض بثلاث نجوم حمراء - أسود) */
+    fun flag(c: Context, h: Int = 6) = object : View(c) {
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(cv: android.graphics.Canvas) {
+            val w = width.toFloat(); val t = height / 3f
+            p.color = Color.parseColor("#007A3D"); cv.drawRect(0f, 0f, w, t, p)
+            p.color = Color.WHITE; cv.drawRect(0f, t, w, 2 * t, p)
+            p.color = Color.BLACK; cv.drawRect(0f, 2 * t, w, 3 * t, p)
+            if (height >= dp(c, 18)) { p.color = red; val r = t * 0.38f
+                for (k in -1..1) star(cv, w / 2 + k * t * 1.3f, t * 1.5f, r) }
+        }
+        fun star(cv: android.graphics.Canvas, cx: Float, cy: Float, r: Float) {
+            val path = android.graphics.Path()
+            for (i in 0 until 10) { val rr = if (i % 2 == 0) r else r * 0.42f; val a = Math.toRadians(-90.0 + i * 36)
+                val x = cx + (rr * Math.cos(a)).toFloat(); val y = cy + (rr * Math.sin(a)).toFloat(); if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }
+            path.close(); cv.drawPath(path, p)
+        }
+    }.apply { layoutParams = LinearLayout.LayoutParams(-1, dp(c, h)) }
 }

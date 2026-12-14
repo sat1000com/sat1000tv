@@ -1,9 +1,9 @@
 <resources>
-    <color name="green">#008069</color>
+    <color name="green">#007A3D</color>
     <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/green</item>
-        <item name="colorPrimaryVariant">#005C4B</item>
-        <item name="colorSecondary">#25D366</item>
+        <item name="colorPrimaryVariant">#005A2D</item>
+        <item name="colorSecondary">#FFFFFF</item>
         <item name="android:statusBarColor">@color/green</item>
         <item name="android:windowBackground">@color/green</item>
     </style>

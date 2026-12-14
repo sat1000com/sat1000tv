@@ -2,6 +2,7 @@ package site.kazzaz.dardasha
 
 import android.content.Intent
 import android.graphics.*
+import android.graphics.drawable.GradientDrawable
 import android.os.*
 import android.view.*
 import android.widget.*
@@ -40,6 +41,7 @@ class ChatActivity : AppCompatActivity() {
         header.addView(Ui.avatar(this, intent.getStringExtra("name") ?: "?", 38).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = d(10) }, 1)
         subLine = header.findViewWithTag("sub")
         col.addView(header)
+        col.addView(Ui.flag(this, 4))
         list = RecyclerView(this).apply { layoutManager = LinearLayoutManager(this@ChatActivity).apply { stackFromEnd = true }; adapter = Ad(); setPadding(d(6), d(6), d(6), d(6)); clipToPadding = false }
         col.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         val emojiGrid = GridLayout(this).apply { columnCount = 8; visibility = View.GONE; setBackgroundColor(Color.WHITE); setPadding(d(4), d(4), d(4), d(4)) }
@@ -204,7 +206,7 @@ class ChatActivity : AppCompatActivity() {
             row.gravity = if (mine) Gravity.START else Gravity.END   // RTL: start = right
             row.setPadding(0, d(3), 0, d(3))
             val b = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(d(10), d(6), d(10), d(6))
-                background = Ui.round(if (mine) Ui.mine else Color.WHITE, d(10).toFloat()); elevation = d(1).toFloat() }
+                background = GradientDrawable().apply { setColor(if (mine) Ui.mine else Color.WHITE); cornerRadii = if (mine) floatArrayOf(d(16).toFloat(), d(16).toFloat(), d(4).toFloat(), d(4).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat()) else floatArrayOf(d(4).toFloat(), d(4).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat()); if (mine) setStroke(1, Color.parseColor("#B9E2C8")) }; elevation = d(1).toFloat() }
             row.orientation = LinearLayout.VERTICAL
             val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date(m.optLong("at") * 1000))
             val prevDay = if (i > 0) java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date(msgs[i - 1].optLong("at") * 1000)) else ""
