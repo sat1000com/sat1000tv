@@ -1,0 +1,14 @@
+{
+  "color": "#0B7A3E",
+  "tabs": [
+    {"title": "الرئيسية", "url": "https://kazzaz.site/", "on": true},
+    {"title": "الروم", "url": "https://kazzaz.site/room", "on": true},
+    {"title": "الأخبار", "url": "https://kazzaz.site/akhbar", "on": true},
+    {"title": "الروابط", "url": "https://kazzaz.site/123", "on": true},
+    {"title": "حسابي", "url": "https://kazzaz.site/login.php", "on": true}
+  ],
+  "notice": {"id": "", "title": "", "text": "", "url": ""},
+  "update": {"versionCode": 1, "versionName": "1.0", "apk": "https://github.com/sat1000com/sat1000tv/releases/download/kazzaz-apk/Kazzaz.apk", "changelog": "", "force": false},
+  "maintenance": false,
+  "maintenanceText": "الموقع قيد الصيانة، عد بعد قليل"
+}
