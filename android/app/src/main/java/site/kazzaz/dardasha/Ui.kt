@@ -50,4 +50,16 @@ object Ui {
             path.close(); cv.drawPath(path, p)
         }
     }.apply { layoutParams = LinearLayout.LayoutParams(-1, dp(c, h)) }
+
+    /** خلفية مخططة كحلية (ستايل غرف الدردشة) */
+    fun stripes(c: Context): android.graphics.drawable.Drawable {
+        val sz = dp(c, 60); val bm = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(bm); cv.drawColor(Color.parseColor("#14233F"))
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = sz / 5f }
+        for (k in -1..2) { p.color = if (k % 2 == 0) Color.parseColor("#2E4468") else Color.parseColor("#1C2E50")
+            cv.drawLine(k * sz / 2f, 0f, k * sz / 2f + sz, sz.toFloat(), p) }
+        return android.graphics.drawable.BitmapDrawable(c.resources, bm).apply { setTileModeXY(android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT) }
+    }
+    val NAME_COLORS = intArrayOf(0xFF8E0E3C.toInt(), 0xFF1565C0.toInt(), 0xFF00897B.toInt(), 0xFF6A1B9A.toInt(), 0xFFB8860B.toInt(), 0xFFC62828.toInt(), 0xFF2E7D32.toInt(), 0xFF0277BD.toInt())
+    fun nameColor(n: String) = NAME_COLORS[Math.abs(n.hashCode()) % NAME_COLORS.size]
 }

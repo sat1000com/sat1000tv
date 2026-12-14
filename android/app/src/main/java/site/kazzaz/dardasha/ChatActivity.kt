@@ -41,7 +41,14 @@ class ChatActivity : AppCompatActivity() {
         header.addView(Ui.avatar(this, intent.getStringExtra("name") ?: "?", 38).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = d(10) }, 1)
         subLine = header.findViewWithTag("sub")
         col.addView(header)
+        if (room > 0) { header.background = Ui.stripes(this); col.setBackgroundColor(Color.parseColor("#FAFAFB")) }
         col.addView(Ui.flag(this, 4))
+        val topic = intent.getStringExtra("descr").orEmpty()
+        if (room > 0) col.addView(LinearLayout(this).apply { setBackgroundColor(Color.BLACK); gravity = Gravity.CENTER_VERTICAL; setPadding(d(14), d(10), d(14), d(10))
+            addView(Ui.text(context, "📢", 26f).apply { setPadding(0, 0, d(10), 0) })
+            addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL
+                addView(Ui.text(context, "الموضوع", 17f, Color.WHITE, true)); addView(Ui.text(context, topic.ifBlank { "منورين غرفة ${intent.getStringExtra("name")} ❤️" }, 14f, Color.WHITE)) }, LinearLayout.LayoutParams(0, -2, 1f))
+            val me = this; addView(Ui.text(context, "✕", 18f, Color.WHITE).apply { setOnClickListener { me.visibility = View.GONE } }) })
         list = RecyclerView(this).apply { layoutManager = LinearLayoutManager(this@ChatActivity).apply { stackFromEnd = true }; adapter = Ad(); setPadding(d(6), d(6), d(6), d(6)); clipToPadding = false }
         col.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         val emojiGrid = GridLayout(this).apply { columnCount = 8; visibility = View.GONE; setBackgroundColor(Color.WHITE); setPadding(d(4), d(4), d(4), d(4)) }
@@ -62,6 +69,7 @@ class ChatActivity : AppCompatActivity() {
         replyBar.addView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(d(10), 0, d(10), 0); background = Ui.round(Color.parseColor("#F0F2F5"), d(8).toFloat())
             addView(Ui.text(context, "رد على", 12f, Ui.green, true)); addView(replyText) }, LinearLayout.LayoutParams(0, -2, 1f))
         replyBar.addView(Ui.text(this, "✕", 20f, Color.GRAY).apply { setPadding(d(12), 0, 0, 0); setOnClickListener { setReply(null) } })
+        if (room > 0) bottom.background = Ui.stripes(this)
         col.addView(recBar); col.addView(replyBar); col.addView(bottom); col.addView(emojiScroll, LinearLayout.LayoutParams(-1, d(220)))
         EMOJI.split(" ").forEach { e -> emojiGrid.addView(Ui.text(this, e, 26f).apply { gravity = Gravity.CENTER
             setOnClickListener { input.text.insert(input.selectionStart.coerceAtLeast(0), e) } }, GridLayout.LayoutParams().apply { width = d(44); height = d(48) }) }
@@ -226,6 +234,21 @@ class ChatActivity : AppCompatActivity() {
             if (m.optString("body").isNotEmpty()) b.addView(Ui.text(c, m.optString("body"), 16f).apply { setTextIsSelectable(true) })
             b.addView(Ui.text(c, Ui.time(m.optLong("at")), 10f, Color.GRAY).apply { gravity = Gravity.END
                 if (mine && room == 0) { text = Ui.time(m.optLong("at")) + "  ✓" + (if (m.optInt("seen") == 1) "✓" else ""); if (m.optInt("seen") == 1) setTextColor(Ui.blue) } })
+            if (room > 0) {
+                // ستايل غرف الدردشة: بطاقة بعرض الشاشة، صورة دائرية بإطار، اسم ملوّن، الوقت على الطرف
+                b.background = null; b.elevation = 0f; b.removeViewAt(b.childCount - 1)
+                val name = m.optString("name"); val nc = Ui.nameColor(name)
+                (b.getChildAt(0) as? TextView)?.takeIf { it.text == name }?.let { b.removeViewAt(0) }
+                b.addView(Ui.text(c, "♛ $name", 16f, nc, true).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD_ITALIC) }, 0)
+                for (k in 1 until b.childCount) (b.getChildAt(k) as? TextView)?.let { if (it.currentTextColor == Color.parseColor("#222222")) { it.setTextColor(if (mine) Ui.green else Color.parseColor("#1A1A1A")); it.textSize = 17f; it.typeface = android.graphics.Typeface.DEFAULT_BOLD } }
+                val card = LinearLayout(c).apply { gravity = Gravity.TOP; setPadding(d(12), d(12), d(12), d(12))
+                    background = GradientDrawable().apply { setColor(if (i % 2 == 0) Color.parseColor("#F4F4F7") else Color.WHITE); cornerRadius = d(10).toFloat(); setStroke(d(1), Color.parseColor("#E2E2EA")) } }
+                card.addView(Ui.avatar(c, name, 54).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#5D7B99")); setStroke(d(3), if (mine) Ui.green else Color.parseColor("#D32F2F")) } })
+                card.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = d(8) })
+                card.addView(Ui.text(c, "⋯   " + java.text.SimpleDateFormat("HH:mm dd/MM", java.util.Locale.US).format(java.util.Date(m.optLong("at") * 1000)), 12f, Color.parseColor("#444444")).apply { setOnClickListener { msgMenu(m) } })
+                card.setOnLongClickListener { msgMenu(m); true }
+                row.addView(card, LinearLayout.LayoutParams(-1, -2).apply { setMargins(d(2), 0, d(2), 0) })
+            } else
             row.addView(b, LinearLayout.LayoutParams(-2, -2).apply { gravity = if (mine) Gravity.START else Gravity.END; if (mine) marginEnd = d(60) else marginStart = d(60) })
         }
     }

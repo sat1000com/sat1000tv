@@ -200,7 +200,7 @@ class MainActivity : AppCompatActivity() {
             }
             row.setOnClickListener {
                 if (tab == 1) viewStatus(o)
-                else startActivity(Intent(c, ChatActivity::class.java).putExtra("name", name).putExtra(if (tab == 2) "room" else "to", o.optInt("id")))
+                else startActivity(Intent(c, ChatActivity::class.java).putExtra("name", name).putExtra("descr", o.optString("descr")).putExtra(if (tab == 2) "room" else "to", o.optInt("id")))
             }
         }
     }
