@@ -40,12 +40,13 @@ class VoicePanel(private val a: AppCompatActivity, private val room: Int, privat
             listOf(btnMic, btnGift, btnUsers).forEach { addView(it, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(d(4), 0, d(4), 0) }) } })
         btnMic.setOnClickListener { micClick() }; btnGift.setOnClickListener { pickUser("لمن الهدية؟") { giftTo(it) } }; btnUsers.setOnClickListener { usersDialog() }
     }
+    var onState: ((JSONObject) -> Unit)? = null
     fun start() { h.post(tick) }
     fun stop() { h.removeCallbacks(tick); lk?.disconnect(); lk = null; Api.pool.execute { Api.call("mic_leave", mapOf("room" to room)) } }
 
     private fun poll() = Api.pool.execute {
         val r = Api.call("room_state", mapOf("room" to room)); if (!r.optBoolean("ok")) return@execute
-        a.runOnUiThread { state = r; render(); if (r.optBoolean("voice")) connect() }
+        a.runOnUiThread { state = r; onState?.invoke(r); render(); if (r.optBoolean("voice")) connect() }
     }
 
     private fun render() {

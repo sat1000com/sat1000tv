@@ -44,7 +44,9 @@ class ChatActivity : AppCompatActivity() {
         col.addView(header)
         header.background = Ui.stripes(this); if (Ui.modern) col.background = Ui.grad("#0E0B1F", "#160F33", "#0E0B1F") else if (room > 0) col.setBackgroundColor(if (Ui.dark) Ui.chatBg else Color.parseColor("#FAFAFB"))
         if (!Ui.modern) col.addView(Ui.flag(this, 4))
-        if (room > 0) { voice = VoicePanel(this, room) { load() }; col.addView(voice!!.view) }
+        if (room > 0) { voice = VoicePanel(this, room) { load() }; col.addView(voice!!.view)
+            voice!!.onState = { st -> subLine?.text = "🟢 ${st.optJSONArray("users")?.length() ?: 0} متصل حالياً"
+                typingPill.visibility = if (st.optInt("typing") > 0) View.VISIBLE else View.GONE; typingPill.text = "👥 ${st.optInt("typing")} يكتبون حالياً..." } }
         val topic = intent.getStringExtra("descr").orEmpty()
         if (room > 0 && Ui.modern) { val strip = LinearLayout(this).apply { setPadding(d(8), d(8), d(8), d(4)) }
             col.addView(Ui.text(this, "المقاهي والغرف", 15f, Ui.gold, true).apply { setPadding(d(14), d(8), d(14), 0) })
@@ -75,7 +77,7 @@ class ChatActivity : AppCompatActivity() {
         fun icon(t: String, f: () -> Unit) = Ui.text(this, t, 22f).apply { setPadding(d(6), d(6), d(6), d(6)); setOnClickListener { f() } }
         field.addView(icon("😊") { val v = if (emojiScroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE; emojiScroll.visibility = v; emojiGrid.visibility = v })
         field.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
-        field.addView(icon("📎") { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), 5) })
+        field.addView(icon("➕") { android.app.AlertDialog.Builder(this).setItems(arrayOf("📊 استبيان تفاعلي", "🖼️ صورة من المعرض")) { _, w -> if (w == 0) newPoll() else startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), 5) }.show() })
         field.addView(icon("📷") { camera() })
         val send = Ui.text(this, "🎤", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; background = Ui.round(Ui.green, d(24).toFloat()) }
         bottom.addView(field, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = d(6) }); bottom.addView(send, LinearLayout.LayoutParams(d(48), d(48)))
@@ -88,9 +90,11 @@ class ChatActivity : AppCompatActivity() {
         if (room > 0 || Ui.modern) bottom.background = Ui.stripes(this)
         if (Ui.modern) { field.background = Ui.round(Ui.c("#2A2450"), d(26).toFloat(), Ui.c("#4D3F8F")); input.setTextColor(Color.WHITE); input.setHintTextColor(Ui.c("#9C93C9"))
             send.background = Ui.grad("#7C4DFF", "#FF4D8D", r = d(24).toFloat()); replyBar.setBackgroundColor(Ui.c("#1E1A36")); replyText.setTextColor(Ui.c("#C9C2F0")); emojiGrid.setBackgroundColor(Ui.c("#1E1A36")) }
+        typingPill = Ui.text(this, "", 13f, Ui.c("#C9C2F0")).apply { visibility = View.GONE; setPadding(d(12), d(4), d(12), d(4)); background = Ui.round(Ui.c("#2A2450"), d(14).toFloat(), Ui.c("#4D3F8F")) }
+        col.addView(typingPill, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = d(4) })
         if (Ui.modern) col.addView(LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(d(8), d(6), d(8), d(2))
-            listOf("💖", "🌹", "👍", "✨", "🕊️").forEach { e -> addView(Ui.text(context, e, 22f).apply { gravity = Gravity.CENTER; background = Ui.round(Ui.c("#2A2450"), d(22).toFloat(), Ui.c("#4D3F8F"))
-                setOnClickListener { msgs.lastOrNull { it.getInt("from") != Api.myId }?.let { react(it, e); toast("$e") } ?: toast("لا توجد رسالة للتفاعل") } }, LinearLayout.LayoutParams(d(46), d(44)).apply { setMargins(d(4), 0, d(4), 0) }) } })
+            (if (Ui.inter) listOf("💖", "🔥", "👏", "🚀", "👍", "😂", "💡", "🎉") else listOf("💖", "🌹", "👍", "✨", "🕊️")).forEach { e -> addView(Ui.text(context, e, 22f).apply { gravity = Gravity.CENTER; background = Ui.round(Ui.c("#2A2450"), d(22).toFloat(), Ui.c("#4D3F8F"))
+                setOnClickListener { msgs.lastOrNull { it.getInt("from") != Api.myId }?.let { react(it, e); toast("$e") } ?: toast("لا توجد رسالة للتفاعل") } }, LinearLayout.LayoutParams(if (Ui.inter) d(40) else d(46), d(42)).apply { setMargins(d(2), 0, d(2), 0) }) } })
         col.addView(recBar); col.addView(replyBar); col.addView(bottom); col.addView(emojiScroll, LinearLayout.LayoutParams(-1, d(220)))
         EMOJI.split(" ").forEach { e -> emojiGrid.addView(Ui.text(this, e, 26f).apply { gravity = Gravity.CENTER
             setOnClickListener { input.text.insert(input.selectionStart.coerceAtLeast(0), e) } }, GridLayout.LayoutParams().apply { width = d(44); height = d(48) }) }
@@ -171,26 +175,68 @@ class ChatActivity : AppCompatActivity() {
     override fun onDestroy() { voice?.stop(); player?.release(); rec?.release(); super.onDestroy() }
 
     private var voice: VoicePanel? = null
+    private lateinit var typingPill: TextView
     private var subLine: TextView? = null
     private lateinit var replyBar: LinearLayout; private lateinit var replyText: TextView
     private var replyId = 0; private var lastTyping = 0L
     private fun setReply(m: JSONObject?) { replyId = m?.getInt("id") ?: 0; replyBar.visibility = if (m == null) View.GONE else View.VISIBLE
         replyText.text = m?.let { (if (it.getInt("from") == Api.myId) "أنت: " else it.optString("name") + ": ") + preview(it) } ?: "" }
     private fun preview(m: JSONObject) = m.optString("body").ifEmpty { if (m.optString("img").isNotEmpty()) "📷 صورة" else if (m.optString("aud").isNotEmpty()) "🎤 رسالة صوتية" else "" }
-    private fun typing() { if (room > 0 || System.currentTimeMillis() - lastTyping < 3000) return; lastTyping = System.currentTimeMillis(); Api.pool.execute { Api.call("typing", mapOf("to" to to)) } }
+    private fun typing() { if (System.currentTimeMillis() - lastTyping < 3000) return; lastTyping = System.currentTimeMillis(); Api.pool.execute { Api.call("typing", mapOf("to" to to, "room" to room)) } }
     private fun peer() { if (room > 0) return; Api.pool.execute { val r = Api.call("peer", mapOf("to" to to)); runOnUiThread {
         subLine?.text = when { r.optBoolean("typing") -> "يكتب..."; r.optBoolean("online") -> "متصل الآن"
             r.optLong("seen") > 0 -> "آخر ظهور " + (if (System.currentTimeMillis() / 1000 - r.optLong("seen") < 86400) "اليوم " else "") + Ui.time(r.optLong("seen")); else -> "" } } } }
-    private fun react(m: JSONObject, e: String) = Api.pool.execute { Api.call("react", mapOf("id" to m.getInt("id"), "e" to e)); reloadReacts() }
+    private fun react(m: JSONObject, e: String): Unit { floatEmoji(e); Api.pool.execute { Api.call("react", mapOf("id" to m.getInt("id"), "e" to e)); reloadReacts() } }
+    private fun floatEmoji(e: String) {
+        val root = window.decorView as FrameLayout; val rnd = java.util.Random()
+        repeat(6) { k -> val v = TextView(this).apply { text = e; textSize = 26f + rnd.nextInt(14) }
+            root.addView(v, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { leftMargin = Ui.dp(this@ChatActivity, 8 + rnd.nextInt(70)); bottomMargin = Ui.dp(this@ChatActivity, 150) })
+            v.alpha = 0f; v.animate().setStartDelay(k * 140L).alpha(1f).translationY(-Ui.dp(this, 380 + rnd.nextInt(200)).toFloat()).translationX((rnd.nextInt(80) - 40).toFloat() * resources.displayMetrics.density)
+                .rotation((rnd.nextInt(40) - 20).toFloat()).setDuration(2200).withEndAction { root.removeView(v) }.start()
+            v.postDelayed({ v.animate().alpha(0f).setDuration(600) }, 1500L + k * 140) }
+    }
     private fun reloadReacts() { if (msgs.isEmpty()) return; val from = msgs.first().getInt("id") - 1
         Api.pool.execute { val r = Api.call("messages", mapOf("to" to to, "room" to room, "since" to from)); val a = r.optJSONArray("messages") ?: return@execute
             val mp = (0 until a.length()).associate { a.getJSONObject(it).let { o -> o.getInt("id") to o } }
             runOnUiThread { var ch = false; msgs.forEach { x -> mp[x.getInt("id")]?.let { n -> if (n.optJSONArray("reacts").toString() != x.optJSONArray("reacts").toString()) { x.put("reacts", n.optJSONArray("reacts")); ch = true } } }
                 if (ch) list.adapter?.notifyDataSetChanged() } } }
+    private fun newPoll() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@ChatActivity, 18), 0, Ui.dp(this@ChatActivity, 18), 0) }
+        val q = EditText(this).apply { hint = "السؤال" }; box.addView(q)
+        val ops = (1..4).map { i -> EditText(this).apply { hint = "الخيار $i" + if (i > 2) " (اختياري)" else "" }.also { box.addView(it) } }
+        val mins = EditText(this).apply { hint = "المدة بالدقائق (30)"; inputType = android.text.InputType.TYPE_CLASS_NUMBER }; box.addView(mins)
+        android.app.AlertDialog.Builder(this).setTitle("📊 استبيان جديد").setView(box).setPositiveButton("نشر") { _, _ ->
+            Api.pool.execute { val r = Api.call("poll_create", mapOf("room" to room, "to" to to, "q" to q.text.toString(), "opts" to ops.joinToString("|") { it.text.toString() }, "minutes" to (mins.text.toString().toIntOrNull() ?: 30)))
+                runOnUiThread { if (r.optBoolean("ok")) { load(); floatEmoji("📊") } else toast(r.optString("error")) } } }.setNegativeButton("إلغاء", null).show()
+    }
+    private fun pollView(m: JSONObject, p: JSONObject): View {
+        val c = this; val d = { v: Int -> Ui.dp(c, v) }
+        val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(d(4), d(4), d(4), d(4)) }
+        val left = ((p.optLong("ends") - System.currentTimeMillis() / 1000) / 60).toInt()
+        box.addView(Ui.text(c, "📊 استبيان تفاعلي مباشر · " + (if (left > 0) "منتهي بعد $left دقيقة" else "انتهى"), 12f, Ui.c("#FF4D8D"), true))
+        box.addView(Ui.text(c, p.optString("q"), 17f, Color.WHITE, true).apply { setPadding(0, d(6), 0, d(8)) })
+        val opts = p.optJSONArray("opts") ?: org.json.JSONArray(); val cn = p.optJSONArray("counts") ?: org.json.JSONArray()
+        val total = (0 until cn.length()).sumOf { cn.optInt(it) }.coerceAtLeast(0); val mine = p.optInt("mine", -1)
+        val cols = listOf(arrayOf("#2D7FE0", "#3FE0D0"), arrayOf("#7B5CFF", "#B04DFF"), arrayOf("#F2A65A", "#F2C94C"), arrayOf("#FF4FA3", "#FF8A65"))
+        for (i in 0 until opts.length()) { val n = cn.optInt(i); val pct = if (total == 0) 0 else n * 100 / total
+            val row = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, d(6), 0, d(6)); setOnClickListener {
+                Api.pool.execute { val r = Api.call("poll_vote", mapOf("poll" to p.getInt("id"), "opt" to i)); runOnUiThread { if (r.optBoolean("ok")) { m.put("poll", r.getJSONObject("poll")); list.adapter?.notifyDataSetChanged(); floatEmoji("✅") } else toast(r.optString("error")) } } } }
+            row.addView(LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL
+                addView(Ui.text(c, (if (i == mine) "✅ " else "") + opts.optString(i), 15f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(Ui.text(c, "$pct%", 16f, Color.parseColor(cols[i % 4][1]), true)); addView(Ui.text(c, "  ($n صوتاً)", 12f, Ui.c("#9C93C9"))) })
+            val track = FrameLayout(c).apply { background = Ui.round(Ui.c("#2A2450"), d(5).toFloat()) }
+            track.addView(View(c).apply { background = Ui.grad(cols[i % 4][0], cols[i % 4][1], r = d(5).toFloat()) }, FrameLayout.LayoutParams(-1, -1))
+            row.addView(track, LinearLayout.LayoutParams(-1, d(8)).apply { topMargin = d(6) })
+            track.post { (track.getChildAt(0).layoutParams as FrameLayout.LayoutParams).width = track.width * pct / 100; track.getChildAt(0).requestLayout() }
+            val vs = p.optJSONArray("voters")?.optJSONArray(i); if (vs != null && vs.length() > 0) row.addView(Ui.text(c, "👥 " + (0 until vs.length()).joinToString("، ") { vs.optString(it) } + if (n > vs.length()) " و${n - vs.length()} آخرين" else "", 11f, Ui.c("#9C93C9")).apply { setPadding(0, d(4), 0, 0) })
+            box.addView(row) }
+        box.addView(Ui.text(c, "⚡ إجمالي المصوّتين: $total · اضغط على خيار للتصويت أو تغييره", 11f, Ui.c("#9C93C9")).apply { setPadding(0, d(8), 0, 0) })
+        return box
+    }
     private fun msgMenu(m: JSONObject) {
         val mine = m.getInt("from") == Api.myId; val opts = mutableListOf("↩️ رد", "📋 نسخ"); if (mine && m.optInt("deleted") == 0) opts += "🗑️ حذف لدى الجميع"
         android.app.AlertDialog.Builder(this).setItems(opts.toTypedArray()) { _, w -> when (opts[w]) {
-            "💖", "🌹", "✨", "👍", "🕊️" -> react(m, opts[w])
+            "💖", "🔥", "👏", "🚀", "😂", "🌹", "👍", "🕊️" -> react(m, opts[w])
             "↩️ رد" -> setReply(m)
             "📋 نسخ" -> { (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("m", m.optString("body"))); toast("تم النسخ") }
             else -> Api.pool.execute { Api.call("delete", mapOf("id" to m.getInt("id"))); runOnUiThread { m.put("deleted", 1).put("body", "🚫 تم حذف هذه الرسالة").put("img", "").put("aud", ""); list.adapter?.notifyDataSetChanged() } }
@@ -261,7 +307,8 @@ class ChatActivity : AppCompatActivity() {
             if (m.optString("aud").isNotEmpty()) { val u = m.optString("aud")
                 b.addView(Ui.text(c, if (playing == u) "⏸  جاري التشغيل..." else "▶  🎤 رسالة صوتية", 16f, Ui.green, true).apply { setPadding(d(4), d(8), d(30), d(8))
                     setOnClickListener { play(u, this) } }) }
-            if (m.optString("body").isNotEmpty()) b.addView(Ui.text(c, m.optString("body"), 16f, Ui.ink).apply { setTextIsSelectable(true) })
+            m.optJSONObject("poll")?.let { b.addView(pollView(m, it), LinearLayout.LayoutParams(d(280), -2)) }
+            if (m.optString("body").isNotEmpty() && m.optJSONObject("poll") == null) b.addView(Ui.text(c, m.optString("body"), 16f, Ui.ink).apply { setTextIsSelectable(true) })
             val ra = m.optJSONArray("reacts")
             if (ra != null && ra.length() > 0) b.addView(LinearLayout(c).apply { setPadding(0, d(6), 0, 0)
                 for (k in 0 until ra.length()) { val x = ra.getJSONObject(k)
@@ -271,7 +318,11 @@ class ChatActivity : AppCompatActivity() {
             if (m.optString("role") == "admin") b.addView(Ui.text(c, "👑 إدارة", 11f, Ui.gold, true).apply { setPadding(d(8), d(1), d(8), d(1)); background = Ui.round(0x33F2B37A, d(8).toFloat()) }, if (b.childCount > 0) 1 else 0)
             b.addView(Ui.text(c, Ui.time(m.optLong("at")), 10f, Color.GRAY).apply { gravity = Gravity.END
                 if (mine && room == 0) { text = Ui.time(m.optLong("at")) + "  ✓" + (if (m.optInt("seen") == 1) "✓" else ""); if (m.optInt("seen") == 1) setTextColor(Ui.blue) } })
-            if (Ui.modern) {
+            if (Ui.modern && room > 0 && m.optString("body").startsWith("🎁")) {
+                row.addView(Ui.text(c, "✨ " + m.optString("name") + " " + m.optString("body").removePrefix("🎁 ") + " ✨", 14f, Ui.gold, true).apply { gravity = Gravity.CENTER; setPadding(d(16), d(10), d(16), d(10))
+                    background = Ui.round(Ui.c("#1E1A36"), d(24).toFloat(), Ui.gold); elevation = d(4).toFloat() }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(d(20), d(4), d(20), d(4)) })
+            } else if (Ui.modern) {
+                if (m.optJSONObject("poll") != null) { b.background = Ui.round(Ui.c("#1E1A36"), d(18).toFloat(), Ui.c("#00E5FF")); b.elevation = d(6).toFloat() } else
                 b.background = if (mine) Ui.grad("#7C4DFF", "#B04DFF", "#FF4D8D", r = d(18).toFloat()) else Ui.round(Ui.c("#1E1A36"), d(18).toFloat(), Ui.c("#2F2858"))
                 b.elevation = d(3).toFloat()
                 for (k in 0 until b.childCount) (b.getChildAt(k) as? TextView)?.let { if (it.currentTextColor == Ui.ink || it.currentTextColor == Color.GRAY) it.setTextColor(if (it.textSize < Ui.dp(c, 12)) Ui.c("#C9C2F0") else Color.WHITE) }
