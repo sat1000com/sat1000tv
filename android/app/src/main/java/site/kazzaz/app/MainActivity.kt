@@ -26,7 +26,7 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
-    companion object { const val HOME = "https://kazzaz.site/"; const val CONFIG = "https://kazzaz.site/app/config.json" }
+    companion object { const val HOME = "https://kazzaz.site/"; const val CONFIG = "https://kazzaz.site/tatbiq/config.json" }
     private lateinit var web: WebView
     private lateinit var swipe: SwipeRefreshLayout
     private lateinit var bar: ProgressBar
@@ -124,7 +124,7 @@ class MainActivity : AppCompatActivity() {
         nav.setOnItemReselectedListener { web.loadUrl(tabs[it.itemId].second) }
     }
 
-    // ===== Remote config controlled from kazzaz.site/app/admin.php =====
+    // ===== Remote config controlled from kazzaz.site/tatbiq/admin.php =====
     private fun loadCachedConfig() { prefs.getString("cfg", null)?.let { runCatching { applyConfig(JSONObject(it), false) } } }
     private fun fetchConfig() = thread {
         runCatching {
