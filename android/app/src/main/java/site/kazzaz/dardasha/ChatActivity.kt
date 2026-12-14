@@ -243,7 +243,8 @@ class ChatActivity : AppCompatActivity() {
                 b.background = null; b.elevation = 0f; b.removeViewAt(b.childCount - 1)
                 val name = m.optString("name"); val nc = Ui.nameColor(name)
                 (b.getChildAt(0) as? TextView)?.takeIf { it.text == name }?.let { b.removeViewAt(0) }
-                b.addView(Ui.text(c, "♛ $name", 16f, nc, true).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD_ITALIC) }, 0)
+                b.addView(Ui.text(c, "♛ $name", 16f, nc, true).apply { textDirection = View.TEXT_DIRECTION_RTL; gravity = Gravity.START; typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD_ITALIC) }, 0)
+                for (k in 0 until b.childCount) (b.getChildAt(k) as? TextView)?.let { it.textDirection = View.TEXT_DIRECTION_ANY_RTL; it.gravity = Gravity.START }
                 for (k in 1 until b.childCount) (b.getChildAt(k) as? TextView)?.let { if (it.currentTextColor == Ui.ink) { it.setTextColor(if (mine) Ui.gold.takeIf { Ui.dark } ?: Ui.green else Ui.ink); it.textSize = 17f; it.typeface = android.graphics.Typeface.DEFAULT_BOLD } }
                 val card = LinearLayout(c).apply { gravity = Gravity.TOP; setPadding(d(12), d(12), d(12), d(12))
                     background = GradientDrawable().apply { setColor(if (Ui.dark) (if (i % 2 == 0) Color.parseColor("#1A1A1A") else Color.parseColor("#232323")) else if (i % 2 == 0) Color.parseColor("#F4F4F7") else Color.WHITE); cornerRadius = d(10).toFloat(); setStroke(d(1), if (Ui.dark) Ui.green else Color.parseColor("#E2E2EA")) } }
