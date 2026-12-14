@@ -43,6 +43,7 @@ class ChatActivity : AppCompatActivity() {
         col.addView(header)
         if (room > 0) { header.background = Ui.stripes(this); col.setBackgroundColor(Color.parseColor("#FAFAFB")) }
         col.addView(Ui.flag(this, 4))
+        if (room > 0) { voice = VoicePanel(this, room) { load() }; col.addView(voice!!.view) }
         val topic = intent.getStringExtra("descr").orEmpty()
         if (room > 0) col.addView(LinearLayout(this).apply { setBackgroundColor(Color.BLACK); gravity = Gravity.CENTER_VERTICAL; setPadding(d(14), d(10), d(14), d(10))
             addView(Ui.text(context, "📢", 26f).apply { setPadding(0, 0, d(10), 0) })
@@ -147,8 +148,9 @@ class ChatActivity : AppCompatActivity() {
             setOnCompletionListener { playing = ""; list.adapter?.notifyDataSetChanged() }
             setOnErrorListener { _, _, _ -> playing = ""; toast("تعذّر التشغيل"); true }; prepareAsync() }
     }
-    override fun onDestroy() { player?.release(); rec?.release(); super.onDestroy() }
+    override fun onDestroy() { voice?.stop(); player?.release(); rec?.release(); super.onDestroy() }
 
+    private var voice: VoicePanel? = null
     private var subLine: TextView? = null
     private lateinit var replyBar: LinearLayout; private lateinit var replyText: TextView
     private var replyId = 0; private var lastTyping = 0L
@@ -168,8 +170,9 @@ class ChatActivity : AppCompatActivity() {
         } }.show()
     }
 
-    override fun onResume() { super.onResume(); MsgService.openChat = to; MsgService.clear(this, to); h.post(poll) }
+    override fun onResume() { super.onResume(); MsgService.openChat = to; MsgService.clear(this, to); h.post(poll); voice?.start() }
     override fun onPause() { super.onPause(); MsgService.openChat = -1; h.removeCallbacks(poll) }
+    override fun onStop() { super.onStop(); if (isFinishing) voice?.stop() }
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     private fun load() {

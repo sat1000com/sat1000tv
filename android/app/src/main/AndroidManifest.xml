@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application android:label="دردشة تجريبي" android:icon="@drawable/ic_app" android:roundIcon="@drawable/ic_app"
         android:supportsRtl="true" android:theme="@style/AppTheme">

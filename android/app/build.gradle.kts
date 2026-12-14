@@ -4,8 +4,8 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "site.kazzaz.dardasha.test"
-        minSdk = 23; targetSdk = 34
-        versionCode = 6; versionName = "2.2-test"
+        minSdk = 24; targetSdk = 34
+        versionCode = 7; versionName = "3.0-test"
     }
     val ks = file("release.jks")
     signingConfigs {
@@ -23,5 +23,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("io.livekit:livekit-android:2.32.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("com.google.android.material:material:1.12.0")
 }
