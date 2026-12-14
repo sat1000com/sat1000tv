@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(NAVY) }
         content = FrameLayout(this); root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         val bar = LinearLayout(this).apply { setBackgroundColor(Color.WHITE); setPadding(0, dp(6), 0, dp(6)) }
-        listOf("🕌\nالمواقيت", "🧭\nالقبلة", "📿\nالمسبحة", "⚙️\nالإعدادات").forEachIndexed { i, n ->
+        listOf("🕌\nالمواقيت", "🧭\nالقبلة", "📿\nالأذكار", "⚙️\nالإعدادات").forEachIndexed { i, n ->
             val t = tv(n, 12f, Color.GRAY, true).apply { gravity = Gravity.CENTER; setOnClickListener { show(i) } }
             tabs += t; bar.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
         }
@@ -54,7 +54,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         AdhanService.channels(this)
         if (Build.VERSION.SDK_INT >= 33) ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         if (!Times.p(this).getBoolean("located", false)) locate()
-        show(0); loadConfig()
+        show(intent.getIntExtra("tab", 0)); loadConfig()
     }
 
     override fun onResume() { super.onResume(); Sched.refresh(this) }
@@ -169,6 +169,18 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         r.addView(Button(this).apply { text = "الذكر التالي"; setOnClickListener { idx = (idx + 1) % dhikr.size; n = 0; upd() } })
         r.addView(Button(this).apply { text = "تصفير"; setOnClickListener { n = 0; upd() } })
         col.addView(r); upd()
+        col.addView(tv("📿 أذكار بعد الصلاة", 20f, GOLD, true).apply { setPadding(0, dp(24), 0, dp(8)) })
+        val a = AdhanService.azkar(this)
+        if (a.length() == 0) col.addView(tv("ستظهر هنا الأذكار التي تضيفها الإدارة", 14f, MUTED))
+        var mp: android.media.MediaPlayer? = null
+        for (k in 0 until a.length()) { val o = a.getJSONObject(k); val f = AdhanService.azkarFile(this, k)
+            col.addView(card().apply {
+                if (o.optString("title").isNotBlank()) addView(tv(o.optString("title"), 16f, GREEN, true))
+                addView(tv(o.optString("text"), 18f, Color.WHITE).apply { setLineSpacing(0f, 1.3f) })
+                if (o.optInt("repeat") > 1) addView(tv("يُكرّر ${o.optInt("repeat")} مرات", 13f, MUTED))
+                if (f.exists() || o.optString("audio").isNotBlank()) addView(tv("▶ استماع", 16f, GOLD, true).apply { setPadding(0, dp(8), 0, 0); setOnClickListener {
+                    mp?.release(); mp = android.media.MediaPlayer().apply { if (f.exists()) setDataSource(f.path) else setDataSource(o.optString("audio")); setOnPreparedListener { start() }; prepareAsync() } } })
+            }, lp(10)) }
     }
 
     // ================= الإعدادات =================
@@ -199,6 +211,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     AlertDialog.Builder(this@MainActivity).setItems(modes) { _, w -> p.edit().putInt("mode$i", w).apply(); show(3) }.show() } })
                 row.addView(sw); addView(row)
             }
+        })
+        section("📿 الأذكار بعد الأذان")
+        col.addView(card().apply {
+            addView(Switch(this@MainActivity).apply { text = "تشغيل الأذكار صوتياً تلقائياً بعد الأذان"; setTextColor(Color.WHITE); isChecked = p.getBoolean("azkarOn", true)
+                setOnCheckedChangeListener { _, c -> p.edit().putBoolean("azkarOn", c).apply() } })
+            addView(tv("عدد الأذكار المحفوظة: ${AdhanService.azkar(this@MainActivity).length()}", 13f, MUTED))
         })
         section("⏰ تنبيه قبل الأذان")
         col.addView(card().apply {
@@ -259,7 +277,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     // ================= إعدادات من لوحة التحكم =================
     private fun loadConfig() = Thread {
         val c = runCatching { JSONObject(URL(Times.CONFIG + "?t=" + System.currentTimeMillis()).readText()) }.getOrNull() ?: return@Thread
-        AdhanService.downloadSounds(this, c.optString("adhan_url"), c.optString("fajr_url"))
+        AdhanService.downloadSounds(this, c.optString("adhan_url"), c.optString("fajr_url")); AdhanService.saveAzkar(this, c.optJSONArray("azkar"))
         runOnUiThread {
             val p = Times.p(this)
             val notice = c.optJSONObject("notice")
