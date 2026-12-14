@@ -5,7 +5,10 @@ import android.content.*
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.*
-import androidx.core.app.*
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
+import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 
 // خدمة تنبيهات مثل واتساب: تبقى شغالة بالخلفية وتجلب الرسائل الجديدة كل بضع ثوانٍ
