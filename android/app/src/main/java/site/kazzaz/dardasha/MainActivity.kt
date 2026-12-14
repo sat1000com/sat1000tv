@@ -41,14 +41,14 @@ class MainActivity : AppCompatActivity() {
         top.addView(Ui.text(this, "🔍", 20f, Color.WHITE).apply { setPadding(d(10), 0, d(10), 0); setOnClickListener { search() } })
         top.addView(Ui.text(this, "⋮", 24f, Color.WHITE, true).apply { setPadding(d(10), 0, d(6), 0); setOnClickListener { menu(it) } })
         col.addView(top)
-        val tabs = LinearLayout(this).apply { setBackgroundColor(Ui.green) }
+        val tabs = LinearLayout(this).apply { if (Ui.modern) background = Ui.grad("#3A1C71", "#6A2C91") else setBackgroundColor(Ui.green) }
         window.statusBarColor = Ui.stripeA
         listOf("الدردشات", "الحالات", "الغرف").forEachIndexed { i, n ->
             val t = Ui.text(this, n, 15f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, d(12), 0, d(12)); setOnClickListener { select(i) } }
             tabViews += t; tabs.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
         }
         col.addView(tabs)
-        col.addView(Ui.flag(this, 6))
+        if (!Ui.modern) col.addView(Ui.flag(this, 6))
         val frame = FrameLayout(this)
         list = RecyclerView(this).apply { layoutManager = LinearLayoutManager(this@MainActivity); adapter = Ad() }
         empty = Ui.text(this, "", 15f, Color.GRAY).apply { gravity = Gravity.CENTER; setPadding(d(30), 0, d(30), 0) }
@@ -56,7 +56,7 @@ class MainActivity : AppCompatActivity() {
         col.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(col, -1, -1)
         fab = Ui.text(this, "💬", 24f, Color.WHITE).apply { gravity = Gravity.CENTER; elevation = d(6).toFloat()
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Ui.green); setStroke(d(3), Ui.gold) }; setOnClickListener { fabClick() } }
+            background = if (Ui.modern) Ui.grad("#7C4DFF", "#FF4D8D", r = d(29).toFloat()) else GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Ui.green); setStroke(d(3), Ui.gold) }; setOnClickListener { fabClick() } }
         root.addView(fab, FrameLayout.LayoutParams(d(58), d(58), Gravity.BOTTOM or Gravity.START).apply { setMargins(d(18), 0, d(18), d(22)) })
         setContentView(root)
         select(0)
@@ -70,7 +70,7 @@ class MainActivity : AppCompatActivity() {
     private fun select(i: Int) {
         tab = i; filter = ""
         tabViews.forEachIndexed { j, t -> t.alpha = if (j == i) 1f else .65f
-            t.background = if (j == i) GradientDrawable().apply { setColor(Ui.green); setStroke(0, 0) }.let { android.graphics.drawable.LayerDrawable(arrayOf(it,
+            t.background = if (j == i && Ui.modern) Ui.round(Color.parseColor("#33FFFFFF"), d(18).toFloat()) else if (j == i) GradientDrawable().apply { setColor(Ui.green); setStroke(0, 0) }.let { android.graphics.drawable.LayerDrawable(arrayOf(it,
                 GradientDrawable().apply { setColor(Color.WHITE) })).apply { setLayerInset(1, 0, d(44), 0, 0) } } else null }
         fab.text = listOf("💬", "📷", "#")[i]
         items = emptyList(); list.adapter?.notifyDataSetChanged(); empty.text = "جاري التحميل..."; refresh()
@@ -185,20 +185,20 @@ class MainActivity : AppCompatActivity() {
             val av: View = when (tab) {
                 1 -> Ui.avatar(c, name, 52).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#8E9BA8")); setStroke(d(3), Ui.red) } }
                 2 -> Ui.text(c, "#", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Ui.green) }; layoutParams = LinearLayout.LayoutParams(d(50), d(50)) }
-                else -> Ui.avatar(c, name, 50)
+                else -> Ui.avatar(c, name, 50).apply { if (Ui.modern) background = Ui.grad("#00E5FF", "#7C4DFF", "#FF4D8D", r = d(25).toFloat()) }
             }
             row.addView(av)
             val mid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(d(14), 0, d(8), 0) }
             mid.addView(Ui.text(c, name, 16.5f, if (Ui.dark) Ui.ink else Color.parseColor("#111B21"), true))
             val sub = when (tab) { 0 -> o.optString("last"); 1 -> "${o.optInt("count")} حالة · ${Ui.time(o.optLong("at"))}"; else -> o.optString("descr").ifBlank { "غرفة عامة" } }
-            mid.addView(Ui.text(c, sub, 14f, Color.parseColor("#667781")).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+            mid.addView(Ui.text(c, sub, 14f, if (Ui.modern) Color.parseColor("#9C93C9") else Color.parseColor("#667781")).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
             row.addView(mid, LinearLayout.LayoutParams(0, -2, 1f))
             if (tab == 0) {
                 val un = o.optInt("unread")
                 val right = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
                 right.addView(Ui.text(c, Ui.time(o.optLong("at")), 12f, if (un > 0) Ui.gold else Color.parseColor("#667781")))
                 if (un > 0) right.addView(Ui.text(c, un.toString(), 12f, Color.WHITE, true).apply { gravity = Gravity.CENTER; minWidth = d(22)
-                    background = Ui.round(Ui.green, d(11).toFloat()); setPadding(d(5), d(2), d(5), d(2)) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = d(4) })
+                    background = if (Ui.modern) Ui.grad("#FF4D8D", "#7C4DFF", r = d(11).toFloat()) else Ui.round(Ui.green, d(11).toFloat()); setPadding(d(5), d(2), d(5), d(2)) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = d(4) })
                 row.addView(right)
             }
             row.setOnClickListener {

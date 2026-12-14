@@ -10,19 +10,20 @@ import android.widget.*
 
 object Ui {
     var green = Color.parseColor("#007A3D"); var gold = Color.parseColor("#0FA958"); var chatBg = Color.parseColor("#F3F7F4"); var mine = Color.parseColor("#DFF3E6")
-    var other = Color.WHITE; var ink = Color.parseColor("#1A1A1A"); var stripeA = Color.parseColor("#14233F"); var stripeB = Color.parseColor("#2E4468"); var dark = false; var theme = 0
+    var other = Color.WHITE; var ink = Color.parseColor("#1A1A1A"); var stripeA = Color.parseColor("#14233F"); var stripeB = Color.parseColor("#2E4468"); var dark = false; var theme = 5; var modern = true; var accent2 = Color.parseColor("#FF4D8D")
     /** ستايلات روم بلدنا: الأخضر (بلدنا)، الأحمر، الأزرق، البنفسجي، الذهبي الداكن */
-    val THEMES = listOf("🟢 أخضر بلدنا", "🔴 أحمر", "🔵 أزرق", "🟣 بنفسجي", "✨ ذهبي داكن")
+    val THEMES = listOf("🟢 أخضر بلدنا", "🔴 أحمر", "🔵 أزرق", "🟣 بنفسجي", "✨ ذهبي داكن", "💎 متطور (نيون)")
     fun applyTheme(c: Context) {
-        theme = c.getSharedPreferences("dd", 0).getInt("theme", 0)
+        theme = c.getSharedPreferences("dd", 0).getInt("theme", 5)
         val t = when (theme) {
             1 -> arrayOf("#C62828", "#E53935", "#FFF5F5", "#FFE1E1", "#FFFFFF", "#1A1A1A", "#3B0D0D", "#6B1A1A")
             2 -> arrayOf("#1565C0", "#1E88E5", "#F3F8FE", "#DCEBFF", "#FFFFFF", "#1A1A1A", "#0D1F3B", "#1D3E6E")
             3 -> arrayOf("#6A1B9A", "#8E24AA", "#F8F3FC", "#EEDDF8", "#FFFFFF", "#1A1A1A", "#22103A", "#432070")
+            5 -> arrayOf("#7C4DFF", "#00E5FF", "#0E0B1F", "#7C4DFF", "#1E1A36", "#F2F0FF", "#120C2E", "#3A1C71")
             4 -> arrayOf("#B8860B", "#E8C26A", "#121212", "#3A2F12", "#1F1F1F", "#F1E6C8", "#0B0B0B", "#2A2210")
             else -> arrayOf("#007A3D", "#0FA958", "#F3F7F4", "#DFF3E6", "#FFFFFF", "#1A1A1A", "#14233F", "#2E4468")
         }.map { Color.parseColor(it) }
-        green = t[0]; gold = t[1]; chatBg = t[2]; mine = t[3]; other = t[4]; ink = t[5]; stripeA = t[6]; stripeB = t[7]; dark = theme == 4
+        green = t[0]; gold = t[1]; chatBg = t[2]; mine = t[3]; other = t[4]; ink = t[5]; stripeA = t[6]; stripeB = t[7]; dark = theme == 4 || theme == 5; modern = theme == 5
     } val blue = Color.parseColor("#1E88E5"); val red = Color.parseColor("#CE1126")
     fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
     fun round(color: Int, r: Float, stroke: Int = 0) = GradientDrawable().apply { setColor(color); cornerRadius = r; if (stroke != 0) setStroke(2, stroke) }
@@ -66,7 +67,9 @@ object Ui {
     }.apply { layoutParams = LinearLayout.LayoutParams(-1, dp(c, h)) }
 
     /** خلفية مخططة كحلية (ستايل غرف الدردشة) */
+    fun grad(vararg cs: String, r: Float = 0f) = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, cs.map { Color.parseColor(it) }.toIntArray()).apply { cornerRadius = r }
     fun stripes(c: Context): android.graphics.drawable.Drawable {
+        if (modern) return grad("#1B0F45", "#3A1C71", "#6A2C91")
         val sz = dp(c, 60); val bm = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888)
         val cv = android.graphics.Canvas(bm); cv.drawColor(stripeA)
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = sz / 5f }

@@ -42,11 +42,11 @@ class ChatActivity : AppCompatActivity() {
         header.addView(Ui.avatar(this, intent.getStringExtra("name") ?: "?", 38).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = d(10) }, 1)
         subLine = header.findViewWithTag("sub")
         col.addView(header)
-        header.background = Ui.stripes(this); if (room > 0) col.setBackgroundColor(if (Ui.dark) Ui.chatBg else Color.parseColor("#FAFAFB"))
-        col.addView(Ui.flag(this, 4))
+        header.background = Ui.stripes(this); if (Ui.modern) col.background = Ui.grad("#0E0B1F", "#160F33", "#0E0B1F") else if (room > 0) col.setBackgroundColor(if (Ui.dark) Ui.chatBg else Color.parseColor("#FAFAFB"))
+        if (!Ui.modern) col.addView(Ui.flag(this, 4))
         if (room > 0) { voice = VoicePanel(this, room) { load() }; col.addView(voice!!.view) }
         val topic = intent.getStringExtra("descr").orEmpty()
-        if (room > 0) col.addView(LinearLayout(this).apply { setBackgroundColor(Color.BLACK); gravity = Gravity.CENTER_VERTICAL; setPadding(d(14), d(10), d(14), d(10))
+        if (room > 0) col.addView(LinearLayout(this).apply { if (Ui.modern) background = Ui.grad("#2A1B5E", "#4A1F6E") else setBackgroundColor(Color.BLACK); gravity = Gravity.CENTER_VERTICAL; setPadding(d(14), d(10), d(14), d(10))
             addView(Ui.text(context, "📢", 26f).apply { setPadding(0, 0, d(10), 0) })
             addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL
                 addView(Ui.text(context, "الموضوع", 17f, Color.WHITE, true)); addView(Ui.text(context, topic.ifBlank { "منورين غرفة ${intent.getStringExtra("name")} ❤️" }, 14f, Color.WHITE)) }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -71,7 +71,9 @@ class ChatActivity : AppCompatActivity() {
         replyBar.addView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(d(10), 0, d(10), 0); background = Ui.round(Color.parseColor("#F0F2F5"), d(8).toFloat())
             addView(Ui.text(context, "رد على", 12f, Ui.green, true)); addView(replyText) }, LinearLayout.LayoutParams(0, -2, 1f))
         replyBar.addView(Ui.text(this, "✕", 20f, Color.GRAY).apply { setPadding(d(12), 0, 0, 0); setOnClickListener { setReply(null) } })
-        if (room > 0) bottom.background = Ui.stripes(this)
+        if (room > 0 || Ui.modern) bottom.background = Ui.stripes(this)
+        if (Ui.modern) { field.background = Ui.round(Color.parseColor("#2A2450"), d(26).toFloat(), Color.parseColor("#4D3F8F")); input.setTextColor(Color.WHITE); input.setHintTextColor(Color.parseColor("#9C93C9"))
+            send.background = Ui.grad("#7C4DFF", "#FF4D8D", r = d(24).toFloat()); replyBar.setBackgroundColor(Color.parseColor("#1E1A36")); replyText.setTextColor(Color.parseColor("#C9C2F0")); emojiGrid.setBackgroundColor(Color.parseColor("#1E1A36")) }
         col.addView(recBar); col.addView(replyBar); col.addView(bottom); col.addView(emojiScroll, LinearLayout.LayoutParams(-1, d(220)))
         EMOJI.split(" ").forEach { e -> emojiGrid.addView(Ui.text(this, e, 26f).apply { gravity = Gravity.CENTER
             setOnClickListener { input.text.insert(input.selectionStart.coerceAtLeast(0), e) } }, GridLayout.LayoutParams().apply { width = d(44); height = d(48) }) }
@@ -223,7 +225,7 @@ class ChatActivity : AppCompatActivity() {
             val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date(m.optLong("at") * 1000))
             val prevDay = if (i > 0) java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date(msgs[i - 1].optLong("at") * 1000)) else ""
             if (day != prevDay) row.addView(Ui.text(c, java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale("ar")).format(java.util.Date(m.optLong("at") * 1000)), 12f, Color.parseColor("#54656F")).apply {
-                background = Ui.round(Color.parseColor("#FFFFFF"), d(8).toFloat()); setPadding(d(10), d(4), d(10), d(4)) }, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = d(6) })
+                background = Ui.round(if (Ui.modern) Color.parseColor("#2A2450") else Color.WHITE, d(10).toFloat()); if (Ui.modern) setTextColor(Color.parseColor("#C9C2F0")); setPadding(d(10), d(4), d(10), d(4)) }, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = d(6) })
             if (room > 0 && !mine) b.addView(Ui.text(c, m.optString("name"), 13f, Ui.green, true))
             val rq = m.optInt("reply"); if (rq > 0) msgs.firstOrNull { it.getInt("id") == rq }?.let { q ->
                 b.addView(LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(d(8), d(4), d(8), d(4)); background = Ui.round(Color.parseColor("#14000000"), d(6).toFloat())
@@ -238,7 +240,19 @@ class ChatActivity : AppCompatActivity() {
             if (m.optString("body").isNotEmpty()) b.addView(Ui.text(c, m.optString("body"), 16f, Ui.ink).apply { setTextIsSelectable(true) })
             b.addView(Ui.text(c, Ui.time(m.optLong("at")), 10f, Color.GRAY).apply { gravity = Gravity.END
                 if (mine && room == 0) { text = Ui.time(m.optLong("at")) + "  ✓" + (if (m.optInt("seen") == 1) "✓" else ""); if (m.optInt("seen") == 1) setTextColor(Ui.blue) } })
-            if (room > 0) {
+            if (Ui.modern) {
+                b.background = if (mine) Ui.grad("#7C4DFF", "#B04DFF", "#FF4D8D", r = d(18).toFloat()) else Ui.round(Color.parseColor("#1E1A36"), d(18).toFloat(), Color.parseColor("#2F2858"))
+                b.elevation = d(3).toFloat()
+                for (k in 0 until b.childCount) (b.getChildAt(k) as? TextView)?.let { if (it.currentTextColor == Ui.ink || it.currentTextColor == Color.GRAY) it.setTextColor(if (it.textSize < Ui.dp(c, 12)) Color.parseColor("#C9C2F0") else Color.WHITE) }
+                if (room > 0 && !mine) {
+                    val name = m.optString("name")
+                    (b.getChildAt(0) as? TextView)?.takeIf { it.text == name }?.apply { setTextColor(Ui.nameColor(name) or 0xFF404040.toInt()); setTextColor(listOf(0xFF00E5FF, 0xFFFFC93C, 0xFF7CFFB2, 0xFFFF8AD8, 0xFFB79CFF).map { it.toInt() }[Math.abs(name.hashCode()) % 5]) }
+                    val line = LinearLayout(c).apply { gravity = Gravity.BOTTOM }
+                    line.addView(Ui.avatar(c, name, 38).apply { background = Ui.grad("#00E5FF", "#7C4DFF", r = d(19).toFloat()) })
+                    line.addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(6); marginEnd = d(50) })
+                    row.addView(line, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END })
+                } else row.addView(b, LinearLayout.LayoutParams(-2, -2).apply { gravity = if (mine) Gravity.START else Gravity.END; if (mine) marginEnd = d(60) else marginStart = d(60) })
+            } else if (room > 0) {
                 // ستايل غرف الدردشة: بطاقة بعرض الشاشة، صورة دائرية بإطار، اسم ملوّن، الوقت على الطرف
                 b.background = null; b.elevation = 0f; b.removeViewAt(b.childCount - 1)
                 val name = m.optString("name"); val nc = Ui.nameColor(name)
