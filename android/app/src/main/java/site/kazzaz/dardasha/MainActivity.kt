@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
         select(0)
         if (Build.VERSION.SDK_INT >= 33) ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         loadConfig()
+        MsgService.start(this)
     }
 
     override fun onResume() { super.onResume(); h.post(tick) }
@@ -79,7 +80,7 @@ class MainActivity : AppCompatActivity() {
                 items = (0 until a.length()).map { a.getJSONObject(it) }
                 list.adapter?.notifyDataSetChanged()
                 empty.text = if (!r.optBoolean("ok")) r.optString("error") else if (items.isEmpty()) listOf("لا توجد محادثات بعد\nابدأ من تبويب الأعضاء", "لا توجد غرف", "لا يوجد أعضاء")[t] else ""
-                if (t == 0) notifyUnread(items.sumOf { it.optInt("unread") }, items.firstOrNull { it.optInt("unread") > 0 })
+                
             }
         }
     }
@@ -127,7 +128,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun logout() { Api.token = ""; Api.save(this); startActivity(Intent(this, LoginActivity::class.java)); finish() }
+    private fun logout() { stopService(Intent(this, MsgService::class.java)); Api.token = ""; Api.save(this); startActivity(Intent(this, LoginActivity::class.java)); finish() }
 
     inner class Ad : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun getItemCount() = items.size

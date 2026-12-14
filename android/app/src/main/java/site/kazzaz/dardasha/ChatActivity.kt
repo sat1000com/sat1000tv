@@ -42,8 +42,8 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); h.post(poll) }
-    override fun onPause() { super.onPause(); h.removeCallbacks(poll) }
+    override fun onResume() { super.onResume(); MsgService.openChat = to; MsgService.clear(this, to); h.post(poll) }
+    override fun onPause() { super.onPause(); MsgService.openChat = -1; h.removeCallbacks(poll) }
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     private fun load() {
