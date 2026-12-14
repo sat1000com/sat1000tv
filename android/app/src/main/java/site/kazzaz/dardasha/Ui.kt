@@ -9,7 +9,7 @@ import android.view.View
 import android.widget.*
 
 object Ui {
-    var green = Color.parseColor("#0B7A3E"); val gold = Color.parseColor("#F2B705")
+    var green = Color.parseColor("#008069"); val gold = Color.parseColor("#25D366"); val chatBg = Color.parseColor("#EFEAE2"); val mine = Color.parseColor("#D9FDD3"); val blue = Color.parseColor("#53BDEB")
     fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
     fun round(color: Int, r: Float, stroke: Int = 0) = GradientDrawable().apply { setColor(color); cornerRadius = r; if (stroke != 0) setStroke(2, stroke) }
     fun text(c: Context, s: String, size: Float = 15f, color: Int = Color.parseColor("#222222"), bold: Boolean = false) = TextView(c).apply {

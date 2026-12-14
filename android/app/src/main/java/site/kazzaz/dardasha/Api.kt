@@ -28,12 +28,12 @@ object Api {
     } catch (e: Exception) { JSONObject().put("ok", false).put("error", "تحقق من الاتصال بالإنترنت") }
 
     fun sendImage(to: Int, room: Int, bytes: ByteArray) = sendFile(to, room, "img", "p.jpg", "image/jpeg", bytes)
-    fun sendFile(to: Int, room: Int, field: String, fname: String, mime: String, bytes: ByteArray): JSONObject = try {
+    fun sendFile(to: Int, room: Int, field: String, fname: String, mime: String, bytes: ByteArray, action: String = "send", extra: Map<String, Any> = emptyMap()): JSONObject = try {
         val b = "----dd" + System.currentTimeMillis()
         val c = URL(BASE).openConnection() as HttpURLConnection
         c.requestMethod = "POST"; c.doOutput = true; c.setRequestProperty("Content-Type", "multipart/form-data; boundary=$b")
         DataOutputStream(c.outputStream).use { o ->
-            for ((k, v) in mapOf("a" to "send", "token" to token, "to" to to, "room" to room))
+            for ((k, v) in mapOf("a" to action, "token" to token, "to" to to, "room" to room) + extra)
                 o.write("--$b\r\nContent-Disposition: form-data; name=\"$k\"\r\n\r\n$v\r\n".toByteArray())
             o.write("--$b\r\nContent-Disposition: form-data; name=\"$field\"; filename=\"$fname\"\r\nContent-Type: $mime\r\n\r\n".toByteArray())
             o.write(bytes); o.write("\r\n--$b--\r\n".toByteArray())

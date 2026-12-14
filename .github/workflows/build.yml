@@ -16,11 +16,11 @@ jobs:
       - run: gradle assembleRelease
         env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
         working-directory: android
-      - run: cp android/app/build/outputs/apk/release/*.apk Dardasha.apk
+      - run: cp android/app/build/outputs/apk/release/*.apk DardashaTest.apk
       - uses: actions/upload-artifact@v6
-        with: { name: Dardasha.apk, path: Dardasha.apk }
+        with: { name: DardashaTest.apk, path: DardashaTest.apk }
       - name: Direct download release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete dardasha-apk -y --cleanup-tag -R ${{ github.repository }} || true
-          gh release create dardasha-apk Dardasha.apk --prerelease --target ${{ github.sha }} -t "دردشة بلدنا" -n "تطبيق دردشة أصلي Kotlin" -R ${{ github.repository }}
+          gh release delete dardasha-test -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create dardasha-test DardashaTest.apk --prerelease --target ${{ github.sha }} -t "دردشة بلدنا - نسخة تجريبية" -n "نسخة تجريبية بشكل واتساب - للتجربة فقط" -R ${{ github.repository }}

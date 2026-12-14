@@ -1,61 +1,64 @@
 package site.kazzaz.dardasha
 
 import android.Manifest
-import android.app.*
+import android.app.AlertDialog
 import android.content.Intent
-import android.graphics.Color
+import android.graphics.*
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.*
+import android.text.InputType
 import android.view.*
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
 import androidx.recyclerview.widget.*
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 
 class MainActivity : AppCompatActivity() {
     private var tab = 0
     private var items = listOf<JSONObject>()
     private lateinit var list: RecyclerView
-    private lateinit var search: EditText
     private lateinit var empty: TextView
+    private lateinit var fab: TextView
     private val tabViews = mutableListOf<TextView>()
     private val h = Handler(Looper.getMainLooper())
-    private var lastUnread = -1
+    private var filter = ""
     private val tick = object : Runnable { override fun run() { refresh(); h.postDelayed(this, 5000) } }
+    private fun d(v: Int) = Ui.dp(this, v)
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
         Api.load(this)
-        val d = { v: Int -> Ui.dp(this, v) }
+        val root = FrameLayout(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
-        val top = Ui.bar(this, "دردشة بلدنا", "أهلاً ${Api.myName}")
-        top.addView(Ui.text(this, "⋮", 26f, Color.WHITE, true).apply { setPadding(d(12), 0, d(4), 0); setOnClickListener { menu(it) } })
+        val top = LinearLayout(this).apply { setBackgroundColor(Ui.green); gravity = Gravity.CENTER_VERTICAL; setPadding(d(16), d(14), d(10), d(6)) }
+        top.addView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL
+            addView(Ui.text(context, "دردشة بلدنا", 21f, Color.WHITE, true))
+            addView(Ui.text(context, "نسخة تجريبية", 11f, Color.parseColor("#CFE9E3"))) }, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(Ui.text(this, "🔍", 20f, Color.WHITE).apply { setPadding(d(10), 0, d(10), 0); setOnClickListener { search() } })
+        top.addView(Ui.text(this, "⋮", 24f, Color.WHITE, true).apply { setPadding(d(10), 0, d(6), 0); setOnClickListener { menu(it) } })
         col.addView(top)
         val tabs = LinearLayout(this).apply { setBackgroundColor(Ui.green) }
-        listOf("المحادثات", "الغرف", "الأعضاء").forEachIndexed { i, n ->
-            val t = Ui.text(this, n, 15f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, d(10), 0, d(12)); setOnClickListener { select(i) } }
+        listOf("الدردشات", "الحالات", "الغرف").forEachIndexed { i, n ->
+            val t = Ui.text(this, n, 15f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, d(12), 0, d(12)); setOnClickListener { select(i) } }
             tabViews += t; tabs.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
         }
         col.addView(tabs)
-        search = EditText(this).apply { hint = "🔍 ابحث عن عضو"; visibility = View.GONE; setPadding(d(14), d(10), d(14), d(10))
-            background = Ui.round(Color.parseColor("#F0F2F1"), d(22).toFloat()); setSingleLine()
-            addTextChangedListener(object : android.text.TextWatcher {
-                override fun afterTextChanged(e: android.text.Editable?) { refresh() }
-                override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
-                override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {} }) }
-        col.addView(search, LinearLayout.LayoutParams(-1, -2).apply { setMargins(d(10), d(8), d(10), d(4)) })
         val frame = FrameLayout(this)
         list = RecyclerView(this).apply { layoutManager = LinearLayoutManager(this@MainActivity); adapter = Ad() }
-        empty = Ui.text(this, "", 15f, Color.GRAY).apply { gravity = Gravity.CENTER }
+        empty = Ui.text(this, "", 15f, Color.GRAY).apply { gravity = Gravity.CENTER; setPadding(d(30), 0, d(30), 0) }
         frame.addView(list, -1, -1); frame.addView(empty, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         col.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(col)
+        root.addView(col, -1, -1)
+        fab = Ui.text(this, "💬", 24f, Color.WHITE).apply { gravity = Gravity.CENTER; elevation = d(6).toFloat()
+            background = Ui.round(Ui.gold, d(18).toFloat()); setOnClickListener { fabClick() } }
+        root.addView(fab, FrameLayout.LayoutParams(d(58), d(58), Gravity.BOTTOM or Gravity.START).apply { setMargins(d(18), 0, d(18), d(22)) })
+        setContentView(root)
         select(0)
         if (Build.VERSION.SDK_INT >= 33) ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        loadConfig()
         MsgService.start(this)
     }
 
@@ -63,66 +66,101 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() { super.onPause(); h.removeCallbacks(tick) }
 
     private fun select(i: Int) {
-        tab = i; tabViews.forEachIndexed { j, t -> t.alpha = if (j == i) 1f else .6f; t.setBackgroundColor(if (j == i) Color.parseColor("#09693A") else Color.TRANSPARENT) }
-        search.visibility = if (i == 2) View.VISIBLE else View.GONE
+        tab = i; filter = ""
+        tabViews.forEachIndexed { j, t -> t.alpha = if (j == i) 1f else .65f
+            t.background = if (j == i) GradientDrawable().apply { setColor(Ui.green); setStroke(0, 0) }.let { android.graphics.drawable.LayerDrawable(arrayOf(it,
+                GradientDrawable().apply { setColor(Color.WHITE) })).apply { setLayerInset(1, 0, d(44), 0, 0) } } else null }
+        fab.text = listOf("💬", "📷", "#")[i]
         items = emptyList(); list.adapter?.notifyDataSetChanged(); empty.text = "جاري التحميل..."; refresh()
     }
 
     private fun refresh() {
         val t = tab
         Api.pool.execute {
-            val r = when (t) { 0 -> Api.call("chats"); 1 -> Api.call("rooms"); else -> Api.call("users", mapOf("q" to search.text.toString())) }
-            val key = listOf("chats", "rooms", "users")[t]
+            val r = when (t) { 0 -> Api.call("chats"); 1 -> Api.call("statuses"); else -> Api.call("rooms") }
             runOnUiThread {
                 if (r.optString("error") == "auth") { logout(); return@runOnUiThread }
                 if (t != tab) return@runOnUiThread
-                val a = r.optJSONArray(key) ?: JSONArray()
-                items = (0 until a.length()).map { a.getJSONObject(it) }
-                list.adapter?.notifyDataSetChanged()
-                empty.text = if (!r.optBoolean("ok")) r.optString("error") else if (items.isEmpty()) listOf("لا توجد محادثات بعد\nابدأ من تبويب الأعضاء", "لا توجد غرف", "لا يوجد أعضاء")[t] else ""
-                
+                var l = (r.optJSONArray(listOf("chats", "statuses", "rooms")[t]) ?: JSONArray()).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+                if (t == 1) l = l.groupBy { it.getInt("user") }.map { (_, v) -> JSONObject(v.first().toString()).put("count", v.size).put("all", JSONArray(v.map { it.toString() })) }
+                if (filter.isNotEmpty()) l = l.filter { it.optString("name").contains(filter) }
+                items = l; list.adapter?.notifyDataSetChanged()
+                empty.text = if (!r.optBoolean("ok")) r.optString("error") else if (items.isEmpty()) listOf("لا توجد دردشات بعد\nاضغط 💬 لبدء دردشة جديدة", "لا توجد حالات\nاضغط 📷 لإضافة حالتك", "لا توجد غرف")[t] else ""
             }
         }
     }
 
-    private fun notifyUnread(n: Int, from: JSONObject?) {
-        if (lastUnread in 0 until n && from != null) {
-            val nm = getSystemService(NotificationManager::class.java)
-            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("m", "الرسائل", NotificationManager.IMPORTANCE_HIGH))
-            val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            runCatching { nm.notify(1, NotificationCompat.Builder(this, "m").setSmallIcon(android.R.drawable.stat_notify_chat)
-                .setContentTitle(from.optString("name")).setContentText(from.optString("last")).setContentIntent(pi).setAutoCancel(true).build()) }
-        }
-        lastUnread = n
+    private fun search() {
+        val e = EditText(this).apply { hint = "بحث بالاسم"; setText(filter) }
+        AlertDialog.Builder(this).setView(e).setPositiveButton("بحث") { _, _ -> filter = e.text.toString().trim(); refresh() }.setNegativeButton("إلغاء", null).show()
     }
 
-    private fun loadConfig() = Api.pool.execute {
-        val c = Api.call("config"); if (!c.optBoolean("ok")) return@execute
-        Api.cfg = c
-        runOnUiThread {
-            val p = getSharedPreferences("dd", 0)
-            if (c.optString("notice").isNotBlank() && p.getString("nid", "") != c.optString("notice_id")) {
-                p.edit().putString("nid", c.optString("notice_id")).apply()
-                AlertDialog.Builder(this).setTitle("📢 إعلان").setMessage(c.optString("notice")).setPositiveButton("حسناً", null).show()
-            }
-            if ((c.optString("ver_code").toIntOrNull() ?: 0) > BuildConfig.VERSION_CODE) {
-                val b = AlertDialog.Builder(this).setTitle("تحديث جديد ${c.optString("ver_name")}").setMessage(c.optString("changelog").ifBlank { "يتوفر إصدار جديد" })
-                    .setPositiveButton("تحديث") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.optString("apk")))) }
-                if (c.optString("force") == "1") b.setCancelable(false) else b.setNegativeButton("لاحقاً", null)
-                b.show()
+    private fun fabClick() = when (tab) {
+        0 -> newChat()
+        1 -> AlertDialog.Builder(this).setItems(arrayOf("✏️ حالة نصية", "🖼️ حالة بصورة")) { _, w -> if (w == 0) textStatus() else startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), 11) }.show()
+        else -> select(2)
+    }
+
+    private fun newChat() {
+        Api.pool.execute {
+            val r = Api.call("users"); val a = r.optJSONArray("users") ?: JSONArray()
+            val us = (0 until a.length()).map { a.getJSONObject(it) }
+            runOnUiThread {
+                if (us.isEmpty()) { Toast.makeText(this, "لا يوجد أعضاء آخرون بعد", Toast.LENGTH_SHORT).show(); return@runOnUiThread }
+                AlertDialog.Builder(this).setTitle("اختر جهة اتصال").setItems(us.map { (if (it.optBoolean("online")) "🟢 " else "") + it.optString("name") }.toTypedArray()) { _, w ->
+                    startActivity(Intent(this, ChatActivity::class.java).putExtra("to", us[w].getInt("id")).putExtra("name", us[w].optString("name"))) }.show()
             }
         }
+    }
+
+    private val COLORS = listOf("#008069", "#5C6BC0", "#C2185B", "#F57C00", "#6D4C41", "#00838F", "#7B1FA2")
+    private fun textStatus() {
+        val e = EditText(this).apply { hint = "اكتب حالتك"; minLines = 3; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE }
+        AlertDialog.Builder(this).setTitle("حالة جديدة").setView(e).setPositiveButton("نشر") { _, _ ->
+            val t = e.text.toString(); Api.pool.execute { val r = Api.call("status_add", mapOf("body" to t, "color" to COLORS.random()))
+                runOnUiThread { if (r.optBoolean("ok")) refresh() else Toast.makeText(this, r.optString("error"), Toast.LENGTH_SHORT).show() } } }.show()
+    }
+    @Deprecated("") override fun onActivityResult(rc: Int, res: Int, data: Intent?) {
+        super.onActivityResult(rc, res, data)
+        val uri = data?.data ?: return; if (rc != 11 || res != RESULT_OK) return
+        Api.pool.execute {
+            val bytes = runCatching { val raw = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(raw, 0, raw.size, o)
+                var sm = 1; while (o.outWidth / sm > 1400) sm *= 2
+                ByteArrayOutputStream().also { BitmapFactory.decodeByteArray(raw, 0, raw.size, BitmapFactory.Options().apply { inSampleSize = sm }).compress(Bitmap.CompressFormat.JPEG, 82, it) }.toByteArray() }.getOrNull() ?: return@execute
+            val r = Api.sendFile(0, 0, "img", "s.jpg", "image/jpeg", bytes, "status_add")
+            runOnUiThread { if (r.optBoolean("ok")) refresh() else Toast.makeText(this, r.optString("error"), Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    private fun viewStatus(o: JSONObject) {
+        val all = o.getJSONArray("all"); var i = all.length() - 1
+        val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val box = FrameLayout(this)
+        val img = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        val txt = Ui.text(this, "", 26f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(d(30), 0, d(30), 0) }
+        val head = Ui.text(this, "", 15f, Color.WHITE, true).apply { setPadding(d(16), d(20), d(16), d(10)); setBackgroundColor(Color.parseColor("#55000000")) }
+        box.addView(img, -1, -1); box.addView(txt, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER)); box.addView(head, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        fun showOne() { val s = JSONObject(all.getString(i))
+            head.text = "${s.optString("name")} · ${Ui.time(s.optLong("at"))}   (${all.length() - i}/${all.length()})"
+            if (s.optString("img").isNotEmpty()) { box.setBackgroundColor(Color.BLACK); img.visibility = View.VISIBLE; Api.image(img, s.optString("img")) } else { img.visibility = View.GONE; box.setBackgroundColor(runCatching { Color.parseColor(s.optString("color")) }.getOrDefault(Ui.green)) }
+            txt.text = s.optString("body") }
+        box.setOnClickListener { if (i > 0) { i--; showOne() } else dlg.dismiss() }
+        showOne(); dlg.setContentView(box); dlg.show()
+        val auto = object : Runnable { override fun run() { if (!dlg.isShowing) return; if (i > 0) { i--; showOne(); h.postDelayed(this, 5000) } else dlg.dismiss() } }
+        h.postDelayed(auto, 5000)
     }
 
     private fun menu(v: View) {
         PopupMenu(this, v).apply {
-            menu.add("تغيير اسمي"); menu.add("تسجيل الخروج")
+            menu.add("تغيير اسمي"); menu.add("تغيير النبذة"); menu.add("تسجيل الخروج")
             setOnMenuItemClickListener {
-                if (it.title == "تسجيل الخروج") logout() else {
-                    val e = EditText(this@MainActivity).apply { setText(Api.myName) }
-                    AlertDialog.Builder(this@MainActivity).setTitle("الاسم").setView(e).setPositiveButton("حفظ") { _, _ ->
-                        val n = e.text.toString(); Api.pool.execute { if (Api.call("rename", mapOf("name" to n)).optBoolean("ok")) { Api.myName = n; Api.save(this@MainActivity) } }
-                    }.show()
+                when (it.title) {
+                    "تسجيل الخروج" -> logout()
+                    else -> { val about = it.title == "تغيير النبذة"; val e = EditText(this@MainActivity).apply { setText(if (about) "متاح" else Api.myName) }
+                        AlertDialog.Builder(this@MainActivity).setTitle(it.title).setView(e).setPositiveButton("حفظ") { _, _ ->
+                            val n = e.text.toString(); Api.pool.execute { if (Api.call(if (about) "about" else "rename", mapOf((if (about) "about" else "name") to n)).optBoolean("ok") && !about) { Api.myName = n; Api.save(this@MainActivity) } }
+                        }.show() }
                 }; true
             }; show()
         }
@@ -133,30 +171,35 @@ class MainActivity : AppCompatActivity() {
     inner class Ad : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun getItemCount() = items.size
         override fun onCreateViewHolder(p: ViewGroup, t: Int): RecyclerView.ViewHolder {
-            val d = { v: Int -> Ui.dp(this@MainActivity, v) }
-            val row = LinearLayout(p.context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(d(14), d(10), d(14), d(10)); layoutParams = RecyclerView.LayoutParams(-1, -2)
+            val row = LinearLayout(p.context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(d(14), d(11), d(14), d(11)); layoutParams = RecyclerView.LayoutParams(-1, -2)
                 val out = android.util.TypedValue(); context.theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true); setBackgroundResource(out.resourceId) }
             return object : RecyclerView.ViewHolder(row) {}
         }
         override fun onBindViewHolder(vh: RecyclerView.ViewHolder, i: Int) {
-            val c = this@MainActivity; val d = { v: Int -> Ui.dp(c, v) }
-            val o = items[i]; val row = vh.itemView as LinearLayout; row.removeAllViews()
+            val c = this@MainActivity; val o = items[i]; val row = vh.itemView as LinearLayout; row.removeAllViews()
             val name = o.optString("name")
-            row.addView(if (tab == 1) Ui.text(c, "#", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; background = Ui.round(Ui.green, d(23).toFloat()); layoutParams = LinearLayout.LayoutParams(d(46), d(46)) } else Ui.avatar(c, name))
-            val mid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(d(12), 0, d(8), 0) }
-            mid.addView(Ui.text(c, name + if (o.optBoolean("online")) "  🟢" else "", 16f, bold = true))
-            val sub = when (tab) { 0 -> o.optString("last"); 1 -> o.optString("descr").ifBlank { "غرفة عامة" }; else -> if (o.optBoolean("online")) "متصل الآن" else "" }
-            if (sub.isNotEmpty()) mid.addView(Ui.text(c, sub, 13f, Color.GRAY).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+            val av: View = when (tab) {
+                1 -> Ui.avatar(c, name, 52).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#8E9BA8")); setStroke(d(3), Ui.gold) } }
+                2 -> Ui.text(c, "#", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Ui.green) }; layoutParams = LinearLayout.LayoutParams(d(50), d(50)) }
+                else -> Ui.avatar(c, name, 50)
+            }
+            row.addView(av)
+            val mid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(d(14), 0, d(8), 0) }
+            mid.addView(Ui.text(c, name, 16.5f, Color.parseColor("#111B21"), true))
+            val sub = when (tab) { 0 -> o.optString("last"); 1 -> "${o.optInt("count")} حالة · ${Ui.time(o.optLong("at"))}"; else -> o.optString("descr").ifBlank { "غرفة عامة" } }
+            mid.addView(Ui.text(c, sub, 14f, Color.parseColor("#667781")).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
             row.addView(mid, LinearLayout.LayoutParams(0, -2, 1f))
             if (tab == 0) {
-                val right = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-                right.addView(Ui.text(c, Ui.time(o.optLong("at")), 11f, Color.GRAY))
-                if (o.optInt("unread") > 0) right.addView(Ui.text(c, o.optInt("unread").toString(), 12f, Color.WHITE, true).apply { gravity = Gravity.CENTER; background = Ui.round(Ui.green, d(11).toFloat()); minWidth = d(22); setPadding(d(4), d(2), d(4), d(2)) })
+                val un = o.optInt("unread")
+                val right = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+                right.addView(Ui.text(c, Ui.time(o.optLong("at")), 12f, if (un > 0) Ui.gold else Color.parseColor("#667781")))
+                if (un > 0) right.addView(Ui.text(c, un.toString(), 12f, Color.WHITE, true).apply { gravity = Gravity.CENTER; minWidth = d(22)
+                    background = Ui.round(Ui.gold, d(11).toFloat()); setPadding(d(5), d(2), d(5), d(2)) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = d(4) })
                 row.addView(right)
             }
             row.setOnClickListener {
-                startActivity(Intent(c, ChatActivity::class.java).putExtra("name", name)
-                    .putExtra(if (tab == 1) "room" else "to", o.optInt("id")))
+                if (tab == 1) viewStatus(o)
+                else startActivity(Intent(c, ChatActivity::class.java).putExtra("name", name).putExtra(if (tab == 2) "room" else "to", o.optInt("id")))
             }
         }
     }

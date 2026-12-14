@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <application android:label="دردشة بلدنا" android:icon="@drawable/ic_app" android:roundIcon="@drawable/ic_app"
+    <application android:label="دردشة تجريبي" android:icon="@drawable/ic_app" android:roundIcon="@drawable/ic_app"
         android:supportsRtl="true" android:theme="@style/AppTheme">
         <activity android:name=".LoginActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -21,7 +21,7 @@
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
         </receiver>
-    <provider android:name="androidx.core.content.FileProvider" android:authorities="site.kazzaz.dardasha.files" android:exported="false" android:grantUriPermissions="true">
+    <provider android:name="androidx.core.content.FileProvider" android:authorities="site.kazzaz.dardasha.test.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/>
         </provider>
     </application>
