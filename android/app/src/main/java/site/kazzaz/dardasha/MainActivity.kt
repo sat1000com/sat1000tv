@@ -191,7 +191,7 @@ class MainActivity : AppCompatActivity() {
             val mid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(d(14), 0, d(8), 0) }
             mid.addView(Ui.text(c, name, 16.5f, if (Ui.dark) Ui.ink else Color.parseColor("#111B21"), true))
             val sub = when (tab) { 0 -> o.optString("last"); 1 -> "${o.optInt("count")} حالة · ${Ui.time(o.optLong("at"))}"; else -> o.optString("descr").ifBlank { "غرفة عامة" } }
-            mid.addView(Ui.text(c, sub, 14f, if (Ui.modern) Color.parseColor("#9C93C9") else Color.parseColor("#667781")).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+            mid.addView(Ui.text(c, sub, 14f, if (Ui.modern) Ui.c("#9C93C9") else Color.parseColor("#667781")).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
             row.addView(mid, LinearLayout.LayoutParams(0, -2, 1f))
             if (tab == 0) {
                 val un = o.optInt("unread")

@@ -10,20 +10,21 @@ import android.widget.*
 
 object Ui {
     var green = Color.parseColor("#007A3D"); var gold = Color.parseColor("#0FA958"); var chatBg = Color.parseColor("#F3F7F4"); var mine = Color.parseColor("#DFF3E6")
-    var other = Color.WHITE; var ink = Color.parseColor("#1A1A1A"); var stripeA = Color.parseColor("#14233F"); var stripeB = Color.parseColor("#2E4468"); var dark = false; var theme = 5; var modern = true; var accent2 = Color.parseColor("#FF4D8D")
+    var other = Color.WHITE; var ink = Color.parseColor("#1A1A1A"); var stripeA = Color.parseColor("#14233F"); var stripeB = Color.parseColor("#2E4468"); var dark = false; var theme = 5; var modern = true; var rose = true; var accent2 = Color.parseColor("#FF4D8D")
     /** ستايلات روم بلدنا: الأخضر (بلدنا)، الأحمر، الأزرق، البنفسجي، الذهبي الداكن */
-    val THEMES = listOf("🟢 أخضر بلدنا", "🔴 أحمر", "🔵 أزرق", "🟣 بنفسجي", "✨ ذهبي داكن", "💎 متطور (نيون)")
+    val THEMES = listOf("🟢 أخضر بلدنا", "🔴 أحمر", "🔵 أزرق", "🟣 بنفسجي", "✨ ذهبي داكن", "💎 متطور (نيون)", "🌹 عشّاق (وردي ذهبي)")
     fun applyTheme(c: Context) {
-        theme = c.getSharedPreferences("dd", 0).getInt("theme", 5)
+        theme = c.getSharedPreferences("dd", 0).getInt("theme", 6)
         val t = when (theme) {
             1 -> arrayOf("#C62828", "#E53935", "#FFF5F5", "#FFE1E1", "#FFFFFF", "#1A1A1A", "#3B0D0D", "#6B1A1A")
             2 -> arrayOf("#1565C0", "#1E88E5", "#F3F8FE", "#DCEBFF", "#FFFFFF", "#1A1A1A", "#0D1F3B", "#1D3E6E")
             3 -> arrayOf("#6A1B9A", "#8E24AA", "#F8F3FC", "#EEDDF8", "#FFFFFF", "#1A1A1A", "#22103A", "#432070")
+            6 -> arrayOf("#D9466F", "#F2B37A", "#170B15", "#D9466F", "#2A1724", "#F7E9E4", "#1C0D18", "#3A1A30")
             5 -> arrayOf("#7C4DFF", "#00E5FF", "#0E0B1F", "#7C4DFF", "#1E1A36", "#F2F0FF", "#120C2E", "#3A1C71")
             4 -> arrayOf("#B8860B", "#E8C26A", "#121212", "#3A2F12", "#1F1F1F", "#F1E6C8", "#0B0B0B", "#2A2210")
             else -> arrayOf("#007A3D", "#0FA958", "#F3F7F4", "#DFF3E6", "#FFFFFF", "#1A1A1A", "#14233F", "#2E4468")
         }.map { Color.parseColor(it) }
-        green = t[0]; gold = t[1]; chatBg = t[2]; mine = t[3]; other = t[4]; ink = t[5]; stripeA = t[6]; stripeB = t[7]; dark = theme == 4 || theme == 5; modern = theme == 5
+        green = t[0]; gold = t[1]; chatBg = t[2]; mine = t[3]; other = t[4]; ink = t[5]; stripeA = t[6]; stripeB = t[7]; dark = theme >= 4; modern = theme >= 5; rose = theme == 6
     } val blue = Color.parseColor("#1E88E5"); val red = Color.parseColor("#CE1126")
     fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
     fun round(color: Int, r: Float, stroke: Int = 0) = GradientDrawable().apply { setColor(color); cornerRadius = r; if (stroke != 0) setStroke(2, stroke) }
@@ -67,7 +68,9 @@ object Ui {
     }.apply { layoutParams = LinearLayout.LayoutParams(-1, dp(c, h)) }
 
     /** خلفية مخططة كحلية (ستايل غرف الدردشة) */
-    fun grad(vararg cs: String, r: Float = 0f) = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, cs.map { Color.parseColor(it) }.toIntArray()).apply { cornerRadius = r }
+    val ROSE = mapOf("#7C4DFF" to "#D9466F", "#FF4D8D" to "#F2A65A", "#C9C2F0" to "#E9C9B8", "#1E1A36" to "#2A1724", "#00E5FF" to "#F2B37A", "#9C93C9" to "#B78E9A", "#2A2450" to "#331C2C", "#0E0B1F" to "#170B15", "#B04DFF" to "#E8577A", "#8E3FC0" to "#B83A63", "#6A2C91" to "#3A1A30", "#5B3CC4" to "#7A2A4C", "#4D3F8F" to "#5A3048", "#4A1F6E" to "#3D1F33", "#3A1C71" to "#2A1222", "#2F2858" to "#3D2436", "#2A1B5E" to "#2E1828", "#1B0F45" to "#1C0D18", "#160F33" to "#1F0F1B")
+    fun c(h: String) = Color.parseColor(if (rose) ROSE[h] ?: h else h)
+    fun grad(vararg cs: String, r: Float = 0f) = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, cs.map { c(it) }.toIntArray()).apply { cornerRadius = r }
     fun stripes(c: Context): android.graphics.drawable.Drawable {
         if (modern) return grad("#1B0F45", "#3A1C71", "#6A2C91")
         val sz = dp(c, 60); val bm = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888)

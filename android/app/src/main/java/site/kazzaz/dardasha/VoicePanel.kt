@@ -60,7 +60,7 @@ class VoicePanel(private val a: AppCompatActivity, private val room: Int, privat
                 if (s.getInt("id") == me.optInt("id")) onMic = true
                 val talking = speaking.contains("u" + s.getInt("id"))
                 cell.addView(Ui.avatar(a, s.optString("name"), 54).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#5D7B99"))
-                    setStroke(d(if (talking) 4 else 2), if (talking) (if (Ui.modern) Color.parseColor("#00E5FF") else Color.parseColor("#2EE59D")) else if (s.optString("role") == "admin") Color.parseColor("#FFD54F") else Color.WHITE) } })
+                    setStroke(d(if (talking) 4 else 2), if (talking) (if (Ui.modern) Ui.c("#00E5FF") else Color.parseColor("#2EE59D")) else if (s.optString("role") == "admin") Color.parseColor("#FFD54F") else Color.WHITE) } })
                 val left = if (s.optString("role") == "admin") "∞" else maxOf(0, state.optInt("mic_seconds") - (System.currentTimeMillis() / 1000 - s.optLong("since")).toInt()).toString() + "ث"
                 cell.addView(Ui.text(a, "🎙️ " + s.optString("name"), 12f, Color.WHITE, true).apply { maxLines = 1 })
                 cell.addView(Ui.text(a, "Lv${s.optInt("level")} · $left", 10f, Color.parseColor("#FFD54F")))
