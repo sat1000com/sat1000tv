@@ -28,6 +28,9 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var welcome: TextView
     private lateinit var welcomeSub: TextView
     private var splash: View? = null
+    /** Phone (small screen): compact layout + scrollable tiles so menus always show. */
+    private val phone by lazy { resources.configuration.smallestScreenWidthDp < 600 }
+    private fun z(v: Float) = if (phone) v * 0.62f else v
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,9 +82,9 @@ class HomeActivity : AppCompatActivity() {
     }
     private fun lighten(c: Int): Int { val r = (Color.red(c) + 255) / 2; val g = (Color.green(c) + 255) / 2; val b = (Color.blue(c) + 255) / 2; return Color.rgb(r, g, b) }
 
-    private fun goldBtn(t: String, filled: Boolean, on: () -> Unit) = Ui.text(this, t, 17f, if (filled) 0xFF1A1405.toInt() else Ui.GOLD, true).apply {
+    private fun goldBtn(t: String, filled: Boolean, on: () -> Unit) = Ui.text(this, t, z(17f), if (filled) 0xFF1A1405.toInt() else Ui.GOLD, true).apply {
         gravity = Gravity.CENTER; isFocusable = true; isClickable = true
-        setPadding(Ui.dp(context, 30f), Ui.dp(context, 10f), Ui.dp(context, 30f), Ui.dp(context, 10f))
+        setPadding(Ui.dp(context, z(30f)), Ui.dp(context, z(10f)), Ui.dp(context, z(30f)), Ui.dp(context, z(10f)))
         val r = Ui.dp(context, 26f).toFloat()
         background = android.graphics.drawable.StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_focused), Ui.round(if (filled) 0xFFF2CF62.toInt() else 0x33D9B44A, r, Color.WHITE, Ui.dp(context, 3f)))
@@ -93,40 +96,44 @@ class HomeActivity : AppCompatActivity() {
     private fun build() {
         val acc = Repo.accent(this)
         val col = Ui.row(this, true).apply { setPadding(Ui.dp(context, 24f), Ui.dp(context, 14f), Ui.dp(context, 24f), Ui.dp(context, 14f)); gravity = Gravity.TOP }
-        root.addView(col, FrameLayout.LayoutParams(-1, -1))
+        if (phone) {
+            col.setPadding(Ui.dp(this, 12f), Ui.dp(this, 6f), Ui.dp(this, 12f), Ui.dp(this, 6f))
+            val sc = android.widget.ScrollView(this).apply { isFillViewport = true }
+            sc.addView(col, FrameLayout.LayoutParams(-1, -2)); root.addView(sc, FrameLayout.LayoutParams(-1, -1))
+        } else root.addView(col, FrameLayout.LayoutParams(-1, -1))
         // header: logo + title on the right, tools on the left
         val head = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
         val logo = ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_sat.jpg"))) } catch (_: Exception) {}; scaleType = ImageView.ScaleType.FIT_CENTER }
-        head.addView(logo, LinearLayout.LayoutParams(Ui.dp(this, 92f), Ui.dp(this, 92f)))
+        head.addView(logo, LinearLayout.LayoutParams(Ui.dp(this, z(92f)), Ui.dp(this, z(92f))))
         val tcol = Ui.row(this, true).apply { gravity = Gravity.START }
-        val title = Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), 38f, Color.WHITE, true).apply { tag = "appName"; letterSpacing = 0.04f; setShadowLayer(14f, 0f, 0f, 0x885AA0FF.toInt()) }
+        val title = Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), z(38f), Color.WHITE, true).apply { tag = "appName"; letterSpacing = 0.04f; setShadowLayer(14f, 0f, 0f, 0x885AA0FF.toInt()) }
         title.post { title.paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, title.textSize, intArrayOf(Color.WHITE, 0xFFE6ECF5.toInt(), 0xFFA9B4C6.toInt()), null, android.graphics.Shader.TileMode.CLAMP); title.invalidate() }
         tcol.addView(title)
-        tcol.addView(Ui.text(this, "4K UHD  •  BROADCAST  •  STREAMING", 15f, Ui.GOLD, true).apply { letterSpacing = 0.14f })
+        tcol.addView(Ui.text(this, "4K UHD  •  BROADCAST  •  STREAMING", z(15f), Ui.GOLD, true).apply { letterSpacing = 0.14f })
         head.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(this@HomeActivity, 14f) })
         val tools = Ui.row(this, true).apply { gravity = Gravity.CENTER_HORIZONTAL }
         val icons = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
         listOf(R.drawable.ic_search to { openList("live", true) }, R.drawable.ic_sun to { startActivity(Intent(this, SettingsActivity::class.java).putExtra("tab", "look")) }, R.drawable.ic_power to { finishAffinity() }).forEach { (r, f) ->
-            icons.addView(icon(r, Color.WHITE, 30f).apply {
+            icons.addView(icon(r, Color.WHITE, z(30f)).apply {
                 isFocusable = true; isClickable = true; setPadding(Ui.dp(context, 7f), Ui.dp(context, 7f), Ui.dp(context, 7f), Ui.dp(context, 7f))
                 background = android.graphics.drawable.StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_focused), Ui.round(0x332F9BFF.toInt(), Ui.dp(context, 22f).toFloat(), lighten(acc), Ui.dp(context, 2f))); addState(intArrayOf(), Ui.round(0, 1f)) }
                 setOnClickListener { f() }
-            }, LinearLayout.LayoutParams(Ui.dp(this, 46f), Ui.dp(this, 46f)).apply { marginStart = Ui.dp(this@HomeActivity, 8f) })
+            }, LinearLayout.LayoutParams(Ui.dp(this, z(46f)), Ui.dp(this, z(46f))).apply { marginStart = Ui.dp(this@HomeActivity, 8f) })
         }
         tools.addView(icons)
         tools.addView(goldBtn("طريقة إشتراك رسمي", false) {
             val u = Repo.cfg.optString("subscribeUrl").ifEmpty { "https://kazzaz.site/sapro/" }
             try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))) } catch (_: Exception) {}
-        }.apply { textSize = 14f; setPadding(Ui.dp(context, 18f), Ui.dp(context, 6f), Ui.dp(context, 18f), Ui.dp(context, 6f)) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = Ui.dp(this@HomeActivity, 6f) })
+        }.apply { textSize = z(14f); setPadding(Ui.dp(context, z(18f)), Ui.dp(context, z(6f)), Ui.dp(context, z(18f)), Ui.dp(context, z(6f))) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = Ui.dp(this@HomeActivity, 6f) })
         head.addView(tools)
         col.addView(head)
         col.addView(View(this).apply { setBackgroundColor(0x552F9BFF) }, LinearLayout.LayoutParams(-1, Ui.dp(this, 1f)).apply { topMargin = Ui.dp(this@HomeActivity, 10f) })
         // welcome card + gold buttons
         val hero = Ui.row(this, true).apply {
-            gravity = Gravity.CENTER; setPadding(0, Ui.dp(context, 14f), 0, Ui.dp(context, 14f))
+            gravity = Gravity.CENTER; setPadding(0, Ui.dp(context, z(14f)), 0, Ui.dp(context, z(14f)))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xEE03050C.toInt(), 0xEE070B18.toInt())).apply { cornerRadius = Ui.dp(context, 22f).toFloat(); setStroke(Ui.dp(context, 1f), 0x33FFFFFF) } }
-        welcome = Ui.text(this, "", 30f, Color.WHITE, true).apply { gravity = Gravity.CENTER }
-        welcomeSub = Ui.text(this, "", 15f, 0xFFC9D1E3.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(context, 6f), 0, Ui.dp(context, 10f)) }
+        welcome = Ui.text(this, "", z(30f), Color.WHITE, true).apply { gravity = Gravity.CENTER }
+        welcomeSub = Ui.text(this, "", z(15f), 0xFFC9D1E3.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(context, 6f), 0, Ui.dp(context, 10f)) }
         hero.addView(welcome); hero.addView(welcomeSub)
         val btns = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER }
         btns.addView(goldBtn("▶  تشغيل سريع", true) { openList("recent", false) })
@@ -139,7 +146,7 @@ class HomeActivity : AppCompatActivity() {
         // caption with gold lines
         val capRow = Ui.row(this).apply { gravity = Gravity.CENTER }
         fun line() = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0x00D9B44A, 0xAAD9B44A.toInt())) }
-        cap = Ui.text(this, "القنوات المباشرة", 22f, Ui.GOLD, true).apply {
+        cap = Ui.text(this, "القنوات المباشرة", z(22f), Ui.GOLD, true).apply {
             gravity = Gravity.CENTER; setPadding(Ui.dp(context, 34f), Ui.dp(context, 8f), Ui.dp(context, 34f), Ui.dp(context, 8f))
             background = Ui.round(0xFF0A0A0A.toInt(), Ui.dp(context, 12f).toFloat(), Ui.GOLD, Ui.dp(context, 2f)); setShadowLayer(10f, 0f, 0f, 0x66D9B44A) }
         capRow.addView(line(), LinearLayout.LayoutParams(0, Ui.dp(this, 2f), 1f))
@@ -147,7 +154,7 @@ class HomeActivity : AppCompatActivity() {
         capRow.addView(line().apply { rotation = 180f }, LinearLayout.LayoutParams(0, Ui.dp(this, 2f), 1f))
         col.addView(capRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@HomeActivity, 12f); bottomMargin = Ui.dp(this@HomeActivity, 8f) })
         grid = Ui.row(this, true)
-        col.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
+        col.addView(grid, if (phone) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(-1, 0, 1f))
         buildTiles(acc)
         applyCfg()
     }
@@ -158,23 +165,24 @@ class HomeActivity : AppCompatActivity() {
         grid.removeAllViews()
         val vis = tiles.filter { Repo.cfg.optJSONObject("sections")?.optJSONObject(it.first)?.optBoolean("on", true) != false }
         val iconCol = lighten(acc)
-        vis.chunked(4).forEach { rowItems ->
+        val per = if (phone) 2 else 4
+        vis.chunked(per).forEach { rowItems ->
             val r = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
             rowItems.forEach { (k, ic, def) ->
                 val t = Ui.row(this).apply {
                     isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
-                    setPadding(Ui.dp(context, 26f), 0, Ui.dp(context, 20f), 0)
+                    setPadding(Ui.dp(context, z(26f)), 0, Ui.dp(context, z(20f)), 0)
                     background = glowBg(acc, Ui.dp(context, 18f).toFloat())
-                    addView(icon(ic.toInt(), iconCol, 46f))
-                    addView(Ui.text(context, Repo.sectionTitle(k, def), 22f, Color.WHITE, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER },
+                    addView(icon(ic.toInt(), iconCol, z(46f)))
+                    addView(Ui.text(context, Repo.sectionTitle(k, def), if (phone) 16f else 22f, Color.WHITE, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER },
                         LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 10f) })
                     setOnClickListener { open(k) }
                     setOnFocusChangeListener { v, f -> if (f) { cap.text = caps[k]; v.animate().scaleX(1.04f).scaleY(1.04f).setDuration(90).start() } else v.animate().scaleX(1f).scaleY(1f).setDuration(90).start() }
                 }
                 r.addView(t, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(Ui.dp(this@HomeActivity, 7f), Ui.dp(this@HomeActivity, 7f), Ui.dp(this@HomeActivity, 7f), Ui.dp(this@HomeActivity, 7f)) })
             }
-            repeat(4 - rowItems.size) { r.addView(View(this), LinearLayout.LayoutParams(0, -1, 1f)) }
-            grid.addView(r, LinearLayout.LayoutParams(-1, 0, 1f))
+            repeat(per - rowItems.size) { r.addView(View(this), LinearLayout.LayoutParams(0, -1, 1f)) }
+            grid.addView(r, if (phone) LinearLayout.LayoutParams(-1, Ui.dp(this, 64f)) else LinearLayout.LayoutParams(-1, 0, 1f))
         }
     }
 

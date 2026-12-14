@@ -51,9 +51,12 @@ object Repo {
 
     // ---------- http ----------
     fun httpGet(u: String): String = try {
-        var c = URL(u).openConnection() as HttpURLConnection
-        c.connectTimeout = 10000; c.readTimeout = 60000; c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) SAT1000TV")
-        if (c.responseCode in 300..399) { val l = c.getHeaderField("Location"); c.disconnect(); c = URL(URL(u), l).openConnection() as HttpURLConnection }
+        // IPTV panels: follow up to 5 redirects (also http<->https), player-like UA, long timeout for big lists
+        fun open(x: URL) = (x.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000; readTimeout = 90000; instanceFollowRedirects = false
+            setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20"); setRequestProperty("Accept", "*/*") }
+        var cur = URL(u.trim()); var c = open(cur); var hops = 0
+        while (c.responseCode in 300..399 && hops++ < 5) { val l = c.getHeaderField("Location") ?: break; c.disconnect(); cur = URL(cur, l); c = open(cur) }
         if (c.responseCode == 200) {
             var b = c.inputStream.use { it.readBytes() }
             if (b.size > 2 && b[0] == 0x1f.toByte() && b[1] == 0x8b.toByte()) b = java.util.zip.GZIPInputStream(b.inputStream()).use { it.readBytes() }

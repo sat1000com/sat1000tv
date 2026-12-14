@@ -30,6 +30,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with: { name: upload-to-kazzaz, path: SAT1000TV.apk }
       - name: Publish to kazzaz.site
+        if: github.ref == 'refs/heads/main'
         env:
           SAPRO_PASS: "${{ secrets.SAPRO_PASS }}"
           MSG: "${{ github.event.head_commit.message }}"
