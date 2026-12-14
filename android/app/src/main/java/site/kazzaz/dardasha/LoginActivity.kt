@@ -12,7 +12,7 @@ class LoginActivity : AppCompatActivity() {
     private var register = false
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
-        Api.load(this)
+        Api.load(this); Ui.applyTheme(this)
         if (Api.token.isNotEmpty()) { startActivity(Intent(this, MainActivity::class.java)); finish(); return }
         val d = { v: Int -> Ui.dp(this, v) }
         val root = ScrollView(this).apply { setBackgroundColor(Ui.green); isFillViewport = true }

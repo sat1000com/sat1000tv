@@ -34,6 +34,7 @@ class ChatActivity : AppCompatActivity() {
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
+        Ui.applyTheme(this); window.statusBarColor = Ui.stripeA
         to = intent.getIntExtra("to", 0); room = intent.getIntExtra("room", 0)
         val d = { v: Int -> Ui.dp(this, v) }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Ui.chatBg) }
@@ -41,7 +42,7 @@ class ChatActivity : AppCompatActivity() {
         header.addView(Ui.avatar(this, intent.getStringExtra("name") ?: "?", 38).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = d(10) }, 1)
         subLine = header.findViewWithTag("sub")
         col.addView(header)
-        if (room > 0) { header.background = Ui.stripes(this); col.setBackgroundColor(Color.parseColor("#FAFAFB")) }
+        header.background = Ui.stripes(this); if (room > 0) col.setBackgroundColor(if (Ui.dark) Ui.chatBg else Color.parseColor("#FAFAFB"))
         col.addView(Ui.flag(this, 4))
         if (room > 0) { voice = VoicePanel(this, room) { load() }; col.addView(voice!!.view) }
         val topic = intent.getStringExtra("descr").orEmpty()
@@ -217,7 +218,7 @@ class ChatActivity : AppCompatActivity() {
             row.gravity = if (mine) Gravity.START else Gravity.END   // RTL: start = right
             row.setPadding(0, d(3), 0, d(3))
             val b = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(d(10), d(6), d(10), d(6))
-                background = GradientDrawable().apply { setColor(if (mine) Ui.mine else Color.WHITE); cornerRadii = if (mine) floatArrayOf(d(16).toFloat(), d(16).toFloat(), d(4).toFloat(), d(4).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat()) else floatArrayOf(d(4).toFloat(), d(4).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat()); if (mine) setStroke(1, Color.parseColor("#B9E2C8")) }; elevation = d(1).toFloat() }
+                background = GradientDrawable().apply { setColor(if (mine) Ui.mine else Ui.other); cornerRadii = if (mine) floatArrayOf(d(16).toFloat(), d(16).toFloat(), d(4).toFloat(), d(4).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat()) else floatArrayOf(d(4).toFloat(), d(4).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat(), d(16).toFloat()); if (mine) setStroke(1, Ui.gold) }; elevation = d(1).toFloat() }
             row.orientation = LinearLayout.VERTICAL
             val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date(m.optLong("at") * 1000))
             val prevDay = if (i > 0) java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date(msgs[i - 1].optLong("at") * 1000)) else ""
@@ -234,7 +235,7 @@ class ChatActivity : AppCompatActivity() {
             if (m.optString("aud").isNotEmpty()) { val u = m.optString("aud")
                 b.addView(Ui.text(c, if (playing == u) "⏸  جاري التشغيل..." else "▶  🎤 رسالة صوتية", 16f, Ui.green, true).apply { setPadding(d(4), d(8), d(30), d(8))
                     setOnClickListener { play(u, this) } }) }
-            if (m.optString("body").isNotEmpty()) b.addView(Ui.text(c, m.optString("body"), 16f).apply { setTextIsSelectable(true) })
+            if (m.optString("body").isNotEmpty()) b.addView(Ui.text(c, m.optString("body"), 16f, Ui.ink).apply { setTextIsSelectable(true) })
             b.addView(Ui.text(c, Ui.time(m.optLong("at")), 10f, Color.GRAY).apply { gravity = Gravity.END
                 if (mine && room == 0) { text = Ui.time(m.optLong("at")) + "  ✓" + (if (m.optInt("seen") == 1) "✓" else ""); if (m.optInt("seen") == 1) setTextColor(Ui.blue) } })
             if (room > 0) {
@@ -243,10 +244,10 @@ class ChatActivity : AppCompatActivity() {
                 val name = m.optString("name"); val nc = Ui.nameColor(name)
                 (b.getChildAt(0) as? TextView)?.takeIf { it.text == name }?.let { b.removeViewAt(0) }
                 b.addView(Ui.text(c, "♛ $name", 16f, nc, true).apply { typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD_ITALIC) }, 0)
-                for (k in 1 until b.childCount) (b.getChildAt(k) as? TextView)?.let { if (it.currentTextColor == Color.parseColor("#222222")) { it.setTextColor(if (mine) Ui.green else Color.parseColor("#1A1A1A")); it.textSize = 17f; it.typeface = android.graphics.Typeface.DEFAULT_BOLD } }
+                for (k in 1 until b.childCount) (b.getChildAt(k) as? TextView)?.let { if (it.currentTextColor == Ui.ink) { it.setTextColor(if (mine) Ui.gold.takeIf { Ui.dark } ?: Ui.green else Ui.ink); it.textSize = 17f; it.typeface = android.graphics.Typeface.DEFAULT_BOLD } }
                 val card = LinearLayout(c).apply { gravity = Gravity.TOP; setPadding(d(12), d(12), d(12), d(12))
-                    background = GradientDrawable().apply { setColor(if (i % 2 == 0) Color.parseColor("#F4F4F7") else Color.WHITE); cornerRadius = d(10).toFloat(); setStroke(d(1), Color.parseColor("#E2E2EA")) } }
-                card.addView(Ui.avatar(c, name, 54).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#5D7B99")); setStroke(d(3), if (mine) Ui.green else Color.parseColor("#D32F2F")) } })
+                    background = GradientDrawable().apply { setColor(if (Ui.dark) (if (i % 2 == 0) Color.parseColor("#1A1A1A") else Color.parseColor("#232323")) else if (i % 2 == 0) Color.parseColor("#F4F4F7") else Color.WHITE); cornerRadius = d(10).toFloat(); setStroke(d(1), if (Ui.dark) Ui.green else Color.parseColor("#E2E2EA")) } }
+                card.addView(Ui.avatar(c, name, 54).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#5D7B99")); setStroke(d(3), if (mine) Ui.gold else Ui.green) } })
                 card.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = d(8) })
                 card.addView(Ui.text(c, "⋯   " + java.text.SimpleDateFormat("HH:mm dd/MM", java.util.Locale.US).format(java.util.Date(m.optLong("at") * 1000)), 12f, Color.parseColor("#444444")).apply { setOnClickListener { msgMenu(m) } })
                 card.setOnLongClickListener { msgMenu(m); true }

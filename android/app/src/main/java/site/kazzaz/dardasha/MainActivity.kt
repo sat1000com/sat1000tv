@@ -31,10 +31,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
-        Api.load(this)
+        Api.load(this); Ui.applyTheme(this)
         val root = FrameLayout(this)
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
-        val top = LinearLayout(this).apply { setBackgroundColor(Ui.green); gravity = Gravity.CENTER_VERTICAL; setPadding(d(16), d(14), d(10), d(6)) }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(if (Ui.dark) Ui.chatBg else Color.WHITE) }
+        val top = LinearLayout(this).apply { background = Ui.stripes(this@MainActivity); gravity = Gravity.CENTER_VERTICAL; setPadding(d(16), d(14), d(10), d(6)) }
         top.addView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL
             addView(Ui.text(context, "دردشة بلدنا", 21f, Color.WHITE, true))
             addView(Ui.text(context, "بيتك وأهلك · نسخة تجريبية", 11f, Color.parseColor("#CFEBDB"))) }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
         top.addView(Ui.text(this, "⋮", 24f, Color.WHITE, true).apply { setPadding(d(10), 0, d(6), 0); setOnClickListener { menu(it) } })
         col.addView(top)
         val tabs = LinearLayout(this).apply { setBackgroundColor(Ui.green) }
+        window.statusBarColor = Ui.stripeA
         listOf("الدردشات", "الحالات", "الغرف").forEachIndexed { i, n ->
             val t = Ui.text(this, n, 15f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(0, d(12), 0, d(12)); setOnClickListener { select(i) } }
             tabViews += t; tabs.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
@@ -55,7 +56,7 @@ class MainActivity : AppCompatActivity() {
         col.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(col, -1, -1)
         fab = Ui.text(this, "💬", 24f, Color.WHITE).apply { gravity = Gravity.CENTER; elevation = d(6).toFloat()
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Ui.green); setStroke(d(3), Color.WHITE) }; setOnClickListener { fabClick() } }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Ui.green); setStroke(d(3), Ui.gold) }; setOnClickListener { fabClick() } }
         root.addView(fab, FrameLayout.LayoutParams(d(58), d(58), Gravity.BOTTOM or Gravity.START).apply { setMargins(d(18), 0, d(18), d(22)) })
         setContentView(root)
         select(0)
@@ -154,10 +155,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun menu(v: View) {
         PopupMenu(this, v).apply {
-            menu.add("تغيير اسمي"); menu.add("تغيير النبذة"); menu.add("تسجيل الخروج")
+            menu.add("🎨 الستايل"); menu.add("تغيير اسمي"); menu.add("تغيير النبذة"); menu.add("تسجيل الخروج")
             setOnMenuItemClickListener {
                 when (it.title) {
                     "تسجيل الخروج" -> logout()
+                    "🎨 الستايل" -> AlertDialog.Builder(this@MainActivity).setTitle("اختر الستايل").setSingleChoiceItems(Ui.THEMES.toTypedArray(), Ui.theme) { dl, w ->
+                        getSharedPreferences("dd", 0).edit().putInt("theme", w).apply(); dl.dismiss(); recreate() }.show()
                     else -> { val about = it.title == "تغيير النبذة"; val e = EditText(this@MainActivity).apply { setText(if (about) "متاح" else Api.myName) }
                         AlertDialog.Builder(this@MainActivity).setTitle(it.title).setView(e).setPositiveButton("حفظ") { _, _ ->
                             val n = e.text.toString(); Api.pool.execute { if (Api.call(if (about) "about" else "rename", mapOf((if (about) "about" else "name") to n)).optBoolean("ok") && !about) { Api.myName = n; Api.save(this@MainActivity) } }
@@ -186,7 +189,7 @@ class MainActivity : AppCompatActivity() {
             }
             row.addView(av)
             val mid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(d(14), 0, d(8), 0) }
-            mid.addView(Ui.text(c, name, 16.5f, Color.parseColor("#111B21"), true))
+            mid.addView(Ui.text(c, name, 16.5f, if (Ui.dark) Ui.ink else Color.parseColor("#111B21"), true))
             val sub = when (tab) { 0 -> o.optString("last"); 1 -> "${o.optInt("count")} حالة · ${Ui.time(o.optLong("at"))}"; else -> o.optString("descr").ifBlank { "غرفة عامة" } }
             mid.addView(Ui.text(c, sub, 14f, Color.parseColor("#667781")).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
             row.addView(mid, LinearLayout.LayoutParams(0, -2, 1f))
@@ -195,7 +198,7 @@ class MainActivity : AppCompatActivity() {
                 val right = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
                 right.addView(Ui.text(c, Ui.time(o.optLong("at")), 12f, if (un > 0) Ui.gold else Color.parseColor("#667781")))
                 if (un > 0) right.addView(Ui.text(c, un.toString(), 12f, Color.WHITE, true).apply { gravity = Gravity.CENTER; minWidth = d(22)
-                    background = Ui.round(Ui.gold, d(11).toFloat()); setPadding(d(5), d(2), d(5), d(2)) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = d(4) })
+                    background = Ui.round(Ui.green, d(11).toFloat()); setPadding(d(5), d(2), d(5), d(2)) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = d(4) })
                 row.addView(right)
             }
             row.setOnClickListener {
