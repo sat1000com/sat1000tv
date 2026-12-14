@@ -1,0 +1,26 @@
+name: Build Adhan APK
+on: [push, workflow_dispatch]
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: '8.7' }
+      - name: Restore signing key
+        env: { KEYSTORE: "${{ secrets.KEYSTORE }}" }
+        run: if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > android/app/release.jks; fi
+      - run: gradle assembleRelease
+        env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
+        working-directory: android
+      - run: cp android/app/build/outputs/apk/release/*.apk Adhan.apk
+      - uses: actions/upload-artifact@v6
+        with: { name: Adhan.apk, path: Adhan.apk }
+      - name: Direct download release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete adhan-apk -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create adhan-apk Adhan.apk --prerelease --target ${{ github.sha }} -t "أذان بلدنا" -n "تطبيق مواقيت الصلاة والأذان" -R ${{ github.repository }}
