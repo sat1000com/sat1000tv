@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 23; targetSdk = 34
-        versionCode = 102; versionName = "11.4"
+        versionCode = 103; versionName = "11.5"
     }
     flavorDimensions += "size"
     productFlavors {

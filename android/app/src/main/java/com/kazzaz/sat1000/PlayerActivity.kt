@@ -42,6 +42,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun eqLevel() = getSharedPreferences("sat", MODE_PRIVATE).getInt("eqLvl", 0).coerceIn(0, eqNames.size - 1)
     private fun eqText() = "🎚 الترددات (هرتز): " + eqNames[eqLevel()]
     private fun applyEq(sid: Int) {
+        if (BuildConfig.FLAVOR != "lite") return
         try {
             if (eq == null) eq = android.media.audiofx.Equalizer(0, sid)
             val e = eq ?: return; val lvl = eqLevel(); val min = e.bandLevelRange[0].toInt()
@@ -427,7 +428,7 @@ class PlayerActivity : AppCompatActivity() {
                 getSharedPreferences("sat", MODE_PRIVATE).edit().putInt("eqLvl", (eqLevel() + 1) % eqNames.size).apply()
                 applyEq(player?.audioSessionId ?: 0); text = eqText() }
         }
-        panel.addView(eqRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * d).toInt() })
+        if (BuildConfig.FLAVOR == "lite") panel.addView(eqRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * d).toInt() })  // Hz control: Lite only
         panel.addView(recRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (10 * d).toInt() })
         panel.addView(chList, LinearLayout.LayoutParams(-1, 0, 1f))
         return panel
