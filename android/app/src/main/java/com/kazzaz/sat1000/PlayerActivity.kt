@@ -553,9 +553,7 @@ class PlayerActivity : AppCompatActivity() {
                 else if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !leftFired) {
                     h.removeCallbacks(single); taps = 0
                     val held = event.eventTime - leftDown
-                    if (held >= 8000) { leftFired = true; if (Recorder.active) recStop() else { recToggle() } }
-                    else if (!recOn()) { }
-                    else if (held >= 1000 && recOn()) recBtn.text = (if (Recorder.active) "⏹ إنهاء التسجيل بعد " else "⏺ يبدأ التسجيل بعد ") + "${(8000 - held + 999) / 1000} ث"
+                    if (held >= 3000) { leftFired = true; confirmRec(Recorder.active) }
                 }
                 return true
             }
@@ -578,7 +576,10 @@ class PlayerActivity : AppCompatActivity() {
         (window.decorView.findViewWithTag<View>("pv") as? PlayerView)?.useController = !inPip
     }
     private fun inPip() = android.os.Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode
-    override fun onStop() { super.onStop(); if (isFinishing || (!bgEnabled() && !inPip())) player?.pause() }
-    override fun onStart() { super.onStart(); player?.play() }
-    override fun onDestroy() { try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+    override fun onStop() { super.onStop()
+        if (isFinishing || (!bgEnabled() && !inPip())) player?.pause()
+        else if (player?.playWhenReady == true) KeepAlive.start(this, list.getOrNull(idx)?.name ?: "")   // keep the stream alive in the background
+    }
+    override fun onStart() { super.onStart(); KeepAlive.stop(this); player?.play() }
+    override fun onDestroy() { KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }
