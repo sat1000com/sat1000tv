@@ -36,8 +36,31 @@ class PlayerActivity : AppCompatActivity() {
     private val boostSteps = intArrayOf(0, 500, 1000, 1500, 2000)
     private fun boostLevel() = getSharedPreferences("sat", MODE_PRIVATE).getInt("boostLvl", 0).coerceIn(0, boostSteps.size - 1)
     private fun boostText() = if (boostLevel() == 0) "🔊 تعلية الصوت: مطفأة" else "🔊 تعلية الصوت: +${boostSteps[boostLevel()] / 100} dB"
+    // ---------- frequency (Hz) control: normal / soften high Hz (sharp, hiss) / soften low Hz (boom) ----------
+    private var eq: android.media.audiofx.Equalizer? = null
+    private val eqNames = arrayOf("عادي", "تخفيض الترددات العالية (الحدّة)", "تخفيض قوي للترددات العالية", "تخفيض الترددات المنخفضة (الطنين)")
+    private fun eqLevel() = getSharedPreferences("sat", MODE_PRIVATE).getInt("eqLvl", 0).coerceIn(0, eqNames.size - 1)
+    private fun eqText() = "🎚 الترددات (هرتز): " + eqNames[eqLevel()]
+    private fun applyEq(sid: Int) {
+        try {
+            if (eq == null) eq = android.media.audiofx.Equalizer(0, sid)
+            val e = eq ?: return; val lvl = eqLevel(); val min = e.bandLevelRange[0].toInt()
+            for (b in 0 until e.numberOfBands) {
+                val hz = e.getCenterFreq(b.toShort()) / 1000   // milliHz -> Hz
+                val cut = when (lvl) {
+                    1 -> if (hz >= 6000) -900 else if (hz >= 3000) -500 else 0
+                    2 -> if (hz >= 6000) -1500 else if (hz >= 2500) -900 else if (hz >= 1500) -400 else 0
+                    3 -> if (hz <= 120) -1000 else if (hz <= 300) -500 else 0
+                    else -> 0 }
+                e.setBandLevel(b.toShort(), maxOf(cut, min).toShort())
+            }
+            e.enabled = lvl > 0
+        } catch (_: Exception) {}
+    }
     private fun applyBoost(sid: Int = boostSid) {
         if (sid == 0) return
+        if (sid != boostSid) { try { eq?.release() } catch (_: Exception) {}; eq = null }
+        applyEq(sid)
         try {
             if (boost == null || boostSid != sid) { boost?.release(); boost = android.media.audiofx.LoudnessEnhancer(sid); boostSid = sid }
             boost?.setTargetGain(boostSteps[boostLevel()]); boost?.enabled = boostLevel() > 0
@@ -394,6 +417,17 @@ class PlayerActivity : AppCompatActivity() {
                 applyBoost(player?.audioSessionId ?: 0); text = boostText() }
         }
         panel.addView(boostRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * d).toInt() })
+        val eqRow = TextView(this).apply {
+            textSize = 15f; setTextColor(Color.WHITE); isFocusable = true; gravity = Gravity.CENTER; text = eqText()
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            val normal = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0x3322C55E); setStroke((2 * d).toInt(), 0xFF22C55E.toInt()) }
+            val focus = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0xAA22C55E.toInt()); setStroke((3 * d).toInt(), Color.WHITE) }
+            background = normal; setOnFocusChangeListener { _, f -> background = if (f) focus else normal }
+            setOnClickListener { bumpPanel()
+                getSharedPreferences("sat", MODE_PRIVATE).edit().putInt("eqLvl", (eqLevel() + 1) % eqNames.size).apply()
+                applyEq(player?.audioSessionId ?: 0); text = eqText() }
+        }
+        panel.addView(eqRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * d).toInt() })
         panel.addView(recRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (10 * d).toInt() })
         panel.addView(chList, LinearLayout.LayoutParams(-1, 0, 1f))
         return panel
@@ -545,5 +579,5 @@ class PlayerActivity : AppCompatActivity() {
     private fun inPip() = android.os.Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode
     override fun onStop() { super.onStop(); if (isFinishing || (!bgEnabled() && !inPip())) player?.pause() }
     override fun onStart() { super.onStart(); player?.play() }
-    override fun onDestroy() { try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() { try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }
