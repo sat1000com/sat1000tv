@@ -263,7 +263,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         section("🧮 طريقة الحساب")
         col.addView(card().apply {
             val names = Times.METHODS.values.toTypedArray(); val ids = Times.METHODS.keys.toList()
-            addView(Button(this@MainActivity).apply { isAllCaps = false; text = I18n.t(Times.METHODS[Times.method(this@MainActivity)]); setOnClickListener {
+            addView(Button(this@MainActivity).apply { isAllCaps = false; text = I18n.t(Times.METHODS[Times.method(this@MainActivity)] ?: ""); setOnClickListener {
                 AlertDialog.Builder(this@MainActivity).setItems(names.map { I18n.t(it) }.toTypedArray()) { _, w -> p.edit().putInt("method", ids[w]).apply(); Sched.refresh(this@MainActivity); show(4) }.show() } })
         })
         section("🔔 التنبيهات لكل صلاة")
