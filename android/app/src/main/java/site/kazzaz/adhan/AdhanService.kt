@@ -39,7 +39,15 @@ class AdhanService : Service() {
                 runCatching { val tmp = File(f.path + ".tmp"); tmp.writeBytes(URL(url).readBytes()); tmp.renameTo(f); p.edit().putString("src_" + f.name, url).apply() }
             }
         }
-        fun azkar(c: Context) = runCatching { org.json.JSONArray(Times.p(c).getString("azkar", "[]")) }.getOrDefault(org.json.JSONArray())
+        val DEFAULT_AZKAR = listOf(
+            "الصلاة على النبي" to "اللهم صلِّ على محمد وعلى آل محمد، كما صليت على إبراهيم وعلى آل إبراهيم، إنك حميد مجيد.",
+            "دعاء الوسيلة" to "اللهم ربَّ هذه الدعوة التامة، والصلاة القائمة، آتِ محمداً الوسيلة والفضيلة، وابعثه مقاماً محموداً الذي وعدته.",
+            "الشهادة بعد الأذان" to "أشهد أن لا إله إلا الله وحده لا شريك له، وأن محمداً عبده ورسوله، رضيت بالله رباً، وبمحمد رسولاً، وبالإسلام ديناً.",
+            "الاستغفار" to "أستغفر الله، أستغفر الله، أستغفر الله. اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.",
+            "التسبيح" to "سبحان الله (33)، الحمد لله (33)، الله أكبر (33)، ثم: لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.")
+        fun azkar(c: Context): org.json.JSONArray { val a = runCatching { org.json.JSONArray(Times.p(c).getString("azkar", "[]")) }.getOrDefault(org.json.JSONArray())
+            if (a.length() > 0) return a
+            return org.json.JSONArray().apply { DEFAULT_AZKAR.forEach { (t, x) -> put(org.json.JSONObject().put("title", t).put("text", x).put("prayers", "all")) } } }
         fun downloadSounds(c: Context, adhan: String, fajr: String) {
             val p = Times.p(c)
             for ((url, f) in listOf(adhan to soundFile(c, false), fajr.ifBlank { adhan } to soundFile(c, true))) {

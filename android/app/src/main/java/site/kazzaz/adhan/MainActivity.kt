@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(NAVY) }
         content = FrameLayout(this); root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         val bar = LinearLayout(this).apply { setBackgroundColor(Color.WHITE); setPadding(0, dp(6), 0, dp(6)) }
-        listOf("🕌\nالمواقيت", "🧭\nالقبلة", "📿\nالأذكار", "⚙️\nالإعدادات").forEachIndexed { i, n ->
+        listOf("🕌\nالمواقيت", "🤖\nالمساعد", "🧭\nالقبلة", "📿\nالأذكار", "⚙️\nالإعدادات").forEachIndexed { i, n ->
             val t = tv(n, 12f, Color.GRAY, true).apply { gravity = Gravity.CENTER; setOnClickListener { show(i) } }
             tabs += t; bar.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
         }
@@ -54,7 +54,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         AdhanService.channels(this)
         if (Build.VERSION.SDK_INT >= 33) ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         if (!Times.p(this).getBoolean("located", false)) locate()
-        show(intent.getIntExtra("tab", 0)); loadConfig()
+        show(intent.getIntExtra("tab", 0).let { if (it == 2) 3 else it }); loadConfig()
     }
 
     override fun onResume() { super.onResume(); Sched.refresh(this) }
@@ -66,7 +66,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         content.removeAllViews()
         val sv = ScrollView(this); val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(20)) }
         sv.addView(col); content.addView(sv)
-        when (i) { 0 -> times(col); 1 -> qibla(col); 2 -> tasbih(col); else -> settings(col) }
+        when (i) { 0 -> times(col); 1 -> assistant(col, sv); 2 -> qibla(col); 3 -> tasbih(col); else -> settings(col) }
     }
 
     // ================= المواقيت =================
@@ -78,7 +78,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val nTitle = tv("", 16f, Color.WHITE, true).apply { gravity = Gravity.CENTER }
         val nCount = tv("--:--:--", 46f, Color.WHITE, true).apply { gravity = Gravity.CENTER; typeface = Typeface.create(Typeface.DEFAULT_BOLD, Typeface.BOLD) }
         val nAt = tv("", 14f, Color.parseColor("#D8F5EA")).apply { gravity = Gravity.CENTER }
-        nc.addView(nTitle); nc.addView(nCount); nc.addView(nAt); col.addView(nc, lp(14))
+        val prog = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000; progressTintList = android.content.res.ColorStateList.valueOf(GOLD); progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#33FFFFFF")) }
+        nc.addView(nTitle); nc.addView(nCount); nc.addView(nAt); nc.addView(prog, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(10) }); col.addView(nc, lp(14))
+        val daily = card().apply { visibility = View.GONE }; col.addView(daily, lp(14))
+        Thread { val r = runCatching { JSONObject(URL("https://kazzaz.site/adhan-app/ai.php?a=daily").readText()) }.getOrNull()
+            runOnUiThread { if (r?.optBoolean("ok") == true) { daily.visibility = View.VISIBLE; val lines = r.optString("text").trim().lines()
+                daily.addView(tv("✨ خاطرة اليوم", 13f, GREEN, true)); daily.addView(tv(lines.first().replace("#", "").trim(), 18f, GOLD, true).apply { setPadding(0, dp(4), 0, dp(6)) })
+                daily.addView(tv(lines.drop(1).joinToString("\n").trim(), 15f, Color.WHITE).apply { setLineSpacing(0f, 1.35f) })
+                daily.addView(tv("🤖 اسأل المساعد ←", 14f, GREEN, true).apply { setPadding(0, dp(10), 0, 0); setOnClickListener { show(1) } }) } } }.start()
         // قائمة الصلوات
         val list = card(); col.addView(list, lp(14))
         // رمضان
@@ -112,6 +119,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 nTitle.text = if (n.first == 1) "متبقي على الشروق" else "متبقي على أذان ${Times.NAMES[n.first]}"
                 nCount.text = "%02d:%02d:%02d".format(en, s / 3600, s / 60 % 60, s % 60)
                 nAt.text = "الساعة " + SimpleDateFormat("HH:mm", en).format(Date(n.second))
+                day?.let { dd -> val prev = dd.times.filterIndexed { k, t -> t <= System.currentTimeMillis() && k != 1 }.maxOrNull() ?: (n.second - 6 * 3600000L)
+                    prog.progress = (1000 * (System.currentTimeMillis() - prev) / maxOf(1L, n.second - prev)).toInt().coerceIn(0, 1000) }
                 if (ms < 1500) fill()
             }
             h.postDelayed(this, 1000) } }
@@ -123,6 +132,51 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 day = d
                 if (d == null) status.text = "تعذّر جلب المواقيت — تأكد من الإنترنت ثم اضغط على اسم المدينة"
                 else { status.text = "📍 ${Times.city(this)} · ${Times.METHODS[Times.method(this)]}"; fill(); h.post(run); Sched.schedule(this) }
+            }
+        }.start()
+    }
+
+    // ================= المساعد الذكي =================
+    private val chat = mutableListOf<Pair<String, String>>()
+    private fun assistant(col: LinearLayout, sv: ScrollView) {
+        col.addView(tv("🤖 المساعد الذكي", 26f, GOLD, true).apply { gravity = Gravity.CENTER })
+        col.addView(tv("اسألني عن الأذكار والصلاة والسيرة ومعاني الآيات", 14f, MUTED).apply { gravity = Gravity.CENTER })
+        val msgs = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; col.addView(msgs, lp(10))
+        fun bubble(role: String, t: String) { val me = role == "user"
+            msgs.addView(tv(t, 16f, Color.WHITE).apply { setLineSpacing(0f, 1.3f); setTextIsSelectable(true); setPadding(dp(14), dp(10), dp(14), dp(10))
+                background = if (me) GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(GREEN, Color.parseColor("#13785A"))).apply { cornerRadius = dp(18).toFloat() } else bg(CARD, 18, Color.parseColor("#2C3D63")) },
+                LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8); gravity = if (me) Gravity.START else Gravity.END; if (me) marginEnd = dp(40) else marginStart = dp(20) }) }
+        if (chat.isEmpty()) bubble("assistant", "السلام عليكم 🌙 أنا مساعد أذان بلدنا. كيف أقدر أساعدك اليوم؟")
+        chat.forEach { bubble(it.first, it.second) }
+        val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val sugg = listOf("ما فضل صلاة الفجر؟", "علّمني أذكار الصباح", "كيف أخشع في الصلاة؟", "اشرح لي سورة الفاتحة باختصار", "ما الذي يُقال بعد الأذان؟")
+        if (chat.isEmpty()) sugg.forEach { q -> chips.addView(tv("💬 $q", 14f, GOLD).apply { setPadding(dp(14), dp(9), dp(14), dp(9)); background = bg(Color.parseColor("#142440"), 16, Color.parseColor("#2C3D63"))
+            setOnClickListener { ask(q, msgs, chips, sv, ::bubble) } }, lp(6)) }
+        col.addView(chips)
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(14), 0, 0) }
+        val input = EditText(this).apply { hint = "اكتب سؤالك..."; setTextColor(Color.WHITE); setHintTextColor(MUTED); background = bg(CARD, 24, Color.parseColor("#2C3D63")); setPadding(dp(16), dp(12), dp(16), dp(12)) }
+        row.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(tv("➤", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; rotation = 180f; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(GREEN) }
+            setOnClickListener { val q = input.text.toString().trim(); if (q.isNotEmpty()) { input.setText(""); ask(q, msgs, chips, sv, ::bubble) } } }, LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginStart = dp(8) })
+        col.addView(row)
+        col.addView(tv("المساعد يعتمد على الذكاء الاصطناعي وقد يخطئ. للفتاوى الشخصية اسأل عالماً موثوقاً.", 11f, MUTED).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0) })
+        sv.post { sv.fullScroll(View.FOCUS_DOWN) }
+    }
+    private fun ask(q: String, msgs: LinearLayout, chips: LinearLayout, sv: ScrollView, bubble: (String, String) -> Unit) {
+        chips.removeAllViews(); bubble("user", q); chat += "user" to q; bubble("assistant", "⏳ ..."); sv.post { sv.fullScroll(View.FOCUS_DOWN) }
+        val n = Times.next(this, false); val ctx = "المدينة ${Times.city(this)}، التاريخ ${day?.hijri ?: ""}" + (n?.let { "، الصلاة القادمة ${Times.NAMES[it.first]} الساعة ${SimpleDateFormat("HH:mm", en).format(Date(it.second))}" } ?: "")
+        val hist = org.json.JSONArray().apply { chat.dropLast(1).takeLast(8).forEach { put(JSONObject().put("role", it.first).put("text", it.second)) } }
+        val dev = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "x"
+        Thread {
+            val r = runCatching { val c = URL("https://kazzaz.site/adhan-app/ai.php").openConnection() as java.net.HttpURLConnection
+                c.requestMethod = "POST"; c.doOutput = true; c.readTimeout = 70000
+                val body = mapOf("a" to "ask", "q" to q, "ctx" to ctx, "history" to hist.toString(), "device" to dev).entries.joinToString("&") { it.key + "=" + java.net.URLEncoder.encode(it.value, "UTF-8") }
+                c.outputStream.use { it.write(body.toByteArray()) }; JSONObject(c.inputStream.bufferedReader().readText()) }.getOrNull()
+            runOnUiThread {
+                msgs.removeViewAt(msgs.childCount - 1)
+                val t = if (r?.optBoolean("ok") == true) r.optString("text") else "⚠️ " + (r?.optString("error") ?: "تحقق من الإنترنت")
+                if (r?.optBoolean("ok") == true) chat += "assistant" to t else chat.removeAt(chat.size - 1)
+                bubble("assistant", t.replace("**", "")); sv.post { sv.fullScroll(View.FOCUS_DOWN) }
             }
         }.start()
     }
@@ -197,7 +251,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         col.addView(card().apply {
             val names = Times.METHODS.values.toTypedArray(); val ids = Times.METHODS.keys.toList()
             addView(Button(this@MainActivity).apply { text = Times.METHODS[Times.method(this@MainActivity)]; setOnClickListener {
-                AlertDialog.Builder(this@MainActivity).setItems(names) { _, w -> p.edit().putInt("method", ids[w]).apply(); Sched.refresh(this@MainActivity); show(3) }.show() } })
+                AlertDialog.Builder(this@MainActivity).setItems(names) { _, w -> p.edit().putInt("method", ids[w]).apply(); Sched.refresh(this@MainActivity); show(4) }.show() } })
         })
         section("🔔 التنبيهات لكل صلاة")
         val modes = arrayOf("أذان كامل", "تنبيه قصير", "صامت (إشعار فقط)")
@@ -208,7 +262,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     setOnCheckedChangeListener { _, c -> p.edit().putBoolean("on$i", c).apply(); Sched.schedule(this@MainActivity) } }
                 row.addView(tv(n, 16f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
                 row.addView(tv(modes[p.getInt("mode$i", if (i == 1) 1 else 0)], 13f, GREEN).apply { setPadding(dp(8), 0, dp(8), 0); setOnClickListener {
-                    AlertDialog.Builder(this@MainActivity).setItems(modes) { _, w -> p.edit().putInt("mode$i", w).apply(); show(3) }.show() } })
+                    AlertDialog.Builder(this@MainActivity).setItems(modes) { _, w -> p.edit().putInt("mode$i", w).apply(); show(4) }.show() } })
                 row.addView(sw); addView(row)
             }
         })
@@ -223,7 +277,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             val opts = arrayOf(0, 5, 10, 15, 20, 30)
             addView(Button(this@MainActivity).apply { text = if (Sched.before(this@MainActivity) == 0) "بدون" else "قبل ${Sched.before(this@MainActivity)} دقائق"
                 setOnClickListener { AlertDialog.Builder(this@MainActivity).setItems(opts.map { if (it == 0) "بدون" else "قبل $it دقائق" }.toTypedArray()) { _, w ->
-                    p.edit().putInt("before", opts[w]).apply(); Sched.schedule(this@MainActivity); show(3) }.show() } })
+                    p.edit().putInt("before", opts[w]).apply(); Sched.schedule(this@MainActivity); show(4) }.show() } })
         })
         section("🔊 صوت الأذان")
         col.addView(card().apply {
