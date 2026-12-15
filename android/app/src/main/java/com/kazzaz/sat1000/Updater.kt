@@ -15,11 +15,12 @@ import java.net.URL
 object Updater {
     fun check(a: Activity, manual: Boolean = false) {
         val cfg = Repo.cfg
-        val latest = cfg.optString("latestVersion"); val url = cfg.optString("updateUrl")
+        val lite = BuildConfig.FLAVOR == "lite"   // lite app: its own update keys from the panel
+        val latest = cfg.optString(if (lite) "liteLatestVersion" else "latestVersion"); val url = cfg.optString(if (lite) "liteUpdateUrl" else "updateUrl")
         if (latest.isEmpty() || url.isEmpty() || Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(latest)) {
             if (manual) Toast.makeText(a, "لديك أحدث إصدار ✔", Toast.LENGTH_SHORT).show(); return
         }
-        if (!manual && Repo.getStr(a, "skipVer") == latest && Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(cfg.optString("minVersion", "0"))) return
+        if (!manual && Repo.getStr(a, "skipVer") == latest && Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(cfg.optString(if (lite) "liteMinVersion" else "minVersion", "0"))) return
         AlertDialog.Builder(a).setTitle("تحديث جديد $latest")
             .setMessage(cfg.optString("changelog").ifEmpty { "يتوفر إصدار جديد من التطبيق" })
             .setPositiveButton("⬇ تحديث الآن") { _, _ -> download(a, url) }

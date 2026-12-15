@@ -18,7 +18,11 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: SAT1000TV-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: android/app/build/outputs/apk/full/release/*.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: SAT1000-Lite-apk
+          path: android/app/build/outputs/apk/lite/release/*.apk
       - uses: actions/upload-artifact@v6
         with:
           name: Tinnitus-apk
@@ -27,10 +31,10 @@ jobs:
         env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
         run: |
           AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
-          APK=$(ls android/app/build/outputs/apk/release/*.apk)
+          APK=$(ls android/app/build/outputs/apk/full/release/*.apk)
           echo "APK  cert: $($AS verify --print-certs $APK | grep 'SHA-256' | head -1)"
           echo "KEY  cert: $(keytool -list -v -keystore android/app/release.jks -storepass "$KEY_PASS" -alias sat1000 | grep 'SHA256:')"
-      - run: cp android/app/build/outputs/apk/release/*.apk SAT1000TV.apk
+      - run: cp android/app/build/outputs/apk/full/release/*.apk SAT1000TV.apk
       - uses: actions/upload-artifact@v6
         with: { name: upload-to-kazzaz, path: SAT1000TV.apk }
       - name: Publish to kazzaz.site

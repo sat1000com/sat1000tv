@@ -6,7 +6,16 @@ android {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 23; targetSdk = 34
         versionCode = 102; versionName = "11.4"
-        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
+    }
+    flavorDimensions += "size"
+    productFlavors {
+        // full: TV + phone (published to users from main)
+        create("full") { dimension = "size"; manifestPlaceholders["appLabel"] = "SAT 1000 TV"; ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") } }
+        // lite: light phone app, same features, installs next to the full one
+        create("lite") {
+            dimension = "size"; applicationIdSuffix = ".lite"; versionNameSuffix = "-lite"
+            manifestPlaceholders["appLabel"] = "SAT 1000 Lite"; ndk { abiFilters += listOf("arm64-v8a") }
+        }
     }
     val ks = file("release.jks")
     signingConfigs {
@@ -15,7 +24,7 @@ android {
             keyAlias = "sat1000"; keyPassword = System.getenv("KEY_PASS")
         }
     }
-    buildTypes { release { isMinifyEnabled = false; signingConfig = if (ks.exists()) signingConfigs.getByName("rel") else signingConfigs.getByName("debug") } }
+    buildTypes { release { isMinifyEnabled = false;  signingConfig = if (ks.exists()) signingConfigs.getByName("rel") else signingConfigs.getByName("debug") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { buildConfig = true }
