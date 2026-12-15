@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "site.kazzaz.dardasha.test"
         minSdk = 24; targetSdk = 34
-        versionCode = 12; versionName = "5.0-test"
+        versionCode = 13; versionName = "5.1-test"
     }
     val ks = file("release.jks")
     signingConfigs {

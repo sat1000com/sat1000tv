@@ -22,7 +22,7 @@ import org.json.JSONObject
 /** لوحة الغرفة الصوتية: المايكات، رفع اليد، الحاضرون، الهدايا والكوينز (عبر LiveKit) */
 class VoicePanel(private val a: AppCompatActivity, private val room: Int, private val onMsg: () -> Unit) {
     private fun d(v: Int) = Ui.dp(a, v)
-    val view = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = Ui.stripes(a); setPadding(d(8), d(8), d(8), d(8)) }
+    val view = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = Ui.stripes(a); setPadding(d(6), d(4), d(6), d(6)) }
     private val seats = LinearLayout(a).apply { gravity = Gravity.CENTER }
     private val info = Ui.text(a, "", 12f, Color.parseColor("#CFD8E6")).apply { gravity = Gravity.CENTER }
     private val btnMic = button("✋ ارفع يدك"); private val btnGift = button("🎁 هدية"); private val btnUsers = button("👥 0")
@@ -30,7 +30,7 @@ class VoicePanel(private val a: AppCompatActivity, private val room: Int, privat
     private var lastGiftId = 0; private val h = Handler(Looper.getMainLooper()); private var speaking = setOf<String>()
     private val tick = object : Runnable { override fun run() { poll(); h.postDelayed(this, 2500) } }
 
-    private fun button(t: String) = Ui.text(a, t, 14f, Color.WHITE, true).apply { gravity = Gravity.CENTER; setPadding(d(12), d(9), d(12), d(9))
+    private fun button(t: String) = Ui.text(a, t, 13f, Color.WHITE, true).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(d(8), d(7), d(8), d(7))
         background = if (Ui.modern) Ui.grad("#5B3CC4", "#8E3FC0", r = d(22).toFloat()) else Ui.round(Color.parseColor("#33FFFFFF"), d(20).toFloat(), Color.parseColor("#55FFFFFF")); elevation = d(2).toFloat() }
 
     init {
@@ -60,15 +60,15 @@ class VoicePanel(private val a: AppCompatActivity, private val room: Int, privat
             if (s != null) {
                 if (s.getInt("id") == me.optInt("id")) onMic = true
                 val talking = speaking.contains("u" + s.getInt("id"))
-                cell.addView(Ui.avatar(a, s.optString("name"), 54).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#5D7B99"))
+                cell.addView(Ui.avatar(a, s.optString("name"), 44).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#5D7B99"))
                     setStroke(d(if (talking) 4 else 2), if (talking) (if (Ui.modern) Ui.c("#00E5FF") else Color.parseColor("#2EE59D")) else if (s.optString("role") == "admin") Color.parseColor("#FFD54F") else Color.WHITE) } })
                 val left = if (s.optString("role") == "admin") "∞" else maxOf(0, state.optInt("mic_seconds") - (System.currentTimeMillis() / 1000 - s.optLong("since")).toInt()).toString() + "ث"
                 cell.addView(Ui.text(a, "🎙️ " + s.optString("name"), 12f, Color.WHITE, true).apply { maxLines = 1 })
                 cell.addView(Ui.text(a, "Lv${s.optInt("level")} · $left", 10f, Color.parseColor("#FFD54F")))
                 cell.setOnClickListener { userMenu(s) }
             } else {
-                cell.addView(Ui.text(a, "🎤", 24f).apply { gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#22FFFFFF")); setStroke(d(2), Color.parseColor("#55FFFFFF")) }; layoutParams = LinearLayout.LayoutParams(d(54), d(54)) })
-                cell.addView(Ui.text(a, "مايك فارغ", 12f, Color.parseColor("#AFC0D8")))
+                cell.addView(Ui.text(a, "🎤", 19f).apply { gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#22FFFFFF")); setStroke(d(2), Color.parseColor("#55FFFFFF")) }; layoutParams = LinearLayout.LayoutParams(d(44), d(44)) })
+                cell.addView(Ui.text(a, "فارغ", 11f, Color.parseColor("#AFC0D8")))
                 cell.setOnClickListener { micClick() }
             }
             seats.addView(cell)

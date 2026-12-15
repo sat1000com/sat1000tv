@@ -44,20 +44,23 @@ class ChatActivity : AppCompatActivity() {
         col.addView(header)
         header.background = Ui.stripes(this); if (Ui.modern) col.background = Ui.grad("#0E0B1F", "#160F33", "#0E0B1F") else if (room > 0) col.setBackgroundColor(if (Ui.dark) Ui.chatBg else Color.parseColor("#FAFAFB"))
         if (!Ui.modern) col.addView(Ui.flag(this, 4))
-        if (room > 0) { voice = VoicePanel(this, room) { load() }; col.addView(voice!!.view)
+        val topBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        if (room > 0) { val tg = Ui.text(this, "▲ إخفاء المايكات والغرف", 12f, Ui.c("#C9C2F0"), true).apply { gravity = Gravity.CENTER; setPadding(0, d(4), 0, d(4)); background = Ui.stripes(this@ChatActivity) }
+            tg.setOnClickListener { val show = topBox.visibility != View.VISIBLE; topBox.visibility = if (show) View.VISIBLE else View.GONE; tg.text = if (show) "▲ إخفاء المايكات والغرف" else "▼ إظهار المايكات والغرف" }
+            col.addView(topBox); col.addView(tg) }
+        if (room > 0) { voice = VoicePanel(this, room) { load() }; topBox.addView(voice!!.view)
             voice!!.onState = { st -> subLine?.text = "🟢 ${st.optJSONArray("users")?.length() ?: 0} متصل حالياً"
                 typingPill.visibility = if (st.optInt("typing") > 0) View.VISIBLE else View.GONE; typingPill.text = "👥 ${st.optInt("typing")} يكتبون حالياً..." } }
         val topic = intent.getStringExtra("descr").orEmpty()
         if (room > 0 && Ui.modern) { val strip = LinearLayout(this).apply { setPadding(d(8), d(8), d(8), d(4)) }
-            col.addView(Ui.text(this, "المقاهي والغرف", 15f, Ui.gold, true).apply { setPadding(d(14), d(8), d(14), 0) })
-            col.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(strip) })
+            topBox.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(strip) })
             Api.pool.execute { val r = Api.call("rooms"); val a = r.optJSONArray("rooms") ?: return@execute
                 runOnUiThread { for (k in 0 until a.length()) { val o = a.getJSONObject(k); val cur = o.getInt("id") == room
                     strip.addView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(6), 0, d(6), 0)
-                        addView(Ui.text(context, listOf("🎙️", "🔥", "📜", "🎵", "🌙", "☕", "💬")[k % 7], 26f).apply { gravity = Gravity.CENTER
+                        addView(Ui.text(context, listOf("🎙️", "🔥", "📜", "🎵", "🌙", "☕", "💬")[k % 7], 20f).apply { gravity = Gravity.CENTER
                             background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Ui.c("#2A2450")); setStroke(d(if (cur) 3 else 2), if (cur) Ui.c("#7C4DFF") else Ui.c("#4D3F8F")) }
-                            layoutParams = LinearLayout.LayoutParams(d(62), d(62)) })
-                        addView(Ui.text(context, o.optString("name"), 12f, if (cur) Ui.gold else Ui.c("#C9C2F0"), cur).apply { maxLines = 1 })
+                            layoutParams = LinearLayout.LayoutParams(d(46), d(46)) })
+                        addView(Ui.text(context, o.optString("name"), 11f, if (cur) Ui.gold else Ui.c("#C9C2F0"), cur).apply { maxLines = 1 })
                         if (!cur) setOnClickListener { startActivity(android.content.Intent(this@ChatActivity, ChatActivity::class.java).putExtra("room", o.getInt("id")).putExtra("name", o.optString("name")).putExtra("descr", o.optString("descr"))); finish() } }) } } } }
         if (room > 0 && Ui.modern) col.addView(LinearLayout(this).apply { background = Ui.round(Ui.c("#1E1A36"), d(12).toFloat(), Ui.c("#4D3F8F")); gravity = Gravity.CENTER_VERTICAL; setPadding(d(12), d(10), d(12), d(10))
             addView(Ui.text(context, "📌 ", 16f)); addView(Ui.text(context, "همسة الليلة: " + topic.ifBlank { "منورين ${intent.getStringExtra("name")} ❤️" }, 14f, Ui.c("#C9C2F0")).apply { maxLines = 2 }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -307,8 +310,9 @@ class ChatActivity : AppCompatActivity() {
             if (m.optString("aud").isNotEmpty()) { val u = m.optString("aud")
                 b.addView(Ui.text(c, if (playing == u) "⏸  جاري التشغيل..." else "▶  🎤 رسالة صوتية", 16f, Ui.green, true).apply { setPadding(d(4), d(8), d(30), d(8))
                     setOnClickListener { play(u, this) } }) }
+            b.minimumWidth = d(130)
             m.optJSONObject("poll")?.let { b.addView(pollView(m, it), LinearLayout.LayoutParams(d(280), -2)) }
-            if (m.optString("body").isNotEmpty() && m.optJSONObject("poll") == null) b.addView(Ui.text(c, m.optString("body"), 16f, Ui.ink).apply { setTextIsSelectable(true) })
+            if (m.optString("body").isNotEmpty() && m.optJSONObject("poll") == null) b.addView(Ui.text(c, m.optString("body"), 16f, Ui.ink).apply { maxWidth = d(260); setTextIsSelectable(true) })
             val ra = m.optJSONArray("reacts")
             if (ra != null && ra.length() > 0) b.addView(LinearLayout(c).apply { setPadding(0, d(6), 0, 0)
                 for (k in 0 until ra.length()) { val x = ra.getJSONObject(k)
@@ -331,7 +335,7 @@ class ChatActivity : AppCompatActivity() {
                     (b.getChildAt(0) as? TextView)?.takeIf { it.text == name }?.apply { setTextColor(Ui.nameColor(name) or 0xFF404040.toInt()); setTextColor((if (Ui.rose) listOf(0xFFF2B37A, 0xFFE8A0A8, 0xFFF5C98B, 0xFFE07A9A, 0xFFD9B38C) else listOf(0xFF00E5FF, 0xFFFFC93C, 0xFF7CFFB2, 0xFFFF8AD8, 0xFFB79CFF)).map { it.toInt() }[Math.abs(name.hashCode()) % 5]) }
                     val line = LinearLayout(c).apply { gravity = Gravity.BOTTOM }
                     line.addView(Ui.avatar(c, name, 38).apply { background = Ui.grad("#00E5FF", "#7C4DFF", r = d(19).toFloat()) })
-                    line.addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(6); marginEnd = d(50) })
+                    line.addView(b, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(8); marginEnd = d(24) })
                     row.addView(line, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END })
                 } else row.addView(b, LinearLayout.LayoutParams(-2, -2).apply { gravity = if (mine) Gravity.START else Gravity.END; if (mine) marginEnd = d(60) else marginStart = d(60) })
             } else if (room > 0) {
