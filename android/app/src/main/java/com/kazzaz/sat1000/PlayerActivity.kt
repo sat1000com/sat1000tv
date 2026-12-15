@@ -98,6 +98,8 @@ class PlayerActivity : AppCompatActivity() {
     private val recTick = object : Runnable { override fun run() { updateRec(); h.postDelayed(this, 1000) } }
     private fun updateRec() {
         if (!::recBtn.isInitialized) return
+        // main screen: no record button; only a small REC badge while recording
+        recBtn.visibility = if (Recorder.active) View.VISIBLE else View.GONE
         recBtn.text = when {
             !Recorder.active -> "⏺ تسجيل"
             Recorder.paused -> "⏸ متوقف • ${Recorder.bytes / 1048576} MB"
@@ -330,6 +332,7 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
             setOnItemClickListener { _, _, p, _ -> idx = p; hideList(); playCurrent() }
+            setOnTouchListener { _, _ -> bumpPanel(); false }
         }
         recRow = TextView(this).apply {
             textSize = 17f; setTextColor(Color.WHITE); isFocusable = true; gravity = Gravity.CENTER
@@ -337,8 +340,24 @@ class PlayerActivity : AppCompatActivity() {
             val normal = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0x33D32F2F); setStroke((2 * d).toInt(), 0xFFD32F2F.toInt()) }
             val focus = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0xAAD32F2F.toInt()); setStroke((3 * d).toInt(), Color.WHITE) }
             background = normal; setOnFocusChangeListener { _, f -> background = if (f) focus else normal }
-            setOnClickListener { recToggle(); recRowText() }
-            setOnLongClickListener { recStop(); recRowText(); true }
+            // phone: hold 3 s -> confirm dialog with a recording number; tap while recording = pause/resume
+            var downAt = 0L
+            val hold = object : Runnable { override fun run() {
+                val left = 3000 - (System.currentTimeMillis() - downAt)
+                if (left <= 0) { downAt = 0L; recRowText(); if (Recorder.active) confirmRec(true) else confirmRec(false) }
+                else { text = (if (Recorder.active) "⏹ إنهاء بعد " else "⏺ يبدأ بعد ") + "${(left + 999) / 1000} ث"; postDelayed(this, 200) } } }
+            setOnTouchListener { v, e ->
+                bumpPanel()
+                when (e.action) {
+                    MotionEvent.ACTION_DOWN -> { downAt = System.currentTimeMillis(); post(hold) }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { removeCallbacks(hold)
+                        if (downAt != 0L && e.action == MotionEvent.ACTION_UP) {
+                            if (Recorder.active) recToggle() else Toast.makeText(this@PlayerActivity, "اضغط مطوّلاً 3 ثوانٍ للتسجيل", Toast.LENGTH_SHORT).show()
+                            v.performClick() }
+                        downAt = 0L; recRowText() } }
+                true }
+            setOnClickListener { if (!phone) { recToggle(); recRowText() } }
+            setOnLongClickListener { if (!phone) { recStop(); recRowText() }; true }
             nextFocusDownId = View.generateViewId().also { chList.id = it }
         }
         panel.addView(recRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (10 * d).toInt() })
@@ -346,9 +365,21 @@ class PlayerActivity : AppCompatActivity() {
         return panel
     }
 
+    /** Recording confirmation with a number for this recording: نعم / لا */
+    private fun confirmRec(stop: Boolean) {
+        if (!recOn()) { askRecCode { confirmRec(stop) }; return }
+        val num = (1000..9999).random()
+        val msg = if (stop) "هل تريد إنهاء التسجيل وحفظه؟" else "رقم التسجيل: $num\nالقناة: ${list.getOrNull(idx)?.name ?: ""}\n\nهل أنت موافق على التسجيل؟"
+        android.app.AlertDialog.Builder(this).setTitle(if (stop) "⏹ إنهاء التسجيل" else "⏺ تسجيل").setMessage(msg)
+            .setPositiveButton("نعم") { _, _ -> if (stop) recStop() else { recToggle(); Toast.makeText(this, "⏺ التسجيل رقم $num", Toast.LENGTH_SHORT).show() }; recRowText() }
+            .setNegativeButton("لا", null).show()
+    }
+    /** Channel menu hides itself after 10 s without touching it. */
+    private val autoHide = Runnable { if (::chPanel.isInitialized) hideList() }
+    private fun bumpPanel() { h.removeCallbacks(autoHide); if (::chPanel.isInitialized && chPanel.visibility == View.VISIBLE) h.postDelayed(autoHide, 10000) }
     private fun showList() {
         h.removeCallbacks(hide); osd.visibility = View.GONE
-        chPanel.visibility = View.VISIBLE; recRowText()
+        chPanel.visibility = View.VISIBLE; recRowText(); bumpPanel()
         (chList.adapter as android.widget.BaseAdapter).notifyDataSetChanged()
         chList.requestFocus(); chList.setSelection(idx); chList.setItemChecked(idx, true)
     }
@@ -455,7 +486,7 @@ class PlayerActivity : AppCompatActivity() {
                     val held = event.eventTime - leftDown
                     if (held >= 8000) { leftFired = true; if (Recorder.active) recStop() else { recToggle() } }
                     else if (!recOn()) { }
-                    else if (held >= 1000 && recOn()) recBtn.text = (if (Recorder.active) "⏹ إنهاء التسجيل بعد " else "⏺ يبدأ التسجيل بعد ") + "${(8000 - held + 999) / 1000} ث"
+                    else if (held >= 1000 && recOn()) recBtn.apply { visibility = View.VISIBLE }.text = (if (Recorder.active) "⏹ إنهاء التسجيل بعد " else "⏺ يبدأ التسجيل بعد ") + "${(8000 - held + 999) / 1000} ث"
                 }
                 return true
             }
