@@ -19,6 +19,10 @@ jobs:
         with:
           name: SAT1000TV-apk
           path: android/app/build/outputs/apk/release/*.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Tinnitus-apk
+          path: android/tinnitus/build/outputs/apk/release/*.apk
       - name: Verify signature
         env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
         run: |
