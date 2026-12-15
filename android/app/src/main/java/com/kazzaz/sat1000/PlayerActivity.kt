@@ -30,6 +30,19 @@ import kotlin.math.abs
 class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
     private var lock: LockControls? = null
+    // ---------- volume boost (weak headphones): 0 / +5 / +10 / +15 / +20 dB ----------
+    private var boost: android.media.audiofx.LoudnessEnhancer? = null
+    private var boostSid = 0
+    private val boostSteps = intArrayOf(0, 500, 1000, 1500, 2000)
+    private fun boostLevel() = getSharedPreferences("sat", MODE_PRIVATE).getInt("boostLvl", 0).coerceIn(0, boostSteps.size - 1)
+    private fun boostText() = if (boostLevel() == 0) "🔊 تعلية الصوت: مطفأة" else "🔊 تعلية الصوت: +${boostSteps[boostLevel()] / 100} dB"
+    private fun applyBoost(sid: Int = boostSid) {
+        if (sid == 0) return
+        try {
+            if (boost == null || boostSid != sid) { boost?.release(); boost = android.media.audiofx.LoudnessEnhancer(sid); boostSid = sid }
+            boost?.setTargetGain(boostSteps[boostLevel()]); boost?.enabled = boostLevel() > 0
+        } catch (_: Exception) {}
+    }
     private data class Ch(val url: String, val name: String, val logo: String, val q: String = "", val g: String = "")
     private val list = mutableListOf<Ch>()
     private var idx = 0
@@ -100,7 +113,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun updateRec() {
         if (!::recBtn.isInitialized) return
         // main screen: no record button; only a small REC badge while recording
-        recBtn.visibility = if (Recorder.active) View.VISIBLE else View.GONE
+        recBtn.visibility = View.GONE
         recBtn.text = when {
             !Recorder.active -> "⏺ تسجيل"
             Recorder.paused -> "⏸ متوقف • ${Recorder.bytes / 1048576} MB"
@@ -108,7 +121,7 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
     private fun recOn() = getSharedPreferences("sat", MODE_PRIVATE).getString("recOn", "false") == "true"
-    private fun askRecCode(then: () -> Unit) = Lic.loginDialog(this, "👑 التسجيل ميزة مدفوعة") { recBtn.visibility = View.VISIBLE; then() }
+    private fun askRecCode(then: () -> Unit) = Lic.loginDialog(this, "👑 التسجيل ميزة مدفوعة") { then() }
     private fun recToggle() {
         if (!recOn()) { askRecCode { recToggle() }; return }
         when {
@@ -202,6 +215,7 @@ class PlayerActivity : AppCompatActivity() {
             view.player = p
             p.addListener(object : Player.Listener {
                 var retried = false
+                override fun onAudioSessionIdChanged(audioSessionId: Int) { applyBoost(audioSessionId) }
                 override fun onIsPlayingChanged(isPlaying: Boolean) { lock?.update(isPlaying = isPlaying || p.playWhenReady) }
                 override fun onPlayerError(error: PlaybackException) {
                     if (!retried) { retried = true; p.prepare(); p.play(); return }
@@ -252,6 +266,7 @@ class PlayerActivity : AppCompatActivity() {
             { player?.let { if (it.isPlaying) it.pause() else { if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() } } },
             { player?.let { if (it.playbackState == Player.STATE_IDLE || it.playerError != null || !it.isPlaying) { it.prepare(); it.play() } } })
         lock?.update(c.name, true)
+        player?.audioSessionId?.let { applyBoost(it) }
     }
 
     private fun change(step: Int) {
@@ -368,6 +383,17 @@ class PlayerActivity : AppCompatActivity() {
             setOnLongClickListener { if (!phone) { recStop(); recRowText() }; true }
             nextFocusDownId = View.generateViewId().also { chList.id = it }
         }
+        val boostRow = TextView(this).apply {
+            textSize = 17f; setTextColor(Color.WHITE); isFocusable = true; gravity = Gravity.CENTER; text = boostText()
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+            val normal = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0x332F9BFF); setStroke((2 * d).toInt(), 0xFF2F9BFF.toInt()) }
+            val focus = GradientDrawable().apply { cornerRadius = 12 * d; setColor(0xAA2F9BFF.toInt()); setStroke((3 * d).toInt(), Color.WHITE) }
+            background = normal; setOnFocusChangeListener { _, f -> background = if (f) focus else normal }
+            setOnClickListener { bumpPanel()
+                getSharedPreferences("sat", MODE_PRIVATE).edit().putInt("boostLvl", (boostLevel() + 1) % boostSteps.size).apply()
+                applyBoost(player?.audioSessionId ?: 0); text = boostText() }
+        }
+        panel.addView(boostRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * d).toInt() })
         panel.addView(recRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (10 * d).toInt() })
         panel.addView(chList, LinearLayout.LayoutParams(-1, 0, 1f))
         return panel
@@ -494,7 +520,7 @@ class PlayerActivity : AppCompatActivity() {
                     val held = event.eventTime - leftDown
                     if (held >= 8000) { leftFired = true; if (Recorder.active) recStop() else { recToggle() } }
                     else if (!recOn()) { }
-                    else if (held >= 1000 && recOn()) recBtn.apply { visibility = View.VISIBLE }.text = (if (Recorder.active) "⏹ إنهاء التسجيل بعد " else "⏺ يبدأ التسجيل بعد ") + "${(8000 - held + 999) / 1000} ث"
+                    else if (held >= 1000 && recOn()) recBtn.text = (if (Recorder.active) "⏹ إنهاء التسجيل بعد " else "⏺ يبدأ التسجيل بعد ") + "${(8000 - held + 999) / 1000} ث"
                 }
                 return true
             }
@@ -519,5 +545,5 @@ class PlayerActivity : AppCompatActivity() {
     private fun inPip() = android.os.Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode
     override fun onStop() { super.onStop(); if (isFinishing || (!bgEnabled() && !inPip())) player?.pause() }
     override fun onStart() { super.onStart(); player?.play() }
-    override fun onDestroy() { lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() { try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }
