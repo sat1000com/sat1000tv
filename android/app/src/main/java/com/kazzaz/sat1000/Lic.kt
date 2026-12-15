@@ -36,7 +36,9 @@ object Lic {
         JSONObject((if (con.responseCode < 400) con.inputStream else con.errorStream).bufferedReader().readText())
     } catch (e: Exception) { JSONObject().put("ok", false).put("net", true).put("msg", "تعذّر الاتصال بالسيرفر") }
 
-    fun ownM3u(c: Context) = if (isTest(c)) testUrl() else Repo.getStr(c, "ownM3u")
+    /** User's own external M3U link (typed in Settings) wins over the one from the panel. */
+    fun extM3u(c: Context) = Repo.getStr(c, "extM3u")
+    fun ownM3u(c: Context) = if (isTest(c)) testUrl() else extM3u(c).ifEmpty { Repo.getStr(c, "ownM3u") }
     /** Test server: a full M3U link, or Xtream login (host + port + username + password). */
     private fun testUrl(): String { val t = test() ?: return ""
         val host = t.optString("host").trim().trimEnd('/'); val u = t.optString("user").trim(); val pw = t.optString("pass").trim()

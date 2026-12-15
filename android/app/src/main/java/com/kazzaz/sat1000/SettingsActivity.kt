@@ -249,6 +249,21 @@ class SettingsActivity : AppCompatActivity() {
             c.addView(btnRow(btn("🔄 إعادة تحميل سيرفر التجربة", 0xFFF0CF74.toInt(), true) { reload() }))
         }
         if (!on) c.addView(codeBox("كود التفعيل", 0xFFD9B44A.toInt()) { Lic.tryCode(this, it) { render() } })
+        if (on && !Lic.isTest(this)) {
+            // external M3U link: the subscriber pastes any M3U / IPTV panel link (get.php?…type=m3u_plus)
+            c.addView(Ui.text(this, "🔗 رابط M3U خارجي" + if (Lic.extM3u(this).isNotEmpty()) " ✅" else "", 14f, Color.WHITE, true))
+            val et = EditText(this).apply { hint = "http://…/get.php?username=…&password=…&type=m3u_plus"; setText(Lic.extM3u(this@SettingsActivity))
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI; setTextColor(Color.WHITE); setHintTextColor(0x66FFFFFF); textSize = 13f
+                textDirection = View.TEXT_DIRECTION_LTR; isSingleLine = true
+                background = Ui.focusBg(context, 0x55000000, 0x88000000.toInt(), Ui.GOLD, d(10f).toFloat()); setPadding(d(12f), d(8f), d(12f), d(8f)) }
+            c.addView(et, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(6f) })
+            c.addView(btnRow(
+                btn("💾 حفظ وتحميل", ONE, true) {
+                    val u = et.text.toString().trim()
+                    if (!u.startsWith("http")) { toast("الرابط لازم يبدأ بـ http"); return@btn }
+                    Repo.putStr(this, "extM3u", u); setFlag("useOwn", true); toast("⏳ جارِ تحميل القائمة…"); reload() },
+                btn("🗑 حذف الرابط", ONE, false) { Repo.putStr(this, "extM3u", ""); toast("تم حذف الرابط"); reload() }))
+        }
         if (on && Lic.ownM3u(this).isNotEmpty()) {
             val own = Lic.useOwn(this)
             c.addView(Ui.text(this, "📺 القنوات المعروضة:", 13f, 0xFFAAB4C8.toInt()))
