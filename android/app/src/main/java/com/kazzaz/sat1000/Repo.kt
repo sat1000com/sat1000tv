@@ -256,5 +256,5 @@ object Repo {
         return !had
     }
 
-    fun verNum(v: String) = v.split(".").map { it.toIntOrNull() ?: 0 }.let { (it + listOf(0, 0, 0)).take(3) }.fold(0L) { a, n -> a * 1000 + n }
+    fun verNum(v: String) = v.split(".").map { it.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: 0 }.let { (it + listOf(0, 0, 0)).take(3) }.fold(0L) { a, n -> a * 1000 + n }
 }

@@ -1,11 +1,12 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+val VC = 96   // bump this one number for every release (full and lite)
 android {
     namespace = "com.kazzaz.sat1000"
     compileSdk = 35
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 23; targetSdk = 34
-        versionCode = 96; versionName = "10.8"
+        versionCode = VC; versionName = "10.8"
     }
     flavorDimensions += "size"
     productFlavors {
@@ -13,7 +14,7 @@ android {
         create("full") { dimension = "size"; manifestPlaceholders["appLabel"] = "SAT 1000 TV"; ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") } }
         // lite: light phone app, same features, installs next to the full one
         create("lite") {
-            dimension = "size"; applicationIdSuffix = ".lite"; versionNameSuffix = "-lite"
+            dimension = "size"; applicationIdSuffix = ".lite"; versionNameSuffix = "-lite"; versionCode = 1000 + VC
             manifestPlaceholders["appLabel"] = "SAT 1000 Lite"; ndk { abiFilters += listOf("arm64-v8a") }
         }
     }
