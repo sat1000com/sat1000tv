@@ -113,7 +113,7 @@ class HomeActivity : AppCompatActivity() {
         head.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(this@HomeActivity, 14f) })
         val tools = Ui.row(this, true).apply { gravity = Gravity.CENTER_HORIZONTAL }
         val icons = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        listOf(R.drawable.ic_search to { openList("live", true) }, R.drawable.ic_sun to { startActivity(Intent(this, SettingsActivity::class.java).putExtra("tab", "look")) }, R.drawable.ic_power to { finishAffinity() }).forEach { (r, f) ->
+        listOf(R.drawable.ic_search to { openList("live", true) }, R.drawable.ic_sun to { startActivity(Intent(this, SettingsActivity::class.java).putExtra("tab", "look")) }, R.drawable.ic_power to { exitApp(true) }).forEach { (r, f) ->
             icons.addView(icon(r, Color.WHITE, z(30f)).apply {
                 isFocusable = true; isClickable = true; setPadding(Ui.dp(context, 7f), Ui.dp(context, 7f), Ui.dp(context, 7f), Ui.dp(context, 7f))
                 background = android.graphics.drawable.StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_focused), Ui.round(0x332F9BFF.toInt(), Ui.dp(context, 22f).toFloat(), lighten(acc), Ui.dp(context, 2f))); addState(intArrayOf(), Ui.round(0, 1f)) }
@@ -272,6 +272,50 @@ class HomeActivity : AppCompatActivity() {
 
     private fun focusFirst() { if (gateView != null || bcShowing) return; (grid.getChildAt(0) as? LinearLayout)?.getChildAt(0)?.requestFocus() }
 
+    // ---------- exit ad (set from the admin panel: exitAdOn / exitAdTitle / exitAdText / exitAdVideo / exitAdUrl / exitAdSec) ----------
+    private var exitView: View? = null
+    private var exitAll = false
+    private fun closeNow(all: Boolean) { if (all) finishAffinity() else finish() }
+    private fun exitApp(all: Boolean) {
+        val c = Repo.cfg
+        if (!c.optBoolean("exitAdOn", false) || exitView != null) { closeNow(all); return }
+        exitAll = all
+        val d = { v: Float -> Ui.dp(this, v) }
+        val g = FrameLayout(this).apply { isClickable = true; setBackgroundColor(0xEE000000.toInt()) }
+        val box = Ui.row(this, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(16f), d(14f), d(16f), d(14f))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF0E1B3D.toInt(), 0xFF070B18.toInt())).apply { cornerRadius = d(18f).toFloat(); setStroke(d(2f), Ui.GOLD) } }
+        c.optString("exitAdTitle").takeIf { it.isNotBlank() }?.let { box.addView(Ui.text(this, it, z(24f), Ui.GOLD, true).apply { gravity = Gravity.CENTER }) }
+        val vid = c.optString("exitAdVideo").trim()
+        var pl: androidx.media3.exoplayer.ExoPlayer? = null
+        if (vid.isNotEmpty()) {
+            val pv = androidx.media3.ui.PlayerView(this).apply { useController = false; setBackgroundColor(Color.BLACK) }
+            pl = androidx.media3.exoplayer.ExoPlayer.Builder(this).build().also { p ->
+                pv.player = p; p.setMediaItem(androidx.media3.common.MediaItem.fromUri(vid)); p.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE; p.prepare(); p.play() }
+            val w = (resources.displayMetrics.widthPixels * if (phone) 0.8f else 0.5f).toInt()
+            box.addView(pv, LinearLayout.LayoutParams(w, w * 9 / 16).apply { topMargin = d(8f) })
+        }
+        c.optString("exitAdText").takeIf { it.isNotBlank() }?.let { box.addView(Ui.text(this, it, z(17f), Color.WHITE).apply { gravity = Gravity.CENTER; setPadding(0, d(8f), 0, 0) }) }
+        val btns = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER; setPadding(0, d(10f), 0, 0) }
+        val url = c.optString("exitAdUrl").trim()
+        if (url.isNotEmpty()) btns.addView(goldBtn(c.optString("exitAdBtn").ifBlank { "التفاصيل" }, true) {
+            try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) {} })
+        val sec = c.optInt("exitAdSec", 0).coerceIn(0, 30)
+        val exitB = goldBtn("خروج", false) { pl?.release(); closeNow(all) }
+        btns.addView(exitB, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(12f) })
+        val stay = goldBtn("رجوع", false) { pl?.release(); root.removeView(g); exitView = null; focusFirst() }
+        btns.addView(stay, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(12f) })
+        box.addView(btns)
+        if (sec > 0) { exitB.isEnabled = false; exitB.alpha = 0.5f
+            var left = sec; exitB.text = "خروج ($left)"
+            val tick = object : Runnable { override fun run() { left--; if (left <= 0) { exitB.text = "خروج"; exitB.isEnabled = true; exitB.alpha = 1f } else { exitB.text = "خروج ($left)"; exitB.postDelayed(this, 1000) } } }
+            exitB.postDelayed(tick, 1000) }
+        val sc = android.widget.ScrollView(this).apply { isFillViewport = true }
+        val wrap = FrameLayout(this); wrap.addView(box, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); sc.addView(wrap)
+        g.addView(sc, FrameLayout.LayoutParams(-1, -1))
+        root.addView(g, FrameLayout.LayoutParams(-1, -1)); exitView = g
+        exitB.requestFocus()
+    }
+
     private fun maintenance() {
         root.removeAllViews()
         root.addView(Ui.text(this, Repo.cfg.optString("maintenanceMsg", "التطبيق تحت الصيانة"), 26f, Color.WHITE, true).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1))
@@ -287,7 +331,8 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK && bcShowing) return true
-        if (keyCode == KeyEvent.KEYCODE_BACK) { finish(); return true }
+        if (keyCode == KeyEvent.KEYCODE_BACK && exitView != null) { closeNow(exitAll); return true }
+        if (keyCode == KeyEvent.KEYCODE_BACK) { exitApp(false); return true }
         return super.onKeyDown(keyCode, event)
     }
 }

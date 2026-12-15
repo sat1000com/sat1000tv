@@ -86,6 +86,14 @@ pre{background:#0a0618;padding:12px;border-radius:10px;overflow:auto;max-height:
 <section id="t-update"><div class="card">
 <div class="sw"><input type="checkbox" data-k="maintenance" id="mt"><label for="mt" style="margin:0">وضع الصيانة (يغلق التطبيق مع رسالة)</label></div>
 <label>رسالة الصيانة</label><input data-k="maintenanceMsg">
+<hr><h3 style="margin:8px 0">إعلان عند الخروج من التطبيق</h3>
+<div class="sw"><input type="checkbox" data-k="exitAdOn" id="xa"><label for="xa" style="margin:0">إظهار إعلان عند إغلاق التطبيق</label></div>
+<label>عنوان الإعلان</label><input data-k="exitAdTitle">
+<label>نص الإعلان</label><textarea data-k="exitAdText"></textarea>
+<label>رابط مقطع الفيديو (mp4 أو m3u8)</label><input data-k="exitAdVideo" placeholder="https://...">
+<label>رابط زر التفاصيل (اختياري)</label><input data-k="exitAdUrl" placeholder="https://...">
+<label>نص زر التفاصيل</label><input data-k="exitAdBtn" placeholder="التفاصيل">
+<label>ثواني الانتظار قبل تفعيل زر الخروج (0 = فوراً)</label><input data-k="exitAdSec" type="number" min="0" max="30">
 <label>أحدث إصدار (يظهر للمستخدمين إشعار تحديث اختياري)</label><input data-k="latestVersion">
 <label>ما الجديد في التحديث</label><textarea data-k="changelog"></textarea>
 <label>أقل إصدار مسموح (يطلب التحديث لما دونه)</label><input data-k="minVersion">

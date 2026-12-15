@@ -138,7 +138,7 @@ class PlayerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val root = FrameLayout(this)
-        val view = PlayerView(this)
+        val view = PlayerView(this).apply { tag = "pv" }
         root.addView(view)
         pv = view; view.controllerShowTimeoutMs = 1500; view.controllerHideOnTouch = true
         val d = resources.displayMetrics.density
@@ -463,8 +463,22 @@ class PlayerActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    private fun bgEnabled() = getSharedPreferences("sat", MODE_PRIVATE).getString("bg", "false") == "true"
-    override fun onStop() { super.onStop(); if (!bgEnabled() || isFinishing) player?.pause() }
+    /** Phone: keep playing with the screen off by default; TV keeps the old setting (off). */
+    private val phone by lazy { resources.configuration.smallestScreenWidthDp < 600 }
+    private fun bgEnabled() = getSharedPreferences("sat", MODE_PRIVATE).getString("bg", if (phone) "true" else "false") == "true"
+    private fun pipOk() = phone && android.os.Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
+    private fun enterPip() {
+        if (!pipOk() || player?.isPlaying != true) return
+        try { enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()) } catch (_: Exception) {}
+    }
+    /** Home button on a phone: the channel keeps playing in a small floating window over the home screen. */
+    override fun onUserLeaveHint() { super.onUserLeaveHint(); enterPip() }
+    override fun onPictureInPictureModeChanged(inPip: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(inPip, newConfig)
+        (window.decorView.findViewWithTag<View>("pv") as? PlayerView)?.useController = !inPip
+    }
+    private fun inPip() = android.os.Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode
+    override fun onStop() { super.onStop(); if (isFinishing || (!bgEnabled() && !inPip())) player?.pause() }
     override fun onStart() { super.onStart(); player?.play() }
     override fun onDestroy() { LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }
