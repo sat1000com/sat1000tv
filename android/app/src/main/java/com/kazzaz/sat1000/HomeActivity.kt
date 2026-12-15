@@ -154,7 +154,7 @@ class HomeActivity : AppCompatActivity() {
         capRow.addView(line().apply { rotation = 180f }, LinearLayout.LayoutParams(0, Ui.dp(this, 2f), 1f))
         col.addView(capRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@HomeActivity, 12f); bottomMargin = Ui.dp(this@HomeActivity, 8f) })
         grid = Ui.row(this, true)
-        col.addView(grid, if (phone) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(-1, 0, 1f))
+        col.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))   // tiles fill the rest of the screen (phone too)
         buildTiles(acc)
         applyCfg()
     }
@@ -173,8 +173,8 @@ class HomeActivity : AppCompatActivity() {
                     isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
                     setPadding(Ui.dp(context, z(26f)), 0, Ui.dp(context, z(20f)), 0)
                     background = glowBg(acc, Ui.dp(context, 18f).toFloat())
-                    addView(icon(ic.toInt(), iconCol, z(46f)))
-                    addView(Ui.text(context, Repo.sectionTitle(k, def), if (phone) 16f else 22f, Color.WHITE, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER },
+                    addView(icon(ic.toInt(), iconCol, if (phone) 40f else 46f))
+                    addView(Ui.text(context, Repo.sectionTitle(k, def), if (phone) 21f else 22f, Color.WHITE, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER },
                         LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 10f) })
                     setOnClickListener { open(k) }
                     setOnFocusChangeListener { v, f -> if (f) { cap.text = caps[k]; v.animate().scaleX(1.04f).scaleY(1.04f).setDuration(90).start() } else v.animate().scaleX(1f).scaleY(1f).setDuration(90).start() }
@@ -182,7 +182,8 @@ class HomeActivity : AppCompatActivity() {
                 r.addView(t, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(Ui.dp(this@HomeActivity, 7f), Ui.dp(this@HomeActivity, 7f), Ui.dp(this@HomeActivity, 7f), Ui.dp(this@HomeActivity, 7f)) })
             }
             repeat(per - rowItems.size) { r.addView(View(this), LinearLayout.LayoutParams(0, -1, 1f)) }
-            grid.addView(r, if (phone) LinearLayout.LayoutParams(-1, Ui.dp(this, 64f)) else LinearLayout.LayoutParams(-1, 0, 1f))
+            if (phone) r.minimumHeight = Ui.dp(this, 84f)
+            grid.addView(r, LinearLayout.LayoutParams(-1, 0, 1f))
         }
     }
 
