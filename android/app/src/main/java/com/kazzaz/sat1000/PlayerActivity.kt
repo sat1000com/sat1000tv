@@ -203,6 +203,8 @@ class PlayerActivity : AppCompatActivity() {
                 var retried = false
                 override fun onPlayerError(error: PlaybackException) {
                     if (!retried) { retried = true; p.prepare(); p.play(); return }
+                    // keep the connection: in the background / floating window, reconnect every 5 s instead of stopping
+                    if (phone && (!hasWindowFocus() || inPip())) { h.postDelayed({ player?.let { it.prepare(); it.play() } }, 5000); return }
                     if (diagOn()) diagReport(error) else Toast.makeText(this@PlayerActivity, "تعذّر تشغيل البث", Toast.LENGTH_LONG).show()
                 }
                 override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
