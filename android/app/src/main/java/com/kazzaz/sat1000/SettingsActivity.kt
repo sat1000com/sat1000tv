@@ -119,7 +119,10 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     // ---- building blocks ----
-    private fun card(icon: String, title: String, sub: String, color: Int, vip: Boolean = false): LinearLayout {
+    /** One unified accent colour for every settings card and button (gold, the app's own colour). */
+    private val ONE = Ui.GOLD
+    private fun card(icon: String, title: String, sub: String, colorIgnored: Int, vip: Boolean = false): LinearLayout {
+        val color = ONE
         val c = Ui.row(this, true).apply {
             gravity = Gravity.START; setPadding(d(14f), d(12f), d(14f), d(12f))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x16FFFFFF, 0x06FFFFFF)).apply { cornerRadius = d(14f).toFloat(); setStroke(d(1f), (color and 0x00FFFFFF) or 0x66000000) }
@@ -135,9 +138,10 @@ class SettingsActivity : AppCompatActivity() {
         c.addView(h, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) })
         return c
     }
-    private fun btn(t: String, color: Int, filled: Boolean, onClick: () -> Unit) = Button(this).apply {
+    private fun btn(t: String, colorIgnored: Int, filled: Boolean, onClick: () -> Unit) = Button(this).apply {
+        val color = ONE
         text = t; isAllCaps = false; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); stateListAnimator = null
-        setTextColor(if (filled) Color.WHITE else color); setPadding(d(14f), d(6f), d(14f), d(6f)); minHeight = d(40f); minimumHeight = d(40f)
+        setTextColor(if (filled) 0xFF1B1300.toInt() else color); setPadding(d(14f), d(6f), d(14f), d(6f)); minHeight = d(40f); minimumHeight = d(40f)
         background = Ui.focusBg(context, if (filled) color else 0x22000000, if (filled) color else (color and 0x00FFFFFF) or 0x55000000, Color.WHITE, d(20f).toFloat())
         setOnClickListener { onClick() }
     }
@@ -151,7 +155,8 @@ class SettingsActivity : AppCompatActivity() {
             addView(r, LinearLayout.LayoutParams(-1, -2))
         }
     }
-    private fun codeBox(hint: String, color: Int, ok: (String) -> Unit): View {
+    private fun codeBox(hint: String, colorIgnored: Int, ok: (String) -> Unit): View {
+        val color = ONE
         if (Lic.userMode()) return btnRow(btn("🔑 تسجيل الدخول", color, true) { Lic.loginDialog(this, "🔑 تسجيل الدخول") { render() } })
         val et = EditText(this).apply { this.hint = hint; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD; setTextColor(Color.WHITE); setHintTextColor(0x88FFFFFF.toInt()); textSize = 14f
             background = Ui.focusBg(context, 0x55000000, 0x88000000.toInt(), Ui.GOLD, d(10f).toFloat()); setPadding(d(12f), d(6f), d(12f), d(6f)) }
@@ -170,7 +175,7 @@ class SettingsActivity : AppCompatActivity() {
     }
     private fun cSpeed(): View {
         val c = card("🚀", "فحص سرعة الإنترنت", "اضغط لقياس سرعة التحميل", 0xFF22C55E.toInt())
-        val res = Ui.text(this, "", 14f, 0xFF7CFFB2.toInt())
+        val res = Ui.text(this, "", 14f, 0xFFF0CF74.toInt())
         c.addView(btnRow(btn("⚡ فحص السرعة", 0xFF22C55E.toInt(), true) {
             res.text = "⏳ جارِ الفحص..."
             Thread {
@@ -237,11 +242,11 @@ class SettingsActivity : AppCompatActivity() {
     private fun cLic(): View {
         val on = Lic.active(this)
         val c = card("🔑", "الاشتراك", if (on) (if (Lic.isTest(this)) "🧪 جهاز التجربة مفعّل من لوحة التحكم" else "✅ مفعّل حتى ${Lic.expText(this)} — كل المميزات المدفوعة مفتوحة") else (if (Lic.userMode()) "سجّل الدخول باسم المستخدم وكلمة المرور" else "أدخل كود التفعيل") + " لفتح كل المميزات المدفوعة: التسجيل، الترجمة الفورية، التشخيص، التعديل", 0xFFD9B44A.toInt(), vip = true)
-        c.addView(Ui.text(this, (if (Lic.isTest(this)) "🧪 جهاز تجربة — " else "") + "معرّف الجهاز (MAC): " + Lic.mac(this), 13f, 0xFF7CFFB2.toInt()).apply { textDirection = View.TEXT_DIRECTION_LTR })
+        c.addView(Ui.text(this, (if (Lic.isTest(this)) "🧪 جهاز تجربة — " else "") + "معرّف الجهاز (MAC): " + Lic.mac(this), 13f, 0xFFF0CF74.toInt()).apply { textDirection = View.TEXT_DIRECTION_LTR })
         if (Lic.isTest(this)) {
             val u = Lic.ownM3u(this)
             c.addView(Ui.text(this, if (u.isEmpty()) "🧪 لا يوجد سيرفر تجربة — تظهر قنواتنا المجانية" else "🧪 سيرفر التجربة: " + u.substringAfter("://").substringBefore("/") + " — القنوات المحمّلة: " + Repo.data.values.sumOf { it.size }, 13f, 0xFFAAB4C8.toInt()))
-            c.addView(btnRow(btn("🔄 إعادة تحميل سيرفر التجربة", 0xFF7CFFB2.toInt(), true) { reload() }))
+            c.addView(btnRow(btn("🔄 إعادة تحميل سيرفر التجربة", 0xFFF0CF74.toInt(), true) { reload() }))
         }
         if (!on) c.addView(codeBox("كود التفعيل", 0xFFD9B44A.toInt()) { Lic.tryCode(this, it) { render() } })
         if (on && Lic.ownM3u(this).isNotEmpty()) {
@@ -262,7 +267,7 @@ class SettingsActivity : AppCompatActivity() {
         if (!paid) { c.addView(codeBox("كود التفعيل", 0xFF0EA5E9.toInt()) { Lic.tryCode(this, it) { render() } }); return c }
         c.addView(Ui.text(this, "لغة القناة:", 13f, 0xFFAAB4C8.toInt()))
         c.addView(btnRow(*LiveCaptions.LANGS.map { (k, t) -> btn(t, 0xFF0EA5E9.toInt(), l == k) { Repo.putStr(this, "liveTrLang", k); render() } }.toTypedArray()), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) })
-        val st = Ui.text(this, if (LiveCaptions.modelReady(this)) "✅ نموذج ${LiveCaptions.LANGS[l]} جاهز" else (if (LiveCaptions.addonReady(this)) "⬇ يحتاج تنزيل لغة ${LiveCaptions.LANGS[l]} مرة واحدة (~40 MB)" else "⬇ إضافة مدفوعة تُنزَّل داخل التطبيق مرة واحدة (المحرك ~8 MB + اللغة ~40 MB)"), 12f, 0xFF7CFFB2.toInt())
+        val st = Ui.text(this, if (LiveCaptions.modelReady(this)) "✅ نموذج ${LiveCaptions.LANGS[l]} جاهز" else (if (LiveCaptions.addonReady(this)) "⬇ يحتاج تنزيل لغة ${LiveCaptions.LANGS[l]} مرة واحدة (~40 MB)" else "⬇ إضافة مدفوعة تُنزَّل داخل التطبيق مرة واحدة (المحرك ~8 MB + اللغة ~40 MB)"), 12f, 0xFFF0CF74.toInt())
         c.addView(st)
         c.addView(btnRow(
             btn("✅ تشغيل", 0xFF0EA5E9.toInt(), on) {
