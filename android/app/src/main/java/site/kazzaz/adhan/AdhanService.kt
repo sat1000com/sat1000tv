@@ -24,7 +24,7 @@ class AdhanService : Service() {
             channels(c)
             val pi = PendingIntent.getActivity(c, 3, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             runCatching { NotificationManagerCompat.from(c).notify(20 + i, NotificationCompat.Builder(c, CH_PRE).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("اقترب موعد صلاة ${Times.NAMES[i]}").setContentText("بعد ${Sched.before(c)} دقائق — ${Times.city(c)}")
+                .also { I18n.init(c) }.setContentTitle(I18n.t("اقترب موعد صلاة ${Times.NAMES[i]}")).setContentText(I18n.t("بعد ${Sched.before(c)} دقائق — ${Times.city(c)}"))
                 .setContentIntent(pi).setAutoCancel(true).build()) }
         }
         /** ملف صوت الأذان المحفوظ (يُنزّل من لوحة التحكم) */
@@ -88,10 +88,10 @@ class AdhanService : Service() {
         val idx = i?.getIntExtra("i", 0) ?: 0
         val stop = PendingIntent.getService(this, 9, Intent(this, AdhanService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
         val open = PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val title = if (idx == 1) "حان وقت الشروق" else "حان الآن موعد أذان ${Times.NAMES[idx]}"
+        I18n.init(this); val title = I18n.t(if (idx == 1) "حان وقت الشروق" else "حان الآن موعد أذان ${Times.NAMES[idx]}")
         val n = NotificationCompat.Builder(this, CH).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(title)
-            .setContentText("حسب التوقيت المحلي لمدينة ${Times.city(this)}").setContentIntent(open).setDeleteIntent(stop)
-            .addAction(android.R.drawable.ic_media_pause, "إيقاف الأذان", stop).setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setContentText(I18n.t("حسب التوقيت المحلي لمدينة") + " " + Times.city(this)).setContentIntent(open).setDeleteIntent(stop)
+            .addAction(android.R.drawable.ic_media_pause, I18n.t("إيقاف الأذان"), stop).setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX).setOngoing(false).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(77, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(77, n)
         val mode = Times.p(this).getInt("mode$idx", if (idx == 1) 1 else 0) // 0 أذان كامل، 1 تنبيه قصير، 2 صامت

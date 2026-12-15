@@ -22,8 +22,8 @@ import java.util.*
 import kotlin.math.*
 
 class MainActivity : AppCompatActivity(), SensorEventListener {
-    private val NAVY = Color.parseColor("#0E1A33"); private val CARD = Color.parseColor("#1B2A4A"); private val GOLD = Color.parseColor("#E8C26A")
-    private val GREEN = Color.parseColor("#1FA37A"); private val MUTED = Color.parseColor("#A9B4CC")
+    private val NAVY get() = Theme.bg; private val CARD get() = Theme.card; private val GOLD get() = Theme.gold
+    private val GREEN get() = Theme.accent; private val MUTED get() = Theme.muted
     private lateinit var content: FrameLayout
     private val tabs = mutableListOf<TextView>()
     private val h = Handler(Looper.getMainLooper())
@@ -37,12 +37,15 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun bg(c: Int, r: Int = 18, stroke: Int = 0) = GradientDrawable().apply { setColor(c); cornerRadius = dp(r).toFloat(); if (stroke != 0) setStroke(dp(1), stroke) }
     private fun tv(s: String, size: Float, color: Int = Color.WHITE, bold: Boolean = false) = TextView(this).apply {
-        text = s; textSize = size; setTextColor(color); if (bold) typeface = Typeface.DEFAULT_BOLD }
-    private fun card() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = bg(CARD, 20, Color.parseColor("#2C3D63")); setPadding(dp(16), dp(14), dp(16), dp(14)) }
+        text = I18n.t(s); textSize = size; setTextColor(color); if (bold) typeface = Typeface.DEFAULT_BOLD }
+    private fun card() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = bg(CARD, 20, Theme.stroke); setPadding(dp(16), dp(14), dp(16), dp(14)) }
     private fun lp(top: Int = 12) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) }
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
+        I18n.init(this); Theme.apply(this)
+        window.decorView.layoutDirection = if (I18n.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        window.statusBarColor = NAVY
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(NAVY) }
         content = FrameLayout(this); root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         val bar = LinearLayout(this).apply { setBackgroundColor(Color.WHITE); setPadding(0, dp(6), 0, dp(6)) }
@@ -53,7 +56,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         root.addView(bar); setContentView(root)
         AdhanService.channels(this)
         if (Build.VERSION.SDK_INT >= 33) ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        if (!Times.p(this).getBoolean("located", false)) locate()
+        if (!Times.p(this).getBoolean("located", false) || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) locate()
         show(intent.getIntExtra("tab", 0).let { if (it == 2) 3 else it }); loadConfig()
     }
 
@@ -74,14 +77,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         col.addView(tv(Times.city(this), 30f, GOLD, true).apply { gravity = Gravity.CENTER; setOnClickListener { locate() } })
         val date = tv("", 14f, MUTED).apply { gravity = Gravity.CENTER }; col.addView(date)
         // بطاقة الصلاة القادمة
-        val nc = card().apply { gravity = Gravity.CENTER; background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#1FA37A"), Color.parseColor("#13785A"))).apply { cornerRadius = dp(22).toFloat() } }
+        val nc = card().apply { gravity = Gravity.CENTER; background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Theme.accent, Theme.accent2)).apply { cornerRadius = dp(22).toFloat() } }
         val nTitle = tv("", 16f, Color.WHITE, true).apply { gravity = Gravity.CENTER }
         val nCount = tv("--:--:--", 46f, Color.WHITE, true).apply { gravity = Gravity.CENTER; typeface = Typeface.create(Typeface.DEFAULT_BOLD, Typeface.BOLD) }
         val nAt = tv("", 14f, Color.parseColor("#D8F5EA")).apply { gravity = Gravity.CENTER }
         val prog = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000; progressTintList = android.content.res.ColorStateList.valueOf(GOLD); progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#33FFFFFF")) }
         nc.addView(nTitle); nc.addView(nCount); nc.addView(nAt); nc.addView(prog, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(10) }); col.addView(nc, lp(14))
         val daily = card().apply { visibility = View.GONE }; col.addView(daily, lp(14))
-        Thread { val r = runCatching { JSONObject(URL("https://kazzaz.site/adhan-app/ai.php?a=daily").readText()) }.getOrNull()
+        Thread { val r = runCatching { JSONObject(URL("https://kazzaz.site/adhan-app/ai.php?a=daily&lang=" + I18n.lang).readText()) }.getOrNull()
             runOnUiThread { if (r?.optBoolean("ok") == true) { daily.visibility = View.VISIBLE; val lines = r.optString("text").trim().lines()
                 daily.addView(tv("✨ خاطرة اليوم", 13f, GREEN, true)); daily.addView(tv(lines.first().replace("#", "").trim(), 18f, GOLD, true).apply { setPadding(0, dp(4), 0, dp(6)) })
                 daily.addView(tv(lines.drop(1).joinToString("\n").trim(), 15f, Color.WHITE).apply { setLineSpacing(0f, 1.35f) })
@@ -93,11 +96,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val status = tv("", 13f, MUTED).apply { gravity = Gravity.CENTER; setPadding(0, dp(12), 0, 0) }; col.addView(status)
         fun fill() {
             val d = day ?: return
-            date.text = SimpleDateFormat("EEEE، d MMMM yyyy", ar).format(Date()) + " · " + d.hijri
+            date.text = SimpleDateFormat(if (I18n.rtl) "EEEE، d MMMM yyyy" else "EEEE, d MMMM yyyy", I18n.locale).format(Date()) + " · " + d.hijri
             list.removeAllViews()
             val nx = Times.next(this, false, true)?.first
             d.times.forEachIndexed { i, t ->
-                val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(12), dp(10), dp(12)); if (i == nx) background = bg(Color.parseColor("#24406B"), 12) }
+                val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(12), dp(10), dp(12)); if (i == nx) background = bg(Theme.hl, 12) }
                 row.addView(tv(Times.NAMES[i], 18f, if (i == nx) GOLD else Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
                 row.addView(tv(SimpleDateFormat("HH:mm", en).format(Date(t)), 20f, if (i == nx) GOLD else Color.WHITE, true))
                 val bell = tv(if (Sched.enabled(this, i)) "  🔔" else "  🔕", 20f).apply { setOnClickListener {
@@ -109,7 +112,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 val left = ((r - System.currentTimeMillis()) / 86400000.0).let { ceil(it).toInt() }
                 rTitle.text = if (d.hijriMonth == 9) "🌙 رمضان كريم" else "🌙 متبقي على رمضان ${if (d.hijriMonth >= 9) d.hijriYear + 1 else d.hijriYear}"
                 rDays.text = if (d.hijriMonth == 9) "اليوم ${d.hijri.split(" ")[0]} من رمضان" else "$left يوم"
-                rDays.append("\n"); rDays.append(SpannableHelper.small("التاريخ المتوقع ${SimpleDateFormat("d MMMM yyyy", ar).format(Date(r))}، وقد يختلف يوماً حسب رؤية الهلال"))
+                rDays.append("\n"); rDays.append(SpannableHelper.small("التاريخ المتوقع ${SimpleDateFormat("d MMMM yyyy", I18n.locale).format(Date(r))}، وقد يختلف يوماً حسب رؤية الهلال"))
             } }.start()
         }
         val run = object : Runnable { override fun run() {
@@ -144,17 +147,17 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val msgs = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; col.addView(msgs, lp(10))
         fun bubble(role: String, t: String) { val me = role == "user"
             msgs.addView(tv(t, 16f, Color.WHITE).apply { setLineSpacing(0f, 1.3f); setTextIsSelectable(true); setPadding(dp(14), dp(10), dp(14), dp(10))
-                background = if (me) GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(GREEN, Color.parseColor("#13785A"))).apply { cornerRadius = dp(18).toFloat() } else bg(CARD, 18, Color.parseColor("#2C3D63")) },
+                background = if (me) GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Theme.accent, Theme.accent2)).apply { cornerRadius = dp(18).toFloat() } else bg(CARD, 18, Theme.stroke) },
                 LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8); gravity = if (me) Gravity.START else Gravity.END; if (me) marginEnd = dp(40) else marginStart = dp(20) }) }
         if (chat.isEmpty()) bubble("assistant", "السلام عليكم 🌙 أنا مساعد أذان بلدنا. كيف أقدر أساعدك اليوم؟")
         chat.forEach { bubble(it.first, it.second) }
         val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val sugg = listOf("ما فضل صلاة الفجر؟", "علّمني أذكار الصباح", "كيف أخشع في الصلاة؟", "اشرح لي سورة الفاتحة باختصار", "ما الذي يُقال بعد الأذان؟")
-        if (chat.isEmpty()) sugg.forEach { q -> chips.addView(tv("💬 $q", 14f, GOLD).apply { setPadding(dp(14), dp(9), dp(14), dp(9)); background = bg(Color.parseColor("#142440"), 16, Color.parseColor("#2C3D63"))
+        if (chat.isEmpty()) sugg.forEach { q -> chips.addView(tv("💬 $q", 14f, GOLD).apply { setPadding(dp(14), dp(9), dp(14), dp(9)); background = bg(Theme.hl, 16, Theme.stroke)
             setOnClickListener { ask(q, msgs, chips, sv, ::bubble) } }, lp(6)) }
         col.addView(chips)
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(14), 0, 0) }
-        val input = EditText(this).apply { hint = "اكتب سؤالك..."; setTextColor(Color.WHITE); setHintTextColor(MUTED); background = bg(CARD, 24, Color.parseColor("#2C3D63")); setPadding(dp(16), dp(12), dp(16), dp(12)) }
+        val input = EditText(this).apply { hint = "اكتب سؤالك..."; setTextColor(Color.WHITE); setHintTextColor(MUTED); background = bg(CARD, 24, Theme.stroke); setPadding(dp(16), dp(12), dp(16), dp(12)) }
         row.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(tv("➤", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER; rotation = 180f; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(GREEN) }
             setOnClickListener { val q = input.text.toString().trim(); if (q.isNotEmpty()) { input.setText(""); ask(q, msgs, chips, sv, ::bubble) } } }, LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginStart = dp(8) })
@@ -170,7 +173,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         Thread {
             val r = runCatching { val c = URL("https://kazzaz.site/adhan-app/ai.php").openConnection() as java.net.HttpURLConnection
                 c.requestMethod = "POST"; c.doOutput = true; c.readTimeout = 70000
-                val body = mapOf("a" to "ask", "q" to q, "ctx" to ctx, "history" to hist.toString(), "device" to dev).entries.joinToString("&") { it.key + "=" + java.net.URLEncoder.encode(it.value, "UTF-8") }
+                val body = mapOf("a" to "ask", "lang" to I18n.lang, "q" to q, "ctx" to ctx, "history" to hist.toString(), "device" to dev).entries.joinToString("&") { it.key + "=" + java.net.URLEncoder.encode(it.value, "UTF-8") }
                 c.outputStream.use { it.write(body.toByteArray()) }; JSONObject(c.inputStream.bufferedReader().readText()) }.getOrNull()
             runOnUiThread {
                 msgs.removeViewAt(msgs.childCount - 1)
@@ -213,15 +216,15 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val total = tv("", 14f, MUTED).apply { gravity = Gravity.CENTER }
         fun upd() { title.text = dhikr[idx]; count.text = "$n"; total.text = "الدورة: ${n % 33}/33 · المجموع الكلي: ${p.getInt("tst", 0)}"; p.edit().putInt("tsi", idx).putInt("tsn", n).apply() }
         val btn = tv("اضغط\nللتسبيح", 22f, Color.WHITE, true).apply { gravity = Gravity.CENTER
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; colors = intArrayOf(Color.parseColor("#26C08F"), Color.parseColor("#13785A")) }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; colors = intArrayOf(Theme.accent, Theme.accent2) }
             setOnClickListener { n++; p.edit().putInt("tst", p.getInt("tst", 0) + 1).apply()
                 (getSystemService(VIBRATOR_SERVICE) as? Vibrator)?.vibrate(if (n % 33 == 0) 300L else 25L); upd() } }
         col.addView(title); col.addView(count)
         col.addView(btn, LinearLayout.LayoutParams(dp(220), dp(220)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(10) })
         col.addView(total)
         val r = LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(0, dp(18), 0, 0) }
-        r.addView(Button(this).apply { text = "الذكر التالي"; setOnClickListener { idx = (idx + 1) % dhikr.size; n = 0; upd() } })
-        r.addView(Button(this).apply { text = "تصفير"; setOnClickListener { n = 0; upd() } })
+        r.addView(Button(this).apply { isAllCaps = false; text = I18n.t("الذكر التالي"); setOnClickListener { idx = (idx + 1) % dhikr.size; n = 0; upd() } })
+        r.addView(Button(this).apply { isAllCaps = false; text = I18n.t("تصفير"); setOnClickListener { n = 0; upd() } })
         col.addView(r); upd()
         col.addView(tv("📿 أذكار بعد الصلاة", 20f, GOLD, true).apply { setPadding(0, dp(24), 0, dp(8)) })
         val a = AdhanService.azkar(this)
@@ -241,17 +244,27 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private fun settings(col: LinearLayout) {
         val p = Times.p(this)
         fun section(t: String) = col.addView(tv(t, 18f, GOLD, true).apply { setPadding(0, dp(18), 0, dp(6)) })
+        section("🌐 اللغة")
+        col.addView(card().apply { addView(Button(this@MainActivity).apply { isAllCaps = false; text = I18n.LANG_NAMES[I18n.LANGS.indexOf(p.getString("lang", "auto")).coerceAtLeast(0)]
+            setOnClickListener { AlertDialog.Builder(this@MainActivity).setItems(I18n.LANG_NAMES.toTypedArray()) { _, w -> p.edit().putString("lang", I18n.LANGS[w]).apply(); recreate() }.show() } }) })
+        section("🎨 الستايل")
+        col.addView(card().apply { val row = LinearLayout(this@MainActivity); Theme.ALL.forEachIndexed { i, th ->
+            row.addView(LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(6), dp(4), dp(6), dp(4))
+                addView(View(this@MainActivity).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor(th[1]), Color.parseColor(th[4]))).apply { shape = GradientDrawable.OVAL; setStroke(dp(if (Theme.idx == i) 4 else 2), Color.parseColor(th[3])) } }, LinearLayout.LayoutParams(dp(46), dp(46)))
+                addView(tv(th[0], 11f, if (Theme.idx == i) GOLD else MUTED, Theme.idx == i))
+                setOnClickListener { p.edit().putInt("theme", i).apply(); recreate() } }) }
+            addView(HorizontalScrollView(this@MainActivity).apply { isHorizontalScrollBarEnabled = false; addView(row) }) })
         section("📍 الموقع")
         col.addView(card().apply {
             addView(tv("${Times.city(this@MainActivity)}  (${"%.3f".format(en, Times.lat(this@MainActivity))}, ${"%.3f".format(en, Times.lng(this@MainActivity))})", 15f))
-            addView(Button(this@MainActivity).apply { text = "تحديد موقعي تلقائياً"; setOnClickListener { locate() } })
-            addView(Button(this@MainActivity).apply { text = "اختيار مدينة يدوياً"; setOnClickListener { pickCity() } })
+            addView(Button(this@MainActivity).apply { isAllCaps = false; text = I18n.t("تحديد موقعي تلقائياً"); setOnClickListener { locate() } })
+            addView(Button(this@MainActivity).apply { isAllCaps = false; text = I18n.t("اختيار مدينة يدوياً"); setOnClickListener { pickCity() } })
         })
         section("🧮 طريقة الحساب")
         col.addView(card().apply {
             val names = Times.METHODS.values.toTypedArray(); val ids = Times.METHODS.keys.toList()
-            addView(Button(this@MainActivity).apply { text = Times.METHODS[Times.method(this@MainActivity)]; setOnClickListener {
-                AlertDialog.Builder(this@MainActivity).setItems(names) { _, w -> p.edit().putInt("method", ids[w]).apply(); Sched.refresh(this@MainActivity); show(4) }.show() } })
+            addView(Button(this@MainActivity).apply { isAllCaps = false; text = I18n.t(Times.METHODS[Times.method(this@MainActivity)]); setOnClickListener {
+                AlertDialog.Builder(this@MainActivity).setItems(names.map { I18n.t(it) }.toTypedArray()) { _, w -> p.edit().putInt("method", ids[w]).apply(); Sched.refresh(this@MainActivity); show(4) }.show() } })
         })
         section("🔔 التنبيهات لكل صلاة")
         val modes = arrayOf("أذان كامل", "تنبيه قصير", "صامت (إشعار فقط)")
@@ -262,7 +275,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     setOnCheckedChangeListener { _, c -> p.edit().putBoolean("on$i", c).apply(); Sched.schedule(this@MainActivity) } }
                 row.addView(tv(n, 16f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
                 row.addView(tv(modes[p.getInt("mode$i", if (i == 1) 1 else 0)], 13f, GREEN).apply { setPadding(dp(8), 0, dp(8), 0); setOnClickListener {
-                    AlertDialog.Builder(this@MainActivity).setItems(modes) { _, w -> p.edit().putInt("mode$i", w).apply(); show(4) }.show() } })
+                    AlertDialog.Builder(this@MainActivity).setItems(modes.map { I18n.t(it) }.toTypedArray()) { _, w -> p.edit().putInt("mode$i", w).apply(); show(4) }.show() } })
                 row.addView(sw); addView(row)
             }
         })
@@ -275,7 +288,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         section("⏰ تنبيه قبل الأذان")
         col.addView(card().apply {
             val opts = arrayOf(0, 5, 10, 15, 20, 30)
-            addView(Button(this@MainActivity).apply { text = if (Sched.before(this@MainActivity) == 0) "بدون" else "قبل ${Sched.before(this@MainActivity)} دقائق"
+            addView(Button(this@MainActivity).apply { isAllCaps = false; text = I18n.t(if (Sched.before(this@MainActivity) == 0) "بدون" else "قبل ${Sched.before(this@MainActivity)} دقائق")
                 setOnClickListener { AlertDialog.Builder(this@MainActivity).setItems(opts.map { if (it == 0) "بدون" else "قبل $it دقائق" }.toTypedArray()) { _, w ->
                     p.edit().putInt("before", opts[w]).apply(); Sched.schedule(this@MainActivity); show(4) }.show() } })
         })
@@ -287,7 +300,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     override fun onProgressChanged(s: SeekBar?, v: Int, u: Boolean) { p.edit().putInt("vol", v).apply() }
                     override fun onStartTrackingTouch(s: SeekBar?) {}; override fun onStopTrackingTouch(s: SeekBar?) {} }) })
             addView(tv(if (AdhanService.soundFile(this@MainActivity, false).exists()) "✔ صوت الأذان محفوظ على الجهاز" else "⏳ صوت الأذان لم يُنزّل بعد (يحتاج إنترنت)", 13f, MUTED))
-            addView(Button(this@MainActivity).apply { text = "▶ تجربة الأذان"; setOnClickListener {
+            addView(Button(this@MainActivity).apply { isAllCaps = false; text = I18n.t("▶ تجربة الأذان"); setOnClickListener {
                 androidx.core.content.ContextCompat.startForegroundService(this@MainActivity, Intent(this@MainActivity, AdhanService::class.java).putExtra("i", 2)) } })
         })
         val nxt = p.getLong("nextAlarm", 0)
@@ -305,7 +318,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
         if (last != null) setLoc(last.latitude, last.longitude, null)
         else {
-            Toast.makeText(this, "جاري تحديد موقعك...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, I18n.t("جاري تحديد موقعك..."), Toast.LENGTH_SHORT).show()
             val prov = if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) LocationManager.NETWORK_PROVIDER else LocationManager.GPS_PROVIDER
             runCatching { @Suppress("DEPRECATION") lm.requestSingleUpdate(prov, { l -> setLoc(l.latitude, l.longitude, null) }, Looper.getMainLooper()) }
                 .onFailure { pickCity() }
@@ -316,7 +329,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         if (rc == 5) { if (g.any { it == PackageManager.PERMISSION_GRANTED }) locate() else pickCity() }
     }
     private fun setLoc(la: Double, lo: Double, name: String?) = Thread {
-        val city = name ?: runCatching { @Suppress("DEPRECATION") Geocoder(this, ar).getFromLocation(la, lo, 1)?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea } }.getOrNull() ?: "موقعي"
+        val city = name ?: runCatching { @Suppress("DEPRECATION") Geocoder(this, I18n.locale).getFromLocation(la, lo, 1)?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea } }.getOrNull() ?: "موقعي"
         Times.p(this).edit().putFloat("lat", la.toFloat()).putFloat("lng", lo.toFloat()).putString("city", city).putBoolean("located", true).apply()
         Sched.refresh(this)
         runOnUiThread { Toast.makeText(this, "📍 $city", Toast.LENGTH_SHORT).show(); show(0) }
@@ -326,7 +339,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         "دمشق" to (33.51 to 36.29), "حلب" to (36.20 to 37.13), "حمص" to (34.73 to 36.71), "حماة" to (35.13 to 36.75), "إدلب" to (35.93 to 36.63), "اللاذقية" to (35.52 to 35.79), "دير الزور" to (35.33 to 40.14), "درعا" to (32.62 to 36.10),
         "برلين" to (52.52 to 13.40), "مكة المكرمة" to (21.42 to 39.83), "المدينة المنورة" to (24.47 to 39.61), "عمّان" to (31.95 to 35.93), "بيروت" to (33.89 to 35.50), "القاهرة" to (30.04 to 31.24), "دبي" to (25.20 to 55.27))
     private fun pickCity() { val n = CITIES.keys.toTypedArray()
-        AlertDialog.Builder(this).setTitle("اختر مدينة").setItems(n) { _, w -> val (a, b) = CITIES[n[w]]!!; setLoc(a, b, n[w]) }.show() }
+        AlertDialog.Builder(this).setTitle(I18n.t("اختر مدينة")).setItems(n) { _, w -> val (a, b) = CITIES[n[w]]!!; setLoc(a, b, n[w]) }.show() }
 
     // ================= إعدادات من لوحة التحكم =================
     private fun loadConfig() = Thread {
@@ -337,13 +350,13 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             val notice = c.optJSONObject("notice")
             if (notice != null && notice.optString("text").isNotBlank() && p.getString("nid", "") != notice.optString("id")) {
                 p.edit().putString("nid", notice.optString("id")).apply()
-                AlertDialog.Builder(this).setTitle(notice.optString("title", "أذان بلدنا")).setMessage(notice.optString("text")).setPositiveButton("حسناً", null).show()
+                AlertDialog.Builder(this).setTitle(notice.optString("title", "أذان بلدنا")).setMessage(notice.optString("text")).setPositiveButton(I18n.t("حسناً"), null).show()
             }
             val u = c.optJSONObject("update")
             if (u != null && u.optInt("versionCode") > BuildConfig.VERSION_CODE) {
-                val b = AlertDialog.Builder(this).setTitle("تحديث جديد ${u.optString("versionName")}").setMessage(u.optString("changelog").ifBlank { "يتوفر إصدار جديد" })
-                    .setPositiveButton("تحديث") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.optString("apk")))) }
-                if (u.optBoolean("force")) b.setCancelable(false) else b.setNegativeButton("لاحقاً", null); b.show()
+                val b = AlertDialog.Builder(this).setTitle(I18n.t("تحديث جديد") + " " + u.optString("versionName")).setMessage(u.optString("changelog").ifBlank { I18n.t("يتوفر إصدار جديد") })
+                    .setPositiveButton(I18n.t("تحديث")) { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.optString("apk")))) }
+                if (u.optBoolean("force")) b.setCancelable(false) else b.setNegativeButton(I18n.t("لاحقاً"), null); b.show()
             }
         }
     }.start()
@@ -364,7 +377,7 @@ class QiblaView(c: android.content.Context, private val qibla: Float) : View(c) 
         val cx = width / 2f; val cy = height / 2f; val r = min(cx, cy) * 0.9f
         cv.save(); cv.rotate(-heading, cx, cy)
         pr.style = Paint.Style.FILL; pr.color = Color.parseColor("#1B2A4A"); cv.drawCircle(cx, cy, r, pr)
-        pr.style = Paint.Style.STROKE; pr.strokeWidth = 4f; pr.color = Color.parseColor("#2C3D63"); cv.drawCircle(cx, cy, r, pr)
+        pr.style = Paint.Style.STROKE; pr.strokeWidth = 4f; pr.color = Theme.stroke; cv.drawCircle(cx, cy, r, pr)
         pr.style = Paint.Style.FILL; pr.textAlign = Paint.Align.CENTER; pr.textSize = r * 0.13f
         listOf("N" to 0f, "E" to 90f, "S" to 180f, "W" to 270f).forEach { (t, a) ->
             pr.color = if (t == "N") Color.parseColor("#E74C3C") else Color.WHITE

@@ -45,7 +45,7 @@ object Times {
             (cal.clone() as Calendar).apply { set(Calendar.HOUR_OF_DAY, hm[0].toInt()); set(Calendar.MINUTE, hm[1].toInt()); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
         }
         val h = o.getJSONObject("date").getJSONObject("hijri")
-        val hs = "${h.getString("day").toInt()} ${h.getJSONObject("month").optString("ar")} ${h.getString("year")} هـ"
+        val hs = "${h.getString("day").toInt()} ${h.getJSONObject("month").optString(if (I18n.lang == "ar") "ar" else "en")} ${h.getString("year")} هـ"
         return Day(cal, times, hs, h.getJSONObject("month").getInt("number"), h.getString("year").toInt())
     }
 
