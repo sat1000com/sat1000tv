@@ -29,6 +29,7 @@ import kotlin.math.abs
 
 class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
+    private var lock: LockControls? = null
     private data class Ch(val url: String, val name: String, val logo: String, val q: String = "", val g: String = "")
     private val list = mutableListOf<Ch>()
     private var idx = 0
@@ -201,6 +202,7 @@ class PlayerActivity : AppCompatActivity() {
             view.player = p
             p.addListener(object : Player.Listener {
                 var retried = false
+                override fun onIsPlayingChanged(isPlaying: Boolean) { lock?.update(isPlaying = isPlaying || p.playWhenReady) }
                 override fun onPlayerError(error: PlaybackException) {
                     if (!retried) { retried = true; p.prepare(); p.play(); return }
                     // keep the connection: in the background / floating window, reconnect every 5 s instead of stopping
@@ -246,6 +248,10 @@ class PlayerActivity : AppCompatActivity() {
             prepare(); playWhenReady = true
         }
         showOsd(c)
+        if (phone && lock == null) lock = LockControls(this, { change(-1) }, { change(1) },
+            { player?.let { if (it.isPlaying) it.pause() else { if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() } } },
+            { player?.let { if (it.playbackState == Player.STATE_IDLE || it.playerError != null || !it.isPlaying) { it.prepare(); it.play() } } })
+        lock?.update(c.name, true)
     }
 
     private fun change(step: Int) {
@@ -513,5 +519,5 @@ class PlayerActivity : AppCompatActivity() {
     private fun inPip() = android.os.Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode
     override fun onStop() { super.onStop(); if (isFinishing || (!bgEnabled() && !inPip())) player?.pause() }
     override fun onStart() { super.onStart(); player?.play() }
-    override fun onDestroy() { LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() { lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }
