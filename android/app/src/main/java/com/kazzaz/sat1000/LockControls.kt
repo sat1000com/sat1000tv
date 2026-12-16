@@ -57,16 +57,19 @@ class LockControls(
 
     private fun pi(k: String, code: Int) = PendingIntent.getBroadcast(a, code, Intent(act).setPackage(a.packageName).putExtra("a", k), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
+    /** "SAT 1000 TV · 📶 12.3 MB/ساعة": data used by the app in the last hour, beside the channel name. */
+    private fun sub() = "SAT 1000 TV · 📶 " + DataMeter.fmt(DataMeter.lastHour(a)) + " /ساعة"
+
     fun update(name: String = title, isPlaying: Boolean = playing) {
         title = name; playing = isPlaying
-        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, name).putString(MediaMetadata.METADATA_KEY_ARTIST, "SAT 1000 TV").build())
+        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, name).putString(MediaMetadata.METADATA_KEY_ARTIST, sub()).build())
         session.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE)
             .setState(if (isPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build())
         val open = PendingIntent.getActivity(a, 9, Intent(a, a.javaClass).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         @Suppress("DEPRECATION")
         val b = (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(a, "play") else Notification.Builder(a))
-            .setSmallIcon(R.drawable.ic_tv).setContentTitle(name).setContentText("SAT 1000 TV")
+            .setSmallIcon(R.drawable.ic_tv).setContentTitle(name).setContentText(sub())
             .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(isPlaying).setContentIntent(open).setShowWhen(false)
             .addAction(Notification.Action.Builder(null, "◀ السابقة", pi("prev", 1)).build())
             .addAction(Notification.Action.Builder(null, if (isPlaying) "⏸ إيقاف" else "▶ تشغيل", pi("toggle", 2)).build())

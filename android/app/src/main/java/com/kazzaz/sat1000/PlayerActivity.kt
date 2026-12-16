@@ -30,6 +30,7 @@ import kotlin.math.abs
 class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
     private var lock: LockControls? = null
+    private var dmT = 0
     // ---------- volume boost (weak headphones): 0 / +5 / +10 / +15 / +20 dB ----------
     private var boost: android.media.audiofx.LoudnessEnhancer? = null
     private var boostSid = 0
@@ -133,7 +134,7 @@ class PlayerActivity : AppCompatActivity() {
         val trimmed = org.json.JSONArray(); val start = maxOf(0, log.length() - 100); for (i in start until log.length()) trimmed.put(log.get(i))
         sp.edit().putString("diagLog", trimmed.toString()).apply()
     }
-    private val recTick = object : Runnable { override fun run() { updateRec(); DataMeter.sample(this@PlayerActivity); h.postDelayed(this, 1000) } }
+    private val recTick = object : Runnable { override fun run() { updateRec(); DataMeter.sample(this@PlayerActivity); if (++dmT % 60 == 0) lock?.update(); h.postDelayed(this, 1000) } }
     private fun updateRec() {
         if (!::recBtn.isInitialized) return
         // main screen: no record button; only a small REC badge while recording
@@ -512,6 +513,7 @@ class PlayerActivity : AppCompatActivity() {
         if (c.q.isNotEmpty()) osdTags.addView(tag(c.q, 0x33000000, 0xFFD9B44A.toInt(), 0xFFD9B44A.toInt()))
         osdTags.addView(tag("● بث مباشر", 0xFFD32F2F.toInt(), 0, Color.WHITE))
         if (c.g.isNotEmpty()) osdTags.addView(tag(c.g, 0x33000000, 0x66FFFFFF, Color.WHITE))
+        osdTags.addView(tag("📶 " + DataMeter.fmt(DataMeter.lastHour(this)) + " /ساعة", 0x33000000, 0xFFD9B44A.toInt(), 0xFFF0CF74.toInt()))   // data used in the last hour
         val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
         osdNow.text = "الآن: بث مباشر • الساعة $now"
         val prev = list[(idx - 1 + n) % n]; val next = list[(idx + 1) % n]
@@ -586,8 +588,8 @@ class PlayerActivity : AppCompatActivity() {
         else fgParams?.let { p.trackSelectionParameters = it; fgParams = null }
     }
     override fun onStop() { super.onStop()
-        if (isFinishing || (!bgEnabled() && !inPip())) player?.pause() else lowData(true)
-        else if (player?.playWhenReady == true) KeepAlive.start(this, list.getOrNull(idx)?.name ?: "")   // keep the stream alive in the background
+        if (isFinishing || (!bgEnabled() && !inPip())) player?.pause()
+        else if (player?.playWhenReady == true) { lowData(true); KeepAlive.start(this, list.getOrNull(idx)?.name ?: "") }  // keep the stream alive in the background (lowest quality)
     }
     override fun onStart() { super.onStart(); KeepAlive.stop(this); if (!inPip()) lowData(false); player?.play() }
     override fun onDestroy() { KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
