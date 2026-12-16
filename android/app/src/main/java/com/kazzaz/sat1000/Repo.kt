@@ -164,6 +164,14 @@ object Repo {
         if (bad.isNotEmpty() && own.isEmpty()) data.forEach { (k, l) -> if ((nd[k] ?: emptyList<Ch>()).isEmpty() && l.isNotEmpty()) nd[k] = l }
         nd.forEach { (k, l) -> val seen = HashSet<String>(); nd[k] = l.filter { seen.add(it.url) }.toMutableList() }
         srvTotal = src.size; srvOk = src.size - bad.size; srvBad = bad
+        // no duplicates at all, across every server: same link, or same name in the same section (channel / film / series) -> keep the first
+        for (k in nd.keys.toList()) {
+            val seenU = HashSet<String>(); val seenN = HashSet<String>()
+            nd[k] = nd[k]!!.filterTo(ArrayList()) { c ->
+                val nk = c.clean.lowercase().replace(Regex("[\\s\\p{Punct}|_·•]+"), "")
+                (c.virt || seenU.add(c.url)) && (c.virt || nk.isEmpty() || seenN.add(nk))
+            }
+        }
         val total = nd.values.sumOf { it.size }
         if (total > 0) { data = nd; saveCache(ctx); sp(ctx).edit().putString("srcSig", sig).putLong("dataTs", System.currentTimeMillis()).apply() }
         sp(ctx).edit().putBoolean("busy", false).commit()
