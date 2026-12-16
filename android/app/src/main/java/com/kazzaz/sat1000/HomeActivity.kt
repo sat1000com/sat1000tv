@@ -135,6 +135,12 @@ class HomeActivity : AppCompatActivity() {
         welcome = Ui.text(this, "", z(30f), Color.WHITE, true).apply { gravity = Gravity.CENTER }
         welcomeSub = Ui.text(this, "", z(15f), 0xFFC9D1E3.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(context, 6f), 0, Ui.dp(context, 10f)) }
         hero.addView(welcome); hero.addView(welcomeSub)
+        // data counter: how much this app used in the last hour
+        val dataTv = Ui.text(this, "", z(13f), 0xFFF0CF74.toInt()).apply { gravity = Gravity.CENTER }
+        hero.addView(dataTv)
+        val dataTick = object : Runnable { override fun run() {
+            dataTv.text = "📶 استهلاك البيانات آخر ساعة: " + DataMeter.fmt(DataMeter.lastHour(this@HomeActivity)); dataTv.postDelayed(this, 30_000) } }
+        dataTv.post(dataTick)
         val btns = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER }
         btns.addView(goldBtn("▶  تشغيل سريع", true) { openList("recent", false) })
         btns.addView(goldBtn("⟳  تحديث السيرفرات", false) {
