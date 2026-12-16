@@ -77,7 +77,7 @@ object Repo {
             val m = HashMap<String, String>(o.length()); o.keys().forEach { m[it] = o.getString(it) }; worldLogos = m
         } catch (_: Exception) {}
     }
-    private fun wlogo(n: String): String {
+    fun wlogo(n: String): String {
         val k = n.lowercase().replace(Regex("[^0-9a-z\\u0600-\\u06ff]"), "").replace(Regex("(hd|fhd|uhd|4k)$"), "")
         return worldLogos[k] ?: worldLogos[k.removeSuffix("tv")] ?: worldLogos[k + "tv"] ?: ""
     }

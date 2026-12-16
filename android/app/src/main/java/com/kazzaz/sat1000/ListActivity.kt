@@ -306,7 +306,7 @@ class ListActivity : AppCompatActivity() {
             val card = FrameLayout(ctx).apply {
                 isFocusable = true; isClickable = true
                 background = Ui.focusBg(ctx, 0x12FFFFFF, 0x33D9B44A, acc, d(14f).toFloat())
-                layoutParams = RecyclerView.LayoutParams(-1, d(if (poster) 330f else 200f)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
+                layoutParams = RecyclerView.LayoutParams(-1, d(if (poster) 350f else 215f)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
                 clipToOutline = true
             }
             val imgH = d(if (poster) 245f else 125f)
@@ -317,7 +317,7 @@ class ListActivity : AppCompatActivity() {
                 if (poster) { scaleType = ImageView.ScaleType.CENTER_CROP; setPadding(d(4f), d(4f), d(4f), 0) } else { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(d(18f), d(16f), d(18f), d(6f)) } }
             card.addView(img, FrameLayout.LayoutParams(-1, imgH))
             val bottom = Ui.row(ctx, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(6f), 0, d(6f), d(8f)) }
-            bottom.addView(Ui.text(ctx, "", 19f, Color.WHITE, true).apply { id = 12; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f) })
+            bottom.addView(Ui.text(ctx, "", 17f, Color.WHITE, true).apply { id = 12; maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f) })
             val tags = Ui.row(ctx).apply { gravity = Gravity.CENTER }
             tags.addView(Ui.pill(ctx, "", Ui.GOLD).apply { id = 13 })
             tags.addView(Ui.text(ctx, "  ● مباشر", 11f, 0xFFFF5A6A.toInt(), true).apply { id = 14 })
@@ -328,12 +328,15 @@ class ListActivity : AppCompatActivity() {
             card.setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) 1.05f else 1f).scaleY(if (f) 1.05f else 1f).setDuration(70).start(); if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url) } } }
             return object : RecyclerView.ViewHolder(card) {}
         }
+        private fun bindPic(img: ImageView, ini: TextView, u: String) =
+            img.load(u) { crossfade(false); size(if (section == "movies" || section == "series") 400 else 240); listener(onSuccess = { _, _ -> ini.visibility = View.INVISIBLE }, onError = { _, _ -> ini.visibility = View.VISIBLE }) }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) {
             val c = shown[i]; val v = h.itemView; v.tag = i
             val ini = v.findViewById<TextView>(10); val img = v.findViewById<ImageView>(11)
             ini.text = if (section == "radio") "📻" else Ui.initials(c.clean); ini.visibility = View.VISIBLE
-            if (c.logo.startsWith("http")) img.load(c.logo) { crossfade(false); size(if (section == "movies" || section == "series") 400 else 240); listener(onSuccess = { _, _ -> ini.visibility = View.INVISIBLE }, onError = { _, _ -> ini.visibility = View.VISIBLE }) }
-            else img.setImageDrawable(null)
+            // picture from the link; if missing, found automatically from the name
+            val pic = c.logo.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
+            if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
             v.findViewById<TextView>(12).text = c.clean
             val q = v.findViewById<TextView>(13); q.text = c.quality; Ui.gone(q, c.quality.isEmpty())
             Ui.gone(v.findViewById(14), section != "live")
