@@ -263,8 +263,9 @@ class SettingsActivity : AppCompatActivity() {
             c.addView(et, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(6f) })
             c.addView(btnRow(
                 btn("💾 حفظ وتحميل", ONE, true) {
-                    val u = et.text.toString().trim()
-                    if (!u.startsWith("http")) { toast("الرابط لازم يبدأ بـ http"); return@btn }
+                    var u = et.text.toString().trim()
+                    if (u.startsWith("/") || u.startsWith("get.php") || u.startsWith("player_api")) { toast("❌ ينقص عنوان السيرفر قبل /get.php — مثال: http://server.com:8080/get.php?…"); return@btn }
+                    u = Repo.normUrl(u)   // no http:// typed -> added automatically; http/https switch happens by itself
                     Repo.putStr(this, "extM3u", u); setFlag("useOwn", true); toast("⏳ جارِ تحميل القائمة…"); reload() },
                 btn("🗑 حذف الرابط", ONE, false) { Repo.putStr(this, "extM3u", ""); toast("تم حذف الرابط"); reload() }))
         }

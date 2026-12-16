@@ -245,12 +245,17 @@ class PlayerActivity : AppCompatActivity() {
                 override fun onPlayerError(error: PlaybackException) {
                     if (radio) { radio = false; playCurrent(); lowData(true, true); return }
                     if (!retried) { retried = true; p.prepare(); p.play(); return }
+                    // http <-> https automatically, once per channel
+                    val cu = list.getOrNull(idx)?.url ?: ""
+                    if (!schemeSwapped && (cu.startsWith("http://") || cu.startsWith("https://"))) {
+                        schemeSwapped = true; val alt = Repo.swapScheme(cu)
+                        p.setMediaItem(MediaItem.fromUri(alt)); p.prepare(); p.play(); return }
                     // keep the connection: in the background / floating window, reconnect every 5 s instead of stopping
                     if (phone && (!hasWindowFocus() || inPip())) { h.postDelayed({ player?.let { it.prepare(); it.play() } }, 5000); return }
                     if (diagOn()) diagReport(error) else Toast.makeText(this@PlayerActivity, "تعذّر تشغيل البث", Toast.LENGTH_LONG).show()
                 }
                 override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
-                    retried = false
+                    retried = false; schemeSwapped = false
                     val hasAudio = tracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO }
                     val audioOk = tracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO && it.isSelected }
                     if (hasAudio && !audioOk) Toast.makeText(this@PlayerActivity, "صيغة الصوت غير مدعومة، اضغط زر الصوت لتغيير المسار", Toast.LENGTH_SHORT).show()
@@ -279,7 +284,9 @@ class PlayerActivity : AppCompatActivity() {
     private fun httpDs() = androidx.media3.datasource.DefaultDataSource.Factory(this,
         androidx.media3.datasource.DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
             .setUserAgent("VLC/3.0.20 LibVLC/3.0.20").setConnectTimeoutMs(15000).setReadTimeoutMs(30000))
+    private var schemeSwapped = false
     private fun playCurrent() {
+        schemeSwapped = false
         val c = list[idx]
         Presence.channel = c.name
         Thread { Presence.ping(getSharedPreferences("sat", MODE_PRIVATE).getString("devId", "") ?: "") }.start()

@@ -14,7 +14,7 @@ object Xtream {
 
     /** http://host:port/get.php?username=..&password=..  (or player_api.php) -> account, else null */
     fun parse(url: String): Acc? = try {
-        val u = android.net.Uri.parse(url.trim())
+        val u = android.net.Uri.parse(Repo.normUrl(url))
         val user = u.getQueryParameter("username"); val pass = u.getQueryParameter("password")
         if (user.isNullOrEmpty() || pass.isNullOrEmpty() || !(u.path ?: "").let { it.endsWith("get.php") || it.endsWith("player_api.php") }) null
         else Acc("${u.scheme}://${u.encodedAuthority}", user, pass)
