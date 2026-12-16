@@ -145,8 +145,22 @@ class ListActivity : AppCompatActivity() {
         shown.take(60).forEach { if (it.logo.startsWith("http")) imgLoader.enqueue(coil.request.ImageRequest.Builder(this).data(it.logo).size(200).build()) }
     }
 
+    /** Xtream series: fetch its episodes, choose one, play the whole list from there. */
+    private fun openSeries(c: Ch) {
+        Toast.makeText(this, "⏳ جارِ تحميل حلقات «${c.clean}»…", Toast.LENGTH_SHORT).show()
+        Thread { val eps = Xtream.episodes(c.url)
+            runOnUiThread {
+                if (eps.isEmpty()) { Toast.makeText(this, "لا توجد حلقات لهذا المسلسل", Toast.LENGTH_SHORT).show(); return@runOnUiThread }
+                AlertDialog.Builder(this).setTitle("📺 " + c.clean + " — " + eps.size + " حلقة").setItems(eps.map { it.name }.toTypedArray()) { _, w ->
+                    Repo.recordPlay(this, c)
+                    val a = JSONArray(); eps.forEach { a.put(JSONObject().put("u", it.url).put("n", c.clean + " • " + it.name).put("l", c.logo).put("q", "").put("g", it.group)) }
+                    startActivity(Intent(this, PlayerActivity::class.java).putExtra("list", a.toString()).putExtra("idx", w))
+                }.setNegativeButton("إغلاق", null).show()
+            } }.start()
+    }
     private fun play(i: Int) {
         val c = shown.getOrNull(i) ?: return
+        if (c.url.startsWith("xtseries:")) { openSeries(c); return }
         Repo.recordPlay(this, c); Repo.putStr(this, "lastUrl_$section", c.url)
         var from = 0; var list = shown
         if (list.size > 300) { from = maxOf(0, i - 150); list = list.subList(from, minOf(list.size, from + 300)) }
