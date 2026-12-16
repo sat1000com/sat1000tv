@@ -52,7 +52,7 @@ object Repo {
     // ---------- http ----------
     fun swapScheme(u: String) = if (u.startsWith("https://")) "http://" + u.removePrefix("https://") else "https://" + u.removePrefix("http://")
     /** Server link as typed: add http:// if missing; try the other scheme (http <-> https) automatically if the first fails. */
-    fun normUrl(u: String): String { val t = u.replace(Regex("\\s+"), "");   // pasted links often contain spaces return if (t.startsWith("http://") || t.startsWith("https://") || t.startsWith("xtseries:")) t else "http://" + t.removePrefix("//") }
+    fun normUrl(u: String): String { val t = u.replace(Regex("\\s+"), ""); return if (t.startsWith("http://") || t.startsWith("https://") || t.startsWith("xtseries:")) t else "http://" + t.removePrefix("//") }
     fun httpGet(u: String): String { val a = normUrl(u); return httpGet1(a).ifEmpty { if (a.startsWith("http")) httpGet1(swapScheme(a)) else "" } }
     private fun httpGet1(u: String): String = try {
         // IPTV panels: follow up to 5 redirects (also http<->https), player-like UA, long timeout for big lists
