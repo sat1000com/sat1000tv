@@ -235,7 +235,7 @@ class PlayerActivity : AppCompatActivity() {
             androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
         val audioAttrs = androidx.media3.common.AudioAttributes.Builder().setUsage(androidx.media3.common.C.USAGE_MEDIA).setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE).build()
         player = ExoPlayer.Builder(this, rf).setTrackSelector(ts)
-            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this, ex))
+            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(httpDs(), ex))
             .setAudioAttributes(audioAttrs, true).setHandleAudioBecomingNoisy(true).setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK).build().also { p ->
             view.player = p
             p.addListener(object : Player.Listener {
@@ -275,6 +275,10 @@ class PlayerActivity : AppCompatActivity() {
         playCurrent()
     }
 
+    /** IPTV / Xtream servers redirect between http and https and some only answer a player User-Agent. */
+    private fun httpDs() = androidx.media3.datasource.DefaultDataSource.Factory(this,
+        androidx.media3.datasource.DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+            .setUserAgent("VLC/3.0.20 LibVLC/3.0.20").setConnectTimeoutMs(15000).setReadTimeoutMs(30000))
     private fun playCurrent() {
         val c = list[idx]
         Presence.channel = c.name
@@ -282,7 +286,7 @@ class PlayerActivity : AppCompatActivity() {
         val side = if (c.url.startsWith("file:")) java.io.File(android.net.Uri.parse(c.url).path!!).let { java.io.File(it.parentFile, it.nameWithoutExtension + ".audio.ts") } else null
         player?.apply {
             if (side != null && side.exists() && side.length() > 0) {
-                val f = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this@PlayerActivity)
+                val f = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(httpDs())
                 setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(true, f.createMediaSource(MediaItem.fromUri(c.url)), f.createMediaSource(MediaItem.fromUri(android.net.Uri.fromFile(side)))))
             } else setMediaItem(MediaItem.fromUri(c.url))
             prepare(); playWhenReady = true
