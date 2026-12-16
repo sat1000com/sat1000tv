@@ -34,6 +34,7 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Repo.crashGuard(this)) Toast.makeText(this, "⚠ حُذف رابط M3U الخارجي لأنه كبير جداً وسبّب توقف التطبيق", Toast.LENGTH_LONG).show()
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         root = FrameLayout(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF16357A.toInt(), 0xFF0A1636.toInt(), 0xFF2A1450.toInt())) }
         setContentView(root)

@@ -62,7 +62,7 @@ object Repo {
             if (b.size > 2 && b[0] == 0x1f.toByte() && b[1] == 0x8b.toByte()) b = java.util.zip.GZIPInputStream(b.inputStream()).use { it.readBytes() }
             String(b, Charsets.UTF_8).removePrefix("﻿")
         } else ""
-    } catch (_: Exception) { "" }
+    } catch (_: Throwable) { "" }   // Throwable: a huge list can run out of memory — never crash the app
 
     // ---------- world logos ----------
     private fun loadWorld(ctx: Context) {
@@ -94,9 +94,11 @@ object Repo {
                 logo = Regex("tvg-logo=\"([^\"]*)\"").find(l)?.groupValues?.get(1) ?: ""
                 group = Regex("group-title=\"([^\"]*)\"").find(l)?.groupValues?.get(1)?.ifEmpty { "عام" } ?: "عام"
             } else if (!l.startsWith("#")) {
+                if (out.size >= 40000) break   // cap: very big panels (VOD) would crash small devices
                 val n = name ?: l.substringAfterLast('/')
                 val (cn, q) = cleanName(n)
-                out.add(Ch(n, l, logo.ifEmpty { wlogo(cn) }, forceGroup ?: group, section, quality = q, clean = cn)); name = null; logo = ""
+                val sec = if (section == "live" && l.contains("/movie/")) "movies" else if (section == "live" && l.contains("/series/")) "series" else section   // Xtream VOD -> أفلام / مسلسلات
+                out.add(Ch(n, l, logo.ifEmpty { if (sec == "live") wlogo(cn) else "" }, forceGroup ?: group, sec, quality = q, clean = cn)); name = null; logo = ""
             }
         }
         return out
@@ -104,18 +106,26 @@ object Repo {
 
     // ---------- cache ----------
     private fun chToJson(c: Ch) = JSONObject().put("name", c.name).put("url", c.url).put("logo", c.logo).put("group", c.group).put("section", c.section)
+    /** Called first thing at launch: if the last channel load crashed the app (e.g. a huge external list), undo it. */
+    fun crashGuard(ctx: Context): Boolean {
+        if (!sp(ctx).getBoolean("busy", false)) return false
+        sp(ctx).edit().putBoolean("busy", false).putString("extM3u", "\"\"").remove("srcSig").commit()
+        try { File(ctx.filesDir, "c_data.json").delete() } catch (_: Throwable) {}
+        return true
+    }
     fun loadCache(ctx: Context): Boolean {
         loadWorld(ctx)
         try { cfg = JSONObject(getStr(ctx, "cfgCache", "{}").ifEmpty { "{}" }) } catch (_: Exception) {}
         val f = File(ctx.filesDir, "c_data.json"); if (!f.exists()) return false
         return try {
+            if (f.length() > 25_000_000) { f.delete(); return false }
             val o = JSONObject(f.readText()); val d = HashMap<String, MutableList<Ch>>()
             o.keys().forEach { k -> val a = o.getJSONArray(k); val l = ArrayList<Ch>(a.length())
                 for (i in 0 until a.length()) { val j = a.getJSONObject(i); val (cn, q) = cleanName(j.optString("name"))
                     l.add(Ch(j.optString("name"), j.optString("url"), j.optString("logo").ifEmpty { wlogo(cn) }, j.optString("group", "عام"), k, quality = q, clean = cn)) }
                 d[k] = l }
             data = d; d.values.sumOf { it.size } > 0
-        } catch (_: Exception) { false }
+        } catch (_: Throwable) { false }
     }
     private fun saveCache(ctx: Context) {
         val o = JSONObject(); data.forEach { (k, l) -> val a = JSONArray(); l.forEach { a.put(chToJson(it)) }; o.put(k, a) }
@@ -134,6 +144,7 @@ object Repo {
         val sig = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "")).hashCode().toString()
         val age = System.currentTimeMillis() - sp(ctx).getLong("dataTs", 0L)
         if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) return t.isNotEmpty()
+        sp(ctx).edit().putBoolean("busy", true).commit()   // crash guard: still true on next launch = this load killed the app
         val src = ArrayList<JSONObject>()
         cfg.optJSONArray("sources")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optBoolean("on", true)) src.add(it) } }
         if (src.none { it.optString("section") == "radio" }) src.add(JSONObject().put("name", "راديو").put("url", "https://kazzaz.site/sat1000/pl_radio.m3u").put("section", "radio"))
@@ -145,13 +156,15 @@ object Repo {
         val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
         val futures = src.map { s -> pool.submit<Pair<JSONObject, List<Ch>>> { val tx = httpGet(s.optString("url")); s to (if (tx.contains("#EXT-X-")) listOf(Ch(s.optString("name", "قناة"), s.optString("url"), "", s.optString("group").ifEmpty { s.optString("name", "قناتي") }, s.optString("section", "live"), clean = s.optString("name", "قناة")))   // a single HLS stream, not a channel list
             else if (tx.isNotEmpty()) parseM3U(tx, s.optString("section", "live"), s.optString("group").ifEmpty { null }) else emptyList()) } }
-        for (f in futures) { val (s, l) = f.get(); if (l.isEmpty()) bad.add(s.optString("name")) else nd.getOrPut(s.optString("section", "live")) { ArrayList() }.addAll(l) }
+        for (f in futures) { val (s, l) = try { f.get() } catch (_: Throwable) { continue }
+            if (l.isEmpty()) bad.add(s.optString("name")) else l.forEach { c -> nd.getOrPut(c.section) { ArrayList() }.add(c) } }
         pool.shutdown()
         if (bad.isNotEmpty() && own.isEmpty()) data.forEach { (k, l) -> if ((nd[k] ?: emptyList<Ch>()).isEmpty() && l.isNotEmpty()) nd[k] = l }
         nd.forEach { (k, l) -> val seen = HashSet<String>(); nd[k] = l.filter { seen.add(it.url) }.toMutableList() }
         srvTotal = src.size; srvOk = src.size - bad.size; srvBad = bad
         val total = nd.values.sumOf { it.size }
         if (total > 0) { data = nd; saveCache(ctx); sp(ctx).edit().putString("srcSig", sig).putLong("dataTs", System.currentTimeMillis()).apply() }
+        sp(ctx).edit().putBoolean("busy", false).commit()
         return total > 0
     }
 
