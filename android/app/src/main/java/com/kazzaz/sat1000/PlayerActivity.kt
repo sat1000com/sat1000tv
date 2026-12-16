@@ -243,6 +243,7 @@ class PlayerActivity : AppCompatActivity() {
                 override fun onAudioSessionIdChanged(audioSessionId: Int) { applyBoost(audioSessionId) }
                 override fun onIsPlayingChanged(isPlaying: Boolean) { lock?.update(isPlaying = isPlaying || p.playWhenReady) }
                 override fun onPlayerError(error: PlaybackException) {
+                    if (radio) { radio = false; playCurrent(); lowData(true, true); return }
                     if (!retried) { retried = true; p.prepare(); p.play(); return }
                     // keep the connection: in the background / floating window, reconnect every 5 s instead of stopping
                     if (phone && (!hasWindowFocus() || inPip())) { h.postDelayed({ player?.let { it.prepare(); it.play() } }, 5000); return }
@@ -591,8 +592,22 @@ class PlayerActivity : AppCompatActivity() {
     }
     override fun onStop() { super.onStop()
         if (isFinishing || (!bgEnabled() && !inPip())) player?.pause()
-        else if (player?.playWhenReady == true) { lowData(true, !inPip()); KeepAlive.start(this, list.getOrNull(idx)?.name ?: "") }  // keep the stream alive in the background (lowest quality)
+        else if (player?.playWhenReady == true) { lowData(true, !inPip()); if (!inPip()) radioOn(); KeepAlive.start(this, list.getOrNull(idx)?.name ?: "") }  // keep the stream alive in the background (lowest quality)
     }
-    override fun onStart() { super.onStart(); KeepAlive.stop(this); if (!inPip()) lowData(false); player?.play() }
+    override fun onStart() { super.onStart(); KeepAlive.stop(this); if (!inPip()) lowData(false); if (radio) { radio = false; playCurrent() } else player?.play() }
+
+    // ---------- radio via own server (panel: radioUrl + radioKey): the server strips the video, phone gets ~24 kbps audio ----------
+    private var radio = false
+    private fun radioOn() {
+        val base = Repo.cfg.optString("radioUrl").trim(); val key = Repo.cfg.optString("radioKey")
+        val c = list.getOrNull(idx) ?: return
+        if (base.isEmpty() || key.isEmpty() || !c.url.startsWith("http")) return
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256").apply { init(javax.crypto.spec.SecretKeySpec(key.toByteArray(), "HmacSHA256")) }
+        val tok = mac.doFinal(c.url.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
+        val u = android.util.Base64.encodeToString(c.url.toByteArray(), android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+        val r = "$base${if ('?' in base) '&' else '?'}u=$u&k=$tok"
+        player?.apply { setMediaItem(MediaItem.Builder().setUri(r).setMimeType(androidx.media3.common.MimeTypes.AUDIO_AAC).build()); prepare(); playWhenReady = true }
+        radio = true
+    }
     override fun onDestroy() { KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 }
