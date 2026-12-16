@@ -581,15 +581,17 @@ class PlayerActivity : AppCompatActivity() {
     private fun inPip() = android.os.Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode
     // ---------- background / floating window: drop to the lowest quality (~144p) to save data; restore when back ----------
     private var fgParams: androidx.media3.common.TrackSelectionParameters? = null
-    private fun lowData(on: Boolean) {
+    /** on = background: lowest bitrate; audio = screen off / app hidden (not the floating window): video track off, sound only ("radio"). */
+    private fun lowData(on: Boolean, audio: Boolean = false) {
         val p = player ?: return
         if (on) { if (fgParams == null) fgParams = p.trackSelectionParameters
-            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setMaxVideoSize(256, 144).setForceLowestBitrate(true).build() }
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setMaxVideoSize(256, 144).setForceLowestBitrate(true)
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, audio).build() }
         else fgParams?.let { p.trackSelectionParameters = it; fgParams = null }
     }
     override fun onStop() { super.onStop()
         if (isFinishing || (!bgEnabled() && !inPip())) player?.pause()
-        else if (player?.playWhenReady == true) { lowData(true); KeepAlive.start(this, list.getOrNull(idx)?.name ?: "") }  // keep the stream alive in the background (lowest quality)
+        else if (player?.playWhenReady == true) { lowData(true, !inPip()); KeepAlive.start(this, list.getOrNull(idx)?.name ?: "") }  // keep the stream alive in the background (lowest quality)
     }
     override fun onStart() { super.onStart(); KeepAlive.stop(this); if (!inPip()) lowData(false); player?.play() }
     override fun onDestroy() { KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
