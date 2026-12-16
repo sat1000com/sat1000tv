@@ -58,7 +58,10 @@ object Xtream {
         eps.keys().asSequence().sortedBy { it.toIntOrNull() ?: 0 }.forEach { season ->
             val arr = eps.optJSONArray(season) ?: return@forEach
             for (i in 0 until arr.length()) { val e = arr.getJSONObject(i)
-                val t = "م$season ح${e.optString("episode_num")} " + e.optString("title").substringAfterLast(" - ").take(60)
+                val en = e.optString("episode_num").ifBlank { (i + 1).toString() }
+                val tt = e.optString("title").substringAfterLast(" - ").trim()
+                val extra = if (tt.isEmpty() || Regex("(?i)^s\\d+\\s*e\\d+$").matches(tt) || tt.all { it.isDigit() }) "" else " — " + tt.take(50)
+                val t = "الموسم $season • الحلقة $en$extra"
                 out.add(Ch(t, "${a.base}/series/${a.user}/${a.pass}/${e.optString("id")}.${e.optString("container_extension").ifBlank { "mp4" }}",
                     e.optJSONObject("info")?.optString("movie_image").orEmpty(), "الموسم $season", "series", clean = t)) }
         }

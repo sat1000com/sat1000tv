@@ -516,11 +516,12 @@ class PlayerActivity : AppCompatActivity() {
         osdName.text = String.format(java.util.Locale.US, "%02d | %s", idx + 1, c.name)
         osdTags.removeAllViews()
         if (c.q.isNotEmpty()) osdTags.addView(tag(c.q, 0x33000000, 0xFFD9B44A.toInt(), 0xFFD9B44A.toInt()))
-        osdTags.addView(tag("● بث مباشر", 0xFFD32F2F.toInt(), 0, Color.WHITE))
+        val vod = c.url.contains("/movie/") || c.url.contains("/series/")   // film / episode, not a live channel
+        osdTags.addView(if (vod) tag(if (c.url.contains("/series/")) "🎞 حلقة" else "🎬 فيلم", 0x553B82F6, 0, Color.WHITE) else tag("● بث مباشر", 0xFFD32F2F.toInt(), 0, Color.WHITE))
         if (c.g.isNotEmpty()) osdTags.addView(tag(c.g, 0x33000000, 0x66FFFFFF, Color.WHITE))
         osdTags.addView(tag("📶 " + DataMeter.fmt(DataMeter.lastHour(this)) + " /ساعة", 0x33000000, 0xFFD9B44A.toInt(), 0xFFF0CF74.toInt()))   // data used in the last hour
         val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
-        osdNow.text = "الآن: بث مباشر • الساعة $now"
+        osdNow.text = if (vod) "▶ يمكنك التقديم والتأخير • الساعة $now" else "الآن: بث مباشر • الساعة $now"
         val prev = list[(idx - 1 + n) % n]; val next = list[(idx + 1) % n]
         osdNav.text = if (n > 1) String.format(java.util.Locale.US, "◀ %02d | %s   •   %s | %02d ▶", (idx - 1 + n) % n + 1, prev.name, next.name, (idx + 1) % n + 1) else ""
         osdIni.text = initials(c.name)

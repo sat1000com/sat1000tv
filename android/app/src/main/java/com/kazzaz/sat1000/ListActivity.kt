@@ -147,9 +147,9 @@ class ListActivity : AppCompatActivity() {
 
     /** Xtream series: fetch its episodes, choose one, play the whole list from there. */
     private fun openSeries(c: Ch) {
-        Toast.makeText(this, "⏳ جارِ تحميل حلقات «${c.clean}»…", Toast.LENGTH_SHORT).show()
+        val tw = Toast.makeText(this, "⏳ جارِ تحميل الحلقات…", Toast.LENGTH_SHORT).apply { show() }
         Thread { val eps = Xtream.episodes(c.url)
-            runOnUiThread {
+            runOnUiThread { tw.cancel()
                 if (eps.isEmpty()) { Toast.makeText(this, "لا توجد حلقات لهذا المسلسل", Toast.LENGTH_SHORT).show(); return@runOnUiThread }
                 AlertDialog.Builder(this).setTitle("📺 " + c.clean + " — " + eps.size + " حلقة").setItems(eps.map { it.name }.toTypedArray()) { _, w ->
                     Repo.recordPlay(this, c)
