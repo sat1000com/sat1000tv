@@ -43,6 +43,8 @@ class SettingsActivity : AppCompatActivity() {
     private fun flag(k: String) = Repo.sp(this).getString(k, "false") == "true"
     private fun setFlag(k: String, v: Boolean) { Repo.sp(this).edit().putString(k, if (v) "true" else "false").apply() }
 
+    /** Phone (small screen): narrow scrollable side menu, one column of cards, smaller titles. */
+    private val phone by lazy { resources.configuration.smallestScreenWidthDp < 600 }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         startTab?.let { tab = it }
@@ -54,26 +56,28 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(root)
         // sidebar
         val side = Ui.row(this, true).apply {
-            gravity = Gravity.TOP; setPadding(d(16f), d(18f), d(16f), d(14f))
+            gravity = Gravity.TOP; if (phone) setPadding(d(8f), d(8f), d(8f), d(8f)) else setPadding(d(16f), d(18f), d(16f), d(14f))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xEE142046.toInt(), 0xEE0A0E20.toInt()))
         }
-        root.addView(side, LinearLayout.LayoutParams(d(250f), -1))
+        if (phone) { val ss = ScrollView(this).apply { isFillViewport = true; background = side.background }; side.background = null
+            ss.addView(side, android.widget.FrameLayout.LayoutParams(-1, -2)); root.addView(ss, LinearLayout.LayoutParams(d(175f), -1))
+        } else root.addView(side, LinearLayout.LayoutParams(d(250f), -1))
         val brand = Ui.row(this, true).apply { gravity = Gravity.CENTER; isClickable = true; setOnClickListener { admTap() } }
-        brand.addView(ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_sat.jpg"))) } catch (_: Exception) {} }, LinearLayout.LayoutParams(d(90f), d(90f)))
-        brand.addView(Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), 20f, Ui.GOLD, true))
-        brand.addView(Ui.text(this, "4K UHD • BROADCAST", 11f, Ui.GOLD))
+        brand.addView(ImageView(this).apply { try { setImageBitmap(BitmapFactory.decodeStream(assets.open("logo_sat.jpg"))) } catch (_: Exception) {} }, LinearLayout.LayoutParams(d(if (phone) 48f else 90f), d(if (phone) 48f else 90f)))
+        brand.addView(Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), if (phone) 14f else 20f, Ui.GOLD, true))
+        if (!phone) brand.addView(Ui.text(this, "4K UHD • BROADCAST", 11f, Ui.GOLD))
         brand.addView(Ui.text(this, "الإصدار ${BuildConfig.VERSION_NAME} | ${Repo.data.values.sumOf { it.size }} قناة", 11f, 0xFFAAB4C8.toInt()))
         side.addView(brand)
         side.addView(View(this).apply { setBackgroundColor(0x22FFFFFF) }, LinearLayout.LayoutParams(-1, d(1f)).apply { setMargins(0, d(12f), 0, d(10f)) })
         nav = Ui.row(this, true)
-        side.addView(nav, LinearLayout.LayoutParams(-1, 0, 1f))
+        side.addView(nav, if (phone) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(-1, 0, 1f))
         side.addView(btn("↩ رجوع", Ui.GOLD, false) { finish() }, LinearLayout.LayoutParams(-1, -2))
         // main
         scroll = ScrollView(this).apply { isFillViewport = true }
         root.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
-        val main = Ui.row(this, true).apply { gravity = Gravity.TOP; setPadding(d(26f), d(20f), d(26f), d(20f)) }
+        val main = Ui.row(this, true).apply { gravity = Gravity.TOP; if (phone) setPadding(d(10f), d(8f), d(10f), d(12f)) else setPadding(d(26f), d(20f), d(26f), d(20f)) }
         scroll.addView(main, android.widget.FrameLayout.LayoutParams(-1, -2))
-        hTitle = Ui.text(this, "", 28f, Color.WHITE, true); hSub = Ui.text(this, "", 14f, 0xFFAAB4C8.toInt())
+        hTitle = Ui.text(this, "", if (phone) 20f else 28f, Color.WHITE, true); hSub = Ui.text(this, "", if (phone) 12f else 14f, 0xFFAAB4C8.toInt())
         main.addView(hTitle); main.addView(hSub)
         content = Ui.row(this, true).apply { gravity = Gravity.TOP }
         main.addView(content, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(14f) })
@@ -85,10 +89,10 @@ class SettingsActivity : AppCompatActivity() {
         tabs.forEach { (k, ic, t) ->
             val on = k == tab
             val b = Button(this).apply {
-                text = "$ic   $t"; isAllCaps = false; textSize = 15f; gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                text = "$ic   $t"; isAllCaps = false; textSize = if (phone) 13f else 15f; gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 setTextColor(if (on) 0xFF1B1300.toInt() else Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
                 background = Ui.focusBg(context, if (on) Ui.GOLD else 0x00000000, if (on) 0xFFF0CF74.toInt() else 0x33D9B44A, Color.WHITE, d(12f).toFloat())
-                stateListAnimator = null; setPadding(d(14f), d(10f), d(14f), d(10f))
+                stateListAnimator = null; if (phone) setPadding(d(8f), d(6f), d(8f), d(6f)) else setPadding(d(14f), d(10f), d(14f), d(10f))
                 setOnClickListener { tab = k; render(); scroll.scrollTo(0, 0) }
             }
             nav.addView(b, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) })
@@ -107,13 +111,13 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun cols(a: List<() -> View>, b: List<() -> View>, ta: String, tb: String) {
-        val r = Ui.row(this).apply { gravity = Gravity.TOP; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        val r = Ui.row(this, phone).apply { gravity = Gravity.TOP; layoutDirection = View.LAYOUT_DIRECTION_RTL }   // phone: columns stacked
         listOf(a to ta, b to tb).forEach { (list, title) ->
             val c = Ui.row(this, true).apply { gravity = Gravity.TOP; setPadding(d(12f), d(12f), d(12f), d(12f)); background = Ui.round(0x0AFFFFFF, d(18f).toFloat(), 0x14FFFFFF, d(1f)) }
             if (list.isEmpty()) return@forEach
             c.addView(Ui.text(this, title, 18f, Color.WHITE, true), LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = d(8f) })
             list.forEach { f -> c.addView(f(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) }) }
-            r.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(d(6f), 0, d(6f), 0) })
+            r.addView(c, if (phone) LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) } else LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(d(6f), 0, d(6f), 0) })
         }
         content.addView(r, LinearLayout.LayoutParams(-1, -2))
     }
