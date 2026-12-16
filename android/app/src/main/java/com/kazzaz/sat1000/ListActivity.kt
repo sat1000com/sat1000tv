@@ -88,7 +88,7 @@ class ListActivity : AppCompatActivity() {
         body.addView(gList, LinearLayout.LayoutParams(0, -1, 0.24f))
         val wide = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
         cGrid = RecyclerView(this).apply {
-            layoutManager = GridLayoutManager(context, if (wide) 5 else 3); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
+            layoutManager = GridLayoutManager(context, if (wide) 4 else 3); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
             setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
         }
         body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 0.76f).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
@@ -298,6 +298,7 @@ class ListActivity : AppCompatActivity() {
     }
 
     inner class CAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        private val poster get() = section == "movies" || section == "series"
         override fun getItemCount() = shown.size
         override fun getItemId(position: Int) = shown[position].url.hashCode().toLong()
         override fun onCreateViewHolder(p: ViewGroup, t: Int): RecyclerView.ViewHolder {
@@ -305,14 +306,18 @@ class ListActivity : AppCompatActivity() {
             val card = FrameLayout(ctx).apply {
                 isFocusable = true; isClickable = true
                 background = Ui.focusBg(ctx, 0x12FFFFFF, 0x33D9B44A, acc, d(14f).toFloat())
-                layoutParams = RecyclerView.LayoutParams(-1, d(150f)).apply { setMargins(d(5f), d(5f), d(5f), d(5f)) }
+                layoutParams = RecyclerView.LayoutParams(-1, d(if (poster) 290f else 180f)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
+                clipToOutline = true
             }
-            val ini = Ui.text(ctx, "", 30f, Ui.GOLD, true).apply { id = 10; gravity = Gravity.CENTER }
-            card.addView(ini, FrameLayout.LayoutParams(-1, d(96f)))
-            val img = ImageView(ctx).apply { id = 11; scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(d(16f), d(14f), d(16f), d(6f)) }
-            card.addView(img, FrameLayout.LayoutParams(-1, d(96f)))
+            val imgH = d(if (poster) 215f else 112f)
+            val ini = Ui.text(ctx, "", 34f, Ui.GOLD, true).apply { id = 10; gravity = Gravity.CENTER }
+            card.addView(ini, FrameLayout.LayoutParams(-1, imgH))
+            // movies / series: big poster filling the card; channels: logo
+            val img = ImageView(ctx).apply { id = 11
+                if (poster) { scaleType = ImageView.ScaleType.CENTER_CROP; setPadding(d(4f), d(4f), d(4f), 0) } else { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(d(18f), d(16f), d(18f), d(6f)) } }
+            card.addView(img, FrameLayout.LayoutParams(-1, imgH))
             val bottom = Ui.row(ctx, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(6f), 0, d(6f), d(8f)) }
-            bottom.addView(Ui.text(ctx, "", 14f, Color.WHITE, true).apply { id = 12; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER })
+            bottom.addView(Ui.text(ctx, "", 15f, Color.WHITE, true).apply { id = 12; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f) })
             val tags = Ui.row(ctx).apply { gravity = Gravity.CENTER }
             tags.addView(Ui.pill(ctx, "", Ui.GOLD).apply { id = 13 })
             tags.addView(Ui.text(ctx, "  ● مباشر", 11f, 0xFFFF5A6A.toInt(), true).apply { id = 14 })
@@ -327,7 +332,7 @@ class ListActivity : AppCompatActivity() {
             val c = shown[i]; val v = h.itemView; v.tag = i
             val ini = v.findViewById<TextView>(10); val img = v.findViewById<ImageView>(11)
             ini.text = if (section == "radio") "📻" else Ui.initials(c.clean); ini.visibility = View.VISIBLE
-            if (c.logo.startsWith("http")) img.load(c.logo) { crossfade(false); size(240); listener(onSuccess = { _, _ -> ini.visibility = View.INVISIBLE }, onError = { _, _ -> ini.visibility = View.VISIBLE }) }
+            if (c.logo.startsWith("http")) img.load(c.logo) { crossfade(false); size(if (section == "movies" || section == "series") 400 else 240); listener(onSuccess = { _, _ -> ini.visibility = View.INVISIBLE }, onError = { _, _ -> ini.visibility = View.VISIBLE }) }
             else img.setImageDrawable(null)
             v.findViewById<TextView>(12).text = c.clean
             val q = v.findViewById<TextView>(13); q.text = c.quality; Ui.gone(q, c.quality.isEmpty())
