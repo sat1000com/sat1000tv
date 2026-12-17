@@ -105,7 +105,7 @@ class SettingsActivity : AppCompatActivity() {
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
             "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
-            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (Repo.getStr(this, "admEdit").let { it.isNotEmpty() && it == Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" } }) listOf(::cManager, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (isAdmin()) listOf(::cManager, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
     }
@@ -327,6 +327,8 @@ class SettingsActivity : AppCompatActivity() {
         return c
     }
     /** Manager: design the app for everyone — sizes, columns, home tiles, settings cards — then publish. */
+    /** Manager cards show after: the admin code (long-press a channel), manager mode, or 5 taps on the logo + 3300. */
+    private fun isAdmin() = Repo.isManager(this) || flag("adm") || Repo.getStr(this, "admEdit").let { it.isNotEmpty() && it == Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" } }
     private fun cDesign(): View {
         val c = card("🎨", "تصميم التطبيق للجميع", if (Repo.isManager(this)) "كل تغيير يظهر فوراً على جهازك، وعند «نشر» يصل لكل الأعضاء" else "فعّل «نسخة المدير» أولاً", ONE)
         if (!Repo.isManager(this)) return c
@@ -450,6 +452,7 @@ class SettingsActivity : AppCompatActivity() {
         if (admTaps < 5) return; admTaps = 0
         if (flag("adm")) { setFlag("adm", false); toast("تم إخفاء أدوات الإدارة"); render(); return }
         val et = EditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD; gravity = Gravity.CENTER }
-        AlertDialog.Builder(this).setTitle("🔐 رمز الإدارة").setView(et).setPositiveButton("دخول") { _, _ -> if (et.text.toString() == "3300") { setFlag("adm", true); tab = "acc"; render() } else toast("❌ رمز خاطئ") }.setNegativeButton("إلغاء", null).show()
+        AlertDialog.Builder(this).setTitle("🔐 رمز الإدارة").setView(et).setPositiveButton("دخول") { _, _ -> val code = Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" }
+            if (et.text.toString() == "3300" || et.text.toString() == code) { setFlag("adm", true); Repo.putStr(this, "admEdit", code); tab = "acc"; render() } else toast("❌ رمز خاطئ") }.setNegativeButton("إلغاء", null).show()
     }
 }
