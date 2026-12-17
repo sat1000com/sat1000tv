@@ -105,7 +105,7 @@ class SettingsActivity : AppCompatActivity() {
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
             "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
-            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (isAdmin()) listOf(::cManager, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (isAdmin()) listOf(::cManager, ::cMembers, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
     }
@@ -329,6 +329,78 @@ class SettingsActivity : AppCompatActivity() {
     /** Manager: design the app for everyone — sizes, columns, home tiles, settings cards — then publish. */
     /** Manager cards show after: the admin code (long-press a channel), manager mode, or 5 taps on the logo + 3300. */
     private fun isAdmin() = Repo.isManager(this) || flag("adm") || Repo.getStr(this, "admEdit").let { it.isNotEmpty() && it == Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" } }
+    // ---------- members (activation codes) managed from inside the app ----------
+    private fun codesApi(body: JSONObject): JSONObject? = try {
+        val con = java.net.URL("https://kazzaz.site/sapro/admin/codes.php").openConnection() as java.net.HttpURLConnection
+        con.connectTimeout = 10000; con.readTimeout = 20000; con.doOutput = true; con.requestMethod = "POST"
+        con.setRequestProperty("X-Pass", Repo.getStr(this, "mgrPass")); con.setRequestProperty("Content-Type", "application/json")
+        con.outputStream.use { it.write(body.toString().toByteArray()) }
+        if (con.responseCode == 200) JSONObject(con.inputStream.bufferedReader().readText()) else null
+    } catch (_: Throwable) { null }
+    private fun membersCall(body: JSONObject, msg: String, then: (JSONObject) -> Unit) {
+        toast("⏳ …"); Thread { val r = codesApi(body); runOnUiThread { if (r == null) toast("❌ تعذّر الاتصال — تأكد من نسخة المدير") else { if (msg.isNotEmpty()) toast(msg); then(r) } } }.start()
+    }
+    private fun cMembers(): View {
+        val c = card("👥", "إدارة الأعضاء", if (Repo.isManager(this)) "إضافة سيرفر لعضو معيّن، فك الحساب عن جهازه، إيقاف، تمديد، إنشاء أكواد" else "فعّل «نسخة المدير» أولاً", ONE)
+        if (!Repo.isManager(this)) return c
+        c.addView(btnRow(btn("👥 فتح قائمة الأعضاء", ONE, true) { membersCall(JSONObject().put("action", "list"), "") { showMembers(it) } },
+            btn("➕ عضو جديد", ONE, false) { newMember() }))
+        return c
+    }
+    private fun showMembers(r: JSONObject) {
+        val all = r.optJSONObject("codes") ?: JSONObject(); val now = System.currentTimeMillis() / 1000
+        val keys = all.keys().asSequence().toList().sortedByDescending { all.optJSONObject(it)?.optLong("created") ?: 0 }
+        if (keys.isEmpty()) { toast("لا يوجد أعضاء بعد"); return }
+        val et = android.widget.EditText(this).apply { hint = "🔍 بحث بالكود أو الاسم"; isSingleLine = true }
+        val labels = keys.map { k -> val m = all.getJSONObject(k)
+            val st = when { m.optBoolean("off") -> "⛔"; m.optLong("exp") == 0L -> "🆕"; m.optLong("exp") < now -> "⌛"; else -> "✅" }
+            st + " " + (if (k.startsWith("u:")) "👤 " + k.substring(2) else k) + (m.optString("note").takeIf { it.isNotBlank() }?.let { " — $it" } ?: "") +
+                (if (m.optString("m3u").isNotBlank()) "  📺" else "") + "  📱" + (m.optJSONObject("dev")?.length() ?: 0) + "/" + m.optInt("max", 1) }
+        val box = Ui.row(this, true); box.addView(et)
+        val lv = android.widget.ListView(this); box.addView(lv, LinearLayout.LayoutParams(-1, d(360f)))
+        var shown = keys.indices.toList()
+        fun fill() { lv.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_list_item_1, shown.map { labels[it] }) }
+        et.addTextChangedListener(object : android.text.TextWatcher { override fun afterTextChanged(e: android.text.Editable?) { val q = e.toString().trim().lowercase(); shown = keys.indices.filter { q.isEmpty() || labels[it].lowercase().contains(q) }; fill() }
+            override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}; override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {} })
+        fill()
+        val dlg = AlertDialog.Builder(this).setTitle("👥 الأعضاء (" + keys.size + ")").setView(box).setNegativeButton("إغلاق", null).show()
+        lv.setOnItemClickListener { _, _, pos, _ -> dlg.dismiss(); memberMenu(keys[shown[pos]], all.getJSONObject(keys[shown[pos]])) }
+    }
+    private fun memberMenu(k: String, m: JSONObject) {
+        val name = if (k.startsWith("u:")) "👤 " + k.substring(2) else "🔑 $k"
+        val exp = if (m.optLong("exp") == 0L) "لم يُفعَّل بعد (" + m.optInt("days") + " يوم)" else java.text.SimpleDateFormat("yyyy/MM/dd", java.util.Locale.US).format(java.util.Date(m.optLong("exp") * 1000))
+        val devs = m.optJSONObject("dev")?.let { d -> d.keys().asSequence().joinToString("، ") { d.optJSONObject(it)?.optString("model").orEmpty() } }.orEmpty()
+        val info = "ينتهي: $exp\nالأجهزة: ${m.optJSONObject("dev")?.length() ?: 0}/${m.optInt("max", 1)} $devs\nالسيرفر: " + (m.optString("m3u").ifBlank { "قنواتنا المجانية" }.substringAfter("://").substringBefore("?").take(40)) + (m.optString("note").takeIf { it.isNotBlank() }?.let { "\nالزبون: $it" } ?: "")
+        val acts = arrayOf("📺 إضافة / تغيير سيرفر لهذا العضو", "🔓 فك الحساب (تحريره من جهازه)", if (m.optBoolean("off")) "▶ تشغيل الحساب" else "⏸ إيقاف الحساب", "➕ تمديد شهر", "🗑 حذف العضو")
+        AlertDialog.Builder(this).setTitle(name).setMessage(info).setNegativeButton("إغلاق", null)
+            .setPositiveButton("⚙ إجراء") { _, _ -> AlertDialog.Builder(this).setTitle(name).setItems(acts) { _, w ->
+                when (w) {
+                    0 -> { val et = android.widget.EditText(this).apply { hint = "رابط M3U أو Xtream (فارغ = قنواتنا)"; setText(m.optString("m3u")) }
+                        AlertDialog.Builder(this).setTitle("📺 سيرفر العضو").setView(et).setPositiveButton("حفظ") { _, _ ->
+                            val u = et.text.toString().trim().let { if (it.isEmpty()) "" else Repo.normUrl(it) }
+                            membersCall(JSONObject().put("action", "setm3u").put("code", k).put("m3u", u), "✅ حُفظ — يصل للعضو خلال يوم أو عند إعادة الدخول") {} }.setNegativeButton("إلغاء", null).show() }
+                    1 -> membersCall(JSONObject().put("action", "reset").put("code", k), "✅ فُكّ الحساب — يمكن تفعيله على جهاز جديد") {}
+                    2 -> membersCall(JSONObject().put("action", "toggle").put("code", k), "✅ تم") {}
+                    3 -> membersCall(JSONObject().put("action", "extend").put("code", k).put("days", 30), "✅ مُدّد شهراً") {}
+                    4 -> AlertDialog.Builder(this).setMessage("حذف $name نهائياً؟").setPositiveButton("حذف") { _, _ -> membersCall(JSONObject().put("action", "del").put("code", k), "🗑 حُذف") {} }.setNegativeButton("إلغاء", null).show()
+                } }.show() }.show()
+    }
+    private fun newMember() {
+        val box = Ui.row(this, true).apply { setPadding(d(16f), d(8f), d(16f), 0) }
+        fun f(h: String) = android.widget.EditText(this).apply { hint = h; isSingleLine = true }.also { box.addView(it) }
+        val note = f("اسم الزبون"); val days = f("المدة بالأيام (30)"); val m3u = f("رابط سيرفر خاص (اختياري)")
+        val user = Lic.userMode()
+        val un = if (user) f("اسم المستخدم (اختياري)") else null; val pw = if (user) f("كلمة المرور (اختياري)") else null
+        AlertDialog.Builder(this).setTitle("➕ عضو جديد").setView(box).setPositiveButton("إنشاء") { _, _ ->
+            val b = JSONObject().put("action", "create").put("n", 1).put("days", days.text.toString().toIntOrNull() ?: 30).put("max", 1)
+                .put("note", note.text.toString()).put("m3u", m3u.text.toString().trim().let { if (it.isEmpty()) "" else Repo.normUrl(it) })
+                .put("mode", if (user) "user" else "code").put("len", 6).put("plen", 6).put("user", un?.text?.toString().orEmpty()).put("pass", pw?.text?.toString().orEmpty())
+            membersCall(b, "") { r -> val n = r.optJSONArray("new")?.optString(0).orEmpty()
+                AlertDialog.Builder(this).setTitle("✅ تم إنشاء العضو").setMessage(if (user) "المستخدم / كلمة المرور:\n$n" else "الكود:\n$n").setPositiveButton("نسخ") { _, _ ->
+                    (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", n)); toast("نُسخ") }.setNegativeButton("إغلاق", null).show() }
+        }.setNegativeButton("إلغاء", null).show()
+    }
+
     private fun cDesign(): View {
         val c = card("🎨", "تصميم التطبيق للجميع", if (Repo.isManager(this)) "كل تغيير يظهر فوراً على جهازك، وعند «نشر» يصل لكل الأعضاء" else "فعّل «نسخة المدير» أولاً", ONE)
         if (!Repo.isManager(this)) return c
