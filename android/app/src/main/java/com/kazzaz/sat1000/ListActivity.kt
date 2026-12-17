@@ -280,7 +280,7 @@ class ListActivity : AppCompatActivity() {
                 isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(Ui.dp(context, 12f), Ui.dp(context, 11f), Ui.dp(context, 12f), Ui.dp(context, 11f))
                 addView(Ui.text(context, "", 18f).apply { id = 1 })
-                addView(Ui.text(context, "", 15f, Color.WHITE, true).apply { id = 2; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 8f) })
+                addView(Ui.text(context, "", 16f, Color.WHITE, true).apply { id = 2; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; typeface = Ui.HEAVY }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 8f) })
                 addView(Ui.pill(context, "", Ui.GOLD).apply { id = 3 })
                 layoutParams = RecyclerView.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(context, 6f) }
             }
@@ -289,7 +289,7 @@ class ListActivity : AppCompatActivity() {
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) {
             val (g, n) = groups[i]; val v = h.itemView as LinearLayout
             v.findViewById<TextView>(1).text = Repo.FLAGS[g] ?: "📺"
-            v.findViewById<TextView>(2).text = Repo.groupLabel(v.context, g)
+            v.findViewById<TextView>(2).text = Ui.stretch(Repo.groupLabel(v.context, g))
             v.findViewById<TextView>(3).text = n.toString()
             val sel = g == curGroup
             v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
@@ -339,7 +339,7 @@ class ListActivity : AppCompatActivity() {
             // picture from the link; if missing, found automatically from the name
             val pic = c.logo.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
-            v.findViewById<TextView>(12).text = c.clean
+            v.findViewById<TextView>(12).apply { text = Ui.stretch(c.clean, 2); typeface = Ui.HEAVY }
             val q = v.findViewById<TextView>(13); q.text = c.quality; Ui.gone(q, c.quality.isEmpty())
             Ui.gone(v.findViewById(14), section != "live")
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""

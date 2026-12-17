@@ -32,4 +32,21 @@ object Ui {
     fun initials(n: String): String = n.replace(Regex("[^\\p{L}\\p{N} ]"), "").split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase().ifEmpty { "TV" }
     fun row(c: Context, vertical: Boolean = false) = LinearLayout(c).apply { orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     fun gone(v: View, g: Boolean) { v.visibility = if (g) View.GONE else View.VISIBLE }
+
+    /** Bold "professional" type for names. */
+    val HEAVY: android.graphics.Typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+    private const val NO_JOIN = "اأإآدذرزوؤءةى"
+    /** Arabic kashida: "السورية" -> "الســـورية" (stretch after the first letter that can join), Latin text unchanged. */
+    fun stretch(t: String, n: Int = 3): String {
+        val words = t.split(" ").toMutableList()
+        val i = words.indexOfFirst { w -> w.count { it in '\u0621'..'\u064A' } >= 3 }
+        if (i < 0) return t
+        val w = words[i]; var start = if (w.startsWith("ال")) 2 else 0
+        while (start < w.length - 1) {
+            val ch = w[start]; val nx = w[start + 1]
+            if (ch in '\u0621'..'\u064A' && ch !in NO_JOIN && nx in '\u0621'..'\u064A') { words[i] = w.substring(0, start + 1) + "ـ".repeat(n) + w.substring(start + 1); break }
+            start++
+        }
+        return words.joinToString(" ")
+    }
 }
