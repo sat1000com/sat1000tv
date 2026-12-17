@@ -514,7 +514,8 @@ class SettingsActivity : AppCompatActivity() {
                 sec("📺 حسب القناة", j.optJSONObject("channels")); sec("🌍 حسب الدولة", j.optJSONObject("countries"))
                 p.addView(Ui.text(this, "🖥 الأجهزة", 16f, Ui.GOLD, true).apply { setPadding(0, d(10f), 0, d(4f)) })
                 val l = j.optJSONArray("list") ?: JSONArray()
-                for (i in 0 until l.length()) { val r = l.optJSONObject(i) ?: continue; line(p, "${r.optString("ip")} — ${r.optString("cn").ifEmpty { r.optString("cc") }}", "${r.optString("ch")} • v${r.optString("v")} • منذ ${r.optInt("mins")} د") }
+                for (i in 0 until l.length()) { val r = l.optJSONObject(i) ?: continue; line(p, "${r.optString("ip")} — ${r.optString("cn").ifEmpty { r.optString("cc") }}" + (r.optString("isp").takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""),
+                    "${r.optString("ch")} • v${r.optString("v")} • منذ ${r.optInt("mins")} د" + listOf("net" to "📶 ", "wifi" to "📡 ", "spd" to "⚡ ", "lip" to "🏠 ").mapNotNull { (k, e) -> r.optString(k).takeIf { it.isNotBlank() }?.let { e + it } }.joinToString("") { "  " + it }) }
             }
         }.start()
     }

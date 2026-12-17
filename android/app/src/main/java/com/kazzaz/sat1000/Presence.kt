@@ -11,7 +11,9 @@ object Presence {
     private var started = false
     const val BASE = "https://kazzaz.site/sapro/"
 
+    private var app: Context? = null
     fun start(ctx: Context) {
+        app = ctx.applicationContext
         if (started) return; started = true
         val sp = ctx.getSharedPreferences("sat", Context.MODE_PRIVATE)
         val id = sp.getString("devId", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").also { sp.edit().putString("devId", it).apply() }
@@ -25,7 +27,9 @@ object Presence {
 
     fun ping(id: String) {
         try {
-            val u = BASE + "ping.php?id=" + id + "&v=" + BuildConfig.VERSION_NAME + "&ch=" + URLEncoder.encode(channel, "UTF-8")
+            val n = app?.let { NetInfo.info(it) } ?: emptyMap()
+            val u = BASE + "ping.php?id=" + id + "&v=" + BuildConfig.VERSION_NAME + "&ch=" + URLEncoder.encode(channel, "UTF-8") +
+                n.entries.joinToString("") { "&" + it.key + "=" + URLEncoder.encode(it.value, "UTF-8") }
             val c = URL(u).openConnection() as HttpURLConnection
             c.connectTimeout = 8000; c.readTimeout = 8000
             c.inputStream.use { it.readBytes() }; c.disconnect()

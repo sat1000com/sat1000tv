@@ -60,7 +60,7 @@ class HomeActivity : AppCompatActivity() {
             try { setImageBitmap(BitmapFactory.decodeStream(assets.open(if (wide) "splash_wide.jpg" else "splash.jpg"))) } catch (_: Exception) {}
         }
         root.addView(iv, FrameLayout.LayoutParams(-1, -1)); splash = iv
-        root.postDelayed({ iv.animate().alpha(0f).setDuration(300).withEndAction { root.removeView(iv); splash = null; focusFirst(); checkGate(); checkBroadcast() } }, 1300)
+        root.postDelayed({ iv.animate().alpha(0f).setDuration(300).withEndAction { root.removeView(iv); splash = null; focusFirst(); checkGate(); checkBroadcast(); root.postDelayed({ if (!isFinishing && !bcShowing) NetInfo.askOnce(this) }, 1500) } }, 1300)
     }
 
     private fun icon(res: Int, color: Int, size: Float) = ImageView(this).apply { setImageResource(res); setColorFilter(color); layoutParams = LinearLayout.LayoutParams(Ui.dp(context, size), Ui.dp(context, size)) }
