@@ -172,7 +172,7 @@ class SettingsActivity : AppCompatActivity() {
     // ---- cards ----
     private fun cQuality(): View {
         val q = Repo.getStr(this, "quality").ifEmpty { Repo.cfg.optString("defaultQuality", "auto") }
-        val names = mapOf("auto" to "تلقائي", "low" to "منخفضة 480p", "mid" to "متوسطة 720p", "high" to "عالية")
+        val names = mapOf("auto" to "تلقائي", "low" to "منخفضة 144p", "mid" to "متوسطة 720p", "high" to "عالية")
         return card("📶", "جودة البث", "الحالية: ${names[q] ?: "تلقائي"}", 0xFF2F9BFF.toInt()).apply {
             addView(btnRow(*listOf("auto" to "تلقائي", "low" to "منخفضة", "mid" to "متوسطة", "high" to "عالية").map { (k, t) -> btn(t, 0xFF2F9BFF.toInt(), q == k) { Repo.putStr(this@SettingsActivity, "quality", k); toast("الجودة: $t"); render() } }.toTypedArray()))
         }

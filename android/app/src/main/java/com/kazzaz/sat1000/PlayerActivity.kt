@@ -227,7 +227,7 @@ class PlayerActivity : AppCompatActivity() {
         val ts = androidx.media3.exoplayer.trackselection.DefaultTrackSelector(this).apply {
             val q = getSharedPreferences("sat", MODE_PRIVATE).getString("quality", "\"auto\"")?.trim('"') ?: "auto"
             parameters = buildUponParameters().apply {
-                when (q) { "low" -> setMaxVideoSize(854, 480).setMaxVideoBitrate(1_200_000); "mid" -> setMaxVideoSize(1280, 720).setMaxVideoBitrate(3_000_000); "high" -> setForceHighestSupportedBitrate(true) }
+                when (q) { "low" -> setMaxVideoSize(256, 144).setMaxVideoBitrate(300_000).setForceLowestBitrate(true); "mid" -> setMaxVideoSize(1280, 720).setMaxVideoBitrate(3_000_000); "high" -> setForceHighestSupportedBitrate(true) }
             }.setPreferredAudioLanguages("ar", "en").setTunnelingEnabled(false)
                 .setExceedAudioConstraintsIfNecessary(true).setAllowAudioMixedMimeTypeAdaptiveness(true).build()
         }
