@@ -105,14 +105,24 @@ class SettingsActivity : AppCompatActivity() {
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
             "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
-            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (Repo.getStr(this, "admEdit").let { it.isNotEmpty() && it == Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" } }) listOf(::cManager, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (Repo.getStr(this, "admEdit").let { it.isNotEmpty() && it == Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" } }) listOf(::cManager, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
     }
 
-    private fun cols(a: List<() -> View>, b: List<() -> View>, ta: String, tb: String) {
+    /** Cards the manager can hide or move to another tab (the manager's own cards are never hidden). */
+    private val CARDS by lazy { linkedMapOf<String, Pair<String, kotlin.reflect.KFunction0<View>>>(
+        "cQuality" to ("📶 جودة البث" to ::cQuality), "cSpeed" to ("⚡ فحص السرعة" to ::cSpeed), "cBg" to ("🖼 الخلفية" to ::cBg),
+        "cStyle" to ("🎨 الستايل" to ::cStyle), "cData" to ("🗂 البيانات" to ::cData), "cServer" to ("🔗 السيرفر" to ::cServer),
+        "cLiveTr" to ("💬 الترجمة" to ::cLiveTr), "cRec" to ("⏺ التسجيل" to ::cRec), "cDiag" to ("🛠 التشخيص" to ::cDiag),
+        "cLic" to ("🔑 الاشتراك" to ::cLic), "cUpdate" to ("🔄 التحديثات" to ::cUpdate)) }
+    private fun cols(a0: List<kotlin.reflect.KFunction0<View>>, b0: List<kotlin.reflect.KFunction0<View>>, ta: String, tb: String) {
+        val hid = Design.list(this, "hideCards"); val mv = Design.moved(this)
+        fun keep(f: kotlin.reflect.KFunction0<View>) = f.name !in hid && (mv[f.name] ?: tab) == tab || f.name !in CARDS.keys
+        val a = a0.filter { keep(it) }
+        val b = b0.filter { keep(it) } + mv.filter { it.value == tab && it.key !in hid }.mapNotNull { CARDS[it.key]?.second }.filter { f -> (a0 + b0).none { it.name == f.name } }
         val r = Ui.row(this, phone).apply { gravity = Gravity.TOP; layoutDirection = View.LAYOUT_DIRECTION_RTL }   // phone: columns stacked
-        listOf(a to ta, b to tb).forEach { (list, title) ->
+        listOf(a to ta, b to tb.ifEmpty { "أخرى" }).forEach { (list, title) ->
             val c = Ui.row(this, true).apply { gravity = Gravity.TOP; setPadding(d(12f), d(12f), d(12f), d(12f)); background = Ui.round(0x0AFFFFFF, d(18f).toFloat(), 0x14FFFFFF, d(1f)) }
             if (list.isEmpty()) return@forEach
             c.addView(Ui.text(this, title, 18f, Color.WHITE, true), LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = d(8f) })
@@ -314,6 +324,41 @@ class SettingsActivity : AppCompatActivity() {
         } else c.addView(btnRow(
             btn("📤 نشر تعديلاتي الحالية للجميع", 0xFFEF4444.toInt(), true) { toast("⏳ جارِ النشر…"); Thread { val ok = Repo.managerPush(this); runOnUiThread { toast(if (ok) "✅ نُشر عند الجميع" else "❌ تعذّر النشر"); render() } }.start() },
             btn("🚪 إيقاف نسخة المدير", 0xFFEF4444.toInt(), false) { Repo.sp(this).edit().remove("mgrPass").apply(); render() }))
+        return c
+    }
+    /** Manager: design the app for everyone — sizes, columns, home tiles, settings cards — then publish. */
+    private fun cDesign(): View {
+        val c = card("🎨", "تصميم التطبيق للجميع", if (Repo.isManager(this)) "كل تغيير يظهر فوراً على جهازك، وعند «نشر» يصل لكل الأعضاء" else "فعّل «نسخة المدير» أولاً", ONE)
+        if (!Repo.isManager(this)) return c
+        val o = Design.draft(this)
+        fun set(k: String, v: Any) { o.put(k, v); Design.saveDraft(this, o); render() }
+        fun line(t: String) = c.addView(Ui.text(this, t, 14f, Ui.GOLD, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(10f) })
+        fun pick(t: String, k: String, def: Double, opts: List<Pair<String, Double>>) { line(t)
+            c.addView(btnRow(*opts.map { (n, v) -> btn(n, ONE, o.optDouble(k, def) == v) { set(k, v) } }.toTypedArray())) }
+        pick("🏠 بطاقات الرئيسية في الصف", "homeCols", if (phone) 2.0 else 4.0, listOf("2" to 2.0, "3" to 3.0, "4" to 4.0, "5" to 5.0))
+        pick("🏠 حجم بطاقات الرئيسية", "tileScale", 1.0, listOf("صغير" to 0.85, "عادي" to 1.0, "كبير" to 1.2, "كبير جداً" to 1.4))
+        pick("📺 بطاقات القنوات في الصف", "gridCols", 3.0, listOf("2" to 2.0, "3" to 3.0, "4" to 4.0, "5" to 5.0))
+        pick("📺 حجم بطاقات القنوات والأفلام", "cardScale", 1.0, listOf("صغير" to 0.8, "عادي" to 1.0, "كبير" to 1.2, "كبير جداً" to 1.4))
+        pick("🔤 حجم أسماء القنوات", "nameSize", 17.0, listOf("صغير" to 14.0, "عادي" to 17.0, "كبير" to 20.0, "كبير جداً" to 23.0))
+        pick("📁 عرض قائمة المجموعات", "groupsW", 0.36, listOf("ضيقة" to 0.26, "عادية" to 0.36, "عريضة" to 0.46))
+        line("🏠 أقسام الرئيسية (اضغط للإخفاء/الإظهار، ⬆ للتقديم)")
+        val tl = listOf("live" to "بث مباشر", "radio" to "راديو", "recent" to "المشاهدة الأخيرة", "movies" to "أفلام", "series" to "مسلسلات", "favorites" to "المفضلة", "top" to "الأكثر", "settings" to "الإعدادات")
+        val ordA = o.optJSONArray("tileOrder"); val ord = (ordA?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()).let { it + tl.map { p -> p.first }.filter { k -> k !in it } }
+        val hidT = o.optJSONArray("hideTiles")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
+        ord.forEachIndexed { i, k -> val n = tl.firstOrNull { it.first == k }?.second ?: return@forEachIndexed
+            c.addView(btnRow(btn((if (k in hidT) "🚫 " else "✅ ") + n, ONE, k !in hidT) { if (k == "settings") { toast("الإعدادات لا تُخفى"); return@btn }; Design.toggleIn(o, "hideTiles", k); Design.saveDraft(this, o); render() },
+                btn("⬆ تقديم", ONE, false) { if (i > 0) { val l = ord.toMutableList(); l.add(i - 1, l.removeAt(i)); set("tileOrder", org.json.JSONArray(l)) } })) }
+        line("⚙ بطاقات الإعدادات (إخفاء أو نقل لتبويب آخر)")
+        val hidC = Design.list(this, "hideCards"); val mv = Design.moved(this)
+        CARDS.forEach { (id, p) ->
+            val cur = mv[id]; val tn = tabs.firstOrNull { it[0] == cur }?.get(2) ?: "مكانها الأصلي"
+            c.addView(btnRow(btn((if (id in hidC) "🚫 " else "✅ ") + p.first, ONE, id !in hidC) { if (id == "cLic" || id == "cUpdate") { toast("هذه البطاقة لا تُخفى"); return@btn }; Design.toggleIn(o, "hideCards", id); Design.saveDraft(this, o); render() },
+                btn("📂 " + tn, ONE, cur != null) {
+                    val opts = listOf<String?>(null) + tabs.map { it[0] }; val nxt = opts[(opts.indexOf(cur) + 1) % opts.size]
+                    val m = o.optJSONObject("moveCards") ?: JSONObject(); if (nxt == null) m.remove(id) else m.put(id, nxt); set("moveCards", m) })) }
+        c.addView(btnRow(
+            btn("📤 نشر التصميم للجميع", ONE, true) { toast("⏳ جارِ النشر…"); Thread { val ok = Design.publish(this); runOnUiThread { toast(if (ok) "✅ وصل التصميم لكل الأعضاء" else "❌ تعذّر النشر — تأكد من الإنترنت"); render() } }.start() },
+            btn("↩ التصميم الافتراضي", ONE, false) { Design.saveDraft(this, JSONObject()); render() }), LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(12f) })
         return c
     }
     private fun cPush(): View {

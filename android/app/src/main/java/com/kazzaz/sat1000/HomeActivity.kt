@@ -170,9 +170,12 @@ class HomeActivity : AppCompatActivity() {
 
     private fun buildTiles(acc: Int) {
         grid.removeAllViews()
-        val vis = tiles.filter { Repo.cfg.optJSONObject("sections")?.optJSONObject(it.first)?.optBoolean("on", true) != false }
+        val hid = Design.list(this, "hideTiles"); val ord = Design.list(this, "tileOrder")
+        val vis = tiles.filter { Repo.cfg.optJSONObject("sections")?.optJSONObject(it.first)?.optBoolean("on", true) != false && it.first !in hid }
+            .sortedBy { ord.indexOf(it.first).let { i -> if (i < 0) 99 + tiles.indexOf(it) else i } }
         val iconCol = lighten(acc)
-        val per = if (phone) 2 else 4
+        val per = Design.int(this, "homeCols", if (phone) 2 else 4).coerceIn(1, 6)
+        val ts = Design.dbl(this, "tileScale", 1.0).toFloat()
         vis.chunked(per).forEach { rowItems ->
             val r = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
             rowItems.forEach { (k, ic, def) ->
@@ -180,8 +183,8 @@ class HomeActivity : AppCompatActivity() {
                     isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
                     setPadding(Ui.dp(context, z(26f)), 0, Ui.dp(context, z(20f)), 0)
                     background = glowBg(acc, Ui.dp(context, 18f).toFloat())
-                    addView(icon(ic.toInt(), iconCol, if (phone) 40f else 46f))
-                    addView(Ui.text(context, Repo.sectionTitle(k, def), if (phone) 21f else 22f, Color.WHITE, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER },
+                    addView(icon(ic.toInt(), iconCol, (if (phone) 40f else 46f) * ts))
+                    addView(Ui.text(context, Repo.sectionTitle(k, def), (if (phone) 21f else 22f) * ts, Color.WHITE, true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER },
                         LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 10f) })
                     setOnClickListener { open(k) }
                     setOnFocusChangeListener { v, f -> if (f) { cap.text = caps[k]; v.animate().scaleX(1.04f).scaleY(1.04f).setDuration(90).start() } else v.animate().scaleX(1f).scaleY(1f).setDuration(90).start() }
@@ -189,7 +192,7 @@ class HomeActivity : AppCompatActivity() {
                 r.addView(t, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(Ui.dp(this@HomeActivity, 7f), Ui.dp(this@HomeActivity, 7f), Ui.dp(this@HomeActivity, 7f), Ui.dp(this@HomeActivity, 7f)) })
             }
             repeat(per - rowItems.size) { r.addView(View(this), LinearLayout.LayoutParams(0, -1, 1f)) }
-            if (phone) r.minimumHeight = Ui.dp(this, 84f)
+            if (phone) r.minimumHeight = Ui.dp(this, 84f * ts)
             grid.addView(r, LinearLayout.LayoutParams(-1, 0, 1f))
         }
     }

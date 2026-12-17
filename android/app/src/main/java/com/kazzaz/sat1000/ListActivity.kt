@@ -85,13 +85,14 @@ class ListActivity : AppCompatActivity() {
             layoutManager = LinearLayoutManager(context); adapter = gAdapter; itemAnimator = null
             background = Ui.round(0x33000000, Ui.dp(context, 16f).toFloat(), 0x14FFFFFF, Ui.dp(context, 1f)); setPadding(Ui.dp(context, 6f), Ui.dp(context, 6f), Ui.dp(context, 6f), Ui.dp(context, 6f)); clipToPadding = false
         }
-        body.addView(gList, LinearLayout.LayoutParams(0, -1, 0.36f))   // wider groups list
+        val gw = Design.dbl(this, "groupsW", 0.36).toFloat().coerceIn(0.15f, 0.55f)
+        body.addView(gList, LinearLayout.LayoutParams(0, -1, gw))   // wider groups list
         val wide = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
         cGrid = RecyclerView(this).apply {
-            layoutManager = GridLayoutManager(context, 3); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
+            layoutManager = GridLayoutManager(context, Design.int(this@ListActivity, "gridCols", 3).coerceIn(1, 8)); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
             setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
         }
-        body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 0.64f).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
+        body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 1f - gw).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
         selBar = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE
             setPadding(Ui.dp(context, 12f), Ui.dp(context, 6f), Ui.dp(context, 12f), Ui.dp(context, 6f)); background = Ui.round(0xEE0A0F24.toInt(), Ui.dp(context, 14f).toFloat(), Ui.GOLD, Ui.dp(context, 2f)) }
         selInfo = Ui.text(this, "", 15f, Ui.GOLD, true)
@@ -299,6 +300,7 @@ class ListActivity : AppCompatActivity() {
 
     inner class CAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val poster get() = section == "movies" || section == "series"
+        private val cs by lazy { Design.dbl(this@ListActivity, "cardScale", 1.0).toFloat() }
         override fun getItemCount() = shown.size
         override fun getItemId(position: Int) = shown[position].url.hashCode().toLong()
         override fun onCreateViewHolder(p: ViewGroup, t: Int): RecyclerView.ViewHolder {
@@ -306,10 +308,10 @@ class ListActivity : AppCompatActivity() {
             val card = FrameLayout(ctx).apply {
                 isFocusable = true; isClickable = true
                 background = Ui.focusBg(ctx, 0x12FFFFFF, 0x33D9B44A, acc, d(14f).toFloat())
-                layoutParams = RecyclerView.LayoutParams(-1, d(if (poster) 350f else 215f)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
+                layoutParams = RecyclerView.LayoutParams(-1, d((if (poster) 350f else 215f) * cs)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
                 clipToOutline = true
             }
-            val imgH = d(if (poster) 245f else 125f)
+            val imgH = d((if (poster) 245f else 125f) * cs)
             val ini = Ui.text(ctx, "", 34f, Ui.GOLD, true).apply { id = 10; gravity = Gravity.CENTER }
             card.addView(ini, FrameLayout.LayoutParams(-1, imgH))
             // movies / series: big poster filling the card; channels: logo
@@ -317,7 +319,7 @@ class ListActivity : AppCompatActivity() {
                 if (poster) { scaleType = ImageView.ScaleType.CENTER_CROP; setPadding(d(4f), d(4f), d(4f), 0) } else { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(d(18f), d(16f), d(18f), d(6f)) } }
             card.addView(img, FrameLayout.LayoutParams(-1, imgH))
             val bottom = Ui.row(ctx, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(6f), 0, d(6f), d(8f)) }
-            bottom.addView(Ui.text(ctx, "", 17f, Color.WHITE, true).apply { id = 12; maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f) })
+            bottom.addView(Ui.text(ctx, "", Design.dbl(ctx, "nameSize", 17.0).toFloat(), Color.WHITE, true).apply { id = 12; maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f) })
             val tags = Ui.row(ctx).apply { gravity = Gravity.CENTER }
             tags.addView(Ui.pill(ctx, "", Ui.GOLD).apply { id = 13 })
             tags.addView(Ui.text(ctx, "  ● مباشر", 11f, 0xFFFF5A6A.toInt(), true).apply { id = 14 })
