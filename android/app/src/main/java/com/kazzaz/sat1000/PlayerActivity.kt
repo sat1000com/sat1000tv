@@ -134,7 +134,7 @@ class PlayerActivity : AppCompatActivity() {
         val trimmed = org.json.JSONArray(); val start = maxOf(0, log.length() - 100); for (i in start until log.length()) trimmed.put(log.get(i))
         sp.edit().putString("diagLog", trimmed.toString()).apply()
     }
-    private val recTick = object : Runnable { override fun run() { updateRec(); DataMeter.sample(this@PlayerActivity); if (++dmT % 3 == 0) lock?.update();   // live data counter on the lock screen, every 3 s h.postDelayed(this, 1000) } }
+    private val recTick = object : Runnable { override fun run() { updateRec(); DataMeter.sample(this@PlayerActivity); if (++dmT % 3 == 0) lock?.update(); h.postDelayed(this, 1000) } }
     private fun updateRec() {
         if (!::recBtn.isInitialized) return
         // main screen: no record button; only a small REC badge while recording
