@@ -375,15 +375,33 @@ class SettingsActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle(name).setMessage(info).setNegativeButton("إغلاق", null)
             .setPositiveButton("⚙ إجراء") { _, _ -> AlertDialog.Builder(this).setTitle(name).setItems(acts) { _, w ->
                 when (w) {
-                    0 -> { val et = android.widget.EditText(this).apply { hint = "رابط M3U أو Xtream (فارغ = قنواتنا)"; setText(m.optString("m3u")) }
-                        AlertDialog.Builder(this).setTitle("📺 سيرفر العضو").setView(et).setPositiveButton("حفظ") { _, _ ->
-                            val u = et.text.toString().trim().let { if (it.isEmpty()) "" else Repo.normUrl(it) }
-                            membersCall(JSONObject().put("action", "setm3u").put("code", k).put("m3u", u), "✅ حُفظ — يصل للعضو خلال يوم أو عند إعادة الدخول") {} }.setNegativeButton("إلغاء", null).show() }
+                    0 -> editMemberServer(k, m.optString("m3u"))
                     1 -> membersCall(JSONObject().put("action", "reset").put("code", k), "✅ فُكّ الحساب — يمكن تفعيله على جهاز جديد") {}
                     2 -> membersCall(JSONObject().put("action", "toggle").put("code", k), "✅ تم") {}
                     3 -> membersCall(JSONObject().put("action", "extend").put("code", k).put("days", 30), "✅ مُدّد شهراً") {}
                     4 -> AlertDialog.Builder(this).setMessage("حذف $name نهائياً؟").setPositiveButton("حذف") { _, _ -> membersCall(JSONObject().put("action", "del").put("code", k), "🗑 حُذف") {} }.setNegativeButton("إلغاء", null).show()
                 } }.show() }.show()
+    }
+    /** Member's server: Xtream fields (server, port, username, password) or a full M3U link. */
+    private fun editMemberServer(k: String, cur: String) {
+        val x = Xtream.parse(cur); val hostUri = x?.let { android.net.Uri.parse(it.base) }
+        val box = Ui.row(this, true).apply { setPadding(d(16f), d(8f), d(16f), 0) }
+        fun f(h: String, v: String, num: Boolean = false) = android.widget.EditText(this).apply { hint = h; setText(v); isSingleLine = true
+            if (num) inputType = android.text.InputType.TYPE_CLASS_NUMBER }.also { box.addView(it) }
+        box.addView(Ui.text(this, "Xtream:", 13f, Ui.GOLD, true))
+        val host = f("السيرفر (مثل http://server.com)", hostUri?.let { it.scheme + "://" + it.host }.orEmpty())
+        val port = f("البورت (مثل 8080)", hostUri?.port?.takeIf { it > 0 }?.toString().orEmpty(), true)
+        val user = f("اسم المستخدم", x?.user.orEmpty()); val pass = f("كلمة المرور", x?.pass.orEmpty())
+        box.addView(Ui.text(this, "أو رابط M3U كامل:", 13f, Ui.GOLD, true).apply { setPadding(0, d(10f), 0, 0) })
+        val full = f("رابط M3U (فارغ = قنواتنا المجانية)", if (x == null) cur else "")
+        AlertDialog.Builder(this).setTitle("📺 سيرفر المشترك").setView(android.widget.ScrollView(this).apply { addView(box) }).setPositiveButton("حفظ") { _, _ ->
+            val h = host.text.toString().trim(); val u = user.text.toString().trim(); val p = pass.text.toString().trim()
+            val url = if (h.isNotEmpty() && u.isNotEmpty() && p.isNotEmpty()) {
+                val b = Repo.normUrl(h).trimEnd('/').let { b -> val pt = port.text.toString().trim(); if (pt.isNotEmpty() && !b.substringAfter("://").contains(':')) "$b:$pt" else b }
+                "$b/get.php?username=" + java.net.URLEncoder.encode(u, "UTF-8") + "&password=" + java.net.URLEncoder.encode(p, "UTF-8") + "&type=m3u_plus&output=ts"
+            } else full.text.toString().trim().let { if (it.isEmpty()) "" else Repo.normUrl(it) }
+            membersCall(JSONObject().put("action", "setm3u").put("code", k).put("m3u", url), if (url.isEmpty()) "✅ رجع المشترك لقنواتنا المجانية" else "✅ حُفظ سيرفر المشترك — يصله خلال يوم أو عند إعادة الدخول") {}
+        }.setNegativeButton("إلغاء", null).show()
     }
     private fun newMember() {
         val box = Ui.row(this, true).apply { setPadding(d(16f), d(8f), d(16f), 0) }
