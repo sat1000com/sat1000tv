@@ -85,13 +85,13 @@ class ListActivity : AppCompatActivity() {
             layoutManager = LinearLayoutManager(context); adapter = gAdapter; itemAnimator = null
             background = Ui.round(0x33000000, Ui.dp(context, 16f).toFloat(), 0x14FFFFFF, Ui.dp(context, 1f)); setPadding(Ui.dp(context, 6f), Ui.dp(context, 6f), Ui.dp(context, 6f), Ui.dp(context, 6f)); clipToPadding = false
         }
-        body.addView(gList, LinearLayout.LayoutParams(0, -1, 0.24f))
+        body.addView(gList, LinearLayout.LayoutParams(0, -1, 0.36f))   // wider groups list
         val wide = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
         cGrid = RecyclerView(this).apply {
             layoutManager = GridLayoutManager(context, 3); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
             setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
         }
-        body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 0.76f).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
+        body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 0.64f).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
         selBar = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE
             setPadding(Ui.dp(context, 12f), Ui.dp(context, 6f), Ui.dp(context, 12f), Ui.dp(context, 6f)); background = Ui.round(0xEE0A0F24.toInt(), Ui.dp(context, 14f).toFloat(), Ui.GOLD, Ui.dp(context, 2f)) }
         selInfo = Ui.text(this, "", 15f, Ui.GOLD, true)
@@ -279,7 +279,7 @@ class ListActivity : AppCompatActivity() {
                 isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(Ui.dp(context, 12f), Ui.dp(context, 11f), Ui.dp(context, 12f), Ui.dp(context, 11f))
                 addView(Ui.text(context, "", 18f).apply { id = 1 })
-                addView(Ui.text(context, "", 15f, Color.WHITE, true).apply { id = 2; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 8f) })
+                addView(Ui.text(context, "", 15f, Color.WHITE, true).apply { id = 2; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 8f) })
                 addView(Ui.pill(context, "", Ui.GOLD).apply { id = 3 })
                 layoutParams = RecyclerView.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(context, 6f) }
             }
