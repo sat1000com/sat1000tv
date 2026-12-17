@@ -1,0 +1,39 @@
+package com.kazzaz.sat1000
+
+/**
+ * Smart search: Arabic or Latin, with or without "ال", hamza/taa-marbuta variants, Arabic digits,
+ * and Arabic <-> Latin by sound (الجزيرة finds "Al Jazeera", "mbc" finds "ام بي سي").
+ */
+object SmartSearch {
+    private val tr = mapOf('ا' to "a", 'أ' to "a", 'إ' to "a", 'آ' to "a", 'ب' to "b", 'ت' to "t", 'ث' to "th", 'ج' to "j", 'ح' to "h", 'خ' to "kh",
+        'د' to "d", 'ذ' to "th", 'ر' to "r", 'ز' to "z", 'س' to "s", 'ش' to "sh", 'ص' to "s", 'ض' to "d", 'ط' to "t", 'ظ' to "z", 'ع' to "a", 'غ' to "gh",
+        'ف' to "f", 'ق' to "q", 'ك' to "k", 'ل' to "l", 'م' to "m", 'ن' to "n", 'ه' to "h", 'ة' to "h", 'و' to "w", 'ي' to "y", 'ى' to "a", 'ئ' to "y", 'ؤ' to "w", 'ء' to "")
+    /** Plain form: lower case, Arabic letter variants unified, tashkeel/kashida removed, Arabic digits -> 0-9. */
+    fun norm(s: String): String {
+        val b = StringBuilder()
+        for (ch in s.lowercase()) when (ch) {
+            in '\u064B'..'\u065F', '\u0640' -> {}
+            'أ', 'إ', 'آ' -> b.append('ا'); 'ة' -> b.append('ه'); 'ى' -> b.append('ي')
+            in '٠'..'٩' -> b.append('0' + (ch - '٠'))
+            else -> b.append(ch)
+        }
+        return b.toString().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+    }
+    /** Sound skeleton: Arabic -> Latin, "al"/"el" removed, vowels and spaces dropped, similar sounds merged. */
+    fun skel(s: String): String {
+        val b = StringBuilder()
+        for (w in norm(s).split(" ")) {
+            var x = w.map { c -> tr[c] ?: c.toString() }.joinToString("")
+            if (x.length > 3 && (x.startsWith("al") || x.startsWith("el"))) x = x.substring(2)
+            b.append(x)
+        }
+        return b.toString().replace("q", "k").replace("c", "k").replace("x", "ks").replace("ph", "f").replace("th", "t").replace("kh", "h").replace("gh", "g")
+            .replace("j", "g").replace("z", "s").replace(Regex("[aeiouyw]"), "").replace(Regex("(.)\\1+"), "$1")
+    }
+    fun match(name: String, q: String): Boolean {
+        val nq = norm(q); if (nq.isEmpty()) return true
+        val nn = norm(name)
+        if (nn.contains(nq) || nn.replace(" ", "").contains(nq.replace(" ", ""))) return true
+        val sq = skel(q); return sq.length >= 2 && skel(name).contains(sq)
+    }
+}

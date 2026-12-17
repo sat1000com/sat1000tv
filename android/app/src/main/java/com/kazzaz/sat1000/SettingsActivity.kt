@@ -394,14 +394,40 @@ class SettingsActivity : AppCompatActivity() {
         val user = f("اسم المستخدم", x?.user.orEmpty()); val pass = f("كلمة المرور", x?.pass.orEmpty())
         box.addView(Ui.text(this, "أو رابط M3U كامل:", 13f, Ui.GOLD, true).apply { setPadding(0, d(10f), 0, 0) })
         val full = f("رابط M3U (فارغ = قنواتنا المجانية)", if (x == null) cur else "")
-        AlertDialog.Builder(this).setTitle("📺 سيرفر المشترك").setView(android.widget.ScrollView(this).apply { addView(box) }).setPositiveButton("حفظ") { _, _ ->
-            val h = host.text.toString().trim(); val u = user.text.toString().trim(); val p = pass.text.toString().trim()
-            val url = if (h.isNotEmpty() && u.isNotEmpty() && p.isNotEmpty()) {
+        val res = Ui.text(this, "", 13f, 0xFF7CFFB2.toInt()).apply { setPadding(0, d(10f), 0, 0) }; box.addView(res)
+        fun build(): String { val h = host.text.toString().trim(); val u = user.text.toString().trim(); val p = pass.text.toString().trim()
+            return if (h.isNotEmpty() && u.isNotEmpty() && p.isNotEmpty()) {
                 val b = Repo.normUrl(h).trimEnd('/').let { b -> val pt = port.text.toString().trim(); if (pt.isNotEmpty() && !b.substringAfter("://").contains(':')) "$b:$pt" else b }
                 "$b/get.php?username=" + java.net.URLEncoder.encode(u, "UTF-8") + "&password=" + java.net.URLEncoder.encode(p, "UTF-8") + "&type=m3u_plus&output=ts"
-            } else full.text.toString().trim().let { if (it.isEmpty()) "" else Repo.normUrl(it) }
+            } else full.text.toString().trim().let { if (it.isEmpty()) "" else Repo.normUrl(it) } }
+        if (cur.isNotBlank()) res.text = "📺 السيرفر الحالي: " + cur.substringAfter("://").substringBefore("/") + " — اضغط «🔍 فحص» لمعرفة عدد قنواته وهل يعمل"
+        val dlg = AlertDialog.Builder(this).setTitle("📺 سيرفر المشترك").setView(android.widget.ScrollView(this).apply { addView(box) })
+            .setNeutralButton("🔍 فحص", null).setPositiveButton("حفظ") { _, _ ->
+            val url = build()
             membersCall(JSONObject().put("action", "setm3u").put("code", k).put("m3u", url), if (url.isEmpty()) "✅ رجع المشترك لقنواتنا المجانية" else "✅ حُفظ سيرفر المشترك — يصله خلال يوم أو عند إعادة الدخول") {}
         }.setNegativeButton("إلغاء", null).show()
+        // check the server: is it working, how many channels / films / series, account status
+        dlg.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+            val url = build(); if (url.isEmpty()) { res.text = "اكتب بيانات السيرفر أولاً"; return@setOnClickListener }
+            res.text = "⏳ جارِ الفحص… (حتى دقيقة)"
+            Thread { val r = try {
+                    val con = java.net.URL("https://kazzaz.site/sapro/admin/checksrv.php").openConnection() as java.net.HttpURLConnection
+                    con.connectTimeout = 15000; con.readTimeout = 90000; con.doOutput = true; con.requestMethod = "POST"
+                    con.setRequestProperty("X-Pass", Repo.getStr(this, "mgrPass")); con.setRequestProperty("Content-Type", "application/json")
+                    val xa = Xtream.parse(url); val body = JSONObject().put("m3u", url)
+                    if (xa != null) body.put("host", xa.base).put("user", xa.user).put("pass", xa.pass)   // Xtream: also account status
+                    con.outputStream.use { it.write(body.toString().toByteArray()) }
+                    JSONObject((if (con.responseCode < 400) con.inputStream else con.errorStream).bufferedReader().readText())
+                } catch (e: Throwable) { JSONObject().put("ok", false).put("msg", "تعذّر الاتصال بالموقع") }
+                runOnUiThread {
+                    val a = r.optJSONObject("account")
+                    val acc = a?.let { "👤 الحساب: " + it.optString("status") + " — ينتهي " + it.optString("exp") + " — اتصالات " + it.optString("active") + "/" + it.optString("max") + "\n" } ?: ""
+                    res.setTextColor(if (r.optBoolean("ok")) 0xFF7CFFB2.toInt() else 0xFFFF8A80.toInt())
+                    res.text = acc + if (!r.optBoolean("ok")) "❌ لا يعمل: " + r.optString("msg")
+                        else if (r.optBoolean("single")) "✅ فعّال — رابط قناة واحدة"
+                        else "✅ فعّال — ${r.optInt("total")} عنصر (مباشر ${r.optInt("live")}، أفلام ومسلسلات ${r.optInt("vod")})\n✔ العاملة في العيّنة: ${r.optInt("working")} من ${r.optInt("tested")} — تقدير القنوات العاملة ≈ ${r.optInt("estimate")}"
+                } }.start()
+        }
     }
     private fun newMember() {
         val box = Ui.row(this, true).apply { setPadding(d(16f), d(8f), d(16f), 0) }

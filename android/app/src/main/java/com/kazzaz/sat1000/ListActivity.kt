@@ -67,7 +67,7 @@ class ListActivity : AppCompatActivity() {
         tcol.addView(title); tcol.addView(sub)
         head.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f))
         search = EditText(this).apply {
-            hint = "🔍 بحث"; setHintTextColor(0x88FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 14f; isSingleLine = true
+            hint = "🔍 بحث ذكي: عربي / English / رقم"; setHintTextColor(0x88FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 14f; isSingleLine = true
             background = Ui.focusBg(context, 0x55000000, 0x88000000.toInt(), Ui.GOLD, Ui.dp(context, 18f).toFloat())
             setPadding(Ui.dp(context, 14f), Ui.dp(context, 6f), Ui.dp(context, 14f), Ui.dp(context, 6f))
             addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable?) { renderChannels(false) }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {} })
@@ -123,11 +123,13 @@ class ListActivity : AppCompatActivity() {
     }
 
     private fun renderChannels(restoreFocus: Boolean) {
-        val q = search.text.toString().trim().lowercase()
-        val list = Repo.channelsOf(this, all, curGroup)
-        shown = if (q.isEmpty()) list else list.filter { it.name.lowercase().contains(q) }
+        val q = search.text.toString().trim()
+        // smart search: while typing, look in ALL groups of this section (Arabic / Latin / numbers)
+        shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup)
+            else all.asSequence().filter { !it.virt && SmartSearch.match(it.name, q) }.distinctBy { it.url }.take(600).toList()
         val secTitle = Repo.sectionTitle(section, mapOf("live" to "بث مباشر", "radio" to "راديو", "movies" to "أفلام", "series" to "مسلسلات", "favorites" to "المفضلة", "recent" to "المشاهدة الأخيرة", "top" to "الأكثر")[section] ?: section)
-        title.text = "${Repo.groupLabel(this, curGroup).ifEmpty { secTitle }} • ${shown.size} قناة"
+        title.text = if (q.isNotEmpty()) "🔍 «$q» • ${shown.size} نتيجة في ${shown.map { it.group }.distinct().size} مجموعة"
+            else "${Repo.groupLabel(this, curGroup).ifEmpty { secTitle }} • ${shown.size} قناة"
         sub.text = "$secTitle | كل القنوات ${all.count { !it.virt }}"
         favSet = Repo.getArr(this, "favs").let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("url") }.toSet() }
         cAdapter.notifyDataSetChanged()
