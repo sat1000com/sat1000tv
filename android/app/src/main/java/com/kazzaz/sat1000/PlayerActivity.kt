@@ -234,7 +234,12 @@ class PlayerActivity : AppCompatActivity() {
         val ex = androidx.media3.extractor.DefaultExtractorsFactory().setTsExtractorFlags(
             androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
         val audioAttrs = androidx.media3.common.AudioAttributes.Builder().setUsage(androidx.media3.common.C.USAGE_MEDIA).setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE).build()
-        player = ExoPlayer.Builder(this, rf).setTrackSelector(ts)
+        // big cache: up to 2 minutes of video kept ahead, so short network drops do not cut the picture
+        val lc = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+            .setBufferDurationsMs(30_000, 120_000, 2_500, 5_000)
+            .setTargetBufferBytes(96 * 1024 * 1024).setPrioritizeTimeOverSizeThresholds(true)
+            .setBackBuffer(30_000, true).build()
+        player = ExoPlayer.Builder(this, rf).setTrackSelector(ts).setLoadControl(lc)
             .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(httpDs(), ex))
             .setAudioAttributes(audioAttrs, true).setHandleAudioBecomingNoisy(true).setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK).build().also { p ->
             view.player = p
@@ -252,10 +257,12 @@ class PlayerActivity : AppCompatActivity() {
                         p.setMediaItem(MediaItem.fromUri(alt)); p.prepare(); p.play(); return }
                     // keep the connection: in the background / floating window, reconnect every 5 s instead of stopping
                     if (phone && (!hasWindowFocus() || inPip())) { h.postDelayed({ player?.let { it.prepare(); it.play() } }, 5000); return }
+                    // any glitch: reconnect quietly (up to 10 tries, every 3 s) before telling the user
+                    if (errTries < 10) { errTries++; h.postDelayed({ player?.let { it.prepare(); it.play() } }, 3000); return }
                     if (diagOn()) diagReport(error) else Toast.makeText(this@PlayerActivity, "تعذّر تشغيل البث", Toast.LENGTH_LONG).show()
                 }
                 override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
-                    retried = false; schemeSwapped = false
+                    retried = false; schemeSwapped = false; errTries = 0
                     val hasAudio = tracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO }
                     val audioOk = tracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO && it.isSelected }
                     if (hasAudio && !audioOk) Toast.makeText(this@PlayerActivity, "صيغة الصوت غير مدعومة، اضغط زر الصوت لتغيير المسار", Toast.LENGTH_SHORT).show()
@@ -285,8 +292,9 @@ class PlayerActivity : AppCompatActivity() {
         androidx.media3.datasource.DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
             .setUserAgent("VLC/3.0.20 LibVLC/3.0.20").setConnectTimeoutMs(15000).setReadTimeoutMs(30000))
     private var schemeSwapped = false
+    private var errTries = 0
     private fun playCurrent() {
-        schemeSwapped = false; DataMeter.chanStart()
+        schemeSwapped = false; errTries = 0; DataMeter.chanStart()
         val c = list[idx]
         Presence.channel = c.name
         Thread { Presence.ping(getSharedPreferences("sat", MODE_PRIVATE).getString("devId", "") ?: "") }.start()
