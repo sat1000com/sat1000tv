@@ -135,7 +135,14 @@ class HomeActivity : AppCompatActivity() {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xEE03050C.toInt(), 0xEE070B18.toInt())).apply { cornerRadius = Ui.dp(context, 22f).toFloat(); setStroke(Ui.dp(context, 1f), 0x33FFFFFF) } }
         welcome = Ui.text(this, "", z(30f), Color.WHITE, true).apply { gravity = Gravity.CENTER }
         welcomeSub = Ui.text(this, "", z(15f), 0xFFC9D1E3.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(context, 6f), 0, Ui.dp(context, 10f)) }
+        // weather of the user's area — a glass chip at the top of the welcome card
+        wxView = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE
+            setPadding(Ui.dp(context, 16f), Ui.dp(context, 6f), Ui.dp(context, 16f), Ui.dp(context, 6f))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0x3338BDF8, 0x338B5CF6)).apply { cornerRadius = Ui.dp(context, 24f).toFloat(); setStroke(Ui.dp(context, 1f), 0x5538BDF8) } }
+        hero.addView(wxView, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = Ui.dp(this@HomeActivity, 8f) })
         hero.addView(welcome); hero.addView(welcomeSub)
+        Weather.cached(this)?.let { showWx(it) }
+        Thread { val w = Weather.load(this); runOnUiThread { if (w != null && !isFinishing) showWx(w) } }.start()
         // data counter: how much this app used in the last hour
         val dataTv = Ui.text(this, "", z(13f), 0xFFF0CF74.toInt()).apply { gravity = Gravity.CENTER }
         hero.addView(dataTv)
@@ -210,6 +217,16 @@ class HomeActivity : AppCompatActivity() {
     private var gateUser = false
     private fun needLogin() = !Repo.cfg.optBoolean("freeAccess", false) && !Lic.active(this)
     private var lastOwn = ""
+    private lateinit var wxView: LinearLayout
+    private fun showWx(w: Weather.W) {
+        val (ic, tx) = Weather.look(w); wxView.removeAllViews()
+        wxView.addView(Ui.text(this, ic, z(30f), Color.WHITE))
+        wxView.addView(Ui.text(this, "${w.temp}°", z(30f), Color.WHITE, true).apply { setShadowLayer(10f, 0f, 0f, 0x8838BDF8.toInt()) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@HomeActivity, 8f) })
+        val col = Ui.row(this, true).apply { setPadding(Ui.dp(context, 12f), 0, 0, 0) }
+        col.addView(Ui.text(this, "📍 " + w.city + (if (tx.isNotEmpty()) " • $tx" else ""), z(15f), Color.WHITE, true))
+        col.addView(Ui.text(this, "↑${w.hi}°  ↓${w.lo}°   💧${w.hum}%   💨${w.wind} كم/س", z(13f), 0xFFC9D1E3.toInt()))
+        wxView.addView(col); wxView.visibility = View.VISIBLE
+    }
     // ---------- broadcast message from the panel: stays until the user presses OK ----------
     private var bcShowing = false
     private var bcView: View? = null
