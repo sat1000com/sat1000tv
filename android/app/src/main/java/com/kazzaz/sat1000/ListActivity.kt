@@ -293,8 +293,15 @@ class ListActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(e)
     }
 
+    // auto update every minute: when the admin changed something, this screen reloads by itself
+    private var syncVer = AutoSync.version
+    private val syncTick = object : Runnable { override fun run() {
+        if (AutoSync.version != syncVer && sel == null && search.text.isNullOrEmpty()) { syncVer = AutoSync.version; load() }
+        cGrid.postDelayed(this, 15_000) } }
+    override fun onPause() { super.onPause(); if (::cGrid.isInitialized) cGrid.removeCallbacks(syncTick) }
     override fun onResume() {
         super.onResume(); Presence.channel = ""
+        if (::cGrid.isInitialized) { cGrid.removeCallbacks(syncTick); cGrid.postDelayed(syncTick, 15_000) }
         if (MainActivity.openGroups) { MainActivity.openGroups = false; val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 120) }
         else if (::cGrid.isInitialized && section in listOf("recent", "favorites", "top")) load()
     }
