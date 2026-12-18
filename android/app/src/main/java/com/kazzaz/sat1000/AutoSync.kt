@@ -5,9 +5,8 @@ import android.os.Handler
 import android.os.Looper
 
 /**
- * Every 1 minute while the app is open: read the small config from the site; if the admin changed the
- * servers / channel edits / design, the lists are reloaded and the open screen refreshes by itself.
- * (The big channel lists are downloaded again only when something really changed, to save data.)
+ * Channels are updated every time the app is closed and opened again: the saved list shows at once,
+ * the fresh one is downloaded in the background and the open screen refreshes by itself.
  */
 object AutoSync {
     @Volatile var version = 0; private set
@@ -23,6 +22,10 @@ object AutoSync {
         }.start()
         h.postDelayed(this, 60_000)
     } }
-    fun start(c: Context) { app = c.applicationContext; if (!on) { on = true; h.postDelayed(tick, 60_000) } }
+    /** Each time the app is opened (new start after closing): download the channel lists fresh, once. */
+    fun start(c: Context) {
+        app = c.applicationContext; if (on) return; on = true
+        Thread { try { if (Repo.refresh(c.applicationContext, true)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {} }.start()
+    }
     fun stop() { on = false; h.removeCallbacks(tick) }
 }
