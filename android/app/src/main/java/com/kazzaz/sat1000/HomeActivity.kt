@@ -140,7 +140,7 @@ class HomeActivity : AppCompatActivity() {
             setPadding(Ui.dp(context, 16f), Ui.dp(context, 6f), Ui.dp(context, 16f), Ui.dp(context, 6f))
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0x3338BDF8, 0x338B5CF6)).apply { cornerRadius = Ui.dp(context, 24f).toFloat(); setStroke(Ui.dp(context, 1f), 0x5538BDF8) } }
         hero.addView(wxView, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = Ui.dp(this@HomeActivity, 8f) })
-        hero.addView(welcome); hero.addView(welcomeSub)
+        // middle of the home screen cleaned: no welcome text, no quick-play / refresh buttons (weather only)
         Weather.cached(this)?.let { showWx(it) }
         Thread { val w = Weather.load(this); runOnUiThread { if (w != null && !isFinishing) showWx(w) } }.start()
         // data counter: how much this app used in the last hour
@@ -155,7 +155,6 @@ class HomeActivity : AppCompatActivity() {
             Toast.makeText(this, "⏳ جارِ تحديث السيرفرات…", Toast.LENGTH_SHORT).show()
             Thread { val ok = Repo.refresh(this); runOnUiThread { if (ok) applyCfg(); Toast.makeText(this, if (ok) "✅ تم تحديث السيرفرات" else "تعذّر التحديث", Toast.LENGTH_SHORT).show() } }.start()
         }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@HomeActivity, 18f) })
-        hero.addView(btns)
         col.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@HomeActivity, 12f) })
         // caption with gold lines
         val capRow = Ui.row(this).apply { gravity = Gravity.CENTER }
