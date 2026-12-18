@@ -355,7 +355,7 @@ class ListActivity : AppCompatActivity() {
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
             // link status dot: grey = checking, green = works, red = not answering
             v.findViewById<View>(17).apply { val st = LinkCheck.state(c.url); visibility = if (c.url.startsWith("xtseries:")) View.GONE else View.VISIBLE
-                background = Ui.round(when (st) { true -> 0xFF22C55E.toInt(); false -> 0xFFEF4444.toInt(); else -> 0xFF6B7280.toInt() }, d(7f).toFloat(), 0xFF0B1020.toInt(), d(2f)) }
+                background = Ui.round(when (st) { true -> 0xFF22C55E.toInt(); false -> 0xFFEF4444.toInt(); else -> 0xFF6B7280.toInt() }, Ui.dp(this@ListActivity, 7f).toFloat(), 0xFF0B1020.toInt(), Ui.dp(this@ListActivity, 2f)) }
             val on = sel?.contains(c.url) == true
             v.findViewById<TextView>(16).visibility = if (on) View.VISIBLE else View.GONE
             v.alpha = if (sel != null && !on) 0.6f else 1f
