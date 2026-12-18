@@ -252,6 +252,7 @@ class PlayerActivity : AppCompatActivity() {
                     if (!retried) { retried = true; p.prepare(); p.play(); return }
                     // http <-> https automatically, once per channel
                     val cu = list.getOrNull(idx)?.url ?: ""
+                    if (YouTube.isYt(cu) && !schemeSwapped) { schemeSwapped = true; YouTube.forget(cu); playCurrent(); schemeSwapped = true; return }
                     if (!schemeSwapped && (cu.startsWith("http://") || cu.startsWith("https://"))) {
                         schemeSwapped = true; val alt = Repo.swapScheme(cu)
                         p.setMediaItem(MediaItem.fromUri(alt)); p.prepare(); p.play(); return }
@@ -303,6 +304,17 @@ class PlayerActivity : AppCompatActivity() {
             if (side != null && side.exists() && side.length() > 0) {
                 val f = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(httpDs())
                 setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(true, f.createMediaSource(MediaItem.fromUri(c.url)), f.createMediaSource(MediaItem.fromUri(android.net.Uri.fromFile(side)))))
+            } else if (YouTube.isYt(c.url)) {
+                val my = idx
+                Thread {
+                    val r = runCatching { YouTube.resolve(c.url) }
+                    runOnUiThread {
+                        if (idx != my || isFinishing) return@runOnUiThread
+                        r.onSuccess { u -> player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } }
+                         .onFailure { Toast.makeText(this@PlayerActivity, "يوتيوب: " + (it.message ?: "تعذّر جلب البث"), Toast.LENGTH_LONG).show() }
+                    }
+                }.start()
+                return@apply
             } else setMediaItem(MediaItem.fromUri(c.url))
             prepare(); playWhenReady = true
         }
