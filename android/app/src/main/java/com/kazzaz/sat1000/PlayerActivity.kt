@@ -244,6 +244,9 @@ class PlayerActivity : AppCompatActivity() {
             .setAudioAttributes(audioAttrs, true).setHandleAudioBecomingNoisy(true).setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK).build().also { p ->
             view.player = p
             p.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) tryResume() }
+            })
+            p.addListener(object : Player.Listener {
                 var retried = false
                 override fun onAudioSessionIdChanged(audioSessionId: Int) { applyBoost(audioSessionId) }
                 override fun onIsPlayingChanged(isPlaying: Boolean) { lock?.update(isPlaying = isPlaying || p.playWhenReady) }
@@ -295,6 +298,7 @@ class PlayerActivity : AppCompatActivity() {
     private var schemeSwapped = false
     private var errTries = 0
     private fun playCurrent() {
+        resumeDone = false
         schemeSwapped = false; errTries = 0; DataMeter.chanStart()
         val c = list[idx]
         Presence.channel = c.name
@@ -327,6 +331,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun change(step: Int) {
+        savePos()
         if (list.size < 2) return
         idx = (idx + step + list.size) % list.size
         pv?.hideController(); hint.visibility = View.GONE; diagView?.visibility = View.GONE
@@ -622,7 +627,7 @@ class PlayerActivity : AppCompatActivity() {
                 .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, audio).build() }
         else fgParams?.let { p.trackSelectionParameters = it; fgParams = null }
     }
-    override fun onStop() { super.onStop()
+    override fun onStop() { super.onStop(); savePos()
         if (isFinishing || (!bgEnabled() && !inPip())) player?.pause()
         else if (player?.playWhenReady == true) { lowData(true, !inPip()); if (!inPip()) radioOn(); KeepAlive.start(this, list.getOrNull(idx)?.name ?: "") }  // keep the stream alive in the background (lowest quality)
     }
@@ -641,5 +646,29 @@ class PlayerActivity : AppCompatActivity() {
         player?.apply { setMediaItem(MediaItem.Builder().setUri(r).setMimeType(androidx.media3.common.MimeTypes.AUDIO_AAC).build()); prepare(); playWhenReady = true }
         radio = true
     }
-    override fun onDestroy() { KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() { savePos(); KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+
+    // ---------- resume films / episodes where the viewer left off ----------
+    private var resumeDone = false
+    private fun posPrefs() = getSharedPreferences("resume", MODE_PRIVATE)
+    private fun savePos() {
+        val p = player ?: return; val c = list.getOrNull(idx) ?: return
+        if (radio || p.isCurrentMediaItemLive) return
+        val dur = p.duration; val pos = p.currentPosition
+        if (dur == androidx.media3.common.C.TIME_UNSET || dur < 120_000) return
+        val e = posPrefs().edit()
+        if (pos < 10_000 || pos > dur - 60_000) e.remove(c.url) else e.putLong(c.url, pos)   // finished or barely started → forget
+        e.apply()
+    }
+    private fun tryResume() {
+        if (resumeDone) return; resumeDone = true
+        val p = player ?: return; val c = list.getOrNull(idx) ?: return
+        if (radio || p.isCurrentMediaItemLive) return
+        val pos = posPrefs().getLong(c.url, 0L)
+        if (pos > 10_000 && (p.duration == androidx.media3.common.C.TIME_UNSET || pos < p.duration - 30_000)) {
+            p.seekTo(pos)
+            val t = pos / 1000; val txt = if (t >= 3600) "%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60) else "%d:%02d".format(t / 60, t % 60)
+            Toast.makeText(this, "▶ متابعة من $txt", Toast.LENGTH_SHORT).show()
+        }
+    }
 }
