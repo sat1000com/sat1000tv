@@ -176,6 +176,7 @@ class PlayerActivity : AppCompatActivity() {
     private val hide = Runnable { osd.animate().alpha(0f).setDuration(300).withEndAction { osd.visibility = View.GONE } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Epg.load(this)
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val root = FrameLayout(this)
@@ -553,21 +554,24 @@ class PlayerActivity : AppCompatActivity() {
         if (c.g.isNotEmpty()) osdTags.addView(tag(c.g, 0x33000000, 0x66FFFFFF, Color.WHITE))
         osdTags.addView(tag("📶 " + DataMeter.fmt(DataMeter.lastHour(this)) + " /ساعة", 0x33000000, 0xFFD9B44A.toInt(), 0xFFF0CF74.toInt()))   // data used in the last hour
         val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
-        osdNow.text = if (vod) "▶ يمكنك التقديم والتأخير • الساعة $now" else "الآن: بث مباشر • الساعة $now"
+        val mi = Epg.item(c.url)
+        val film = mi?.let { m -> listOfNotNull(m.optString("year").takeIf { it.isNotBlank() }?.let { "📅 $it" }, m.optString("plot").takeIf { it.isNotBlank() }?.let { if (it.length > 140) it.take(140) + "…" else it }).joinToString(" • ") }?.takeIf { it.isNotEmpty() }
+        osdNow.text = film ?: (if (vod) "▶ يمكنك التقديم والتأخير • الساعة $now" else Epg.nowNext(c.url, c.name) ?: "الآن: بث مباشر • الساعة $now")
         val prev = list[(idx - 1 + n) % n]; val next = list[(idx + 1) % n]
         osdNav.text = if (n > 1) String.format(java.util.Locale.US, "◀ %02d | %s   •   %s | %02d ▶", (idx - 1 + n) % n + 1, prev.name, next.name, (idx + 1) % n + 1) else ""
         osdIni.text = initials(c.name)
         osdLogo.setImageDrawable(null)
-        if (c.logo.startsWith("http")) Thread {
+        val lg = c.logo.ifEmpty { mi?.optString("poster") ?: "" }
+        if (lg.startsWith("http")) Thread {
             try {
-                val f = java.io.File(cacheDir, "logo_" + c.logo.hashCode().toString(16))
-                if (!f.exists()) URL(c.logo).openStream().use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                val f = java.io.File(cacheDir, "logo_" + lg.hashCode().toString(16))
+                if (!f.exists()) URL(lg).openStream().use { inp -> f.outputStream().use { inp.copyTo(it) } }
                 val bmp = BitmapFactory.decodeFile(f.path)
                 runOnUiThread { if (list[idx] == c && bmp != null) { osdLogo.setImageBitmap(bmp); osdIni.text = "" } }
             } catch (_: Exception) {}
         }.start()
         osd.alpha = 1f; osd.visibility = View.VISIBLE
-        h.postDelayed(hide, 1500)
+        h.postDelayed(hide, if (film != null) 6000 else 1500)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
