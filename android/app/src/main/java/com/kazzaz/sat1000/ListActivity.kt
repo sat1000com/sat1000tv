@@ -134,11 +134,13 @@ class ListActivity : AppCompatActivity() {
         if (q.isEmpty()) { sq = ""; found = emptyList() }
         shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup) else found
         if (section == "live" || section == "radio") { val idsNow = shown.take(40).map { it.url }
-            LinkCheck.check(idsNow) { u -> runOnUiThread { val i = shown.indexOfFirst { it.url == u }; if (i >= 0) cAdapter.notifyItemChanged(i) } } }
+            LinkCheck.check(idsNow) { u -> runOnUiThread { deadPick(u); val i = shown.indexOfFirst { it.url == u }; if (i >= 0) cAdapter.notifyItemChanged(i) } }
+            if (Repo.isManager(this)) shown.forEach { if (LinkCheck.state(it.url) == false) deadPick(it.url) } }
         val secTitle = Repo.sectionTitle(section, mapOf("live" to "بث مباشر", "radio" to "راديو", "movies" to "أفلام", "series" to "مسلسلات", "favorites" to "المفضلة", "recent" to "المشاهدة الأخيرة", "top" to "الأكثر")[section] ?: section)
         title.text = if (q.isNotEmpty()) "🔍 «$q» • ${shown.size} نتيجة في ${shown.map { it.group }.distinct().size} مجموعة"
             else "${Repo.groupLabel(this, curGroup).ifEmpty { secTitle }} • ${shown.size} قناة"
-        sub.text = "$secTitle | كل القنوات ${all.count { !it.virt }}"
+        val gs = groups.map { it.first }.toHashSet()   // real total after deletions / hidden groups / edits
+        sub.text = "$secTitle | كل القنوات ${all.count { !it.virt && it.group in gs }}"
         favSet = Repo.getArr(this, "favs").let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("url") }.toSet() }
         cAdapter.notifyDataSetChanged()
         gAdapter.notifyDataSetChanged()
@@ -238,6 +240,12 @@ class ListActivity : AppCompatActivity() {
             }
             saveCustom(o); load()
         }.show()
+    }
+    /** Manager: a link that does not work at all is selected automatically for deletion (press «🗑 حذف المحدد» to confirm). */
+    private fun deadPick(u: String) {
+        if (!Repo.isManager(this) || LinkCheck.state(u) != false || shown.none { it.url == u }) return
+        if (sel == null) { sel = mutableSetOf(); selBar.visibility = View.VISIBLE }
+        if (sel!!.add(u)) { selUpd(); selInfo.text = "🔴 ${sel!!.size} رابط لا يعمل — محدد للحذف • اضغط «🗑 حذف المحدد»" }
     }
     private fun selStart(url: String) { sel = mutableSetOf(url); selBar.visibility = View.VISIBLE; selUpd() }
     private fun selUpd() { selInfo.text = "☑ محدد: ${sel?.size ?: 0} قناة — اضغط القنوات للتحديد"; cAdapter.notifyDataSetChanged() }
@@ -364,7 +372,7 @@ class ListActivity : AppCompatActivity() {
             Ui.gone(v.findViewById(14), section != "live")
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
             // link status dot: grey = checking, green = works, red = not answering (checked as each card appears)
-            if ((section == "live" || section == "radio") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
+            if ((section == "live" || section == "radio") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { deadPick(u); val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
             v.findViewById<View>(17).apply { val st = LinkCheck.state(c.url); visibility = if (c.url.startsWith("xtseries:")) View.GONE else View.VISIBLE
                 background = Ui.round(when (st) { true -> 0xFF22C55E.toInt(); false -> 0xFFEF4444.toInt(); else -> 0xFF6B7280.toInt() }, Ui.dp(this@ListActivity, 7f).toFloat(), 0xFF0B1020.toInt(), Ui.dp(this@ListActivity, 2f)) }
             val on = sel?.contains(c.url) == true
