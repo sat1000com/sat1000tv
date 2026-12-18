@@ -105,7 +105,7 @@ class SettingsActivity : AppCompatActivity() {
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
             "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
-            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (isAdmin()) listOf(::cManager, ::cMembers, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (isAdmin()) listOf(::cManager, ::cCleanup, ::cMembers, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
     }
@@ -443,6 +443,63 @@ class SettingsActivity : AppCompatActivity() {
                 AlertDialog.Builder(this).setTitle("✅ تم إنشاء العضو").setMessage(if (user) "المستخدم / كلمة المرور:\n$n" else "الكود:\n$n").setPositiveButton("نسخ") { _, _ ->
                     (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", n)); toast("نُسخ") }.setNegativeButton("إغلاق", null).show() }
         }.setNegativeButton("إلغاء", null).show()
+    }
+
+    // ---------- 🧹 edits & deletion: check every channel, delete the dead ones, restore deleted ----------
+    private var scanning = false
+    private fun cCleanup(): View {
+        val c = card("🧹", "تعديلات وحذف القنوات", if (Repo.isManager(this)) "فحص كل القنوات، حذف التي لا تعمل نهائياً، واسترجاع ما حُذف — يُحفظ عند الجميع" else "فعّل «نسخة المدير» أولاً", ONE)
+        if (!Repo.isManager(this)) return c
+        val st = Ui.text(this, "", 13f, 0xFF7CFFB2.toInt()); c.addView(st)
+        val hidden = Repo.getObj(this, "custom").optJSONArray("hidden")?.length() ?: 0
+        val srvHidden = Repo.cfg.optJSONObject("custom")?.optJSONArray("hidden")?.length() ?: 0
+        c.addView(btnRow(
+            btn("🔍 فحص كل القنوات وحذف التي لا تعمل", ONE, true) { if (!scanning) scanDead(st) },
+            btn("📋 المحذوفات (${hidden + srvHidden})", ONE, false) { showDeleted() }))
+        return c
+    }
+    private fun scanDead(st: TextView) {
+        scanning = true
+        Thread {
+            if (Repo.data.isEmpty()) Repo.loadCache(this)
+            val items = (Repo.items(this, "live") + Repo.items(this, "radio")).filter { !it.virt && it.url.startsWith("http") }.distinctBy { it.url }
+            val urls = items.map { it.url }
+            LinkCheck.check(urls) {}
+            while (true) {
+                val done = urls.count { LinkCheck.state(it) != null }; val dead = urls.count { LinkCheck.state(it) == false }
+                runOnUiThread { st.text = "⏳ فحص $done من ${urls.size} — لا يعمل: $dead" }
+                if (done >= urls.size || isFinishing) break
+                Thread.sleep(1000)
+            }
+            val dead = items.filter { LinkCheck.state(it.url) == false }
+            runOnUiThread {
+                scanning = false
+                st.text = "✅ انتهى الفحص: ${urls.size} قناة — تعمل ${urls.size - dead.size} — لا تعمل ${dead.size}"
+                if (dead.isEmpty()) return@runOnUiThread
+                AlertDialog.Builder(this).setTitle("🔴 ${dead.size} قناة لا تعمل")
+                    .setItems(dead.take(300).map { "🔴 " + it.clean + "  —  " + it.group }.toTypedArray(), null)
+                    .setPositiveButton("🗑 حذف الكل عند الجميع") { _, _ ->
+                        val o = Repo.getObj(this, "custom"); val h = o.optJSONArray("hidden") ?: org.json.JSONArray()
+                        dead.forEach { h.put("c:" + it.url) }; o.put("hidden", h)
+                        Repo.sp(this).edit().putString("custom", o.toString()).apply(); Repo.invalidateCustom()
+                        toast("⏳ جارِ الحفظ عند الجميع…")
+                        Thread { val ok = Repo.managerPush(this); runOnUiThread { toast(if (ok) "✅ حُذفت ${dead.size} قناة عند جميع المستخدمين" else "⚠ حُذفت على جهازك — اضغط «📤 نشر تعديلاتي» لاحقاً"); render() } }.start()
+                    }.setNegativeButton("إلغاء", null).show()
+            }
+        }.start()
+    }
+    /** Deleted (hidden) channels and groups — tap to bring one back. */
+    private fun showDeleted() {
+        val full = Repo.mergedCustom(this); val h = full.optJSONArray("hidden") ?: org.json.JSONArray()
+        val keys = (0 until h.length()).map { h.optString(it) }
+        if (keys.isEmpty()) { toast("لا توجد محذوفات"); return }
+        val byUrl = HashMap<String, Ch>(); Repo.data.values.forEach { l -> l.forEach { byUrl[it.url] = it } }
+        val labels = keys.map { k -> if (k.startsWith("g:")) "📁 مجموعة: " + k.substring(2) else byUrl[k.removePrefix("c:")]?.let { "📺 " + it.clean + "  —  " + it.group } ?: ("📺 " + k.removePrefix("c:").substringAfter("://").take(40)) }
+        AlertDialog.Builder(this).setTitle("📋 المحذوفات (${keys.size}) — اضغط للاسترجاع").setItems(labels.toTypedArray()) { _, w ->
+            val rest = org.json.JSONArray(keys.filterIndexed { i, _ -> i != w }); full.put("hidden", rest)
+            Repo.sp(this).edit().putString("custom", full.toString()).apply(); Repo.cfg.put("custom", JSONObject(full.toString())); Repo.invalidateCustom()
+            Thread { val ok = Repo.managerPush(this); runOnUiThread { toast(if (ok) "↩ استُرجع: " + labels[w] else "⚠ استُرجع على جهازك فقط"); render() } }.start()
+        }.setNegativeButton("إغلاق", null).show()
     }
 
     private fun cDesign(): View {

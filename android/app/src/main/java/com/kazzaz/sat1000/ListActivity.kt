@@ -134,8 +134,8 @@ class ListActivity : AppCompatActivity() {
         if (q.isEmpty()) { sq = ""; found = emptyList() }
         shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup) else found
         if (section == "live" || section == "radio") { val idsNow = shown.take(40).map { it.url }
-            LinkCheck.check(idsNow) { u -> runOnUiThread { deadPick(u); val i = shown.indexOfFirst { it.url == u }; if (i >= 0) cAdapter.notifyItemChanged(i) } }
-            if (Repo.isManager(this)) shown.forEach { if (LinkCheck.state(it.url) == false) deadPick(it.url) } }
+            LinkCheck.check(idsNow) { u -> runOnUiThread { val i = shown.indexOfFirst { it.url == u }; if (i >= 0) cAdapter.notifyItemChanged(i) } }
+        }
         val secTitle = Repo.sectionTitle(section, mapOf("live" to "بث مباشر", "radio" to "راديو", "movies" to "أفلام", "series" to "مسلسلات", "favorites" to "المفضلة", "recent" to "المشاهدة الأخيرة", "top" to "الأكثر")[section] ?: section)
         title.text = if (q.isNotEmpty()) "🔍 «$q» • ${shown.size} نتيجة في ${shown.map { it.group }.distinct().size} مجموعة"
             else "${Repo.groupLabel(this, curGroup).ifEmpty { secTitle }} • ${shown.size} قناة"
@@ -349,7 +349,7 @@ class ListActivity : AppCompatActivity() {
             bottom.addView(Ui.text(ctx, "", Design.dbl(ctx, "nameSize", 17.0).toFloat(), Color.WHITE, true).apply { id = 12; maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f) })
             val tags = Ui.row(ctx).apply { gravity = Gravity.CENTER }
             tags.addView(Ui.pill(ctx, "", Ui.GOLD).apply { id = 13 })
-            tags.addView(Ui.text(ctx, "  ● مباشر", 11f, 0xFFFF5A6A.toInt(), true).apply { id = 14 })
+            tags.addView(Ui.text(ctx, "", 11f, 0xFFFF5A6A.toInt(), true).apply { id = 14; visibility = View.GONE })   // «مباشر» removed
             tags.addView(Ui.text(ctx, "", 13f, Ui.GOLD).apply { id = 15 })
             bottom.addView(tags)
             card.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
@@ -368,11 +368,11 @@ class ListActivity : AppCompatActivity() {
             val pic = c.logo.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
             v.findViewById<TextView>(12).apply { text = c.clean; typeface = Ui.HEAVY }
-            val q = v.findViewById<TextView>(13); q.text = c.quality; Ui.gone(q, c.quality.isEmpty())
+            v.findViewById<TextView>(13).visibility = View.GONE   // quality (1080p…) hidden on cards
             Ui.gone(v.findViewById(14), section != "live")
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
             // link status dot: grey = checking, green = works, red = not answering (checked as each card appears)
-            if ((section == "live" || section == "radio") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { deadPick(u); val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
+            if ((section == "live" || section == "radio") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
             v.findViewById<View>(17).apply { val st = LinkCheck.state(c.url); visibility = if (c.url.startsWith("xtseries:")) View.GONE else View.VISIBLE
                 background = Ui.round(when (st) { true -> 0xFF22C55E.toInt(); false -> 0xFFEF4444.toInt(); else -> 0xFF6B7280.toInt() }, Ui.dp(this@ListActivity, 7f).toFloat(), 0xFF0B1020.toInt(), Ui.dp(this@ListActivity, 2f)) }
             val on = sel?.contains(c.url) == true
