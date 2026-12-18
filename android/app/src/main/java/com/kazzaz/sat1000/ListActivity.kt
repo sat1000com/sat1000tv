@@ -122,11 +122,18 @@ class ListActivity : AppCompatActivity() {
         gList.post { gList.scrollToPosition(maxOf(0, groups.indexOfFirst { it.first == curGroup })) }
     }
 
+    private var sq = ""; private var found: List<Ch> = emptyList()
     private fun renderChannels(restoreFocus: Boolean) {
         val q = search.text.toString().trim()
-        // smart search: while typing, look in ALL groups of this section (Arabic / Latin / numbers)
-        shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup)
-            else all.asSequence().filter { !it.virt && SmartSearch.match(it.name, q) }.distinctBy { it.url }.take(600).toList()
+        // smart search: in the background (never freezes / crashes the app), over ALL groups of this section
+        if (q.isNotEmpty() && sq != q) { sq = q; val src = all
+            Thread { val r = try { src.asSequence().filter { !it.virt && SmartSearch.match(it.name, q) }.distinctBy { it.url }.take(600).toList() } catch (_: Throwable) { emptyList() }
+                runOnUiThread { if (search.text.toString().trim() == q) { found = r; renderChannels(false) } } }.start()
+            if (found.isEmpty()) return }
+        if (q.isEmpty()) { sq = ""; found = emptyList() }
+        shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup) else found
+        if (section == "live" || section == "radio") { val idsNow = shown.take(80).map { it.url }
+            LinkCheck.check(idsNow) { u -> runOnUiThread { val i = shown.indexOfFirst { it.url == u }; if (i >= 0) cAdapter.notifyItemChanged(i) } } }
         val secTitle = Repo.sectionTitle(section, mapOf("live" to "بث مباشر", "radio" to "راديو", "movies" to "أفلام", "series" to "مسلسلات", "favorites" to "المفضلة", "recent" to "المشاهدة الأخيرة", "top" to "الأكثر")[section] ?: section)
         title.text = if (q.isNotEmpty()) "🔍 «$q» • ${shown.size} نتيجة في ${shown.map { it.group }.distinct().size} مجموعة"
             else "${Repo.groupLabel(this, curGroup).ifEmpty { secTitle }} • ${shown.size} قناة"
@@ -328,6 +335,7 @@ class ListActivity : AppCompatActivity() {
             tags.addView(Ui.text(ctx, "", 13f, Ui.GOLD).apply { id = 15 })
             bottom.addView(tags)
             card.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+            card.addView(View(ctx).apply { id = 17; background = Ui.round(0xFF6B7280.toInt(), d(7f).toFloat(), 0xFF0B1020.toInt(), d(2f)) }, FrameLayout.LayoutParams(d(14f), d(14f), Gravity.TOP or Gravity.END).apply { setMargins(d(10f), d(10f), d(10f), d(10f)) })
             card.addView(Ui.text(ctx, "✔", 18f, Color.WHITE, true).apply { id = 16; gravity = Gravity.CENTER; visibility = View.GONE; background = Ui.round(0xFF22C55E.toInt(), d(14f).toFloat()) }, FrameLayout.LayoutParams(d(28f), d(28f), Gravity.TOP or Gravity.START).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) })
             card.setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) 1.05f else 1f).scaleY(if (f) 1.05f else 1f).setDuration(70).start(); if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url) } } }
             return object : RecyclerView.ViewHolder(card) {}
@@ -345,6 +353,9 @@ class ListActivity : AppCompatActivity() {
             val q = v.findViewById<TextView>(13); q.text = c.quality; Ui.gone(q, c.quality.isEmpty())
             Ui.gone(v.findViewById(14), section != "live")
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
+            // link status dot: grey = checking, green = works, red = not answering
+            v.findViewById<View>(17).apply { val st = LinkCheck.state(c.url); visibility = if (c.url.startsWith("xtseries:")) View.GONE else View.VISIBLE
+                background = Ui.round(when (st) { true -> 0xFF22C55E.toInt(); false -> 0xFFEF4444.toInt(); else -> 0xFF6B7280.toInt() }, d(7f).toFloat(), 0xFF0B1020.toInt(), d(2f)) }
             val on = sel?.contains(c.url) == true
             v.findViewById<TextView>(16).visibility = if (on) View.VISIBLE else View.GONE
             v.alpha = if (sel != null && !on) 0.6f else 1f
