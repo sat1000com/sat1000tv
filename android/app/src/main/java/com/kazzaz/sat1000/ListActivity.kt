@@ -50,6 +50,7 @@ class ListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         section = intent.getStringExtra("section") ?: "live"
+        Epg.load(this)
         acc = Repo.accent(this)
         val root = Ui.row(this, true).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0E1E52.toInt(), Ui.BG2, 0xFF1C1040.toInt()))
@@ -89,7 +90,7 @@ class ListActivity : AppCompatActivity() {
         body.addView(gList, LinearLayout.LayoutParams(0, -1, gw))   // wider groups list
         val wide = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
         cGrid = RecyclerView(this).apply {
-            layoutManager = GridLayoutManager(context, Design.int(this@ListActivity, "gridCols", 3).coerceIn(1, 8)); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
+            layoutManager = GridLayoutManager(context, (Design.int(this@ListActivity, "gridCols", 3) + if (section == "movies" || section == "series") 2 else 0).coerceIn(1, 8)); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
             setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
         }
         body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 1f - gw).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
@@ -342,10 +343,10 @@ class ListActivity : AppCompatActivity() {
             val card = FrameLayout(ctx).apply {
                 isFocusable = true; isClickable = true
                 background = Ui.focusBg(ctx, 0x12FFFFFF, 0x33D9B44A, acc, d(14f).toFloat())
-                layoutParams = RecyclerView.LayoutParams(-1, d((if (poster) 350f else 215f) * cs)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
+                layoutParams = RecyclerView.LayoutParams(-1, d((if (poster) 225f else 215f) * cs)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
                 clipToOutline = true
             }
-            val imgH = d((if (poster) 245f else 125f) * cs)
+            val imgH = d((if (poster) 150f else 125f) * cs)
             val ini = Ui.text(ctx, "", 34f, Ui.GOLD, true).apply { id = 10; gravity = Gravity.CENTER }
             card.addView(ini, FrameLayout.LayoutParams(-1, imgH))
             // movies / series: big poster filling the card; channels: logo
@@ -372,7 +373,7 @@ class ListActivity : AppCompatActivity() {
             val ini = v.findViewById<TextView>(10); val img = v.findViewById<ImageView>(11)
             ini.text = if (section == "radio") "📻" else Ui.initials(c.clean); ini.visibility = View.VISIBLE
             // picture from the link; if missing, found automatically from the name
-            val pic = c.logo.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
+            val pic = c.logo.ifEmpty { Epg.item(c.url)?.optString("poster") ?: "" }.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
             v.findViewById<TextView>(12).apply { text = c.clean; typeface = Ui.HEAVY }
             v.findViewById<TextView>(13).visibility = View.GONE   // quality (1080p…) hidden on cards
