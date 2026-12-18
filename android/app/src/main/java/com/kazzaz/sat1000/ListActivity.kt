@@ -127,12 +127,13 @@ class ListActivity : AppCompatActivity() {
         val q = search.text.toString().trim()
         // smart search: in the background (never freezes / crashes the app), over ALL groups of this section
         if (q.isNotEmpty() && sq != q) { sq = q; val src = all
-            Thread { val r = try { src.asSequence().filter { !it.virt && SmartSearch.match(it.name, q) }.distinctBy { it.url }.take(600).toList() } catch (_: Throwable) { emptyList() }
+            Thread { val r = try { src.asSequence().filter { !it.virt }.map { it to SmartSearch.score(it.clean.ifEmpty { it.name }, q) }.filter { it.second > 0 }
+                .distinctBy { it.first.url }.sortedByDescending { it.second }.take(600).map { it.first }.toList() } catch (_: Throwable) { emptyList() }
                 runOnUiThread { if (search.text.toString().trim() == q) { found = r; renderChannels(false) } } }.start()
             if (found.isEmpty()) return }
         if (q.isEmpty()) { sq = ""; found = emptyList() }
         shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup) else found
-        if (section == "live" || section == "radio") { val idsNow = shown.take(80).map { it.url }
+        if (section == "live" || section == "radio") { val idsNow = shown.take(40).map { it.url }
             LinkCheck.check(idsNow) { u -> runOnUiThread { val i = shown.indexOfFirst { it.url == u }; if (i >= 0) cAdapter.notifyItemChanged(i) } } }
         val secTitle = Repo.sectionTitle(section, mapOf("live" to "بث مباشر", "radio" to "راديو", "movies" to "أفلام", "series" to "مسلسلات", "favorites" to "المفضلة", "recent" to "المشاهدة الأخيرة", "top" to "الأكثر")[section] ?: section)
         title.text = if (q.isNotEmpty()) "🔍 «$q» • ${shown.size} نتيجة في ${shown.map { it.group }.distinct().size} مجموعة"
@@ -262,9 +263,18 @@ class ListActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle(t).setView(et).setPositiveButton("حفظ") { _, _ -> ok(et.text.toString().trim()) }.setNegativeButton("إلغاء", null).show()
     }
 
+    private fun focusCurGroup() { val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i)
+        gList.postDelayed({ (gList.findViewHolderForAdapterPosition(i)?.itemView ?: gList.getChildAt(0))?.requestFocus() }, 60) }
     // ---------- keys ----------
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         if (sel != null && e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_UP) selEnd(); return true }
+        // leaving the channels: always go back to the group you came from (not to another one)
+        val inGrid = currentFocus?.let { f -> var p = f.parent; while (p != null && p !== cGrid) p = p.parent; p === cGrid } == true
+        if (inGrid && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
+            val toGroups = e.keyCode == KeyEvent.KEYCODE_BACK || (e.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && currentFocus?.focusSearch(View.FOCUS_RIGHT)?.let { n -> var p = n.parent; while (p != null && p !== gList) p = p.parent; p === gList } == true)
+            if (toGroups) { focusCurGroup(); return true }
+        }
+        if (inGrid && e.keyCode == KeyEvent.KEYCODE_BACK) return true
         if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 3) {
             when (e.keyCode) {
                 KeyEvent.KEYCODE_DPAD_RIGHT -> { val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 60); return true }
@@ -353,7 +363,8 @@ class ListActivity : AppCompatActivity() {
             val q = v.findViewById<TextView>(13); q.text = c.quality; Ui.gone(q, c.quality.isEmpty())
             Ui.gone(v.findViewById(14), section != "live")
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
-            // link status dot: grey = checking, green = works, red = not answering
+            // link status dot: grey = checking, green = works, red = not answering (checked as each card appears)
+            if ((section == "live" || section == "radio") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
             v.findViewById<View>(17).apply { val st = LinkCheck.state(c.url); visibility = if (c.url.startsWith("xtseries:")) View.GONE else View.VISIBLE
                 background = Ui.round(when (st) { true -> 0xFF22C55E.toInt(); false -> 0xFFEF4444.toInt(); else -> 0xFF6B7280.toInt() }, Ui.dp(this@ListActivity, 7f).toFloat(), 0xFF0B1020.toInt(), Ui.dp(this@ListActivity, 2f)) }
             val on = sel?.contains(c.url) == true

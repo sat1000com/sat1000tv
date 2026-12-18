@@ -9,7 +9,9 @@ import java.util.concurrent.Executors
 object LinkCheck {
     private val res = ConcurrentHashMap<String, Pair<Boolean, Long>>()   // url -> (ok, time)
     private val pending = ConcurrentHashMap.newKeySet<String>()
-    private val pool = Executors.newFixedThreadPool(6)
+    // newest requests first (the cards on screen now), 10 at a time
+    private val pool = java.util.concurrent.ThreadPoolExecutor(10, 10, 30, java.util.concurrent.TimeUnit.SECONDS,
+        object : java.util.concurrent.LinkedBlockingDeque<Runnable>() { override fun offer(e: Runnable) = offerFirst(e) })
     /** null = not checked yet, true = works, false = does not answer */
     fun state(u: String): Boolean? = res[u]?.takeIf { System.currentTimeMillis() - it.second < 10 * 60_000 }?.first
     fun check(urls: List<String>, done: (String) -> Unit) {
@@ -23,7 +25,7 @@ object LinkCheck {
     }
     private fun probe(u: String): Boolean = try {
         val c = URL(u).openConnection() as HttpURLConnection
-        c.connectTimeout = 5000; c.readTimeout = 5000; c.instanceFollowRedirects = true
+        c.connectTimeout = 4000; c.readTimeout = 5000; c.instanceFollowRedirects = true
         c.setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20"); c.setRequestProperty("Range", "bytes=0-2047")
         val code = c.responseCode
         val ok = code in 200..399 && (c.inputStream.use { it.read(ByteArray(512)) } > 0)

@@ -30,6 +30,20 @@ object SmartSearch {
         return b.toString().replace("q", "k").replace("c", "k").replace("x", "ks").replace("ph", "f").replace("th", "t").replace("kh", "h").replace("gh", "g")
             .replace("j", "g").replace("z", "s").replace(Regex("[aeiouyw]"), "").replace(Regex("(.)\\1+"), "$1")
     }
+    /** Score for ordering results: 0 = no match, higher = better (exact > starts with > contains > sounds like). */
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
+    fun score(name: String, q: String): Int {
+        val nq = norm(q); if (nq.isEmpty()) return 1
+        val (nn, sk) = cache.getOrPut(name) { norm(name).let { it to skel(name) } }
+        val nn2 = nn.removePrefix("ال")
+        return when {
+            nn == nq || nn2 == nq.removePrefix("ال") -> 100
+            nn.startsWith(nq) || nn2.startsWith(nq.removePrefix("ال")) -> 80
+            nn.split(" ").any { it.removePrefix("ال").startsWith(nq.removePrefix("ال")) } -> 60
+            nn.contains(nq) || nn.replace(" ", "").contains(nq.replace(" ", "")) -> 40
+            else -> { val sq = skel(q); if (sq.length >= 2 && sk.startsWith(sq)) 30 else if (sq.length >= 2 && sk.contains(sq)) 20 else 0 }
+        }
+    }
     fun match(name: String, q: String): Boolean {
         val nq = norm(q); if (nq.isEmpty()) return true
         val nn = norm(name)
