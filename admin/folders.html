@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تنظيم المجلدات — SAT 1000 TV</title>
+<style>
+:root{--gold:#d9b44a;--gold2:#f3d77a;--bg:#07051a;--bg2:#120c3a;--card:#17113f;--line:#2c2366;--txt:#fff;--mut:#a9a3cf;--red:#c0392b;--ok:#27ae60}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",Tahoma,sans-serif}
+body{background:radial-gradient(circle at 80% 0,#2a1a7a 0,var(--bg) 55%);color:var(--txt);min-height:100vh}
+header{position:sticky;top:0;z-index:20;background:rgba(7,5,26,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:20px;color:var(--gold);flex:1;white-space:nowrap}
+.btn{border:1px solid var(--gold);background:transparent;color:var(--gold);padding:9px 16px;border-radius:12px;font-size:15px;cursor:pointer;font-weight:600}
+.btn.p{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1300;border:0}
+.btn.r{border-color:var(--red);color:#ff8b7f}.btn.r.p{background:var(--red);color:#fff}
+.btn.s{padding:6px 11px;font-size:13px;border-radius:9px}
+.btn:active{transform:scale(.97)}
+main{max-width:1200px;margin:auto;padding:18px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}
+.tab{flex:0 0 auto;padding:11px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--mut);cursor:pointer;font-size:15px}
+.tab b{color:var(--gold);margin-inline-start:6px}
+.tab.on{background:linear-gradient(135deg,#3a2c86,#241a5e);color:#fff;border-color:var(--gold)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar input{flex:1;min-width:180px}
+input,select{background:#0d0930;border:1px solid var(--line);color:#fff;padding:10px 12px;border-radius:11px;font-size:15px;width:100%}
+input:focus,select:focus{outline:0;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.fold{position:relative;border-radius:18px;overflow:hidden;background:var(--card);border:1px solid var(--line);cursor:pointer;transition:.2s;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end}
+.fold:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 10px 30px #0008}
+.fold .cov{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.35}
+.fold .cov.none{background:linear-gradient(135deg,#2b1f74,#120c3a);opacity:1}
+.fold .in{position:relative;padding:14px;background:linear-gradient(transparent,#07051ae6 45%)}
+.fold h3{font-size:18px;margin-bottom:4px}
+.fold small{color:var(--gold)}
+.fold .ic{position:absolute;top:10px;inset-inline-start:12px;font-size:28px}
+.fold .acts{position:absolute;top:8px;inset-inline-end:8px;display:flex;gap:6px;z-index:2}
+.fold .acts button{background:#07051acc;border:1px solid var(--line);color:#fff;border-radius:9px;width:34px;height:34px;cursor:pointer;font-size:15px}
+.fold.add{align-items:center;justify-content:center;border:2px dashed var(--gold);background:transparent;color:var(--gold);font-size:17px}
+.crumb{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.crumb h2{font-size:22px;color:var(--gold);flex:1}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:9px}
+.item img,.item .ph{width:96px;height:56px;border-radius:9px;object-fit:cover;background:#0d0930;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:22px}
+.item .nm{flex:1;min-width:0}
+.item .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.item .nm span{color:var(--mut);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right}
+.item .ac{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.item input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+.tag{display:inline-block;background:#2c2366;color:var(--gold2);border-radius:8px;padding:2px 8px;font-size:12px;margin-inline-start:6px}
+.empty{text-align:center;color:var(--mut);padding:40px}
+.modal{position:fixed;inset:0;background:#000b;z-index:50;display:none;align-items:center;justify-content:center;padding:14px}
+.modal.on{display:flex}
+.box{background:linear-gradient(160deg,#1d155a,#0f0a33);border:1px solid var(--gold);border-radius:20px;padding:20px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+.box h3{color:var(--gold);margin-bottom:14px}
+.box label{display:block;color:var(--mut);font-size:13px;margin:10px 0 5px}
+.box .row{display:flex;gap:8px;margin-top:16px;justify-content:flex-end;flex-wrap:wrap}
+.issue{background:#0d0930;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.issue div{flex:1;font-size:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gold);color:#1a1300;padding:12px 20px;border-radius:12px;font-weight:700;z-index:99;display:none}
+.dirty{background:var(--red)!important;color:#fff!important}
+.sel{position:sticky;bottom:10px;background:#241a5e;border:1px solid var(--gold);border-radius:14px;padding:10px;display:none;gap:8px;align-items:center;flex-wrap:wrap}
+.sel.on{display:flex}
+@media(max-width:600px){.item{flex-wrap:wrap}.item .ac{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📁 تنظيم المجلدات</h1>
+  <button class="btn" onclick="openHealth()">🩺 فحص الأخطاء</button>
+  <button class="btn" onclick="$('#file').click()">فتح ملف</button>
+  <button class="btn p" id="saveBtn" onclick="exportCfg()">💾 حفظ الملف</button>
+  <input type="file" id="file" accept=".json" hidden onchange="loadFile(this.files[0])">
+</header>
+<main>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</main>
+
+<div class="modal" id="m"><div class="box" id="mb"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const SECS={live:"📺 بث مباشر",radio:"🎵 طرب / راديو",movies:"🎬 أفلام",series:"🎞️ مسلسلات"};
+let cfg=null,sec="live",folder=null,q="",dirty=false,picked=new Set();
+
+/* ---------- تحميل ---------- */
+async function boot(){
+  try{const r=await fetch("../config.json?t="+Date.now());if(!r.ok)throw 0;setCfg(await r.json());}
+  catch(e){$("#view").innerHTML=`<div class="empty">لم أستطع قراءة config.json تلقائياً.<br><br><button class="btn p" onclick="$('#file').click()">افتح ملف config.json</button><br><br><small>صدّره من لوحة التحكم (زر تصدير) ثم افتحه هنا.</small></div>`;}
+}
+function loadFile(f){if(!f)return;f.text().then(t=>{try{setCfg(JSON.parse(t));toast("تم فتح الملف")}catch(e){alert("الملف غير صالح")}})}
+function setCfg(c){cfg=c;cfg.channels=cfg.channels||[];cfg.channels.forEach(x=>{x.group=clean(x.group)||"عام";x.section=x.section||"live"});cfg.folderOrder=cfg.folderOrder||{};render()}
+const clean=s=>(s||"").replace(/\s+/g," ").trim();
+function mark(){dirty=true;$("#saveBtn").classList.add("dirty");$("#saveBtn").textContent="💾 حفظ الملف (تغييرات)"}
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- أدوات ---------- */
+function ytId(u){u=u||"";let m=u.match(/ytlist:ids=([\w-]{11})/)||u.match(/youtu\.be\/([\w-]{11})/)||u.match(/[?&]v=([\w-]{11})/)||u.match(/youtube\.com\/(?:live|shorts|embed)\/([\w-]{11})/);return m?m[1]:null}
+const thumb=c=>c.logo||(ytId(c.url)?`https://i.ytimg.com/vi/${ytId(c.url)}/mqdefault.jpg`:"");
+const inSec=s=>cfg.channels.filter(c=>c.section===s);
+function folders(s){
+  const map=new Map();inSec(s).forEach(c=>{if(!map.has(c.group))map.set(c.group,[]);map.get(c.group).push(c)});
+  (cfg._empty?.[s]||[]).forEach(g=>{if(!map.has(g))map.set(g,[])});
+  const ord=cfg.folderOrder[s]||[];
+  return [...map.entries()].sort((a,b)=>{const ia=ord.indexOf(a[0]),ib=ord.indexOf(b[0]);return (ia<0?1e9:ia)-(ib<0?1e9:ib)||a[0].localeCompare(b[0],"ar")});
+}
+function allFolderNames(s){return folders(s).map(f=>f[0])}
+
+/* ---------- العرض ---------- */
+function render(){
+  if(!cfg)return;
+  $("#tabs").innerHTML=Object.entries(SECS).map(([k,v])=>`<div class="tab ${k===sec?"on":""}" onclick="sec='${k}';folder=null;picked.clear();render()">${v}<b>${inSec(k).length}</b></div>`).join("");
+  folder===null?renderFolders():renderItems();
+}
+function renderFolders(){
+  const fs=folders(sec).filter(([g])=>!q||g.includes(q));
+  $("#view").innerHTML=`
+  <div class="bar"><input placeholder="🔎 ابحث عن مجلد..." value="${esc(q)}" oninput="q=this.value;renderFolders();this.focus();this.setSelectionRange(99,99)">
+  <button class="btn p" onclick="folderModal()">＋ مجلد جديد</button></div>
+  <div class="grid">${fs.map(([g,l],i)=>{const t=l.map(thumb).find(Boolean);return`
+    <div class="fold" onclick="openFolder(${JSON.stringify(g).replace(/"/g,"&quot;")})">
+      <div class="cov ${t?"":"none"}" ${t?`style="background-image:url('${esc(t)}')"`:""}></div>
+      <span class="ic">📁</span>
+      <div class="acts" onclick="event.stopPropagation()">
+        <button title="تقديم" onclick='moveFolder(${JSON.stringify(g)},-1)'>▲</button>
+        <button title="تعديل" onclick='folderModal(${JSON.stringify(g)})'>✏️</button>
+        <button title="حذف" onclick='delFolder(${JSON.stringify(g)})'>🗑</button>
+      </div>
+      <div class="in"><h3>${esc(g)}</h3><small>${l.length} عنصر</small></div>
+    </div>`}).join("")}
+    <div class="fold add" onclick="folderModal()">＋ إضافة مجلد</div>
+  </div>`;
+}
+function openFolder(g){folder=g;picked.clear();render();scrollTo(0,0)}
+function renderItems(){
+  const l=cfg.channels.map((c,i)=>({c,i})).filter(o=>o.c.section===sec&&o.c.group===folder);
+  $("#view").innerHTML=`
+  <div class="crumb"><button class="btn s" onclick="folder=null;render()">→ رجوع</button>
+    <h2>📁 ${esc(folder)} <span class="tag">${l.length}</span></h2>
+    <button class="btn s" onclick='folderModal(${JSON.stringify(folder)})'>✏️ تعديل المجلد</button>
+    <button class="btn s p" onclick="itemModal()">＋ إضافة عنصر</button></div>
+  ${l.length?`<label style="display:flex;gap:8px;align-items:center;color:var(--mut);margin-bottom:8px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--gold)" onchange="pickAll(this.checked)"> تحديد الكل</label>`:""}
+  ${l.map(({c,i},n)=>{const t=thumb(c);return`
+    <div class="item">
+      <input type="checkbox" ${picked.has(i)?"checked":""} onchange="pick(${i},this.checked)">
+      ${t?`<img src="${esc(t)}" loading="lazy" onerror="this.outerHTML='<div class=ph>🎬</div>'">`:`<div class="ph">${sec==="radio"?"🎵":"📺"}</div>`}
+      <div class="nm"><b>${esc(c.name)}</b><span>${esc(c.url)}</span></div>
+      <div class="ac">
+        <button class="btn s" onclick="mv(${i},-1)" ${n?"":"disabled"}>▲</button>
+        <button class="btn s" onclick="mv(${i},1)" ${n<l.length-1?"":"disabled"}>▼</button>
+        <button class="btn s" onclick="itemModal(${i})">✏️ تعديل</button>
+        <button class="btn s r" onclick="delItem(${i})">حذف</button>
+      </div>
+    </div>`}).join("")||`<div class="empty">المجلد فارغ — أضف أول عنصر</div>`}
+  <div class="sel ${picked.size?"on":""}"><b style="flex:1">محدد: ${picked.size}</b>
+    <button class="btn s" onclick="bulkMove()">نقل إلى مجلد</button>
+    <button class="btn s r p" onclick="bulkDel()">حذف المحدد</button></div>`;
+}
+function pick(i,on){on?picked.add(i):picked.delete(i);renderItems()}
+function pickAll(on){picked.clear();if(on)cfg.channels.forEach((c,i)=>{if(c.section===sec&&c.group===folder)picked.add(i)});renderItems()}
+
+/* ---------- مجلدات ---------- */
+function folderModal(g){
+  const isNew=g===undefined;
+  modal(`<h3>${isNew?"＋ مجلد جديد":"✏️ تعديل المجلد"}</h3>
+   <label>اسم المجلد</label><input id="fn" value="${esc(g||"")}" placeholder="مثال: عادل إمام">
+   <label>القسم</label><select id="fs">${Object.entries(SECS).map(([k,v])=>`<option value="${k}" ${k===sec?"selected":""}>${v}</option>`).join("")}</select>
+   ${isNew?"":`<p style="color:var(--mut);font-size:13px;margin-top:8px">تغيير القسم ينقل كل عناصر المجلد معه. إذا كتبت اسم مجلد موجود سيتم دمجهما.</p>`}
+   <div class="row"><button class="btn" onclick="closeM()">إلغاء</button><button class="btn p" id="ok">حفظ</button></div>`);
+  $("#fn").focus();
+  $("#ok").onclick=()=>{
+    const n=clean($("#fn").value),s=$("#fs").value;if(!n)return alert("اكتب اسم المجلد");
+    if(isNew){if(allFolderNames(s).includes(n))return alert("المجلد موجود مسبقاً");cfg._empty=cfg._empty||{};(cfg._empty[s]=cfg._empty[s]||[]).push(n);sec=s;closeM();mark();openFolder(n);return}
+    cfg.channels.forEach(c=>{if(c.section===sec&&c.group===g){c.group=n;c.section=s}});
+    renameOrder(sec,g,n);if(cfg._empty?.[sec])cfg._empty[sec]=cfg._empty[sec].filter(x=>x!==g);
+    if(folder===g){folder=n}sec=s;closeM();mark();render();toast("تم حفظ المجلد");
+  };
+}
+function renameOrder(s,o,n){const a=cfg.folderOrder[s];if(a){const i=a.indexOf(o);if(i>=0)a[i]=n}}
+function delFolder(g){
+  const l=inSec(sec).filter(c=>c.group===g),others=allFolderNames(sec).filter(x=>x!==g);
+  modal(`<h3>🗑 حذف المجلد «${esc(g)}»</h3>
+   <p style="color:var(--mut)">يحتوي ${l.length} عنصر. ماذا تريد أن تفعل بها؟</p>
+   ${l.length&&others.length?`<label>نقلها إلى مجلد</label><select id="to">${others.map(o=>`<option>${esc(o)}</option>`).join("")}</select>`:""}
+   <div class="row"><button class="btn" onclick="closeM()">إلغاء</button>
+   ${l.length&&others.length?`<button class="btn p" id="mvd">نقل ثم حذف المجلد</button>`:""}
+   <button class="btn r p" id="dl">حذف المجلد ${l.length?"وكل محتواه":""}</button></div>`);
+  if($("#mvd"))$("#mvd").onclick=()=>{const to=$("#to").value;cfg.channels.forEach(c=>{if(c.section===sec&&c.group===g)c.group=to});done()};
+  $("#dl").onclick=()=>{cfg.channels=cfg.channels.filter(c=>!(c.section===sec&&c.group===g));done()};
+  function done(){if(cfg._empty?.[sec])cfg._empty[sec]=cfg._empty[sec].filter(x=>x!==g);folder=null;closeM();mark();render();toast("تم حذف المجلد")}
+}
+function moveFolder(g,d){
+  const names=allFolderNames(sec),i=names.indexOf(g),j=i+d;if(j<0||j>=names.length)return;
+  [names[i],names[j]]=[names[j],names[i]];cfg.folderOrder[sec]=names;mark();renderFolders();
+}
+
+/* ---------- عناصر ---------- */
+function itemModal(i){
+  const c=i===undefined?{name:"",url:"",logo:"",group:folder,section:sec}:cfg.channels[i];
+  modal(`<h3>${i===undefined?"＋ إضافة عنصر":"✏️ تعديل العنصر"}</h3>
+   <label>الاسم</label><input id="in" value="${esc(c.name)}">
+   <label>الرابط (يوتيوب، m3u8، ytlist:...)</label><input id="iu" dir="ltr" value="${esc(c.url)}">
+   <label>رابط الشعار / الصورة (اختياري — صور يوتيوب تظهر تلقائياً)</label><input id="il" dir="ltr" value="${esc(c.logo)}">
+   <label>القسم</label><select id="is" onchange="fillF()">${Object.entries(SECS).map(([k,v])=>`<option value="${k}" ${k===c.section?"selected":""}>${v}</option>`).join("")}</select>
+   <label>المجلد</label><select id="ig"></select>
+   <div class="row"><button class="btn" onclick="closeM()">إلغاء</button><button class="btn p" id="ok">حفظ</button></div>`);
+  window.fillF=()=>{const s=$("#is").value,n=allFolderNames(s);if(!n.includes(c.group)&&s===c.section)n.unshift(c.group);$("#ig").innerHTML=n.map(g=>`<option ${g===c.group?"selected":""}>${esc(g)}</option>`).join("")+`<option value="__new">＋ مجلد جديد…</option>`};fillF();
+  $("#ig").onchange=e=>{if(e.target.value==="__new"){const n=clean(prompt("اسم المجلد الجديد")||"");if(n){const o=document.createElement("option");o.textContent=n;o.selected=true;e.target.prepend(o)}else fillF()}};
+  $("#ok").onclick=()=>{
+    const u=$("#iu").value.trim();if(!u)return alert("ضع الرابط");
+    const o={name:clean($("#in").value)||"بدون اسم",url:u,logo:$("#il").value.trim(),group:$("#ig").value,section:$("#is").value};
+    if(i===undefined){if(cfg.channels.some(x=>x.url===u&&x.section===o.section&&x.group===o.group))return alert("هذا الرابط موجود في نفس المجلد");cfg.channels.push(o)}else Object.assign(cfg.channels[i],o);
+    if(cfg._empty?.[o.section])cfg._empty[o.section]=cfg._empty[o.section].filter(x=>x!==o.group);
+    closeM();mark();render();toast("تم الحفظ");
+  };
+}
+function delItem(i){if(confirm("حذف «"+cfg.channels[i].name+"»؟")){cfg.channels.splice(i,1);picked.clear();mark();render()}}
+function mv(i,d){
+  const idx=cfg.channels.map((c,k)=>k).filter(k=>cfg.channels[k].section===sec&&cfg.channels[k].group===folder),p=idx.indexOf(i),j=idx[p+d];if(j===undefined)return;
+  [cfg.channels[i],cfg.channels[j]]=[cfg.channels[j],cfg.channels[i]];picked.clear();mark();renderItems();
+}
+function bulkDel(){if(!confirm("حذف "+picked.size+" عنصر؟"))return;cfg.channels=cfg.channels.filter((c,i)=>!picked.has(i));picked.clear();mark();render()}
+function bulkMove(){
+  modal(`<h3>نقل ${picked.size} عنصر</h3>
+   <label>القسم</label><select id="bs" onchange="bf()">${Object.entries(SECS).map(([k,v])=>`<option value="${k}" ${k===sec?"selected":""}>${v}</option>`).join("")}</select>
+   <label>المجلد</label><select id="bg"></select><input id="bn" placeholder="أو اكتب اسم مجلد جديد" style="margin-top:8px">
+   <div class="row"><button class="btn" onclick="closeM()">إلغاء</button><button class="btn p" id="ok">نقل</button></div>`);
+  window.bf=()=>{$("#bg").innerHTML=allFolderNames($("#bs").value).map(g=>`<option>${esc(g)}</option>`).join("")};bf();
+  $("#ok").onclick=()=>{const s=$("#bs").value,g=clean($("#bn").value)||$("#bg").value;if(!g)return alert("اختر مجلداً");picked.forEach(i=>{cfg.channels[i].section=s;cfg.channels[i].group=g});picked.clear();closeM();mark();render();toast("تم النقل")};
+}
+
+/* ---------- فحص الأخطاء ---------- */
+function issues(){
+  const out=[],seen=new Map();
+  cfg.channels.forEach((c,i)=>{
+    if(/^https?:\/\//.test(c.name))out.push({i,t:`اسم العنصر رابط وليس اسماً: «${c.name.slice(0,40)}…» في ${SECS[c.section]} / ${c.group}`,fix:"edit"});
+    if(!c.url)out.push({i,t:`عنصر بدون رابط: «${c.name}»`,fix:"del"});
+    const k=c.url;if(k){if(seen.has(k)){const j=seen.get(k);out.push({i,t:`مكرر: «${c.name}» في ${SECS[c.section]} / ${c.group} — موجود أيضاً في ${SECS[cfg.channels[j].section]} / ${cfg.channels[j].group}`,fix:"del"})}else seen.set(k,i)}
+    if(c.section==="live"&&/^ytlist:/.test(c.url)&&/مسلسل/.test(c.name))out.push({i,t:`مسلسل «${c.name}» موضوع في البث المباشر داخل مجلد «${c.group}»`,fix:"edit"});
+    if(c.section==="radio"&&/\.(ts|m3u8)(\?|$)/.test(c.url)&&!/radio|راديو/i.test(c.name))out.push({i,t:`قناة فيديو «${c.name}» داخل قسم الطرب/الراديو (مجلد ${c.group})`,fix:"edit"});
+  });
+  const gm=cfg.custom?.gmap||{};Object.entries(gm).forEach(([a,b])=>{if(clean(a)===clean(b))out.push({gm:a,t:`دمج مجلد بلا فائدة في إعدادات التطبيق: «${a}» ← «${b}» (فرق مسافة فقط)`,fix:"gm"})});
+  return out;
+}
+function openHealth(){
+  if(!cfg)return;const l=issues();
+  modal(`<h3>🩺 فحص الأخطاء (${l.length})</h3>
+   ${l.length?l.map((x,n)=>`<div class="issue"><div>${esc(x.t)}</div>
+     ${x.fix==="edit"?`<button class="btn s" onclick="closeM();itemModal(${x.i})">تعديل</button>`:""}
+     ${x.fix!=="gm"?`<button class="btn s r" onclick="fixDel(${x.i})">حذف</button>`:`<button class="btn s" onclick='fixGm(${JSON.stringify(x.gm)})'>إصلاح</button>`}
+   </div>`).join(""):`<div class="empty">✅ لا توجد أخطاء</div>`}
+   <div class="row"><button class="btn" onclick="closeM()">إغلاق</button></div>`);
+}
+function fixDel(i){cfg.channels.splice(i,1);mark();render();openHealth()}
+function fixGm(k){delete cfg.custom.gmap[k];mark();openHealth()}
+
+/* ---------- حفظ ---------- */
+function exportCfg(){
+  if(!cfg)return;const o=JSON.parse(JSON.stringify(cfg));delete o._empty;
+  const b=new Blob([JSON.stringify(o,null,1)],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download="config.json";a.click();
+  dirty=false;$("#saveBtn").classList.remove("dirty");$("#saveBtn").textContent="💾 حفظ الملف";
+  modal(`<h3>✅ تم تنزيل config.json</h3><p style="line-height:1.9">للنشر في التطبيق:<br>1) افتح لوحة التحكم<br>2) اضغط <b>استيراد</b> واختر الملف<br>3) اضغط <b>💾 حفظ ونشر</b></p>
+   <div class="row"><a class="btn p" href="./" style="text-decoration:none">فتح لوحة التحكم</a><button class="btn" onclick="closeM()">إغلاق</button></div>`);
+}
+function modal(h){$("#mb").innerHTML=h;$("#m").classList.add("on")}
+function closeM(){$("#m").classList.remove("on")}
+$("#m").onclick=e=>{if(e.target.id==="m")closeM()};
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+boot();
+</script>
+</body>
+</html>
