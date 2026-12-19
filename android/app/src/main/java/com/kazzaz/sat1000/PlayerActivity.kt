@@ -346,7 +346,7 @@ class PlayerActivity : AppCompatActivity() {
                         if (idx != my || isFinishing) return@runOnUiThread
                         r.onSuccess { u -> player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } }
                          .onFailure { val v = Regex("(?:v=|youtu\\.be/|/live/|/shorts/|/embed/)([A-Za-z0-9_-]{11})").find(c.url)?.groupValues?.get(1)
-                             if (v != null) ytFallback(listOf(v)) else Toast.makeText(this@PlayerActivity, "يوتيوب: " + (it.message ?: "تعذّر جلب البث"), Toast.LENGTH_LONG).show() }
+                             if (v != null) ytFallback(listOf(v)) else Toast.makeText(this@PlayerActivity, "تعذّر تشغيل هذا الفيديو", Toast.LENGTH_LONG).show() }
                     }
                 }.start()
                 return@apply
@@ -686,7 +686,6 @@ class PlayerActivity : AppCompatActivity() {
     private fun ytFallback(ids: List<String>) {
         if (ids.isEmpty() || isFinishing) return
         val c = list.getOrNull(idx); val start = if (c != null) (posPrefs().getLong(c.url, 0L) / 1000).toInt() else 0
-        Toast.makeText(this, "▶ تشغيل عبر مشغّل يوتيوب", Toast.LENGTH_SHORT).show()
         startActivity(android.content.Intent(this, YtWebActivity::class.java).putExtra("ids", ids.take(200).joinToString(",")).putExtra("start", start))
         finish()
     }
