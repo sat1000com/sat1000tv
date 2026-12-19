@@ -90,7 +90,7 @@ class ListActivity : AppCompatActivity() {
         body.addView(gList, LinearLayout.LayoutParams(0, -1, gw))   // wider groups list
         val wide = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
         cGrid = RecyclerView(this).apply {
-            layoutManager = GridLayoutManager(context, (Design.int(this@ListActivity, "gridCols", 3) + if (section == "movies" || section == "series") 1 else 0).coerceIn(1, 8)); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
+            layoutManager = GridLayoutManager(context, (Design.int(this@ListActivity, "gridCols", 3) + 0).coerceIn(1, 8)); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
             setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
         }
         body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 1f - gw).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
