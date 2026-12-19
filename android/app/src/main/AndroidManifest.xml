@@ -29,7 +29,6 @@
         <activity android:name=".MainActivity" android:exported="false" android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
         <service android:name=".KeepAlive" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
-        <activity android:name=".YtWebActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" android:hardwareAccelerated="true" />
         <activity android:name=".PlayerActivity" android:exported="false" android:screenOrientation="sensorLandscape"
             android:supportsPictureInPicture="true" android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>

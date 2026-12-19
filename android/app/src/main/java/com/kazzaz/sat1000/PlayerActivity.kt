@@ -334,7 +334,7 @@ class PlayerActivity : AppCompatActivity() {
                     runOnUiThread {
                         if (idx != my || isFinishing) return@runOnUiThread
                         r.onSuccess { u -> player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } }
-                         .onFailure { ytFallback(if (ytq.isNotEmpty() && ytqUrl == c.url) ytq.drop(ytqPos) else Regex("[A-Za-z0-9_-]{11}").findAll(c.url.substringAfter("ids=")).map { m -> m.value }.toList()) }
+                         .onFailure { Toast.makeText(this@PlayerActivity, "يوتيوب: " + (it.message ?: "تعذّر جلب القائمة"), Toast.LENGTH_LONG).show() }
                     }
                 }.start()
                 return@apply
@@ -345,8 +345,7 @@ class PlayerActivity : AppCompatActivity() {
                     runOnUiThread {
                         if (idx != my || isFinishing) return@runOnUiThread
                         r.onSuccess { u -> player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } }
-                         .onFailure { val v = Regex("(?:v=|youtu\\.be/|/live/|/shorts/|/embed/)([A-Za-z0-9_-]{11})").find(c.url)?.groupValues?.get(1)
-                             if (v != null) ytFallback(listOf(v)) else Toast.makeText(this@PlayerActivity, "تعذّر تشغيل هذا الفيديو", Toast.LENGTH_LONG).show() }
+                         .onFailure { Toast.makeText(this@PlayerActivity, "يوتيوب: " + (it.message ?: "تعذّر جلب البث"), Toast.LENGTH_LONG).show() }
                     }
                 }.start()
                 return@apply
@@ -681,14 +680,6 @@ class PlayerActivity : AppCompatActivity() {
         radio = true
     }
     override fun onDestroy() { savePos(); KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
-
-    /** YouTube refused direct playback (bot check): play it in YouTube's own embedded player instead. */
-    private fun ytFallback(ids: List<String>) {
-        if (ids.isEmpty() || isFinishing) return
-        val c = list.getOrNull(idx); val start = if (c != null) (posPrefs().getLong(c.url, 0L) / 1000).toInt() else 0
-        startActivity(android.content.Intent(this, YtWebActivity::class.java).putExtra("ids", ids.take(200).joinToString(",")).putExtra("start", start))
-        finish()
-    }
 
     // ---------- Netflix-style: «skip intro» at the start, «next episode» at the end ----------
     private lateinit var skipBtn: TextView
