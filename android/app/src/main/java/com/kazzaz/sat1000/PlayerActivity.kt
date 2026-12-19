@@ -252,6 +252,8 @@ class PlayerActivity : AppCompatActivity() {
             .setAudioAttributes(audioAttrs, true).setHandleAudioBecomingNoisy(true).setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK).build().also { p ->
             view.player = p
             p.addListener(object : Player.Listener {
+                override fun onPositionDiscontinuity(o: Player.PositionInfo, n: Player.PositionInfo, reason: Int) {
+                    if (reason == Player.DISCONTINUITY_REASON_SEEK) learnSkip(o.positionMs, n.positionMs) }
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_READY) tryResume()
                     // a video / song finished: go on to the next one by itself, like a live channel
@@ -684,14 +686,34 @@ class PlayerActivity : AppCompatActivity() {
     // ---------- Netflix-style: «skip intro» at the start, «next episode» at the end ----------
     private lateinit var skipBtn: TextView
     private var skipMode = 0; private var introSkippedUrl = ""
+    // intro times learned from viewers (kazzaz.site/sapro/intro.php): same jump 3+ times → fixed automatically
+    private var introG = ""; private var introFrom = -1L; private var introTo = -1L; private var selfSeek = false
+    private fun introFetch(g: String) {
+        if (g == introG) return; introG = g; introFrom = -1; introTo = -1
+        if (g.isEmpty()) return
+        Thread { try { val j = org.json.JSONObject(Repo.httpGet("https://kazzaz.site/sapro/intro.php?g=" + java.net.URLEncoder.encode(g, "UTF-8"))).optJSONObject("intro")
+            if (j != null && introG == g) { introFrom = j.optLong("from") * 1000; introTo = j.optLong("to") * 1000 } } catch (_: Exception) {} }.start()
+    }
+    private fun learnSkip(from: Long, to: Long) {
+        if (selfSeek) { selfSeek = false; return }
+        val c = list.getOrNull(idx) ?: return; val p = player ?: return
+        if (c.g.isEmpty() || p.isCurrentMediaItemLive || from > 300_000 || to - from !in 15_000..240_000) return
+        val g = c.g; val f = from / 1000; val t = to / 1000
+        Thread { try { val con = java.net.URL("https://kazzaz.site/sapro/intro.php").openConnection() as java.net.HttpURLConnection
+            con.connectTimeout = 8000; con.readTimeout = 8000; con.doOutput = true; con.requestMethod = "POST"
+            con.outputStream.use { it.write(("g=" + java.net.URLEncoder.encode(g, "UTF-8") + "&from=$f&to=$t").toByteArray()) }; con.responseCode; con.disconnect() } catch (_: Exception) {} }.start()
+    }
     private fun updSkip() {
         if (!::skipBtn.isInitialized) return
         val p = player; val c = list.getOrNull(idx)
+        if (c != null) introFetch(c.g)
         val dur = p?.duration ?: 0L; val pos = p?.currentPosition ?: 0L
         val vod = p != null && c != null && !p.isCurrentMediaItemLive && dur != androidx.media3.common.C.TIME_UNSET && dur > 300_000
+        val known = introTo > 0
         val mode = when {
             !vod -> 0
-            pos in 3_000..180_000 && introSkippedUrl != c!!.url -> 1
+            known && pos in (introFrom - 2_000).coerceAtLeast(0)..(introTo - 3_000) -> 1
+            !known && pos in 3_000..180_000 && introSkippedUrl != c!!.url -> 1
             list.size > 1 && idx < list.size - 1 && dur - pos in 1..45_000 -> 2
             else -> 0 }
         if (mode != skipMode) { skipMode = mode
@@ -701,7 +723,8 @@ class PlayerActivity : AppCompatActivity() {
     }
     private fun doSkip() {
         val p = player ?: return; val c = list.getOrNull(idx) ?: return
-        if (skipMode == 1) { introSkippedUrl = c.url; p.seekTo(minOf(p.currentPosition + 90_000, maxOf(0L, p.duration - 60_000))) }
+        if (skipMode == 1) { introSkippedUrl = c.url; selfSeek = true
+            p.seekTo(if (introTo > 0) introTo else minOf(p.currentPosition + 90_000, maxOf(0L, p.duration - 60_000))) }
         else if (skipMode == 2) change(1)
         skipMode = 0; skipBtn.visibility = View.GONE
     }
@@ -725,7 +748,7 @@ class PlayerActivity : AppCompatActivity() {
         if (p.isCurrentMediaItemLive || YouTube.isList(c.url)) return
         val pos = posPrefs().getLong(c.url, 0L)
         if (pos > 10_000 && (p.duration == androidx.media3.common.C.TIME_UNSET || pos < p.duration - 30_000)) {
-            p.seekTo(pos)
+            selfSeek = true; p.seekTo(pos)
             val t = pos / 1000; val txt = if (t >= 3600) "%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60) else "%d:%02d".format(t / 60, t % 60)
             Toast.makeText(this, "▶ متابعة من $txt", Toast.LENGTH_SHORT).show()
         }
