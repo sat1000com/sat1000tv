@@ -134,7 +134,7 @@ class PlayerActivity : AppCompatActivity() {
         val trimmed = org.json.JSONArray(); val start = maxOf(0, log.length() - 100); for (i in start until log.length()) trimmed.put(log.get(i))
         sp.edit().putString("diagLog", trimmed.toString()).apply()
     }
-    private val recTick = object : Runnable { override fun run() { updateRec(); DataMeter.sample(this@PlayerActivity); if (++dmT % 3 == 0) lock?.update(); h.postDelayed(this, 1000) } }
+    private val recTick = object : Runnable { override fun run() { updateRec(); updSkip(); DataMeter.sample(this@PlayerActivity); if (++dmT % 3 == 0) lock?.update(); h.postDelayed(this, 1000) } }
     private fun updateRec() {
         if (!::recBtn.isInitialized) return
         // main screen: no record button; only a small REC badge while recording
@@ -204,6 +204,13 @@ class PlayerActivity : AppCompatActivity() {
         }
         if (!recOn()) recBtn.visibility = View.GONE
         root.addView(recBtn, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, (18 * d).toInt(), (18 * d).toInt(), 0) })
+        skipBtn = TextView(this).apply {
+            textSize = 17f; setTextColor(Color.BLACK); setTypeface(typeface, android.graphics.Typeface.BOLD); visibility = View.GONE; isFocusable = true
+            setPadding((22 * d).toInt(), (12 * d).toInt(), (22 * d).toInt(), (12 * d).toInt())
+            background = GradientDrawable().apply { cornerRadius = 10 * d; setColor(0xF2FFFFFF.toInt()) }
+            setOnClickListener { doSkip() }
+        }
+        root.addView(skipBtn, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins((28 * d).toInt(), 0, (28 * d).toInt(), (120 * d).toInt()) })
         recTick.run()
         setContentView(root)
         view.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -673,6 +680,31 @@ class PlayerActivity : AppCompatActivity() {
         radio = true
     }
     override fun onDestroy() { savePos(); KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+
+    // ---------- Netflix-style: «skip intro» at the start, «next episode» at the end ----------
+    private lateinit var skipBtn: TextView
+    private var skipMode = 0; private var introSkippedUrl = ""
+    private fun updSkip() {
+        if (!::skipBtn.isInitialized) return
+        val p = player; val c = list.getOrNull(idx)
+        val dur = p?.duration ?: 0L; val pos = p?.currentPosition ?: 0L
+        val vod = p != null && c != null && !p.isCurrentMediaItemLive && dur != androidx.media3.common.C.TIME_UNSET && dur > 300_000
+        val mode = when {
+            !vod -> 0
+            pos in 3_000..180_000 && introSkippedUrl != c!!.url -> 1
+            list.size > 1 && idx < list.size - 1 && dur - pos in 1..45_000 -> 2
+            else -> 0 }
+        if (mode != skipMode) { skipMode = mode
+            skipBtn.text = if (mode == 1) "⏭  تخطي الشارة" else "▶  الحلقة التالية"
+            skipBtn.visibility = if (mode == 0) View.GONE else View.VISIBLE
+            if (mode != 0 && !phone) skipBtn.requestFocus() }
+    }
+    private fun doSkip() {
+        val p = player ?: return; val c = list.getOrNull(idx) ?: return
+        if (skipMode == 1) { introSkippedUrl = c.url; p.seekTo(minOf(p.currentPosition + 90_000, maxOf(0L, p.duration - 60_000))) }
+        else if (skipMode == 2) change(1)
+        skipMode = 0; skipBtn.visibility = View.GONE
+    }
 
     // ---------- resume films / episodes where the viewer left off ----------
     private var ytq: List<String> = emptyList(); private var ytqUrl = ""; private var ytqPos = 0
