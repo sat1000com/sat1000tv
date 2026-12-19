@@ -141,6 +141,7 @@ function renderItems(){
     <h2>📁 ${esc(folder)} <span class="tag">${l.length}</span></h2>
     <button class="btn s" onclick='folderModal(${JSON.stringify(folder)})'>✏️ تعديل المجلد</button>
     <button class="btn s" onclick="ytModal()">▶ جلب من يوتيوب</button>
+    <button class="btn s" onclick="autoNames()">🏷 أسماء تلقائية</button>
     <button class="btn s p" onclick="itemModal()">＋ إضافة عنصر</button></div>
   ${l.length?`<label style="display:flex;gap:8px;align-items:center;color:var(--mut);margin-bottom:8px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--gold)" onchange="pickAll(this.checked)"> تحديد الكل</label>`:""}
   ${l.map(({c,i},n)=>{const t=thumb(c);return`
@@ -263,6 +264,13 @@ function ytAdd(){
   if(cfg._empty?.[sec])cfg._empty[sec]=cfg._empty[sec].filter(x=>x!==folder);
   closeM();mark();render();toast("تمت إضافة "+n+" عنصر — اضغط حفظ ونشر");
 }
+async function autoNames(all){
+  const l=cfg.channels.filter(c=>(all||(c.section===sec&&c.group===folder))&&ytId(c.url)&&!/^ytlist:/.test(c.url)&&(!c.name||c.name==="بدون اسم"||c.name===ytId(c.url)||/^https?:/.test(c.name)));
+  if(!l.length)return toast("كل العناصر لها أسماء");
+  toast("⏳ جلب "+l.length+" اسم...");
+  try{const r=await fetch("folders_yt.php?ids="+l.map(c=>ytId(c.url)).join(","));const j=await r.json();const m={};(j.items||[]).forEach(x=>{if(x.title)m[x.id]=x.title});
+    let n=0;l.forEach(c=>{const t=m[ytId(c.url)];if(t){c.name=t;n++}});mark();render();toast("✅ تم تسمية "+n+" عنصر — اضغط حفظ ونشر")}catch(e){alert("تعذر الجلب")}
+}
 async function fixPl(i){const c=cfg.channels[i];try{const j=await ytFetch(c.url);c.url="ytlist:ids="+j.items.map(x=>x.id).join(",");if(!c.name||c.name==="بدون اسم")c.name=j.title||c.name;mark();render();openHealth();toast("تم التحويل")}catch(e){alert("لم أستطع الجلب: "+e.message)}}
 /* ---------- فحص الأخطاء ---------- */
 function issues(){
@@ -270,7 +278,7 @@ function issues(){
   cfg.channels.forEach((c,i)=>{
     if(/^https?:\/\//.test(c.name))out.push({i,t:`اسم العنصر رابط وليس اسماً: «${c.name.slice(0,40)}…» في ${SECS[c.section]} / ${c.group}`,fix:"edit"});
     if(isPl(c.url))out.push({i,t:`رابط قائمة يوتيوب لا يعمل في التطبيق كما هو: «${c.name}» في ${c.group} — يجب تحويله`,fix:"pl"});
-    if(c.name==="بدون اسم")out.push({i,t:`عنصر بدون اسم في ${SECS[c.section]} / ${c.group}`,fix:"edit"});
+    if(c.name==="بدون اسم"||(ytId(c.url)&&c.name===ytId(c.url)))out.push({i,t:`عنصر بدون اسم حقيقي «${c.name}» في ${SECS[c.section]} / ${c.group}`,fix:"name"});
     if(!c.url)out.push({i,t:`عنصر بدون رابط: «${c.name}»`,fix:"del"});
     const k=c.url;if(k){if(seen.has(k)){const j=seen.get(k);out.push({i,t:`مكرر: «${c.name}» في ${SECS[c.section]} / ${c.group} — موجود أيضاً في ${SECS[cfg.channels[j].section]} / ${cfg.channels[j].group}`,fix:"del"})}else seen.set(k,i)}
     if(c.section==="live"&&/^ytlist:/.test(c.url)&&/مسلسل/.test(c.name))out.push({i,t:`مسلسل «${c.name}» موضوع في البث المباشر داخل مجلد «${c.group}»`,fix:"edit"});
@@ -283,6 +291,7 @@ function openHealth(){
   if(!cfg)return;const l=issues();
   modal(`<h3>🩺 فحص الأخطاء (${l.length})</h3>
    ${l.length?l.map((x,n)=>`<div class="issue"><div>${esc(x.t)}</div>
+     ${x.fix==="name"?`<button class="btn s p" onclick="closeM();autoNames(true)">تسمية الكل</button>`:""}
      ${x.fix==="pl"?`<button class="btn s p" onclick="fixPl(${x.i})">تحويل</button>`:""}
      ${x.fix==="edit"?`<button class="btn s" onclick="closeM();itemModal(${x.i})">تعديل</button>`:""}
      ${x.fix!=="gm"?`<button class="btn s r" onclick="fixDel(${x.i})">حذف</button>`:`<button class="btn s" onclick='fixGm(${JSON.stringify(x.gm)})'>إصلاح</button>`}
