@@ -35,6 +35,7 @@ foreach($in['channels'] as $c){
 $cfg['channels']=$clean;
 if(isset($in['folderOrder'])&&is_array($in['folderOrder']))$cfg['folderOrder']=$in['folderOrder'];
 if(isset($in['gmap'])&&is_array($in['gmap'])){$cfg['custom']=$cfg['custom']??[];$cfg['custom']['gmap']=(object)$in['gmap'];}
+if(isset($in['hidden'])&&is_array($in['hidden'])){$cfg['custom']=$cfg['custom']??[];$cfg['custom']['hidden']=array_values(array_unique(array_map('strval',$in['hidden'])));}
 $tmp=$file.'.tmp';
 if(file_put_contents($tmp,json_encode($cfg,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))===false||!rename($tmp,$file))out(['ok'=>false,'err'=>'تعذر الكتابة'],500);
 out(['ok'=>true,'channels'=>count($clean),'saved'=>time()]);

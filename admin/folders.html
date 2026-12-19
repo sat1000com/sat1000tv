@@ -99,6 +99,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 /* ---------- أدوات ---------- */
 function ytId(u){u=u||"";let m=u.match(/ytlist:ids=([\w-]{11})/)||u.match(/youtu\.be\/([\w-]{11})/)||u.match(/[?&]v=([\w-]{11})/)||u.match(/youtube\.com\/(?:live|shorts|embed)\/([\w-]{11})/);return m?m[1]:null}
 const thumb=c=>c.logo||(ytId(c.url)?`https://i.ytimg.com/vi/${ytId(c.url)}/mqdefault.jpg`:"");
+const hid=()=>{cfg.custom=cfg.custom||{};return cfg.custom.hidden=cfg.custom.hidden||[]};
+const isHid=g=>hid().includes('g:'+g);
+function toggleHide(g){const h=hid(),k='g:'+g,i=h.indexOf(k);i<0?h.push(k):h.splice(i,1);mark();render();toast(i<0?'🙈 المجلد مخفي عن التطبيق':'👁 المجلد ظاهر في التطبيق')}
 const inSec=s=>cfg.channels.filter(c=>c.section===s);
 function folders(s){
   const map=new Map();inSec(s).forEach(c=>{if(!map.has(c.group))map.set(c.group,[]);map.get(c.group).push(c)});
@@ -120,15 +123,16 @@ function renderFolders(){
   <div class="bar"><input placeholder="🔎 ابحث عن مجلد..." value="${esc(q)}" oninput="q=this.value;renderFolders();this.focus();this.setSelectionRange(99,99)">
   <button class="btn p" onclick="folderModal()">＋ مجلد جديد</button></div>
   <div class="grid">${fs.map(([g,l],i)=>{const t=l.map(thumb).find(Boolean);return`
-    <div class="fold" onclick="openFolder(${JSON.stringify(g).replace(/"/g,"&quot;")})">
+    <div class="fold" style="${isHid(g)?"opacity:.55":""}" onclick="openFolder(${JSON.stringify(g).replace(/"/g,"&quot;")})">
       <div class="cov ${t?"":"none"}" ${t?`style="background-image:url('${esc(t)}')"`:""}></div>
       <span class="ic">📁</span>
       <div class="acts" onclick="event.stopPropagation()">
+        <button title="إظهار/إخفاء في التطبيق" onclick='toggleHide(${JSON.stringify(g)})'>${isHid(g)?"🙈":"👁"}</button>
         <button title="تقديم" onclick='moveFolder(${JSON.stringify(g)},-1)'>▲</button>
         <button title="تعديل" onclick='folderModal(${JSON.stringify(g)})'>✏️</button>
         <button title="حذف" onclick='delFolder(${JSON.stringify(g)})'>🗑</button>
       </div>
-      <div class="in"><h3>${esc(g)}</h3><small>${l.length} عنصر</small></div>
+      <div class="in"><h3>${esc(g)}</h3><small>${l.length} عنصر</small>${isHid(g)?'<span class="tag" style="background:#c0392b;color:#fff">مخفي عن التطبيق</span>':""}</div>
     </div>`}).join("")}
     <div class="fold add" onclick="folderModal()">＋ إضافة مجلد</div>
   </div>`;
@@ -143,6 +147,7 @@ function renderItems(){
     <button class="btn s" onclick="ytModal()">▶ جلب من يوتيوب</button>
     <button class="btn s" onclick="autoNames()">🏷 أسماء تلقائية</button>
     <button class="btn s p" onclick="itemModal()">＋ إضافة عنصر</button></div>
+  ${isHid(folder)?`<div class="issue" style="border-color:#c0392b"><div>🙈 هذا المجلد <b>مخفي عن التطبيق</b> — لن يراه المشاهدون.</div><button class="btn s p" onclick='toggleHide(${JSON.stringify(folder)})'>👁 إظهار</button></div>`:""}
   ${l.length?`<label style="display:flex;gap:8px;align-items:center;color:var(--mut);margin-bottom:8px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--gold)" onchange="pickAll(this.checked)"> تحديد الكل</label>`:""}
   ${l.map(({c,i},n)=>{const t=thumb(c);return`
     <div class="item">
@@ -217,6 +222,7 @@ function itemModal(i){
     const o={name:clean($("#in").value)||"بدون اسم",url:u,logo:$("#il").value.trim(),group:$("#ig").value,section:$("#is").value};
     if(i===undefined){if(cfg.channels.some(x=>x.url===u&&x.section===o.section&&x.group===o.group))return alert("هذا الرابط موجود في نفس المجلد");cfg.channels.push(o)}else Object.assign(cfg.channels[i],o);
     if(cfg._empty?.[o.section])cfg._empty[o.section]=cfg._empty[o.section].filter(x=>x!==o.group);
+    {const h=hid(),k="g:"+o.group;if(h.includes(k))h.splice(h.indexOf(k),1)}
     closeM();mark();render();toast("تم الحفظ");
   };
 }
@@ -262,6 +268,7 @@ function ytAdd(){
   if(mode==="one"){cfg.channels.push({name:clean($("#yn").value)||j.title||"قائمة يوتيوب",url:"ytlist:ids="+sel.map(x=>x.id).join(","),logo:"",group:folder,section:sec});n=1}
   else sel.forEach(x=>{const u="https://youtu.be/"+x.id;if(!cfg.channels.some(c=>c.url===u&&c.group===folder&&c.section===sec)){cfg.channels.push({name:x.title||x.id,url:u,logo:"",group:folder,section:sec});n++}});
   if(cfg._empty?.[sec])cfg._empty[sec]=cfg._empty[sec].filter(x=>x!==folder);
+  {const h=hid(),k="g:"+folder;if(h.includes(k))h.splice(h.indexOf(k),1)}
   closeM();mark();render();toast("تمت إضافة "+n+" عنصر — اضغط حفظ ونشر");
 }
 async function autoNames(all){
@@ -284,6 +291,8 @@ function issues(){
     if(c.section==="live"&&/^ytlist:/.test(c.url)&&/مسلسل/.test(c.name))out.push({i,t:`مسلسل «${c.name}» موضوع في البث المباشر داخل مجلد «${c.group}»`,fix:"edit"});
     if(c.section==="radio"&&/\.(ts|m3u8)(\?|$)/.test(c.url)&&!/radio|راديو/i.test(c.name))out.push({i,t:`قناة فيديو «${c.name}» داخل قسم الطرب/الراديو (مجلد ${c.group})`,fix:"edit"});
   });
+  const mg=new Set(cfg.channels.map(c=>c.group));hid().forEach(k=>{if(k.startsWith("g:")&&mg.has(k.slice(2)))out.push({hk:k,t:`مجلد مخفي عن التطبيق: «${k.slice(2)}»`,fix:"unhide"});
+    if(k.startsWith("c:")&&cfg.channels.some(c=>c.url===k.slice(2)))out.push({hk:k,t:`عنصر مخفي عن التطبيق: «${(cfg.channels.find(c=>c.url===k.slice(2))||{}).name}»`,fix:"unhide"})});
   const gm=cfg.custom?.gmap||{};Object.entries(gm).forEach(([a,b])=>{if(clean(a)===clean(b))out.push({gm:a,t:`دمج مجلد بلا فائدة في إعدادات التطبيق: «${a}» ← «${b}» (فرق مسافة فقط)`,fix:"gm"})});
   return out;
 }
@@ -294,11 +303,12 @@ function openHealth(){
      ${x.fix==="name"?`<button class="btn s p" onclick="closeM();autoNames(true)">تسمية الكل</button>`:""}
      ${x.fix==="pl"?`<button class="btn s p" onclick="fixPl(${x.i})">تحويل</button>`:""}
      ${x.fix==="edit"?`<button class="btn s" onclick="closeM();itemModal(${x.i})">تعديل</button>`:""}
-     ${x.fix!=="gm"?`<button class="btn s r" onclick="fixDel(${x.i})">حذف</button>`:`<button class="btn s" onclick='fixGm(${JSON.stringify(x.gm)})'>إصلاح</button>`}
+     ${x.fix==="unhide"?`<button class="btn s p" onclick='unhide(${JSON.stringify(x.hk)})'>👁 إظهار</button>`:x.fix!=="gm"?`<button class="btn s r" onclick="fixDel(${x.i})">حذف</button>`:`<button class="btn s" onclick='fixGm(${JSON.stringify(x.gm)})'>إصلاح</button>`}
    </div>`).join(""):`<div class="empty">✅ لا توجد أخطاء</div>`}
    <div class="row"><button class="btn" onclick="closeM()">إغلاق</button></div>`);
 }
 function fixDel(i){cfg.channels.splice(i,1);mark();render();openHealth()}
+function unhide(k){const h=hid(),i=h.indexOf(k);if(i>=0)h.splice(i,1);mark();render();openHealth()}
 function fixGm(k){delete cfg.custom.gmap[k];mark();openHealth()}
 
 /* ---------- حفظ ---------- */
@@ -307,7 +317,7 @@ async function publish(){
   if(!pw){pw=prompt("كلمة مرور لوحة التحكم");if(!pw)return}
   const b=$("#saveBtn");b.disabled=true;b.textContent="⏳ جارِ النشر...";
   try{
-    const r=await fetch("folders_save.php",{method:"POST",headers:{"X-Pass":pw,"Content-Type":"application/json"},body:JSON.stringify({channels:cfg.channels,folderOrder:cfg.folderOrder,gmap:cfg.custom?.gmap||{}})});
+    const r=await fetch("folders_save.php",{method:"POST",headers:{"X-Pass":pw,"Content-Type":"application/json"},body:JSON.stringify({channels:cfg.channels,folderOrder:cfg.folderOrder,gmap:cfg.custom?.gmap||{},hidden:hid()})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok){if(r.status===403||r.status===401)try{sessionStorage.removeItem("flp")}catch(e){};throw new Error(j.err||("خطأ "+r.status))}
     try{sessionStorage.setItem("flp",pw);localStorage.setItem("foldersSavedAt",Date.now())}catch(e){}
