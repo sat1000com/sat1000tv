@@ -680,17 +680,17 @@ class PlayerActivity : AppCompatActivity() {
     private fun posPrefs() = getSharedPreferences("resume", MODE_PRIVATE)
     private fun savePos() {
         val p = player ?: return; val c = list.getOrNull(idx) ?: return
-        if (radio || p.isCurrentMediaItemLive || YouTube.isList(c.url)) return
+        if (p.isCurrentMediaItemLive || YouTube.isList(c.url)) return
         val dur = p.duration; val pos = p.currentPosition
         if (dur == androidx.media3.common.C.TIME_UNSET || dur < 120_000) return
         val e = posPrefs().edit()
-        if (pos < 10_000 || pos > dur - 60_000) e.remove(c.url) else e.putLong(c.url, pos)   // finished or barely started → forget
+        if (pos < 10_000 || pos > dur - 60_000) e.remove(c.url).remove(c.url + "#d") else e.putLong(c.url, pos).putLong(c.url + "#d", dur)   // finished or barely started → forget
         e.apply()
     }
     private fun tryResume() {
         if (resumeDone) return; resumeDone = true
         val p = player ?: return; val c = list.getOrNull(idx) ?: return
-        if (radio || p.isCurrentMediaItemLive || YouTube.isList(c.url)) return
+        if (p.isCurrentMediaItemLive || YouTube.isList(c.url)) return
         val pos = posPrefs().getLong(c.url, 0L)
         if (pos > 10_000 && (p.duration == androidx.media3.common.C.TIME_UNSET || pos < p.duration - 30_000)) {
             p.seekTo(pos)

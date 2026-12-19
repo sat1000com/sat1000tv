@@ -134,6 +134,8 @@ class ListActivity : AppCompatActivity() {
             if (found.isEmpty()) return }
         if (q.isEmpty()) { sq = ""; found = emptyList() }
         shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup) else found
+        epMode = section == "series" && q.isEmpty() && shown.size > 0 && shown.none { it.url.startsWith("xtseries:") }
+        if (epMode && Repo.custom(this).corder[curGroup].isNullOrEmpty()) shown = shown.sortedBy { epNum(it.name) ?: Int.MAX_VALUE }
         if (section == "live" || section == "radio") { val idsNow = shown.take(40).map { it.url }
             LinkCheck.check(idsNow) { u -> runOnUiThread { val i = shown.indexOfFirst { it.url == u }; if (i >= 0) cAdapter.notifyItemChanged(i) } }
         }
@@ -154,6 +156,11 @@ class ListActivity : AppCompatActivity() {
         prefetch()
     }
 
+    private var epMode = false
+    /** Episode number from the name: after «الحلقة/حلقة/ep», otherwise the first number. */
+    private fun epNum(n: String): Int? = (Regex("(?:الحلق[ةه]ات?|حلق[ةه]|ep(?:isode)?\\.?)\\s*#?\\s*(\\d{1,4})", RegexOption.IGNORE_CASE).find(n) ?: Regex("(\\d{1,4})").find(n))?.groupValues?.get(1)?.toIntOrNull()
+    private fun label(i: Int, c: Ch) = if (epMode) "الحلقة ${i + 1}" else c.clean
+    private fun resumeFrac(u: String): Float { val sp = getSharedPreferences("resume", MODE_PRIVATE); val p = sp.getLong(u, 0L); val d = sp.getLong("$u#d", 0L); return if (p > 0 && d > 0) (p.toFloat() / d).coerceIn(0.02f, 1f) else 0f }
     private fun prefetch() {
         val imgLoader = coil.Coil.imageLoader(this)
         shown.take(60).forEach { if (it.logo.startsWith("http")) imgLoader.enqueue(coil.request.ImageRequest.Builder(this).data(it.logo).size(200).build()) }
@@ -178,7 +185,7 @@ class ListActivity : AppCompatActivity() {
         Repo.recordPlay(this, c); Repo.putStr(this, "lastUrl_$section", c.url)
         var from = 0; var list = shown
         if (list.size > 300) { from = maxOf(0, i - 150); list = list.subList(from, minOf(list.size, from + 300)) }
-        val a = JSONArray(); list.forEach { a.put(JSONObject().put("u", it.url).put("n", it.clean).put("l", it.logo).put("q", it.quality).put("g", Repo.groupLabel(this, it.group))) }
+        val a = JSONArray(); list.forEachIndexed { k, it -> a.put(JSONObject().put("u", it.url).put("n", if (epMode) Repo.groupLabel(this, it.group) + " • الحلقة ${from + k + 1}" else it.clean).put("l", it.logo).put("q", it.quality).put("g", Repo.groupLabel(this, it.group))) }
         startActivity(Intent(this, PlayerActivity::class.java).putExtra("list", a.toString()).putExtra("idx", i - from))
     }
 
@@ -305,6 +312,7 @@ class ListActivity : AppCompatActivity() {
         if (::cGrid.isInitialized) { cGrid.removeCallbacks(syncTick); cGrid.postDelayed(syncTick, 15_000) }
         if (MainActivity.openGroups) { MainActivity.openGroups = false; val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 120) }
         else if (::cGrid.isInitialized && section in listOf("recent", "favorites", "top")) load()
+        else if (::cGrid.isInitialized) cAdapter.notifyDataSetChanged()   // update «watched» bars
     }
 
     // ---------- adapters ----------
@@ -365,6 +373,11 @@ class ListActivity : AppCompatActivity() {
             tags.addView(Ui.text(ctx, "", 13f, Ui.GOLD).apply { id = 15 })
             bottom.addView(tags)
             card.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+            // red bar = how much of this film / episode was watched (continues from there)
+            val bar = android.widget.LinearLayout(ctx).apply { id = 18; visibility = View.GONE; setBackgroundColor(0x66FFFFFF)
+                addView(View(ctx).apply { id = 19; setBackgroundColor(0xFFE50914.toInt()) }, android.widget.LinearLayout.LayoutParams(0, -1, 0f))
+                addView(View(ctx), android.widget.LinearLayout.LayoutParams(0, -1, 1f)) }
+            card.addView(bar, FrameLayout.LayoutParams(-1, d(5f), Gravity.BOTTOM))
             card.addView(View(ctx).apply { id = 17; background = Ui.round(0xFF6B7280.toInt(), d(7f).toFloat(), 0xFF0B1020.toInt(), d(2f)) }, FrameLayout.LayoutParams(d(14f), d(14f), Gravity.TOP or Gravity.END).apply { setMargins(d(10f), d(10f), d(10f), d(10f)) })
             card.addView(Ui.text(ctx, "✔", 18f, Color.WHITE, true).apply { id = 16; gravity = Gravity.CENTER; visibility = View.GONE; background = Ui.round(0xFF22C55E.toInt(), d(14f).toFloat()) }, FrameLayout.LayoutParams(d(28f), d(28f), Gravity.TOP or Gravity.START).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) })
             card.setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) 1.05f else 1f).scaleY(if (f) 1.05f else 1f).setDuration(70).start(); if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url) } } }
@@ -379,7 +392,11 @@ class ListActivity : AppCompatActivity() {
             // picture from the link; if missing, found automatically from the name
             val pic = c.logo.ifEmpty { Epg.item(c.url)?.optString("poster") ?: "" }.ifEmpty { YouTube.thumb(c.url) }.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
-            v.findViewById<TextView>(12).apply { text = c.clean; typeface = Ui.HEAVY }
+            v.findViewById<TextView>(12).apply { text = label(i, c); typeface = Ui.HEAVY }
+            val fr = if (section == "live") 0f else resumeFrac(c.url)
+            v.findViewById<View>(18).visibility = if (fr > 0f) View.VISIBLE else View.GONE
+            v.findViewById<View>(19).layoutParams = (v.findViewById<View>(19).layoutParams as android.widget.LinearLayout.LayoutParams).apply { weight = fr }
+            (v.findViewById<View>(18) as android.widget.LinearLayout).weightSum = 1f
             v.findViewById<TextView>(13).visibility = View.GONE   // quality (1080p…) hidden on cards
             Ui.gone(v.findViewById(14), section != "live")
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
