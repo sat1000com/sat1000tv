@@ -66,8 +66,9 @@ input:focus,select:focus{outline:0;border-color:var(--gold)}
 <header>
   <h1>📁 تنظيم المجلدات</h1>
   <button class="btn" onclick="openHealth()">🩺 فحص الأخطاء</button>
-  <button class="btn" onclick="$('#file').click()">فتح ملف</button>
-  <button class="btn p" id="saveBtn" onclick="exportCfg()">💾 حفظ الملف</button>
+  <a class="btn" href="./" style="text-decoration:none">↩ لوحة التحكم</a>
+  <button class="btn" onclick="exportCfg()">⬇ نسخة</button>
+  <button class="btn p" id="saveBtn" onclick="publish()">💾 حفظ ونشر</button>
   <input type="file" id="file" accept=".json" hidden onchange="loadFile(this.files[0])">
 </header>
 <main>
@@ -91,7 +92,7 @@ async function boot(){
 function loadFile(f){if(!f)return;f.text().then(t=>{try{setCfg(JSON.parse(t));toast("تم فتح الملف")}catch(e){alert("الملف غير صالح")}})}
 function setCfg(c){cfg=c;cfg.channels=cfg.channels||[];cfg.channels.forEach(x=>{x.group=clean(x.group)||"عام";x.section=x.section||"live"});cfg.folderOrder=cfg.folderOrder||{};render()}
 const clean=s=>(s||"").replace(/\s+/g," ").trim();
-function mark(){dirty=true;$("#saveBtn").classList.add("dirty");$("#saveBtn").textContent="💾 حفظ الملف (تغييرات)"}
+function mark(){dirty=true;$("#saveBtn").classList.add("dirty");$("#saveBtn").textContent="💾 حفظ ونشر (تغييرات)"}
 function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -256,13 +257,23 @@ function fixDel(i){cfg.channels.splice(i,1);mark();render();openHealth()}
 function fixGm(k){delete cfg.custom.gmap[k];mark();openHealth()}
 
 /* ---------- حفظ ---------- */
+async function publish(){
+  if(!cfg)return;let pw="";try{pw=sessionStorage.getItem("flp")||""}catch(e){}
+  if(!pw){pw=prompt("كلمة مرور لوحة التحكم");if(!pw)return}
+  const b=$("#saveBtn");b.disabled=true;b.textContent="⏳ جارِ النشر...";
+  try{
+    const r=await fetch("folders_save.php",{method:"POST",headers:{"X-Pass":pw,"Content-Type":"application/json"},body:JSON.stringify({channels:cfg.channels,folderOrder:cfg.folderOrder,gmap:cfg.custom?.gmap||{}})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok){if(r.status===403||r.status===401)try{sessionStorage.removeItem("flp")}catch(e){};throw new Error(j.err||("خطأ "+r.status))}
+    try{sessionStorage.setItem("flp",pw);localStorage.setItem("foldersSavedAt",Date.now())}catch(e){}
+    dirty=false;b.classList.remove("dirty");toast("✅ تم النشر — يظهر في التطبيق عند التحديث");
+  }catch(e){alert("لم يتم النشر: "+e.message+"\n\nيمكنك تنزيل نسخة واستيرادها من لوحة التحكم.")}
+  b.disabled=false;if(!dirty)b.textContent="💾 حفظ ونشر";else b.textContent="💾 حفظ ونشر (تغييرات)";
+}
 function exportCfg(){
   if(!cfg)return;const o=JSON.parse(JSON.stringify(cfg));delete o._empty;
   const b=new Blob([JSON.stringify(o,null,1)],{type:"application/json"}),a=document.createElement("a");
-  a.href=URL.createObjectURL(b);a.download="config.json";a.click();
-  dirty=false;$("#saveBtn").classList.remove("dirty");$("#saveBtn").textContent="💾 حفظ الملف";
-  modal(`<h3>✅ تم تنزيل config.json</h3><p style="line-height:1.9">للنشر في التطبيق:<br>1) افتح لوحة التحكم<br>2) اضغط <b>استيراد</b> واختر الملف<br>3) اضغط <b>💾 حفظ ونشر</b></p>
-   <div class="row"><a class="btn p" href="./" style="text-decoration:none">فتح لوحة التحكم</a><button class="btn" onclick="closeM()">إغلاق</button></div>`);
+  a.href=URL.createObjectURL(b);a.download="config.json";a.click();toast("تم تنزيل نسخة config.json");
 }
 function modal(h){$("#mb").innerHTML=h;$("#m").classList.add("on")}
 function closeM(){$("#m").classList.remove("on")}
