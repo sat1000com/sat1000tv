@@ -1,0 +1,134 @@
+FAIL		<html lang="ar" dir="rtl" data-theme="crimson">			
+FAIL		<head>			
+FAIL		<!DOCTYPE html>			
+FAIL		<meta name="theme-color" content="#1a0505">			
+FAIL		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">			
+FAIL		<meta charset="UTF-8">			
+FAIL		<meta name="csrf" content="9a50f93741132b4d193ab0eff6cc3a249a70c48b8253f4fcc2ac2a939c341da0"><meta property="og:title" content="الرئيسية — بلدنا"><meta property="og:site_name" content="بلدنا">			
+FAIL		<link rel="manifest" href="index.php?p=manifest">			
+FAIL		<meta name="description" content="بلدنا للبيع والشراء: سوق إعلانات مجانية للعرب في تركيا وسوريا وألمانيا. سيارات، عقارات، موبايلات، أثاث ووظائف، مع كوبونات خصم ترينديول وهبسيبورادا."><meta property="og:description" content="بلدنا للبيع والشراء: سوق إعلانات مجانية للعرب في تركيا وسوريا وألمانيا. سيارات، عقارات، موبايلات، أثاث ووظائف، مع كوبونات خصم ترينديول وهبسيبورادا."><meta name="google-site-verification" content="Lb8GArQ3Fk9sB1WUDzdKVnZqAWZleeM1piJ5PngVtso">			
+FAIL		<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700;800&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet"><style>html:root{--fh:'Alexandria','Readex Pro',sans-serif;--fb:'Readex Pro',Tahoma,sans-serif}</style><link rel="stylesheet" href="assets/style.css?v=19.63">			
+FAIL		<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>			
+FAIL		<link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">			
+FAIL		<meta name="apple-mobile-web-app-title" content="بلدنا"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">			
+FAIL		<body>			
+FAIL		<title>الرئيسية — بلدنا</title>			
+FAIL		<link rel="icon" href="assets/icon.svg">			
+FAIL		</head>			
+FAIL		  <div class="drawer-head">			
+FAIL		  <nav class="drawer-nav">			
+FAIL		<input type="checkbox" id="drawer" hidden>			
+FAIL		<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">			
+FAIL		<label for="drawer" class="scrim"></label>			
+FAIL		    <a href="index.php?p=cats">🗂️ الأقسام</a>			
+FAIL		    <a class="btn gold" href="index.php?p=login">تسجيل الدخول</a><a class="btn ghost" href="index.php?p=register">حساب جديد</a>  </div>			
+FAIL		    <a href="index.php?p=syria"><img class="flag xs" src="assets/flags/sy.png" alt="سوريا" title="سوريا"> موقع سوريا</a>			
+FAIL		<aside class="drawer">			
+FAIL		    <a href="index.php?p=search">🔍 بحث متقدم</a>			
+FAIL		    <a href="index.php?p=qatar"><img class="flag xs" src="assets/flags/qa.png" alt="قطر" title="قطر"> موقع قطر</a>			
+FAIL		    <a href="index.php">🏠 الرئيسية</a>			
+FAIL		    <a href="index.php?p=uae"><img class="flag xs" src="assets/flags/ae.png" alt="الإمارات" title="الإمارات"> موقع الإمارات</a>			
+FAIL		    <a href="index.php?p=egypt"><img class="flag xs" src="assets/flags/eg.png" alt="مصر" title="مصر"> موقع مصر</a>			
+FAIL		    <a href="index.php?p=tunisia"><img class="flag xs" src="assets/flags/tn.png" alt="تونس" title="تونس"> موقع تونس</a>			
+FAIL		    <a href="index.php?p=kuwait"><img class="flag xs" src="assets/flags/kw.png" alt="الكويت" title="الكويت"> موقع الكويت</a>			
+FAIL		    <a href="index.php?p=saudi"><img class="flag xs" src="assets/flags/sa.png" alt="السعودية" title="السعودية"> موقع السعودية</a>			
+FAIL		    <a href="index.php?p=jordan"><img class="flag xs" src="assets/flags/jo.png" alt="الأردن" title="الأردن"> موقع الأردن</a>			
+FAIL		    <a href="index.php?p=country">🌍 تغيير الدولة</a>    <a href="index.php?p=lang&to=tr" lang="tr">🌐 Türkçe</a>    <a href="index.php?p=turkey"><img class="flag xs" src="assets/flags/tr.png" alt="تركيا" title="تركيا"> موقع تركيا</a>			
+FAIL		    <a href="index.php?p=germany"><img class="flag xs" src="assets/flags/de.svg" alt="ألمانيا" title="ألمانيا"> موقع ألمانيا</a>			
+FAIL		    <a href="index.php?p=morocco"><img class="flag xs" src="assets/flags/ma.png" alt="المغرب" title="المغرب"> موقع المغرب</a>			
+FAIL		    <a href="index.php?p=lebanon"><img class="flag xs" src="assets/flags/lb.png" alt="لبنان" title="لبنان"> موقع لبنان</a>			
+FAIL		    <a href="index.php?p=algeria"><img class="flag xs" src="assets/flags/dz.png" alt="الجزائر" title="الجزائر"> موقع الجزائر</a>			
+FAIL		            <a href="index.php?p=near"><img class="ui-png ui-sm" src="assets/ui/nearby.png" alt="" width="24" height="24" loading="lazy"> إعلانات حولي</a>    <a href="index.php?p=feed"><img class="ui-png ui-sm" src="assets/ui/posts.png" alt="" width="24" height="24" loading="lazy"> المنشورات</a>    <a href="index.php?p=deals">🛍️ التسوق والكوبونات</a>			
+FAIL		    <a href="index.php?p=libya"><img class="flag xs" src="assets/flags/ly.png" alt="ليبيا" title="ليبيا"> موقع ليبيا</a>			
+FAIL		      <details class="site-dd">			
+FAIL		<header class="top">			
+FAIL		        <hr>			
+FAIL		    <a href="index.php?p=post">➕ أضف إعلان</a>			
+FAIL		    <div class="swatches"><a class="sw-dot sq on" data-theme-key="crimson" title="قرمزي حاسم" href="index.php?p=theme&to=crimson" style="background:linear-gradient(135deg,#8b0000 55%,#a3a3a3 55%)"></a><a class="sw-dot sq" data-theme-key="gold" title="أسود وذهبي — فخامة" href="index.php?p=theme&to=gold" style="background:linear-gradient(135deg,#141414 55%,#c9a24a 55%)"></a></div>			
+FAIL		    <a href="index.php?p=iraq"><img class="flag xs" src="assets/flags/iq.png" alt="العراق" title="العراق"> موقع العراق</a>			
+FAIL		    <a href="#" data-install hidden>📲 ثبّت التطبيق</a>            <hr><div class="small muted" style="padding:4px 12px"><img class="ui-png ui-sm" src="assets/ui/palette.png" alt="" width="24" height="24" loading="lazy"> ألوان الموقع</div>			
+FAIL		    <a href="index.php?p=page&slug=about"><img class="ui-png ui-sm" src="assets/ui/about.png" alt="" width="24" height="24" loading="lazy"> من نحن</a>			
+FAIL		    <a href="index.php?p=page&slug=terms"><img class="ui-png ui-sm" src="assets/ui/terms.png" alt="" width="24" height="24" loading="lazy"> شروط الاستخدام</a>			
+FAIL		    <a href="index.php?p=page&slug=privacy"><img class="ui-png ui-sm" src="assets/ui/privacy.png" alt="" width="24" height="24" loading="lazy"> سياسة الخصوصية</a>			
+FAIL		    <a href="index.php?p=contact"><img class="ui-png ui-sm" src="assets/ui/contact.png" alt="" width="24" height="24" loading="lazy"> اتصل بنا</a>			
+FAIL		      <div class="sm-langs"><a href="index.php?p=lang&to=ar" class="on" lang="ar">العربية ✓</a><a href="index.php?p=lang&to=tr" lang="tr">Türkçe</a></div>			
+FAIL		    <a href="index.php?p=page&slug=safety"><img class="ui-png ui-sm" src="assets/ui/security.png" alt="" width="24" height="24" loading="lazy"> نصائح الأمان</a>			
+FAIL		      </nav>			
+FAIL		            <div class="sm-title">🌍 الدولة</div>			
+FAIL		      <div class="sm-title">🌐 اللغة</div>			
+FAIL		    <div class="site-menu">			
+FAIL		    <summary class="site-pill" title="الدولة واللغة">🌍 كل الدول · AR ▾</summary>			
+FAIL		  </details>			
+FAIL		</header>			
+FAIL		<div data-geo-detect hidden></div><form class="search" action="index.php" method="get"><input type="hidden" name="p" value="search">			
+FAIL		</aside>			
+FAIL		      <a class="sm-near" href="index.php?p=near"><img class="ui-png ui-sm" src="assets/ui/nearby.png" alt="" width="24" height="24" loading="lazy"> إعلانات حولي</a>          </div>			
+FAIL		            <a href="index.php?p=turkey"><img class="flag xs" src="assets/flags/tr.png" alt="تركيا" title="تركيا"> تركيا</a><a href="index.php?p=syria"><img class="flag xs" src="assets/flags/sy.png" alt="سوريا" title="سوريا"> سوريا</a><a href="index.php?p=germany"><img class="flag xs" src="assets/flags/de.svg" alt="ألمانيا" title="ألمانيا"> ألمانيا</a><a href="index.php?p=jordan"><img class="flag xs" src="assets/flags/jo.png" alt="الأردن" title="الأردن"> الأردن</a><a href="index.php?p=saudi"><img class="flag xs" src="assets/flags/sa.png" alt="السعودية" title="السعودية"> السعودية</a><a href="index.php?p=uae"><img class="flag xs" src="assets/flags/ae.png" alt="الإمارات" title="الإمارات"> الإمارات</a><a href="index.php?p=kuwait"><img class="flag xs" src="assets/flags/kw.png" alt="الكويت" title="الكويت"> الكويت</a><a href="index.php?p=qatar"><img class="flag xs" src="assets/flags/qa.png" alt="قطر" title="قطر"> قطر</a><a href="index.php?p=egypt"><img class="flag xs" src="assets/flags/eg.png" alt="مصر" title="مصر"> مصر</a><a href="index.php?p=morocco"><img class="flag xs" src="assets/flags/ma.png" alt="المغرب" title="المغرب"> المغرب</a><a href="index.php?p=algeria"><img class="flag xs" src="assets/flags/dz.png" alt="الجزائر" title="الجزائر"> الجزائر</a><a href="index.php?p=tunisia"><img class="flag xs" src="assets/flags/tn.png" alt="تونس" title="تونس"> تونس</a><a href="index.php?p=lebanon"><img class="flag xs" src="assets/flags/lb.png" alt="لبنان" title="لبنان"> لبنان</a><a href="index.php?p=iraq"><img class="flag xs" src="assets/flags/iq.png" alt="العراق" title="العراق"> العراق</a><a href="index.php?p=libya"><img class="flag xs" src="assets/flags/ly.png" alt="ليبيا" title="ليبيا"> ليبيا</a>      <a href="index.php?site=all" class="on"><img class="ui-png ui-sm" src="assets/ui/globe.png" alt="" width="24" height="24" loading="lazy"> كل الدول ✓</a>			
+FAIL		<main class="wrap">			
+FAIL		  <a class="logo" href="index.php"><div><b>بلدنا</b><small>للبيع والشراء</small></div><span class="ic">🛒</span></a>			
+FAIL		  <label for="drawer" class="round-btn" aria-label="menu"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>			
+FAIL		    <a class="region-link" href="index.php?p=jordan"><img class="flag lg" src="assets/flags/jo.png" alt="الأردن" title="الأردن"><span><b>الأردن</b><small>12 محافظة · 0 إعلان</small></span></a>			
+FAIL		  <a class="round-btn" href="index.php?p=deals" aria-label="deals"><img class="ui-png ui-hd" src="assets/ui/deals.png" alt="" width="24" height="24" loading="lazy"></a>			
+FAIL		    <a class="region-link" href="index.php?p=kuwait"><img class="flag lg" src="assets/flags/kw.png" alt="الكويت" title="الكويت"><span><b>الكويت</b><small>6 محافظة · 0 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=uae"><img class="flag lg" src="assets/flags/ae.png" alt="الإمارات" title="الإمارات"><span><b>الإمارات</b><small>7 إمارة · 1 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=qatar"><img class="flag lg" src="assets/flags/qa.png" alt="قطر" title="قطر"><span><b>قطر</b><small>8 بلدية · 0 إعلان</small></span></a>			
+FAIL		  <input name="q" value="" placeholder="ابحث عن سيارة، شقة، موبايل..." maxlength="100"><button aria-label="search"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></form>			
+FAIL		    <a class="region-link" href="index.php?p=syria"><img class="flag lg" src="assets/flags/sy.png" alt="سوريا" title="سوريا"><span><b>سوريا</b><small>14 محافظة · 0 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=algeria"><img class="flag lg" src="assets/flags/dz.png" alt="الجزائر" title="الجزائر"><span><b>الجزائر</b><small>69 ولاية · 0 إعلان</small></span></a>			
+FAIL		<div class="region-links">			
+FAIL		    <a class="region-link" href="index.php?p=turkey"><img class="flag lg" src="assets/flags/tr.png" alt="تركيا" title="تركيا"><span><b>تركيا</b><small>81 ولاية · 0 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=saudi"><img class="flag lg" src="assets/flags/sa.png" alt="السعودية" title="السعودية"><span><b>السعودية</b><small>13 منطقة · 0 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=germany"><img class="flag lg" src="assets/flags/de.svg" alt="ألمانيا" title="ألمانيا"><span><b>ألمانيا</b><small>16 ولاية · 0 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=egypt"><img class="flag lg" src="assets/flags/eg.png" alt="مصر" title="مصر"><span><b>مصر</b><small>27 محافظة · 0 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=tunisia"><img class="flag lg" src="assets/flags/tn.png" alt="تونس" title="تونس"><span><b>تونس</b><small>24 ولاية · 0 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=morocco"><img class="flag lg" src="assets/flags/ma.png" alt="المغرب" title="المغرب"><span><b>المغرب</b><small>12 جهة · 0 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=lebanon"><img class="flag lg" src="assets/flags/lb.png" alt="لبنان" title="لبنان"><span><b>لبنان</b><small>9 محافظة · 0 إعلان</small></span></a>			
+FAIL		    <a class="region-link" href="index.php?p=iraq"><img class="flag lg" src="assets/flags/iq.png" alt="العراق" title="العراق"><span><b>العراق</b><small>19 محافظة · 0 إعلان</small></span></a>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=1"><div class="em"><img class="ci ci-png" src="assets/cat/car.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">مركبات</div><div class="ct">0 إعلان</div></a>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=56"><div class="em"><img class="ci ci-png" src="assets/cat/home.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">عقارات</div><div class="ct">0 إعلان</div></a>			
+FAIL		    <a class="region-link" href="index.php?p=libya"><img class="flag lg" src="assets/flags/ly.png" alt="ليبيا" title="ليبيا"><span><b>ليبيا</b><small>22 شعبية · 0 إعلان</small></span></a>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=105"><div class="em"><img class="ci ci-png" src="assets/cat/shirt.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">أزياء وموضة</div><div class="ct">0 إعلان</div></a>			
+FAIL		  </div>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=134"><div class="em"><img class="ci ci-png" src="assets/cat/bag.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">وظائف</div><div class="ct">1 إعلان</div></a>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=138"><div class="em"><img class="ci ci-png" src="assets/cat/tools.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">خدمات</div><div class="ct">0 إعلان</div></a>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=83"><div class="em"><img class="ci ci-png" src="assets/cat/laptop.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">إلكترونيات</div><div class="ct">0 إعلان</div></a>			
+FAIL		<div class="sec-title">الأقسام</div><div class="grid">			
+FAIL		  <a class="tile" href="index.php?p=cats&id=98"><div class="em"><img class="ci ci-png" src="assets/cat/sofa.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">أثاث وديكور</div><div class="ct">0 إعلان</div></a>			
+FAIL		</div>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=146"><div class="em"><img class="ci ci-png" src="assets/cat/factory.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">معدات صناعية وزراعية</div><div class="ct">0 إعلان</div></a>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=71"><div class="em"><img class="ci ci-png" src="assets/cat/phone.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">موبايلات وتابلت</div><div class="ct">0 إعلان</div></a>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=122"><div class="em"><img class="ci ci-png" src="assets/cat/oil.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">مواد غذائية</div><div class="ct">0 إعلان</div></a>			
+FAIL		  <a class="tile" href="index.php?p=cats&id=91"><div class="em"><img class="ci ci-png" src="assets/cat/washer.png" alt="" loading="lazy" width="54" height="54"></div><div class="nm">أجهزة منزلية</div><div class="ct">0 إعلان</div></a>			
+FAIL		<footer class="foot">			
+FAIL		  <details class="ck-more"><summary>تخصيص</summary>			
+FAIL		<div class="center" style="margin-top:16px"><a class="btn ghost" href="index.php?p=search">تصفح كل الإعلانات</a></div>			
+FAIL		</main>			
+FAIL		<div class="sec-title">أحدث الإعلانات</div><div class="cards"><a class="card" href="index.php?p=ad&id=2"><div class="thumb"><img loading="lazy" src="assets/noimg.svg" alt=""></div><div class="card-b"><div class="ct">اعلان عن وظيفة</div><div class="spec-line">دوام كامل · توظيف</div><div class="pr">حسب الإتفاق</div><div class="meta"><span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><img class="flag xs" src="assets/flags/ae.png" alt="الإمارات" title="الإمارات"> دبي</span><span>2026-11-07</span></div></div></a></div>			
+FAIL		  <div class="muted">© 2026 بلدنا</div>			
+FAIL		</footer>			
+FAIL		<div class="stats" data-autohide="15">			
+FAIL		  <span>المتواجدون الآن: <b>0</b> (أعضاء 0)</span>			
+FAIL		    <label class="check"><input type="checkbox" checked disabled> ضرورية — الدخول والأمان والدولة واللغة (دائماً)</label>			
+FAIL		      <div class="foot-links"><a href="index.php?p=page&slug=about">من نحن</a> · <a href="index.php?p=page&slug=privacy">سياسة الخصوصية</a> · <a href="index.php?p=page&slug=terms">شروط الاستخدام</a> · <a href="index.php?p=contact">اتصل بنا</a> · <a href="#" data-ck-open>إعدادات الكوكيز</a></div>			
+FAIL		  <p class="ck-text">نستخدم ملفات تعريف الارتباط لتسجيل دخولك وحفظ دولتك ولغتك، ولإحصاءات الزيارات حتى نحسّن الموقع. لا نبيع بياناتك لأحد.    <a href="index.php?p=page&slug=privacy">سياسة الخصوصية</a> · <a href="index.php?p=page&slug=terms">شروط الاستخدام</a></p>			
+FAIL		<div class="sup" data-sup data-sec="40" data-home="1"  data-msg="أهلاً بك في بلدنا 👋 هل تبحث عن شيء معيّن؟ اكتب لنا وسنرد عليك فوراً." data-title="بلدنا" data-logo="" data-icon="🛒"			
+FAIL		    <label class="check"><input type="checkbox" data-ck-stats checked> إحصائيات الزيارات (Google Analytics)</label>			
+FAIL		  <div class="ck-btns"><button type="button" class="btn gold" data-ck="all">قبول الكل</button><button type="button" class="btn ghost" data-ck="min">الضرورية فقط</button></div>			
+FAIL		</div>			
+FAIL		</div><div class="cookie-bar" role="dialog" aria-live="polite" aria-label="ملفات تعريف الارتباط" data-cookie="">			
+FAIL		  data-l-start="ابدأ الدردشة" data-l-online="نرد عليك في أقرب وقت" data-live="0" data-l-ph="اكتب رسالتك…" data-l-send="إرسال" data-l-close="إغلاق"></div>			
+FAIL		  <span>زوار مختلفون: <b>418</b></span>			
+FAIL		  <div class="ck-head">🍪 <b>ملفات تعريف الارتباط (الكوكيز)</b></div>			
+FAIL		  <span>زيارات 24 ساعة: <b>435</b></span>			
+FAIL		</html>			
+FAIL		<script src="assets/app.js?v=19.63"></script>			
+FAIL		  <a href="index.php?p=login"><img class="ui-png ui-nav" src="assets/ui/user.png" alt="" width="24" height="24" loading="lazy">دخول</a></nav>			
+FAIL		  <a href="index.php?p=post" class="plus"><span class="dome"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>نشر</a>			
+FAIL		    <label class="check"><input type="checkbox" data-ck-ads checked> إعلانات وروابط المتاجر المخصّصة</label>			
+FAIL		  </details>			
+FAIL		<nav class="bottom">			
+FAIL		  <a href="index.php?p=messages"><img class="ui-png ui-nav" src="assets/ui/chat.png" alt="" width="24" height="24" loading="lazy">المحادثات</a>			
+FAIL		    <button type="button" class="btn sm ghost" data-ck="custom">حفظ اختياري</button>			
+FAIL		  <a href="index.php?p=cats"><img class="ui-png ui-nav" src="assets/ui/grid.png" alt="" width="24" height="24" loading="lazy">الأقسام</a>			
+FAIL		  <a href="index.php" class="on"><img class="ui-png ui-nav" src="assets/ui/home.png" alt="" width="24" height="24" loading="lazy">الرئيسية</a>			
+FAIL		</body>			
