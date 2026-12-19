@@ -90,7 +90,7 @@ class ListActivity : AppCompatActivity() {
         body.addView(gList, LinearLayout.LayoutParams(0, -1, gw))   // wider groups list
         val wide = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
         cGrid = RecyclerView(this).apply {
-            layoutManager = GridLayoutManager(context, (Design.int(this@ListActivity, "gridCols", 3) + if (section == "movies" || section == "series") 2 else 0).coerceIn(1, 8)); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
+            layoutManager = GridLayoutManager(context, (Design.int(this@ListActivity, "gridCols", 3) + if (section == "movies" || section == "series") 1 else 0).coerceIn(1, 8)); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
             setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
         }
         body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 1f - gw).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
@@ -343,18 +343,22 @@ class ListActivity : AppCompatActivity() {
             val card = FrameLayout(ctx).apply {
                 isFocusable = true; isClickable = true
                 background = Ui.focusBg(ctx, 0x12FFFFFF, 0x33D9B44A, acc, d(14f).toFloat())
-                layoutParams = RecyclerView.LayoutParams(-1, d((if (poster) 225f else 215f) * cs)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
+                // movies / series: square cards (height = width of one column)
+                val cols = ((p as? RecyclerView)?.layoutManager as? GridLayoutManager)?.spanCount ?: 4
+                val sq = if (p.width > 0) p.width / cols - d(12f) else d(160f)
+                layoutParams = RecyclerView.LayoutParams(-1, if (poster) sq else d(215f * cs)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
                 clipToOutline = true
             }
-            val imgH = d((if (poster) 150f else 125f) * cs)
+            val imgH = if (poster) -1 else d(125f * cs)
             val ini = Ui.text(ctx, "", 34f, Ui.GOLD, true).apply { id = 10; gravity = Gravity.CENTER }
             card.addView(ini, FrameLayout.LayoutParams(-1, imgH))
             // movies / series: big poster filling the card; channels: logo
             val img = ImageView(ctx).apply { id = 11
-                if (poster) { scaleType = ImageView.ScaleType.CENTER_CROP; setPadding(d(4f), d(4f), d(4f), 0) } else { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(d(18f), d(16f), d(18f), d(6f)) } }
+                if (poster) { scaleType = ImageView.ScaleType.CENTER_CROP; setPadding(0, 0, 0, 0) } else { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(d(18f), d(16f), d(18f), d(6f)) } }
             card.addView(img, FrameLayout.LayoutParams(-1, imgH))
-            val bottom = Ui.row(ctx, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(6f), 0, d(6f), d(8f)) }
-            bottom.addView(Ui.text(ctx, "", Design.dbl(ctx, "nameSize", 17.0).toFloat(), Color.WHITE, true).apply { id = 12; maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f) })
+            val bottom = Ui.row(ctx, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(6f), if (poster) d(18f) else 0, d(6f), d(8f))
+                if (poster) background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xE6000000.toInt(), 0x99000000.toInt(), 0x00000000)) }
+            bottom.addView(Ui.text(ctx, "", (if (poster) 14f else Design.dbl(ctx, "nameSize", 17.0).toFloat()), Color.WHITE, true).apply { id = 12; maxLines = if (poster) 2 else 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f) })
             val tags = Ui.row(ctx).apply { gravity = Gravity.CENTER }
             tags.addView(Ui.pill(ctx, "", Ui.GOLD).apply { id = 13 })
             tags.addView(Ui.text(ctx, "", 11f, 0xFFFF5A6A.toInt(), true).apply { id = 14; visibility = View.GONE })   // «مباشر» removed
