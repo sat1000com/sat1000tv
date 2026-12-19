@@ -248,6 +248,13 @@ class PlayerActivity : AppCompatActivity() {
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_READY) tryResume()
                     // a video / song finished: go on to the next one by itself, like a live channel
+                    val cq = list.getOrNull(idx)
+                    if (state == Player.STATE_ENDED && cq != null && YouTube.isList(cq.url) && ytqUrl == cq.url && ytq.isNotEmpty()) {
+                        ytqPos = (ytqPos + 1) % ytq.size; posPrefs().edit().putInt("q_" + cq.url, ytqPos).apply()
+                        val my = idx; val vid = ytq[ytqPos]
+                        Thread { val r = runCatching { YouTube.resolve(vid) }; runOnUiThread { if (idx == my) r.onSuccess { u -> player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } } .onFailure { player?.let { _ -> ytqPos = (ytqPos + 1) % ytq.size } } } }.start()
+                        return
+                    }
                     if (state == Player.STATE_ENDED && list.size > 1) { list.getOrNull(idx)?.let { posPrefs().edit().remove(it.url).apply() }; change(1) }
                 }
             })
@@ -313,6 +320,17 @@ class PlayerActivity : AppCompatActivity() {
             if (side != null && side.exists() && side.length() > 0) {
                 val f = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(httpDs())
                 setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(true, f.createMediaSource(MediaItem.fromUri(c.url)), f.createMediaSource(MediaItem.fromUri(android.net.Uri.fromFile(side)))))
+            } else if (YouTube.isList(c.url)) {
+                val my = idx
+                Thread {
+                    val r = runCatching { val ids = YouTube.listIds(c.url); if (ytqUrl != c.url) { ytq = if (YouTube.listShuffle(c.url)) ids.shuffled() else ids; ytqUrl = c.url; ytqPos = if (YouTube.listShuffle(c.url)) 0 else posPrefs().getInt("q_" + c.url, 0).coerceIn(0, ids.size - 1) }; YouTube.resolve(ytq[ytqPos]) }
+                    runOnUiThread {
+                        if (idx != my || isFinishing) return@runOnUiThread
+                        r.onSuccess { u -> player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } }
+                         .onFailure { Toast.makeText(this@PlayerActivity, "يوتيوب: " + (it.message ?: "تعذّر جلب القائمة"), Toast.LENGTH_LONG).show() }
+                    }
+                }.start()
+                return@apply
             } else if (YouTube.isYt(c.url)) {
                 val my = idx
                 Thread {
@@ -657,11 +675,12 @@ class PlayerActivity : AppCompatActivity() {
     override fun onDestroy() { savePos(); KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 
     // ---------- resume films / episodes where the viewer left off ----------
+    private var ytq: List<String> = emptyList(); private var ytqUrl = ""; private var ytqPos = 0
     private var resumeDone = false
     private fun posPrefs() = getSharedPreferences("resume", MODE_PRIVATE)
     private fun savePos() {
         val p = player ?: return; val c = list.getOrNull(idx) ?: return
-        if (radio || p.isCurrentMediaItemLive) return
+        if (radio || p.isCurrentMediaItemLive || YouTube.isList(c.url)) return
         val dur = p.duration; val pos = p.currentPosition
         if (dur == androidx.media3.common.C.TIME_UNSET || dur < 120_000) return
         val e = posPrefs().edit()
@@ -671,7 +690,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun tryResume() {
         if (resumeDone) return; resumeDone = true
         val p = player ?: return; val c = list.getOrNull(idx) ?: return
-        if (radio || p.isCurrentMediaItemLive) return
+        if (radio || p.isCurrentMediaItemLive || YouTube.isList(c.url)) return
         val pos = posPrefs().getLong(c.url, 0L)
         if (pos > 10_000 && (p.duration == androidx.media3.common.C.TIME_UNSET || pos < p.duration - 30_000)) {
             p.seekTo(pos)

@@ -23,6 +23,43 @@ object YouTube {
     private const val TTL = 3 * 3600_000L
     @Volatile private var inited = false
 
+    // ---------- قناة متواصلة من رابط واحد ----------
+    // ytlist:ids=ID1,ID2,...      (فيديوهات مختارة من اللوحة)
+    // ytlist:<رابط قائمة تشغيل أو قناة أو @handle>   (تتحدث تلقائياً)
+    // أضف |shuffle في النهاية للتشغيل العشوائي
+    fun isList(u: String) = u.startsWith("ytlist:")
+    fun listShuffle(u: String) = u.endsWith("|shuffle")
+    private val listCache = HashMap<String, Pair<List<String>, Long>>()
+    /** خيط خلفي فقط: معرّفات الفيديوهات بالترتيب. */
+    fun listIds(src: String): List<String> {
+        val s = src.removePrefix("ytlist:").removeSuffix("|shuffle").trim()
+        listCache[s]?.let { (l, t) -> if (System.currentTimeMillis() - t < 6 * 3600_000L) return l }
+        val ids: List<String> = if (s.startsWith("ids=")) s.removePrefix("ids=").split(',').map { it.trim() }.filter { Regex("^[A-Za-z0-9_-]{11}$").matches(it) }
+        else {
+            init()
+            var pl = Regex("[?&]list=([A-Za-z0-9_-]+)").find(s)?.groupValues?.get(1)
+            if (pl == null) {   // channel: its uploads playlist is UU + channel id without UC
+                val cid = Regex("(UC[A-Za-z0-9_-]{22})").find(s)?.groupValues?.get(1) ?: run {
+                    val h = Regex("(@[^/?#\\s]+)").find(s)?.groupValues?.get(1) ?: throw Exception("رابط غير معروف")
+                    Regex("\"(?:externalId|channelId)\":\"(UC[A-Za-z0-9_-]{22})\"").find(get("https://www.youtube.com/$h"))?.groupValues?.get(1) ?: throw Exception("لم أجد القناة")
+                }
+                pl = "UU" + cid.substring(2)
+            }
+            val out = ArrayList<String>()
+            var info = org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/playlist?list=$pl")
+            info.relatedItems.forEach { out.add(it.url) }
+            var page = info.nextPage; var n = 0
+            while (page != null && out.size < 300 && n++ < 6) {
+                val more = org.schabi.newpipe.extractor.playlist.PlaylistInfo.getMoreItems(ServiceList.YouTube, "https://www.youtube.com/playlist?list=$pl", page)
+                more.items.forEach { out.add(it.url) }; page = more.nextPage
+            }
+            out.mapNotNull { Regex("v=([A-Za-z0-9_-]{11})").find(it)?.groupValues?.get(1) }.distinct()
+        }
+        if (ids.isEmpty()) throw Exception("القائمة فارغة")
+        listCache[s] = ids to System.currentTimeMillis()
+        return ids
+    }
+
     fun isYt(u: String) = u.startsWith("youtube:") || u.contains("youtube.com/") || u.contains("youtu.be/")
 
     private object Dl : Downloader() {
@@ -76,6 +113,7 @@ object YouTube {
 
     /** صورة الفيديو من يوتيوب (بوستر تلقائي) أو "" إن لم يكن رابط فيديو. */
     fun thumb(src: String): String {
+        if (isList(src)) return Regex("ids=([A-Za-z0-9_-]{11})").find(src)?.let { "https://i.ytimg.com/vi/${it.groupValues[1]}/hqdefault.jpg" } ?: ""
         if (!isYt(src)) return ""
         val s = src.removePrefix("youtube:").trim()
         val id = Regex("(?:v=|youtu\\.be/|/live/|/shorts/|/embed/)([A-Za-z0-9_-]{11})").find(s)?.groupValues?.get(1)
