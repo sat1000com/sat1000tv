@@ -245,7 +245,11 @@ class PlayerActivity : AppCompatActivity() {
             .setAudioAttributes(audioAttrs, true).setHandleAudioBecomingNoisy(true).setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK).build().also { p ->
             view.player = p
             p.addListener(object : Player.Listener {
-                override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) tryResume() }
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == Player.STATE_READY) tryResume()
+                    // a video / song finished: go on to the next one by itself, like a live channel
+                    if (state == Player.STATE_ENDED && list.size > 1) { list.getOrNull(idx)?.let { posPrefs().edit().remove(it.url).apply() }; change(1) }
+                }
             })
             p.addListener(object : Player.Listener {
                 var retried = false
