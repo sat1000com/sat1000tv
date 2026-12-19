@@ -74,5 +74,14 @@ object YouTube {
         return u
     }
 
+    /** صورة الفيديو من يوتيوب (بوستر تلقائي) أو "" إن لم يكن رابط فيديو. */
+    fun thumb(src: String): String {
+        if (!isYt(src)) return ""
+        val s = src.removePrefix("youtube:").trim()
+        val id = Regex("(?:v=|youtu\\.be/|/live/|/shorts/|/embed/)([A-Za-z0-9_-]{11})").find(s)?.groupValues?.get(1)
+            ?: s.takeIf { Regex("^[A-Za-z0-9_-]{11}$").matches(it) } ?: return ""
+        return "https://i.ytimg.com/vi/$id/hqdefault.jpg"
+    }
+
     fun forget(src: String) { cache.remove(src) }
 }

@@ -561,7 +561,7 @@ class PlayerActivity : AppCompatActivity() {
         osdNav.text = if (n > 1) String.format(java.util.Locale.US, "◀ %02d | %s   •   %s | %02d ▶", (idx - 1 + n) % n + 1, prev.name, next.name, (idx + 1) % n + 1) else ""
         osdIni.text = initials(c.name)
         osdLogo.setImageDrawable(null)
-        val lg = c.logo.ifEmpty { mi?.optString("poster") ?: "" }
+        val lg = c.logo.ifEmpty { mi?.optString("poster") ?: "" }.ifEmpty { YouTube.thumb(c.url) }
         if (lg.startsWith("http")) Thread {
             try {
                 val f = java.io.File(cacheDir, "logo_" + lg.hashCode().toString(16))

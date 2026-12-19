@@ -377,7 +377,7 @@ class ListActivity : AppCompatActivity() {
             val ini = v.findViewById<TextView>(10); val img = v.findViewById<ImageView>(11)
             ini.text = if (section == "radio") "📻" else Ui.initials(c.clean); ini.visibility = View.VISIBLE
             // picture from the link; if missing, found automatically from the name
-            val pic = c.logo.ifEmpty { Epg.item(c.url)?.optString("poster") ?: "" }.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
+            val pic = c.logo.ifEmpty { Epg.item(c.url)?.optString("poster") ?: "" }.ifEmpty { YouTube.thumb(c.url) }.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
             v.findViewById<TextView>(12).apply { text = c.clean; typeface = Ui.HEAVY }
             v.findViewById<TextView>(13).visibility = View.GONE   // quality (1080p…) hidden on cards
