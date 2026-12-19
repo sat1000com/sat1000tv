@@ -118,10 +118,12 @@ function render(){
   folder===null?renderFolders():renderItems();
 }
 function renderFolders(){
-  const fs=folders(sec).filter(([g])=>!q||g.includes(q));
-  $("#view").innerHTML=`
-  <div class="bar"><input placeholder="🔎 ابحث عن مجلد..." value="${esc(q)}" oninput="q=this.value;renderFolders();this.focus();this.setSelectionRange(99,99)">
-  <button class="btn p" onclick="folderModal()">＋ مجلد جديد</button></div>
+  const Q=q.trim().toLowerCase(),fs=folders(sec).filter(([g])=>!Q||g.toLowerCase().includes(Q));
+  const hits=Q?cfg.channels.map((c,i)=>({c,i})).filter(o=>(o.c.name||"").toLowerCase().includes(Q)||(o.c.group||"").toLowerCase().includes(Q)||(o.c.url||"").toLowerCase().includes(Q)):[];
+  if(!$("#fq"))$("#view").innerHTML=`<div class="bar"><input id="fq" placeholder="🔎 ابحث في المجلدات والحلقات والقنوات (كل الأقسام)..." oninput="q=this.value;renderFolders()">
+  <button class="btn p" onclick="folderModal()">＋ مجلد جديد</button></div><div id="fres"></div>`;
+  $("#fq").value=q;
+  $("#fres").innerHTML=(Q?`<h3 style="color:var(--gold);margin:6px 0 10px">📁 مجلدات (${fs.length})</h3>`:"")+`
   <div class="grid">${fs.map(([g,l],i)=>{const t=l.map(thumb).find(Boolean);return`
     <div class="fold" style="${isHid(g)?"opacity:.55":""}" onclick="openFolder(${JSON.stringify(g).replace(/"/g,"&quot;")})">
       <div class="cov ${t?"":"none"}" ${t?`style="background-image:url('${esc(t)}')"`:""}></div>
@@ -134,8 +136,13 @@ function renderFolders(){
       </div>
       <div class="in"><h3>${esc(g)}</h3><small>${l.length} عنصر</small>${isHid(g)?'<span class="tag" style="background:#c0392b;color:#fff">مخفي عن التطبيق</span>':""}</div>
     </div>`}).join("")}
-    <div class="fold add" onclick="folderModal()">＋ إضافة مجلد</div>
-  </div>`;
+    ${Q?"":`<div class="fold add" onclick="folderModal()">＋ إضافة مجلد</div>`}
+  </div>
+  ${Q?`<h3 style="color:var(--gold);margin:18px 0 10px">🎬 عناصر (${hits.length})</h3>`+(hits.slice(0,200).map(({c,i})=>{const t=thumb(c);return`
+    <div class="item">${t?`<img src="${esc(t)}" loading="lazy">`:`<div class="ph">📺</div>`}
+      <div class="nm"><b>${esc(c.name)}</b><span style="direction:rtl;text-align:right">${SECS[c.section]||c.section} / ${esc(c.group)}</span></div>
+      <div class="ac"><button class="btn s" onclick='sec=${JSON.stringify(c.section)};q="";openFolder(${JSON.stringify(c.group)})'>📁 فتح المجلد</button>
+      <button class="btn s" onclick="itemModal(${i})">✏️ تعديل</button><button class="btn s r" onclick="delItem(${i})">حذف</button></div></div>`}).join("")||'<div class="empty">لا توجد نتائج</div>'):""}`;
 }
 function openFolder(g){folder=g;picked.clear();render();scrollTo(0,0)}
 function renderItems(){
