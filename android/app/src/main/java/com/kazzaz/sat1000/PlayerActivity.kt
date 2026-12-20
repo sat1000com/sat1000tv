@@ -305,6 +305,7 @@ class PlayerActivity : AppCompatActivity() {
             })
         }
         val gd = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onLongPress(e: MotionEvent) { if (isVod()) adminEntry() }
             override fun onDoubleTap(e: MotionEvent): Boolean {
                 val w = resources.displayMetrics.widthPixels
                 when { e.x < w * 0.3f -> { stepIdx = if (System.currentTimeMillis() - lastSeek < 2500) minOf(stepIdx + 1, 4) else 0; lastSeek = System.currentTimeMillis(); seekBy(-steps[stepIdx]) }
@@ -622,6 +623,13 @@ class PlayerActivity : AppCompatActivity() {
             if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && false) { if (event.action == KeyEvent.ACTION_UP) hideList(); return true }
             return super.dispatchKeyEvent(event)
         }
+        if (isVod() && (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0) {
+            okHeld = true; if (event.repeatCount == 6) adminEntry(); return true }   // hold OK ≈ 1.5 s → intro controls
+        // intro mode (remote): OK = mark start then end • arrows still seek to find it • BACK = leave intro mode
+        if (adminShown && isVod()) {
+            if ((event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER)) { if (event.action == KeyEvent.ACTION_UP && !okHeld) adminMark(); if (event.action == KeyEvent.ACTION_UP) okHeld = false; return true }
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) { if (event.action == KeyEvent.ACTION_UP) { adminShown = false; markFrom = -1; updSkip(); Toast.makeText(this, "خرجت من وضع الشارة", Toast.LENGTH_SHORT).show() }; return true }
+        }
         if (isVod()) when (event.keyCode) {   // films / episodes: arrows only seek — never leave the episode
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> {
                 if (event.action == KeyEvent.ACTION_DOWN) {
@@ -713,6 +721,19 @@ class PlayerActivity : AppCompatActivity() {
     // ---------- admin: mark the intro of this series with two presses ----------
     private lateinit var wmark: android.widget.ImageView
     private lateinit var adminBar: LinearLayout; private var markFrom = -1L
+    private var adminShown = false; private var okHeld = false
+    /** Hold OK (TV) or long-press the screen (phone) on a film / episode → admin password once → intro buttons. */
+    private fun adminEntry() {
+        if (Repo.isManager(this)) { adminShown = !adminShown; updSkip(); if (adminShown) adminBar.getChildAt(0)?.requestFocus()
+            Toast.makeText(this, if (adminShown) "⚙ وضع الشارة: OK عند البداية ثم OK عند النهاية • رجوع للخروج" else "خرجت من وضع الشارة", Toast.LENGTH_LONG).show(); return }
+        val ed = android.widget.EditText(this).apply { hint = "كلمة مرور المدير"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        android.app.AlertDialog.Builder(this).setTitle("⚙ تحكم الشارة (للمدير)").setView(ed)
+            .setPositiveButton("دخول") { _, _ -> val pw = ed.text.toString().trim(); if (pw.isEmpty()) return@setPositiveButton
+                Thread { val ok = Repo.managerPush(this, true, pw)
+                    runOnUiThread { if (ok) { Repo.putStr(this, "mgrPass", pw); adminShown = true; updSkip(); adminBar.getChildAt(0)?.requestFocus(); Toast.makeText(this, "✅ وضع الشارة: اضغط OK عند بداية الشارة ثم OK عند نهايتها • الأسهم للتقديم • رجوع للخروج", Toast.LENGTH_LONG).show() }
+                        else Toast.makeText(this, "❌ كلمة المرور غير صحيحة", Toast.LENGTH_SHORT).show() } }.start() }
+            .setNegativeButton("إلغاء", null).show()
+    }
     private fun adminMark() {
         val p = player ?: return; val c = list.getOrNull(idx) ?: return
         if (c.g.isEmpty()) { Toast.makeText(this, "هذه الحلقة بلا مجلد", Toast.LENGTH_SHORT).show(); return }
@@ -754,7 +775,7 @@ class PlayerActivity : AppCompatActivity() {
         if (c != null) introFetch(c.g)
         val dur = p?.duration ?: 0L; val pos = p?.currentPosition ?: 0L
         val vod = p != null && c != null && !p.isCurrentMediaItemLive && dur != androidx.media3.common.C.TIME_UNSET && dur > 300_000
-        if (::adminBar.isInitialized) adminBar.visibility = if (vod && Repo.isManager(this) && pos < 600_000) View.VISIBLE else View.GONE
+        if (::adminBar.isInitialized) adminBar.visibility = if (vod && Repo.isManager(this) && (adminShown || pos < 600_000)) View.VISIBLE else View.GONE
         if (::wmark.isInitialized) wmark.visibility = if (vod && pos % 3_600_000L < 60_000L) View.VISIBLE else View.GONE   // shows 1 minute, hides 1 hour
         val known = introTo > 0
         val mode = when {
