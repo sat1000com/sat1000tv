@@ -334,18 +334,48 @@ class ListActivity : AppCompatActivity() {
         return out
     }
     private var rows: List<GRow> = emptyList()
-    /** OK on a series folder → a list of its parts; OK on a part → opens it. */
+    /** OK on a series folder → an elegant list of its parts (poster, name, episodes); OK on a part → opens it. */
     private fun pickPart(parent: String) {
         val parts = groups.filter { Repo.groupLabel(this, it.first).startsWith("$parent / ") }
         if (parts.isEmpty()) return
-        val names = parts.map { "📁  " + Repo.groupLabel(this, it.first).substringAfter(" / ").trim() + "   (" + it.second + ")" }.toTypedArray()
-        val cur = parts.indexOfFirst { it.first == curGroup }
-        AlertDialog.Builder(this).setTitle("📂 $parent — اختر الجزء")
-            .setSingleChoiceItems(names, cur) { d, w -> d.dismiss()
-                openParent = parent; curGroup = parts[w].first; search.setText("")
+        val d = { f: Float -> Ui.dp(this, f) }
+        val dlg = android.app.Dialog(this)
+        val box = Ui.row(this, true).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(d(22f), d(20f), d(22f), d(18f))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF241A5E.toInt(), 0xFF0B0828.toInt())).apply { cornerRadius = d(24f).toFloat(); setStroke(d(2f), Ui.GOLD) } }
+        box.addView(Ui.text(this, "📂  $parent", 24f, Ui.GOLD, true).apply { typeface = Ui.HEAVY; gravity = Gravity.CENTER })
+        box.addView(Ui.text(this, "${parts.size} أجزاء • ${parts.sumOf { it.second }} حلقة", 14f, 0xFFB9B3E0.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, d(4f), 0, d(14f)) })
+        box.addView(View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0x00D9B44A, Ui.GOLD, 0x00D9B44A)) }, LinearLayout.LayoutParams(-1, d(2f)).apply { bottomMargin = d(14f) })
+        val list = Ui.row(this, true); var focusMe: View? = null
+        parts.forEachIndexed { i, (g, n) ->
+            val first = all.firstOrNull { it.group == g }
+            val pic = first?.let { it.logo.ifEmpty { YouTube.thumb(it.url) } } ?: ""
+            val on = g == curGroup
+            val r = Ui.row(this).apply { isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(d(12f), d(10f), d(12f), d(10f))
+                background = Ui.focusBg(this@ListActivity, if (on) 0x33D9B44A else 0x14FFFFFF, 0x55D9B44A, Ui.GOLD, d(16f).toFloat())
+                setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) 1.03f else 1f).scaleY(if (f) 1.03f else 1f).setDuration(90).start() } }
+            val img = android.widget.ImageView(this).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; clipToOutline = true; background = Ui.round(0xFF1A1150.toInt(), d(10f).toFloat()) }
+            if (pic.startsWith("http")) img.load(pic) { crossfade(false); size(320) }
+            r.addView(img, LinearLayout.LayoutParams(d(112f), d(64f)))
+            val col = Ui.row(this, true).apply { setPadding(d(14f), 0, d(8f), 0) }
+            col.addView(Ui.text(this, Repo.groupLabel(this, g).substringAfter(" / ").trim(), 19f, Color.WHITE, true).apply { typeface = Ui.HEAVY; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+            col.addView(Ui.text(this, "🎞  $n حلقة" + if (on) "   •   ▶ تشاهده الآن" else "", 13f, if (on) Ui.GOLD else 0xFFB9B3E0.toInt()))
+            r.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+            r.addView(Ui.text(this, "‹", 30f, Ui.GOLD, true))
+            r.setOnClickListener { dlg.dismiss()
+                openParent = parent; curGroup = g; search.setText("")
                 refreshRows(); gAdapter.notifyDataSetChanged(); renderChannels(false)
                 cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 120) }
-            .setNegativeButton("إغلاق", null).show()
+            list.addView(r, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) })
+            if (on || focusMe == null) focusMe = r
+        }
+        box.addView(android.widget.ScrollView(this).apply { isFillViewport = true; addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        box.addView(Ui.text(this, "✕  إغلاق", 16f, Ui.GOLD, true).apply { gravity = Gravity.CENTER; isFocusable = true; isClickable = true; setPadding(0, d(12f), 0, d(4f))
+            background = Ui.focusBg(this@ListActivity, 0x00000000, 0x33D9B44A, Ui.GOLD, d(12f).toFloat()); setOnClickListener { dlg.dismiss() } }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(6f) })
+        dlg.setContentView(box)
+        dlg.window?.apply { setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0)); setDimAmount(0.75f)
+            val w = resources.displayMetrics.widthPixels; val h = resources.displayMetrics.heightPixels
+            setLayout(minOf((w * 0.9).toInt(), d(620f)), minOf((h * 0.86).toInt(), d(140f) + parts.size * d(96f) + d(60f))) }
+        dlg.show(); focusMe?.post { focusMe?.requestFocus() }
     }
     private fun refreshRows() { rows = gRows() }
     inner class GAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
