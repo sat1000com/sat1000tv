@@ -105,7 +105,7 @@ class SettingsActivity : AppCompatActivity() {
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
             "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
-            "acc" -> cols(listOf(::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (isAdmin()) listOf(::cManager, ::cCleanup, ::cMembers, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
+            "acc" -> cols(listOf(::cDevice, ::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (isAdmin()) listOf(::cManager, ::cCleanup, ::cMembers, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
     }
@@ -150,6 +150,26 @@ class SettingsActivity : AppCompatActivity() {
         tc.addView(tt); if (sub.isNotEmpty()) tc.addView(Ui.text(this, sub, 12f, 0xFFAAB4C8.toInt()))
         h.addView(tc, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = d(10f) })
         c.addView(h, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(10f) })
+        return c
+    }
+    /** 📲 جهازي: MAC + code + QR → kazzaz.site/sapro/device.php adds the user's own playlists; backup of favourites & edits */
+    private fun cDevice(): View {
+        val c = card("📲", "جهازي — قوائمي الخاصة", "أضف قوائمك (M3U / Xtream / ملف) من الموقع، وكل ما تعمله يُحفظ ويعود عند إعادة التثبيت", 0)
+        val row = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
+        val info = Ui.row(this, true)
+        info.addView(Ui.text(this, "رقم الجهاز (MAC)", 12f, 0xFFAAB4C8.toInt()))
+        info.addView(Ui.text(this, Dev.id(this), 22f, 0xFFF7D774.toInt(), true).apply { typeface = Ui.HEAVY; textDirection = View.TEXT_DIRECTION_LTR })
+        info.addView(Ui.text(this, "الرمز", 12f, 0xFFAAB4C8.toInt()).apply { setPadding(0, d(6f), 0, 0) })
+        info.addView(Ui.text(this, Dev.key(this), 26f, Color.WHITE, true).apply { typeface = Ui.HEAVY; letterSpacing = 0.2f })
+        info.addView(Ui.text(this, "kazzaz.site/sapro/device.php", 13f, 0xFF7DD3FC.toInt()).apply { setPadding(0, d(6f), 0, 0); textDirection = View.TEXT_DIRECTION_LTR })
+        row.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
+        Dev.qr(Dev.link(this), 360)?.let { bm -> row.addView(android.widget.ImageView(this).apply { setImageBitmap(bm); background = Ui.round(Color.WHITE, d(10f).toFloat()); setPadding(d(6f), d(6f), d(6f), d(6f)) }, LinearLayout.LayoutParams(d(150f), d(150f))) }
+        c.addView(row)
+        val n = try { org.json.JSONArray(Repo.getStr(this, "devLists").ifEmpty { "[]" }).length() } catch (_: Exception) { 0 }
+        c.addView(Ui.text(this, "📋 قوائمك على هذا الجهاز: $n • امسح الكود بالجوال لإضافة قائمة", 13f, 0xFFAAB4C8.toInt()).apply { setPadding(0, d(8f), 0, 0) })
+        c.addView(btnRow(
+            btn("🔄 تحديث قوائمي", 0, true) { Thread { Dev.fetch(this); val ok = Repo.refresh(this, true); runOnUiThread { Repo.invalidateCustom(); toast(if (ok) "✅ تم التحديث" else "تعذّر التحديث"); recreate() } }.start() },
+            btn("☁ نسخ احتياطي الآن", 0, false) { Dev.backup(this); toast("☁ حُفظت نسخة من المفضلة والسجل وتعديلاتك") }))
         return c
     }
     private fun btn(t: String, colorIgnored: Int, filled: Boolean, onClick: () -> Unit) = Button(this).apply {

@@ -18,7 +18,8 @@ object AutoSync {
     private val tick = object : Runnable { override fun run() {
         val c = app ?: return
         if (paused) return
-        Thread {
+        Thread { val devChanged = try { Dev.fetch(c) } catch (_: Throwable) { false }
+            if (devChanged) { try { if (Repo.refresh(c, false)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {}; return@Thread }
             // cheap check first: only download config.json when the server copy changed
             val stamp = try { val u = java.net.URL(Repo.getStr(c, "cfgUrl").ifEmpty { Repo.DEF_CFG }); val con = u.openConnection() as java.net.HttpURLConnection
                 con.requestMethod = "HEAD"; con.connectTimeout = 8000; con.readTimeout = 8000; con.setRequestProperty("Cache-Control", "no-cache")
@@ -38,7 +39,8 @@ object AutoSync {
     fun start(c: Context) {
         app = c.applicationContext; if (on) return; on = true
 
-        Thread { try { if (Repo.refresh(c.applicationContext, true)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {}
+        Thread { try { Dev.fetch(c.applicationContext) } catch (_: Throwable) {}
+            try { if (Repo.refresh(c.applicationContext, true)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {}
             try { Push.init(c.applicationContext) } catch (_: Throwable) {} }.start()
     }
     fun stop() { on = false; h.removeCallbacks(tick) }

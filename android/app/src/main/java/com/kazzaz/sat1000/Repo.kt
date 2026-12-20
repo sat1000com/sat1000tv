@@ -145,11 +145,12 @@ object Repo {
         val t = httpGet(url)
         if (t.isNotEmpty()) try { cfg = JSONObject(t); sp(ctx).edit().putString("cfgCache", cfg.toString()).apply() } catch (_: Exception) {}
         val own = if (Lic.useOwn(ctx)) Lic.ownM3u(ctx) else ""
-        val sig = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "")).hashCode().toString()
+        val devSrc = Dev.sources(ctx)   // «جهازي»: this device's own playlists
+        val sig = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "") + devSrc.toString()).hashCode().toString()
         val age = System.currentTimeMillis() - sp(ctx).getLong("dataTs", 0L)
         if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) return t.isNotEmpty()
         // only the panel's own episodes / channels changed (servers the same): patch them in at once, no re-download of servers
-        val srcOnly = own + (cfg.optJSONArray("sources")?.toString() ?: "").hashCode().toString()
+        val srcOnly = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + devSrc.toString()).hashCode().toString()
         if (!force && own.isEmpty() && data.isNotEmpty() && srcOnly == sp(ctx).getString("srcOnly", "") && age < 24 * 3600 * 1000L) {
             val oldMan = HashSet<String>(); sp(ctx).getString("manUrls", null)?.let { try { val a = JSONArray(it); for (i in 0 until a.length()) oldMan.add(a.optString(i)) } catch (_: Exception) {} }
             val man = HashMap<String, MutableList<Ch>>(); val newMan = JSONArray()
@@ -165,6 +166,7 @@ object Repo {
         sp(ctx).edit().putBoolean("busy", true).commit()   // crash guard: still true on next launch = this load killed the app
         val src = ArrayList<JSONObject>()
         cfg.optJSONArray("sources")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optBoolean("on", true)) src.add(it) } }
+        for (i in 0 until devSrc.length()) devSrc.optJSONObject(i)?.let { src.add(it) }
         if (src.none { it.optString("section") == "radio" }) src.add(JSONObject().put("name", "راديو").put("url", "https://kazzaz.site/sat1000/pl_radio.m3u").put("section", "radio"))
         if (own.isNotEmpty()) { src.clear(); src.add(JSONObject().put("name", if (Lic.isTest(ctx)) "قناة التجربة" else "قائمتي").put("url", own).put("section", "live")) }
         val nd = HashMap<String, MutableList<Ch>>(); val bad = ArrayList<String>()
@@ -192,7 +194,7 @@ object Repo {
         }
         val total = nd.values.sumOf { it.size }
         if (total > 0) { data = nd; saveCache(ctx); val mu = JSONArray(); cfg.optJSONArray("channels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { mu.put(it.optString("url")) } }
-            sp(ctx).edit().putString("srcSig", sig).putString("srcOnly", own + (cfg.optJSONArray("sources")?.toString() ?: "").hashCode().toString()).putString("manUrls", mu.toString()).putLong("dataTs", System.currentTimeMillis()).apply() }
+            sp(ctx).edit().putString("srcSig", sig).putString("srcOnly", own + ((cfg.optJSONArray("sources")?.toString() ?: "") + devSrc.toString()).hashCode().toString()).putString("manUrls", mu.toString()).putLong("dataTs", System.currentTimeMillis()).apply() }
         sp(ctx).edit().putBoolean("busy", false).commit()
         return total > 0
     }

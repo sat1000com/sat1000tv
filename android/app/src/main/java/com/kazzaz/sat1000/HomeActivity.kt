@@ -353,7 +353,7 @@ class HomeActivity : AppCompatActivity() {
         openList(k, false)
     }
 
-    override fun onPause() { super.onPause(); if (isFinishing) AutoSync.stop() }
+    override fun onPause() { super.onPause(); Dev.backup(this); if (isFinishing) AutoSync.stop() }
     private var seenVer = -1
     override fun onResume() { super.onResume(); AutoSync.start(this); Presence.channel = ""; if (::grid.isInitialized && splash == null) { checkGate(); checkBroadcast(); Thread { if (Repo.refresh(this, false)) runOnUiThread { checkBroadcast() } }.start() }; if (::grid.isInitialized && Repo.accent(this) != lastAcc) { lastAcc = Repo.accent(this); buildTiles(lastAcc); focusFirst() } }
     private var lastAcc = 0
