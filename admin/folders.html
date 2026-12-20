@@ -141,6 +141,7 @@ function renderFolders(){
       <span class="ic">📁</span>
       <div class="acts" onclick="event.stopPropagation()">
         <button title="إظهار/إخفاء في التطبيق" onclick='toggleHide(${JSON.stringify(g)})'>${isHid(g)?"🙈":"👁"}</button>
+        <button title="نقل إلى مجلد (جزء)" onclick='moveFolderTo(${JSON.stringify(g)})'>📦</button>
         <button title="تقديم" onclick='moveFolder(${JSON.stringify(g)},-1)'>▲</button>
         <button title="تعديل" onclick='folderModal(${JSON.stringify(g)})'>✏️</button>
         <button title="حذف" onclick='delFolder(${JSON.stringify(g)})'>🗑</button>
@@ -162,6 +163,7 @@ function renderItems(){
   <div class="crumb"><button class="btn s" onclick="folder=null;render()">→ رجوع</button>
     <h2>📁 ${esc(folder)} <span class="tag">${l.length}</span></h2>
     <button class="btn s" onclick='folderModal(${JSON.stringify(folder)})'>✏️ تعديل المجلد</button>
+    <button class="btn s" onclick='moveFolderTo(${JSON.stringify(folder)})'>📦 نقل إلى مجلد</button>
     <button class="btn s" onclick="ytModal()">▶ جلب من يوتيوب</button>
     <button class="btn s" onclick="autoNames()">🏷 أسماء تلقائية</button>
     <button class="btn s p" onclick="itemModal()">＋ إضافة عنصر</button></div>
@@ -187,6 +189,20 @@ function pick(i,on){on?picked.add(i):picked.delete(i);renderItems()}
 function pickAll(on){picked.clear();if(on)cfg.channels.forEach((c,i)=>{if(c.section===sec&&c.group===folder)picked.add(i)});renderItems()}
 
 /* ---------- مجلدات ---------- */
+function moveFolderTo(g){
+  const k=g.indexOf(" / "),cur=k>0?g.slice(0,k):"",name=k>0?g.slice(k+3):g;
+  const tops=[...new Set(allFolderNames(sec).map(x=>x.split(" / ")[0]))].filter(t=>t!==g);
+  modal(`<h3>📦 نقل «${esc(name)}» كجزء داخل مجلد</h3>
+   <label>المجلد الرئيسي</label><input id="mp" list="mpl" value="${esc(cur)}" placeholder="اختر أو اكتب اسماً جديداً"><datalist id="mpl">${tops.map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
+   <label>اسم الجزء</label><input id="mn" value="${esc(name)}" placeholder="مثال: الجزء 1">
+   <p style="color:var(--mut);font-size:13px;margin-top:8px">اترك «المجلد الرئيسي» فارغاً لإخراجه مجلداً مستقلاً.</p>
+   <div class="row"><button class="btn" onclick="closeM()">إلغاء</button><button class="btn p" id="ok">نقل</button></div>`);
+  $("#ok").onclick=()=>{const p=clean($("#mp").value).replace(/\//g,"-"),n=clean($("#mn").value).replace(/\//g,"-")||name,to=p?p+" / "+n:n;
+    if(to!==g&&allFolderNames(sec).includes(to)&&!confirm("يوجد مجلد بنفس الاسم — دمجهما؟"))return;
+    cfg.channels.forEach(c=>{if(c.section===sec&&c.group===g)c.group=to});
+    if(isHid(g)){toggleHide(g)}
+    if(folder===g)folder=to;par=p||null;closeM();mark();render();toast(p?"✅ نُقل إلى «"+p+"»":"✅ صار مجلداً مستقلاً")};
+}
 function renameParent(p){const n=clean(prompt("الاسم الجديد للمجلد",p)||"");if(!n||n===p)return;
   cfg.channels.forEach(c=>{if(c.section===sec&&c.group.startsWith(p+" / "))c.group=n+c.group.slice(p.length)});if(par===p)par=n;mark();render();toast("تم تغيير الاسم")}
 function folderModal(g,inPar){
