@@ -566,8 +566,9 @@ class PlayerActivity : AppCompatActivity() {
         val atLive = p.isCurrentMediaItemLive && dur != androidx.media3.common.C.TIME_UNSET && target >= dur - 3000
         if (atLive) p.seekToDefaultPosition() else p.seekTo(target)
         val behind = if (p.isCurrentMediaItemLive && dur != androidx.media3.common.C.TIME_UNSET) ((dur - target) / 1000).coerceAtLeast(0) else 0
-        Toast.makeText(this, (if (sec < 0) "⏪ " else "⏩ ") + "${kotlin.math.abs(sec)} ث" + if (atLive) "  •  🔴 مباشر" else if (behind > 0) "  •  متأخر $behind ث" else "", Toast.LENGTH_SHORT).show()
+        seekToast?.cancel(); seekToast = Toast.makeText(this, (if (sec < 0) "⏪ " else "⏩ ") + "${kotlin.math.abs(sec)} ث" + if (atLive) "  •  🔴 مباشر" else if (behind > 0) "  •  متأخر $behind ث" else "", Toast.LENGTH_SHORT).also { it.show() }
     }
+    private var seekToast: Toast? = null
 
     private fun nextAudio() {
         val p = player ?: return

@@ -119,9 +119,9 @@ class ListActivity : AppCompatActivity() {
         val last = Repo.getStr(this, "lastGrp_$section")
         curGroup = when { groups.any { it.first == last } -> last; groups.any { it.first == "سوريا" } -> "سوريا"; groups.isNotEmpty() -> groups[0].first; else -> "" }
         Repo.groupLabel(this, curGroup).let { l -> val k = l.indexOf(" / "); openParent = if (k > 0) l.substring(0, k).trim() else "" }
-        gAdapter.notifyDataSetChanged()
+        run { refreshRows(); gAdapter.notifyDataSetChanged() }
         renderChannels(true)
-        gList.post { gList.scrollToPosition(maxOf(0, gRows().indexOfFirst { it.key == curGroup })) }
+        gList.post { gList.scrollToPosition(maxOf(0, rows.indexOfFirst { it.key == curGroup })) }
     }
 
     private var sq = ""; private var found: List<Ch> = emptyList()
@@ -136,7 +136,7 @@ class ListActivity : AppCompatActivity() {
         if (q.isEmpty()) { sq = ""; found = emptyList() }
         shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup) else found
         epMode = section == "series" && q.isEmpty() && shown.size > 0 && shown.none { it.url.startsWith("xtseries:") }
-        if (epMode && Repo.custom(this).corder[curGroup].isNullOrEmpty()) shown = shown.sortedBy { epNum(it.name) ?: Int.MAX_VALUE }
+        if (epMode && Repo.custom(this).corder[curGroup].isNullOrEmpty()) shown = shown.map { it to (epNum(it.name) ?: Int.MAX_VALUE) }.sortedBy { it.second }.map { it.first }
         if (section == "live" || section == "radio") { val idsNow = shown.take(40).map { it.url }
             LinkCheck.check(idsNow) { u -> runOnUiThread { val i = shown.indexOfFirst { it.url == u }; if (i >= 0) cAdapter.notifyItemChanged(i) } }
         }
@@ -147,7 +147,7 @@ class ListActivity : AppCompatActivity() {
         sub.text = "$secTitle | كل القنوات ${all.count { !it.virt && it.group in gs }}"
         favSet = Repo.getArr(this, "favs").let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("url") }.toSet() }
         cAdapter.notifyDataSetChanged()
-        gAdapter.notifyDataSetChanged()
+        run { refreshRows(); gAdapter.notifyDataSetChanged() }
         Repo.putStr(this, "lastGrp_$section", curGroup)
         if (restoreFocus) {
             val lu = Repo.getStr(this, "lastUrl_$section"); val i = shown.indexOfFirst { it.url == lu }.coerceAtLeast(0)
@@ -159,7 +159,8 @@ class ListActivity : AppCompatActivity() {
 
     private var epMode = false
     /** Episode number from the name: after «الحلقة/حلقة/ep», otherwise the first number. */
-    private fun epNum(n: String): Int? = (Regex("(?:الحلق[ةه]ات?|حلق[ةه]|ep(?:isode)?\\.?)\\s*#?\\s*(\\d{1,4})", RegexOption.IGNORE_CASE).find(n) ?: Regex("(\\d{1,4})").find(n))?.groupValues?.get(1)?.toIntOrNull()
+    private val EP_RE = Regex("(?:الحلق[ةه]ات?|حلق[ةه]|ep(?:isode)?\\.?)\\s*#?\\s*(\\d{1,4})", RegexOption.IGNORE_CASE); private val NUM_RE = Regex("(\\d{1,4})")
+    private fun epNum(n: String): Int? = (EP_RE.find(n) ?: NUM_RE.find(n))?.groupValues?.get(1)?.toIntOrNull()
     private fun label(i: Int, c: Ch) = if (epMode) "الحلقة ${i + 1}" else c.clean
     private fun resumeFrac(u: String): Float { val sp = getSharedPreferences("resume", MODE_PRIVATE); val p = sp.getLong(u, 0L); val d = sp.getLong("$u#d", 0L); return if (p > 0 && d > 0) (p.toFloat() / d).coerceIn(0.02f, 1f) else 0f }
     private fun prefetch() {
@@ -280,7 +281,7 @@ class ListActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle(t).setView(et).setPositiveButton("حفظ") { _, _ -> ok(et.text.toString().trim()) }.setNegativeButton("إلغاء", null).show()
     }
 
-    private fun focusCurGroup() { val i = gRows().indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i)
+    private fun focusCurGroup() { val i = rows.indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i)
         gList.postDelayed({ (gList.findViewHolderForAdapterPosition(i)?.itemView ?: gList.getChildAt(0))?.requestFocus() }, 60) }
     // ---------- keys ----------
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
@@ -294,7 +295,7 @@ class ListActivity : AppCompatActivity() {
         if (inGrid && e.keyCode == KeyEvent.KEYCODE_BACK) return true
         if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 3) {
             when (e.keyCode) {
-                KeyEvent.KEYCODE_DPAD_RIGHT -> { val i = gRows().indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 60); return true }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> { val i = rows.indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 60); return true }
                 KeyEvent.KEYCODE_DPAD_UP -> { val inG = currentFocus?.parent == gList; val rv = if (inG) gList else cGrid; rv.scrollToPosition(0); rv.postDelayed({ rv.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus() }, 60); return true }
             }
         }
@@ -311,7 +312,7 @@ class ListActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume(); Presence.channel = ""
         if (::cGrid.isInitialized) { cGrid.removeCallbacks(syncTick); cGrid.postDelayed(syncTick, 15_000) }
-        if (MainActivity.openGroups) { MainActivity.openGroups = false; val i = gRows().indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 120) }
+        if (MainActivity.openGroups) { MainActivity.openGroups = false; val i = rows.indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 120) }
         else if (::cGrid.isInitialized && section in listOf("recent", "favorites", "top")) load()
         else if (::cGrid.isInitialized) cAdapter.notifyDataSetChanged()   // update «watched» bars
     }
@@ -321,18 +322,21 @@ class ListActivity : AppCompatActivity() {
     private data class GRow(val key: String, val label: String, val n: Int, val parent: String, val child: Boolean)
     private var openParent = ""
     private fun gRows(): List<GRow> {
-        val out = ArrayList<GRow>(); val seen = HashSet<String>()
-        groups.forEach { (g, n) ->
-            val lab = Repo.groupLabel(this, g); val k = lab.indexOf(" / ")
+        val labs = groups.map { (g, n) -> Triple(g, Repo.groupLabel(this, g), n) }
+        val sums = HashMap<String, Int>()
+        labs.forEach { (_, lab, n) -> val k = lab.indexOf(" / "); if (k > 0) { val p = lab.substring(0, k).trim(); sums[p] = (sums[p] ?: 0) + n } }
+        val out = ArrayList<GRow>(labs.size); val seen = HashSet<String>()
+        labs.forEach { (g, lab, n) -> val k = lab.indexOf(" / ")
             if (k > 0) { val par = lab.substring(0, k).trim()
-                if (seen.add(par)) out.add(GRow("P:$par", par, groups.filter { Repo.groupLabel(this, it.first).startsWith("$par / ") }.sumOf { it.second }, par, false))
+                if (seen.add(par)) out.add(GRow("P:$par", par, sums[par] ?: 0, par, false))
                 if (openParent == par) out.add(GRow(g, lab.substring(k + 3).trim(), n, par, true))
             } else out.add(GRow(g, lab, n, "", false)) }
         return out
     }
     private var rows: List<GRow> = emptyList()
+    private fun refreshRows() { rows = gRows() }
     inner class GAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-        override fun getItemCount(): Int { rows = gRows(); return rows.size }
+        override fun getItemCount() = rows.size
         override fun onCreateViewHolder(p: ViewGroup, t: Int): RecyclerView.ViewHolder {
             val v = Ui.row(p.context).apply {
                 isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -354,7 +358,7 @@ class ListActivity : AppCompatActivity() {
             if (isPar) { v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
                 v.setOnClickListener { openParent = if (openParent == r.parent) "" else r.parent
                     if (openParent.isNotEmpty()) groups.firstOrNull { Repo.groupLabel(this@ListActivity, it.first).startsWith(r.parent + " / ") }?.let { curGroup = it.first; search.setText(""); renderChannels(false) }
-                    notifyDataSetChanged() }
+                    refreshRows(); notifyDataSetChanged() }
                 v.setOnLongClickListener(null); return }
             v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
             v.setOnClickListener { curGroup = g; search.setText(""); renderChannels(false); cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 80) }
