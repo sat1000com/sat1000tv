@@ -315,6 +315,7 @@ class ListActivity : AppCompatActivity() {
     override fun onStop() { super.onStop(); try { coil.Coil.imageLoader(this).memoryCache?.clear() } catch (_: Throwable) {} }
     override fun onResume() {
         super.onResume(); Presence.channel = ""
+        AutoSync.poke()   // one tiny check when you come back to the list — no checks while you browse or watch
         if (::cGrid.isInitialized) { cGrid.removeCallbacks(syncTick); cGrid.postDelayed(syncTick, 15_000) }
         if (MainActivity.openGroups) { MainActivity.openGroups = false; val i = rows.indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 120) }
         else if (::cGrid.isInitialized && section in listOf("recent", "favorites", "top")) load()

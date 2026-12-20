@@ -17,7 +17,7 @@ object AutoSync {
     private var app: Context? = null; private var on = false
     private val tick = object : Runnable { override fun run() {
         val c = app ?: return
-        if (paused) { h.postDelayed(this, 120_000); return }
+        if (paused) return
         Thread {
             // cheap check first: only download config.json when the server copy changed
             val stamp = try { val u = java.net.URL(Repo.getStr(c, "cfgUrl").ifEmpty { Repo.DEF_CFG }); val con = u.openConnection() as java.net.HttpURLConnection
@@ -30,12 +30,13 @@ object AutoSync {
             val after = Repo.cfg.optJSONObject("custom")?.toString().orEmpty() + Repo.cfg.optJSONObject("ui")?.toString().orEmpty() + Repo.sp(c).getString("srcSig", "")
             if (before != after) { Repo.invalidateCustom(); version++ }
         }.start()
-        h.postDelayed(this, 120_000)
     } }
+    /** no timer: asked only when a list screen is opened again (after you saved something it shows the new items) */
+    fun poke() { if (on) { h.removeCallbacks(tick); h.postDelayed(tick, 1500) } }
     /** Each time the app is opened (new start after closing): download the channel lists fresh, once. */
     fun start(c: Context) {
         app = c.applicationContext; if (on) return; on = true
-        h.removeCallbacks(tick); h.postDelayed(tick, 120_000)   // keep the lists live: new episodes appear without restarting
+
         Thread { try { if (Repo.refresh(c.applicationContext, true)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {} }.start()
     }
     fun stop() { on = false; h.removeCallbacks(tick) }
