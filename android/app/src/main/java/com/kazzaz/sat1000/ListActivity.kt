@@ -394,7 +394,7 @@ class ListActivity : AppCompatActivity() {
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) {
             val r = rows.getOrNull(i) ?: return; val g = r.key; val n = r.n; val v = h.itemView as LinearLayout
             val isPar = g.startsWith("P:")
-            v.findViewById<TextView>(1).text = when { isPar -> if (openParent == r.parent) "📂" else "📁"; r.child -> "   ▸"; else -> Repo.FLAGS[g] ?: if (section == "series" || section == "movies") "📁" else "📺" }
+            v.findViewById<TextView>(1).text = when { isPar -> if (openParent == r.parent) "📂" else "📁"; r.child -> "   ▸"; else -> Repo.FLAGS[g] ?: if (section == "series" || section == "movies" || section == "radio") "📁" else "📺" }
             v.findViewById<TextView>(2).text = if (r.child) r.label else Ui.stretch(r.label, 7)
             v.findViewById<TextView>(3).text = n.toString()
             val sel = if (isPar) Repo.groupLabel(v.context, curGroup).startsWith(r.parent + " / ") else g == curGroup
