@@ -90,7 +90,7 @@ class ListActivity : AppCompatActivity() {
         body.addView(gList, LinearLayout.LayoutParams(0, -1, gw))   // wider groups list
         val wide = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
         cGrid = RecyclerView(this).apply {
-            layoutManager = GridLayoutManager(context, (if (section == "movies" || section == "series") Design.int(this@ListActivity, "posterCols", 3) else Design.int(this@ListActivity, "gridCols", 3)).coerceIn(1, 8)); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
+            layoutManager = GridLayoutManager(context, if (section == "radio") 1 else (if (section == "movies" || section == "series") Design.int(this@ListActivity, "posterCols", 3) else Design.int(this@ListActivity, "gridCols", 3)).coerceIn(1, 8))); adapter = cAdapter; itemAnimator = null; setHasFixedSize(true)
             setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
         }
         body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 1f - gw).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
@@ -182,6 +182,7 @@ class ListActivity : AppCompatActivity() {
             } }.start()
     }
     private fun play(i: Int) {
+        shown.getOrNull(i)?.let { Repo.putStr(this, "lastPlayed", it.url) }
         val c = shown.getOrNull(i) ?: return
         if (c.url.startsWith("xtseries:")) { openSeries(c); return }
         Repo.recordPlay(this, c); Repo.putStr(this, "lastUrl_$section", c.url)
@@ -385,7 +386,12 @@ class ListActivity : AppCompatActivity() {
                 isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(Ui.dp(context, 12f), Ui.dp(context, 11f), Ui.dp(context, 12f), Ui.dp(context, 11f))
                 addView(Ui.text(context, "", 18f).apply { id = 1 })
-                addView(Ui.text(context, "", 16f, Color.WHITE, true).apply { id = 2; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; typeface = Ui.HEAVY }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 8f) })
+                addView(ImageView(context).apply { id = 4; visibility = View.GONE; scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
+                    background = Ui.round(0xFF1A1150.toInt(), Ui.dp(context, 26f).toFloat(), Ui.GOLD, Ui.dp(context, 2f)) }, LinearLayout.LayoutParams(Ui.dp(context, 52f), Ui.dp(context, 52f)))
+                val col = Ui.row(context, true)
+                col.addView(Ui.text(context, "", 16f, Color.WHITE, true).apply { id = 2; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; typeface = Ui.HEAVY })
+                col.addView(Ui.text(context, "", 13f, 0xFFB9B3E0.toInt()).apply { id = 5; visibility = View.GONE })
+                addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(context, 10f) })
                 addView(Ui.pill(context, "", Ui.GOLD).apply { id = 3 })
                 layoutParams = RecyclerView.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(context, 6f) }
             }
@@ -397,6 +403,14 @@ class ListActivity : AppCompatActivity() {
             v.findViewById<TextView>(1).text = when { isPar -> if (openParent == r.parent) "📂" else "📁"; r.child -> "   ▸"; else -> Repo.FLAGS[g] ?: if (section == "series" || section == "movies" || section == "radio") "📁" else "📺" }
             v.findViewById<TextView>(2).text = if (r.child) r.label else Ui.stretch(r.label, 7)
             v.findViewById<TextView>(3).text = n.toString()
+            val av = v.findViewById<ImageView>(4); val sub = v.findViewById<TextView>(5)
+            if (section == "radio" && !isPar) {   // طرب: singer photo + «N أغنية»
+                v.findViewById<TextView>(1).visibility = View.GONE; av.visibility = View.VISIBLE
+                val f = all.firstOrNull { it.group == g }; val pic = f?.let { it.logo.ifEmpty { YouTube.thumb(it.url) } }.orEmpty()
+                if (pic.startsWith("http")) av.load(pic) { crossfade(false); size(160) } else av.setImageDrawable(null)
+                sub.visibility = View.VISIBLE; sub.text = "$n أغنية • طرب"
+                v.findViewById<TextView>(2).text = r.label.replace(RE_GRP, " ").trim()
+            } else { v.findViewById<TextView>(1).visibility = View.VISIBLE; av.visibility = View.GONE; sub.visibility = View.GONE }
             val sel = if (isPar) Repo.groupLabel(v.context, curGroup).startsWith(r.parent + " / ") else g == curGroup
             if (isPar) { v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
                 v.setOnClickListener { pickPart(r.parent) }
@@ -447,7 +461,7 @@ class ListActivity : AppCompatActivity() {
                 // movies / series: square cards (height = width of one column)
                 val cols = ((p as? RecyclerView)?.layoutManager as? GridLayoutManager)?.spanCount ?: 4
                 val sq = if (p.width > 0) p.width / cols - d(12f) else d(160f)
-                layoutParams = RecyclerView.LayoutParams(-1, if (poster) sq + d(CAP) else if (txt) d(118f * cs) else d(215f * cs)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
+                layoutParams = RecyclerView.LayoutParams(-1, if (poster) sq + d(CAP) else if (txt) d(66f) else d(215f * cs)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
                 clipToOutline = true
             }
             val sqH = run { val cols = ((p as? RecyclerView)?.layoutManager as? GridLayoutManager)?.spanCount ?: 4; if (p.width > 0) p.width / cols - d(12f) else d(160f) }
@@ -458,18 +472,26 @@ class ListActivity : AppCompatActivity() {
             val img = ImageView(ctx).apply { id = 11
                 if (poster) { scaleType = ImageView.ScaleType.CENTER_CROP; setPadding(0, 0, 0, 0) } else { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(d(18f), d(16f), d(18f), d(6f)) } }
             card.addView(img, FrameLayout.LayoutParams(-1, imgH))
-            val bottom = Ui.row(ctx, true).apply { gravity = Gravity.CENTER; setPadding(d(8f), 0, d(8f), 0)
+            val bottom = (if (txt) Ui.row(ctx).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL } else Ui.row(ctx, true)).apply { gravity = Gravity.CENTER_VERTICAL or if (txt) Gravity.START else Gravity.CENTER_HORIZONTAL; setPadding(d(if (txt) 18f else 8f), 0, d(if (txt) 14f else 8f), 0)
                 // films / series: the name sits UNDER the poster on a dark-gold strip, short and bold
-                if (poster) background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1C1548.toInt(), 0xFF0B0828.toInt())) else setPadding(d(6f), 0, d(6f), d(8f)) }
+                if (poster) background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1C1548.toInt(), 0xFF0B0828.toInt())) else if (!txt) setPadding(d(6f), 0, d(6f), d(8f)) }
+            if (txt) bottom.addView(Ui.text(ctx, "", 22f, 0xFF4ADE80.toInt(), true).apply { id = 20; typeface = Ui.HEAVY; minWidth = d(44f) })
             if (txt) card.background = Ui.focusBg(ctx, 0xFF1E165A.toInt(), 0x66D9B44A, acc, d(14f).toFloat())
-            bottom.addView(Ui.text(ctx, "", (if (poster) 18f else if (txt) 23f else Design.dbl(ctx, "nameSize", 17.0).toFloat()), if (poster || txt) 0xFFFFE7A3.toInt() else Color.WHITE, true).apply { id = 12; maxLines = if (poster) 1 else if (txt) 2 else 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f)
-                if (poster) setShadowLayer(6f, 0f, 2f, 0xFF000000.toInt()) })
-            val tags = Ui.row(ctx).apply { gravity = Gravity.CENTER }
+            bottom.addView(Ui.text(ctx, "", (if (poster) 18f else if (txt) 23f else Design.dbl(ctx, "nameSize", 17.0).toFloat()), if (poster || txt) 0xFFFFE7A3.toInt() else Color.WHITE, true).apply { id = 12; maxLines = if (poster || txt) 1 else 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = if (txt) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER; setLineSpacing(0f, 0.95f)
+                if (poster) setShadowLayer(6f, 0f, 2f, 0xFF000000.toInt()); if (txt) setTextColor(Color.WHITE) })
+            if (txt) {
+                bottom.addView(Ui.text(ctx, "", 17f, 0xFF9CA3C7.toInt()).apply { id = 21; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = d(12f) })
+                bottom.addView(Ui.text(ctx, "▶ تشغيل", 15f, 0xFF9CA3C7.toInt()).apply { id = 25 })
+                bottom.addView(Ui.text(ctx, "🪕", 24f).apply { id = 23; setPadding(d(14f), 0, d(10f), 0) })
+                bottom.addView(Ui.text(ctx, "ıllıllıIllıllı", 18f, 0x66D9B44A).apply { id = 22 })
+                bottom.addView(Ui.text(ctx, "▶", 18f, Ui.GOLD, true).apply { id = 24; gravity = Gravity.CENTER; background = Ui.round(0x33FFFFFF, d(22f).toFloat()) }, LinearLayout.LayoutParams(d(44f), d(44f)).apply { marginStart = d(10f) })
+            }
+            val tags = Ui.row(ctx).apply { gravity = Gravity.CENTER; if (txt) visibility = View.GONE }
             tags.addView(Ui.pill(ctx, "", Ui.GOLD).apply { id = 13 })
             tags.addView(Ui.text(ctx, "", 11f, 0xFFFF5A6A.toInt(), true).apply { id = 14; visibility = View.GONE })   // «مباشر» removed
             tags.addView(Ui.text(ctx, "", 13f, Ui.GOLD).apply { id = 15 })
             bottom.addView(tags)
-            card.addView(bottom, FrameLayout.LayoutParams(-1, if (poster) d(CAP) else -2, if (txt) Gravity.CENTER else Gravity.BOTTOM))
+            card.addView(bottom, FrameLayout.LayoutParams(-1, if (poster) d(CAP) else if (txt) -1 else -2, if (txt) Gravity.CENTER else Gravity.BOTTOM))
             if (poster) card.addView(View(ctx).apply { setBackgroundColor(Ui.GOLD) }, FrameLayout.LayoutParams(-1, d(2f), Gravity.BOTTOM).apply { bottomMargin = d(CAP) })
             // red bar = how much of this film / episode was watched (continues from there)
             val bar = android.widget.LinearLayout(ctx).apply { id = 18; visibility = View.GONE; setBackgroundColor(0x66FFFFFF)
@@ -492,6 +514,14 @@ class ListActivity : AppCompatActivity() {
             val pic = if (txt) "" else c.logo.ifEmpty { Epg.item(c.url)?.optString("poster") ?: "" }.ifEmpty { YouTube.thumb(c.url) }.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
             v.findViewById<TextView>(12).apply { text = if (epMode) label(i, c) else if (section == "movies" || section == "radio") shortTitle(c.clean, Repo.groupLabel(this@ListActivity, c.group).substringAfter(" / ")) else label(i, c); typeface = Ui.HEAVY }
+            if (txt) {
+                v.findViewById<TextView>(20)?.text = String.format(java.util.Locale.US, "%02d", i + 1)
+                v.findViewById<TextView>(21)?.text = "•  " + Repo.groupLabel(this@ListActivity, c.group).substringAfterLast(" / ").replace(RE_GRP, " ").trim()
+                val playing = Repo.getStr(this@ListActivity, "lastPlayed") == c.url
+                v.findViewById<TextView>(23)?.text = if (playing) "🟢" else "🪕"
+                v.findViewById<TextView>(20)?.setTextColor(if (playing) 0xFF4ADE80.toInt() else Ui.GOLD)
+                val fr2 = resumeFrac(c.url); v.findViewById<TextView>(25)?.text = if (fr2 > 0f) "⏵ أكمل ${(fr2 * 100).toInt()}%" else ""
+            }
             val fr = if (section == "live") 0f else resumeFrac(c.url)
             v.findViewById<View>(18).visibility = if (fr > 0f) View.VISIBLE else View.GONE
             v.findViewById<View>(19).layoutParams = (v.findViewById<View>(19).layoutParams as android.widget.LinearLayout.LayoutParams).apply { weight = fr }
