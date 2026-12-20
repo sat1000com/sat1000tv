@@ -410,21 +410,28 @@ class ListActivity : AppCompatActivity() {
     private val CAP = 46f
     /** Short film name: «فيلم بخيت وعديلة كامل HD | عادل إمام» → «بخيت وعديلة». */
     private val ACTORS = listOf("عادل إمام","عادل امام","عادل أمام","الزعيم","محمد سعد","اللمبي","أحمد حلمي","احمد حلمي","محمد هنيدي","أحمد السقا","احمد السقا","أحمد مكي","احمد مكي","يسرا","ليلى علوي","ليلي علوي","شيريهان","شيرين","سعاد حسني","نور الشريف","محمود عبد العزيز","فريد شوقي","إسماعيل ياسين","اسماعيل ياسين","دريد لحام","ياسر العظمة","أيمن زيدان","باسم ياخور","عمرو دياب","هاني رمزي","كريم عبد العزيز","أحمد عز","احمد عز","منى زكي","نيللي كريم","هند صبري","لبلبة","سمير غانم","يونس شلبي","سعيد صالح","رشدي أباظة","رشدي اباظة","عبد الحليم حافظ","عبد الكريم حمدان","صباح فخري","أم كلثوم","ام كلثوم","فيروز","وديع الصافي","جورج وسوف","ميادة الحناوي","كاظم الساهر","محمد عبده","عمرو دياب","ناظم الغزالي","صباح","وردة","نجاة","عبد الوهاب","ملحم بركات","راغب علامة","وائل كفوري","نانسي عجرم","حسين الجسمي")
-    private fun shortTitle(n: String, group: String = ""): String {
-        var t = n
-        // no actor names: the folder name (usually the star) + well-known stars
-        (listOf(group.trim(), group.replace(Regex("\\s*(طرب|أغاني|اغاني|حفلات)\\s*"), " ").trim()) + ACTORS).filter { it.length > 2 }.forEach { a -> t = t.replace(Regex("(^|\\s|و)" + Regex.escape(a) + "(?=\\s|$|[^\\p{L}])"), " ") }
-        t = t.replace(Regex("#\\S+"), " ").replace(Regex("\\([^)]*\\)|\\[[^]]*]"), " ")
-        t = t.split(Regex("\\s[|\\-–—:]\\s|\\||\\.\\.|…")).firstOrNull { it.isNotBlank() } ?: t
-        t = t.replace(Regex("(?i)\\b(full\\s*movie|hd|fhd|4k|1080p|720p|official)\\b"), " ")
-            .replace(Regex("(فيلم|الفيلم|مسلسل|اغنية|أغنية|حفل|كليب|فيديو كليب|كامل|كاملة|كامله|بجودة\\s*عالية|جودة\\s*عالية|حصريا|حصرياً|بطولة|اونلاين)"), " ")
-            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+    // compiled once (was re-built for every card → slow scrolling)
+    private val titleCache = HashMap<String, String>()
+    private val reCache = HashMap<String, Regex>()
+    private val RE_TAG = Regex("#\\S+"); private val RE_BR = Regex("\\([^)]*\\)|\\[[^]]*]")
+    private val RE_SPLIT = Regex("\\s[|\\-–—:]\\s|\\||\\.\\.|…")
+    private val RE_EN = Regex("(?i)\\b(full\\s*movie|hd|fhd|4k|1080p|720p|official)\\b")
+    private val RE_AR = Regex("(فيلم|الفيلم|مسلسل|اغنية|أغنية|حفل|كليب|فيديو كليب|كامل|كاملة|كامله|بجودة\\s*عالية|جودة\\s*عالية|حصريا|حصرياً|بطولة|اونلاين)")
+    private val RE_SYM = Regex("[^\\p{L}\\p{N}\\s]"); private val RE_WS = Regex("\\s+"); private val RE_GRP = Regex("\\s*(طرب|أغاني|اغاني|حفلات)\\s*")
+    private fun namesRe(group: String): Regex = reCache.getOrPut(group) {
+        val names = (listOf(group.trim(), group.replace(RE_GRP, " ").trim()) + ACTORS).filter { it.length > 2 }.distinct().sortedByDescending { it.length }
+        Regex("(^|\\s|و)(" + names.joinToString("|") { Regex.escape(it) } + ")(?=\\s|$|[^\\p{L}])") }
+    private fun shortTitle(n: String, group: String = ""): String = titleCache.getOrPut(group + "\u0001" + n) {
+        var t = n.replace(namesRe(group), " ")
+        t = t.replace(RE_TAG, " ").replace(RE_BR, " ")
+        t = t.split(RE_SPLIT).firstOrNull { it.isNotBlank() } ?: t
+        t = t.replace(RE_EN, " ").replace(RE_AR, " ").replace(RE_SYM, " ").replace(RE_WS, " ").trim()
         val stop = setOf("و","في","مع","من","عن","على","علي","الى","إلى","ضد","يا","بين")
         var w = t.split(" ").filter { it.isNotEmpty() && it != "و" }
         while (w.isNotEmpty() && w.first() in stop) w = w.drop(1)
         if (w.size > 3) w = w.take(3)
         while (w.size > 1 && w.last() in stop) w = w.dropLast(1)
-        return w.joinToString(" ").ifEmpty { n }
+        w.joinToString(" ").ifEmpty { n }
     }
     inner class CAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val poster get() = section == "movies" || section == "series" || section == "radio"
@@ -490,7 +497,7 @@ class ListActivity : AppCompatActivity() {
             Ui.gone(v.findViewById(14), section != "live")
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
             // link status dot: grey = checking, green = works, red = not answering (checked as each card appears)
-            if ((section == "live" || section == "radio") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
+            if ((section == "live" || section == "radio") && !c.url.contains("youtu") && !c.url.startsWith("ytlist:") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
             v.findViewById<View>(17).apply { val st = LinkCheck.state(c.url); visibility = if (c.url.startsWith("xtseries:")) View.GONE else View.VISIBLE
                 background = Ui.round(when (st) { true -> 0xFF22C55E.toInt(); false -> 0xFFEF4444.toInt(); else -> 0xFF6B7280.toInt() }, Ui.dp(this@ListActivity, 7f).toFloat(), 0xFF0B1020.toInt(), Ui.dp(this@ListActivity, 2f)) }
             val on = sel?.contains(c.url) == true
