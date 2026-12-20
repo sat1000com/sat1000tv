@@ -11,10 +11,13 @@ import android.os.Looper
 object AutoSync {
     @Volatile var version = 0; private set
     @Volatile private var lastStamp = ""
+    /** true while a film / channel plays: no background work at all, everything for the picture */
+    @Volatile var paused = false
     private val h = Handler(Looper.getMainLooper())
     private var app: Context? = null; private var on = false
     private val tick = object : Runnable { override fun run() {
         val c = app ?: return
+        if (paused) { h.postDelayed(this, 120_000); return }
         Thread {
             // cheap check first: only download config.json when the server copy changed
             val stamp = try { val u = java.net.URL(Repo.getStr(c, "cfgUrl").ifEmpty { Repo.DEF_CFG }); val con = u.openConnection() as java.net.HttpURLConnection

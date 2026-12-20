@@ -704,11 +704,11 @@ class PlayerActivity : AppCompatActivity() {
                 .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, audio).build() }
         else fgParams?.let { p.trackSelectionParameters = it; fgParams = null }
     }
-    override fun onStop() { super.onStop(); savePos()
+    override fun onStop() { super.onStop(); AutoSync.paused = false; savePos()
         if (isFinishing || (!bgEnabled() && !inPip())) player?.pause()
         else if (player?.playWhenReady == true) { lowData(true, !inPip()); if (!inPip()) radioOn(); KeepAlive.start(this, list.getOrNull(idx)?.name ?: "") }  // keep the stream alive in the background (lowest quality)
     }
-    override fun onStart() { super.onStart(); KeepAlive.stop(this); if (!inPip()) lowData(false); if (radio) { radio = false; playCurrent() } else player?.play() }
+    override fun onStart() { super.onStart(); AutoSync.paused = true; LinkCheck.cancelAll(); KeepAlive.stop(this); if (!inPip()) lowData(false); if (radio) { radio = false; playCurrent() } else player?.play() }
 
     // ---------- radio via own server (panel: radioUrl + radioKey): the server strips the video, phone gets ~24 kbps audio ----------
     private var radio = false

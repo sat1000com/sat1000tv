@@ -10,10 +10,12 @@ object LinkCheck {
     private val res = ConcurrentHashMap<String, Pair<Boolean, Long>>()   // url -> (ok, time)
     private val pending = ConcurrentHashMap.newKeySet<String>()
     // newest requests first (the cards on screen now), 10 at a time
-    private val pool = java.util.concurrent.ThreadPoolExecutor(10, 10, 30, java.util.concurrent.TimeUnit.SECONDS,
+    private val pool = java.util.concurrent.ThreadPoolExecutor(4, 4, 30, java.util.concurrent.TimeUnit.SECONDS,
         object : java.util.concurrent.LinkedBlockingDeque<Runnable>() { override fun offer(e: Runnable) = offerFirst(e) })
     /** null = not checked yet, true = works, false = does not answer */
     fun state(u: String): Boolean? = res[u]?.takeIf { System.currentTimeMillis() - it.second < 10 * 60_000 }?.first
+    /** leaving a section: drop every check still waiting (isolation — no work for screens you left) */
+    fun cancelAll() { pool.queue.clear(); pending.clear() }
     fun check(urls: List<String>, done: (String) -> Unit) {
         for (u in urls) {
             if (state(u) != null || u.startsWith("xtseries:") || !pending.add(u)) continue

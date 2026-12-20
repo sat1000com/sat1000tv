@@ -310,7 +310,9 @@ class ListActivity : AppCompatActivity() {
     private val syncTick = object : Runnable { override fun run() {
         if (AutoSync.version != syncVer && sel == null && search.text.isNullOrEmpty()) { syncVer = AutoSync.version; load() }
         cGrid.postDelayed(this, 15_000) } }
-    override fun onPause() { super.onPause(); if (::cGrid.isInitialized) cGrid.removeCallbacks(syncTick) }
+    override fun onPause() { super.onPause(); if (::cGrid.isInitialized) cGrid.removeCallbacks(syncTick); LinkCheck.cancelAll() }
+    // isolation: a section you left keeps nothing in memory (pictures are reloaded from disk when you come back)
+    override fun onStop() { super.onStop(); try { coil.Coil.imageLoader(this).memoryCache?.clear() } catch (_: Throwable) {} }
     override fun onResume() {
         super.onResume(); Presence.channel = ""
         if (::cGrid.isInitialized) { cGrid.removeCallbacks(syncTick); cGrid.postDelayed(syncTick, 15_000) }
