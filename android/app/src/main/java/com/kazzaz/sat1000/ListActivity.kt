@@ -118,9 +118,10 @@ class ListActivity : AppCompatActivity() {
         if (intent.getBooleanExtra("search", false)) search.postDelayed({ search.requestFocus(); (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(search, 0) }, 300)
         val last = Repo.getStr(this, "lastGrp_$section")
         curGroup = when { groups.any { it.first == last } -> last; groups.any { it.first == "سوريا" } -> "سوريا"; groups.isNotEmpty() -> groups[0].first; else -> "" }
+        Repo.groupLabel(this, curGroup).let { l -> val k = l.indexOf(" / "); openParent = if (k > 0) l.substring(0, k).trim() else "" }
         gAdapter.notifyDataSetChanged()
         renderChannels(true)
-        gList.post { gList.scrollToPosition(maxOf(0, groups.indexOfFirst { it.first == curGroup })) }
+        gList.post { gList.scrollToPosition(maxOf(0, gRows().indexOfFirst { it.key == curGroup })) }
     }
 
     private var sq = ""; private var found: List<Ch> = emptyList()
@@ -279,7 +280,7 @@ class ListActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle(t).setView(et).setPositiveButton("حفظ") { _, _ -> ok(et.text.toString().trim()) }.setNegativeButton("إلغاء", null).show()
     }
 
-    private fun focusCurGroup() { val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i)
+    private fun focusCurGroup() { val i = gRows().indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i)
         gList.postDelayed({ (gList.findViewHolderForAdapterPosition(i)?.itemView ?: gList.getChildAt(0))?.requestFocus() }, 60) }
     // ---------- keys ----------
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
@@ -293,7 +294,7 @@ class ListActivity : AppCompatActivity() {
         if (inGrid && e.keyCode == KeyEvent.KEYCODE_BACK) return true
         if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 3) {
             when (e.keyCode) {
-                KeyEvent.KEYCODE_DPAD_RIGHT -> { val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 60); return true }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> { val i = gRows().indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 60); return true }
                 KeyEvent.KEYCODE_DPAD_UP -> { val inG = currentFocus?.parent == gList; val rv = if (inG) gList else cGrid; rv.scrollToPosition(0); rv.postDelayed({ rv.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus() }, 60); return true }
             }
         }
@@ -310,14 +311,28 @@ class ListActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume(); Presence.channel = ""
         if (::cGrid.isInitialized) { cGrid.removeCallbacks(syncTick); cGrid.postDelayed(syncTick, 15_000) }
-        if (MainActivity.openGroups) { MainActivity.openGroups = false; val i = groups.indexOfFirst { it.first == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 120) }
+        if (MainActivity.openGroups) { MainActivity.openGroups = false; val i = gRows().indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 120) }
         else if (::cGrid.isInitialized && section in listOf("recent", "favorites", "top")) load()
         else if (::cGrid.isInitialized) cAdapter.notifyDataSetChanged()   // update «watched» bars
     }
 
     // ---------- adapters ----------
+    // folders with parts: a group named «مسلسل / الجزء 2» shows as «مسلسل» with its parts underneath
+    private data class GRow(val key: String, val label: String, val n: Int, val parent: String, val child: Boolean)
+    private var openParent = ""
+    private fun gRows(): List<GRow> {
+        val out = ArrayList<GRow>(); val seen = HashSet<String>()
+        groups.forEach { (g, n) ->
+            val lab = Repo.groupLabel(this, g); val k = lab.indexOf(" / ")
+            if (k > 0) { val par = lab.substring(0, k).trim()
+                if (seen.add(par)) out.add(GRow("P:$par", par, groups.filter { Repo.groupLabel(this, it.first).startsWith("$par / ") }.sumOf { it.second }, par, false))
+                if (openParent == par) out.add(GRow(g, lab.substring(k + 3).trim(), n, par, true))
+            } else out.add(GRow(g, lab, n, "", false)) }
+        return out
+    }
+    private var rows: List<GRow> = emptyList()
     inner class GAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-        override fun getItemCount() = groups.size
+        override fun getItemCount(): Int { rows = gRows(); return rows.size }
         override fun onCreateViewHolder(p: ViewGroup, t: Int): RecyclerView.ViewHolder {
             val v = Ui.row(p.context).apply {
                 isFocusable = true; isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -330,11 +345,17 @@ class ListActivity : AppCompatActivity() {
             return object : RecyclerView.ViewHolder(v) {}
         }
         override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) {
-            val (g, n) = groups[i]; val v = h.itemView as LinearLayout
-            v.findViewById<TextView>(1).text = Repo.FLAGS[g] ?: "📺"
-            v.findViewById<TextView>(2).text = Ui.stretch(Repo.groupLabel(v.context, g), 7)   // Arabic groups only, same length for all
+            val r = rows.getOrNull(i) ?: return; val g = r.key; val n = r.n; val v = h.itemView as LinearLayout
+            val isPar = g.startsWith("P:")
+            v.findViewById<TextView>(1).text = when { isPar -> if (openParent == r.parent) "📂" else "📁"; r.child -> "   ▸"; else -> Repo.FLAGS[g] ?: if (section == "series" || section == "movies") "📁" else "📺" }
+            v.findViewById<TextView>(2).text = if (r.child) r.label else Ui.stretch(r.label, 7)
             v.findViewById<TextView>(3).text = n.toString()
-            val sel = g == curGroup
+            val sel = if (isPar) Repo.groupLabel(v.context, curGroup).startsWith(r.parent + " / ") else g == curGroup
+            if (isPar) { v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
+                v.setOnClickListener { openParent = if (openParent == r.parent) "" else r.parent
+                    if (openParent.isNotEmpty()) groups.firstOrNull { Repo.groupLabel(this@ListActivity, it.first).startsWith(r.parent + " / ") }?.let { curGroup = it.first; search.setText(""); renderChannels(false) }
+                    notifyDataSetChanged() }
+                v.setOnLongClickListener(null); return }
             v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
             v.setOnClickListener { curGroup = g; search.setText(""); renderChannels(false); cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 80) }
             v.setOnLongClickListener { groupMenu(g); true }
