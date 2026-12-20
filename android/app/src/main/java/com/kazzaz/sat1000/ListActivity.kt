@@ -506,7 +506,12 @@ class ListActivity : AppCompatActivity() {
             card.addView(bar, FrameLayout.LayoutParams(-1, d(5f), Gravity.BOTTOM).apply { if (poster) bottomMargin = d(CAP) + d(2f) })
             card.addView(View(ctx).apply { id = 17; background = Ui.round(0xFF6B7280.toInt(), d(7f).toFloat(), 0xFF0B1020.toInt(), d(2f)) }, FrameLayout.LayoutParams(d(14f), d(14f), Gravity.TOP or Gravity.END).apply { setMargins(d(10f), d(10f), d(10f), d(10f)) })
             card.addView(Ui.text(ctx, "✔", 18f, Color.WHITE, true).apply { id = 16; gravity = Gravity.CENTER; visibility = View.GONE; background = Ui.round(0xFF22C55E.toInt(), d(14f).toFloat()) }, FrameLayout.LayoutParams(d(28f), d(28f), Gravity.TOP or Gravity.START).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) })
-            card.setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) 1.05f else 1f).scaleY(if (f) 1.05f else 1f).setDuration(70).start(); if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url) } } }
+            card.setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) 1.05f else 1f).scaleY(if (f) 1.05f else 1f).setDuration(70).start()
+                // focused: the full name scrolls inside the card; unfocused: the short title
+                v.findViewById<TextView>(12)?.let { tv -> val full = tv.getTag(R.id.tag_full) as? String; val short = tv.getTag(R.id.tag_short) as? String
+                    if (full != null && short != null && full != short) { tv.text = if (f) full else short
+                        tv.ellipsize = if (f) android.text.TextUtils.TruncateAt.MARQUEE else android.text.TextUtils.TruncateAt.END
+                        tv.marqueeRepeatLimit = -1; tv.isSingleLine = f || tv.maxLines == 1; tv.isSelected = f } }; if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url) } } }
             return object : RecyclerView.ViewHolder(card) {}
         }
         private fun bindPic(img: ImageView, ini: TextView, u: String) =
@@ -519,7 +524,9 @@ class ListActivity : AppCompatActivity() {
             if (txt) { img.setImageDrawable(null); img.visibility = View.GONE; ini.visibility = View.GONE } else img.visibility = View.VISIBLE
             val pic = if (txt) "" else c.logo.ifEmpty { Epg.item(c.url)?.optString("poster") ?: "" }.ifEmpty { YouTube.thumb(c.url) }.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
-            v.findViewById<TextView>(12).apply { text = if (epMode) label(i, c) else if (section == "movies" || section == "radio") shortTitle(c.clean, Repo.groupLabel(this@ListActivity, c.group).substringAfter(" / ")).ifEmpty { if (section == "radio") "وصلة طربية" else c.clean } else label(i, c); typeface = Ui.HEAVY }
+            v.findViewById<TextView>(12).apply { val shortT: String = if (epMode) label(i, c) else if (section == "movies" || section == "radio") shortTitle(c.clean, Repo.groupLabel(this@ListActivity, c.group).substringAfter(" / ")).ifEmpty { if (section == "radio") "وصلة طربية" else c.clean } else label(i, c)
+                setTag(R.id.tag_short, shortT); setTag(R.id.tag_full, c.clean); isSelected = false; ellipsize = android.text.TextUtils.TruncateAt.END
+                text = if (epMode) label(i, c) else if (section == "movies" || section == "radio") shortTitle(c.clean, Repo.groupLabel(this@ListActivity, c.group).substringAfter(" / ")).ifEmpty { if (section == "radio") "وصلة طربية" else c.clean } else label(i, c); typeface = Ui.HEAVY }
             if (txt) {
                 v.findViewById<TextView>(20)?.text = String.format(java.util.Locale.US, "%02d", i + 1)
                 v.findViewById<TextView>(21)?.text = ""
