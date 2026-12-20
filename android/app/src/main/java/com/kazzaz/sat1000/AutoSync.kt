@@ -20,19 +20,19 @@ object AutoSync {
             val stamp = try { val u = java.net.URL(Repo.getStr(c, "cfgUrl").ifEmpty { Repo.DEF_CFG }); val con = u.openConnection() as java.net.HttpURLConnection
                 con.requestMethod = "HEAD"; con.connectTimeout = 8000; con.readTimeout = 8000; con.setRequestProperty("Cache-Control", "no-cache")
                 (con.getHeaderField("Last-Modified") ?: "") + "|" + (con.getHeaderField("ETag") ?: "") + "|" + con.contentLength.also { con.disconnect() } } catch (_: Exception) { "" }
-            if (stamp.isNotEmpty() && stamp != "||-1" && stamp == lastStamp) return@Thread
+            if (stamp.isEmpty() || stamp == "||-1" || stamp == lastStamp) { if (lastStamp.isEmpty()) lastStamp = stamp; return@Thread }   // unchanged / unknown → nothing to do
             lastStamp = stamp
             val before = Repo.cfg.optJSONObject("custom")?.toString().orEmpty() + Repo.cfg.optJSONObject("ui")?.toString().orEmpty() + Repo.sp(c).getString("srcSig", "")
             try { Repo.refresh(c, false) } catch (_: Throwable) {}
             val after = Repo.cfg.optJSONObject("custom")?.toString().orEmpty() + Repo.cfg.optJSONObject("ui")?.toString().orEmpty() + Repo.sp(c).getString("srcSig", "")
             if (before != after) { Repo.invalidateCustom(); version++ }
         }.start()
-        h.postDelayed(this, 45_000)
+        h.postDelayed(this, 120_000)
     } }
     /** Each time the app is opened (new start after closing): download the channel lists fresh, once. */
     fun start(c: Context) {
         app = c.applicationContext; if (on) return; on = true
-        h.removeCallbacks(tick); h.postDelayed(tick, 45_000)   // keep the lists live: new episodes appear without restarting
+        h.removeCallbacks(tick); h.postDelayed(tick, 120_000)   // keep the lists live: new episodes appear without restarting
         Thread { try { if (Repo.refresh(c.applicationContext, true)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {} }.start()
     }
     fun stop() { on = false; h.removeCallbacks(tick) }
