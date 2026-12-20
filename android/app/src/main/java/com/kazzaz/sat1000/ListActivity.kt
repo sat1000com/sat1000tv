@@ -409,14 +409,22 @@ class ListActivity : AppCompatActivity() {
 
     private val CAP = 46f
     /** Short film name: «فيلم بخيت وعديلة كامل HD | عادل إمام» → «بخيت وعديلة». */
-    private fun shortTitle(n: String): String {
-        var t = n.replace(Regex("#\\S+"), " ").replace(Regex("\\([^)]*\\)|\\[[^]]*]"), " ")
+    private val ACTORS = listOf("عادل إمام","عادل امام","عادل أمام","الزعيم","محمد سعد","اللمبي","أحمد حلمي","احمد حلمي","محمد هنيدي","أحمد السقا","احمد السقا","أحمد مكي","احمد مكي","يسرا","ليلى علوي","ليلي علوي","شيريهان","شيرين","سعاد حسني","نور الشريف","محمود عبد العزيز","فريد شوقي","إسماعيل ياسين","اسماعيل ياسين","دريد لحام","ياسر العظمة","أيمن زيدان","باسم ياخور","عمرو دياب","هاني رمزي","كريم عبد العزيز","أحمد عز","احمد عز","منى زكي","نيللي كريم","هند صبري","لبلبة","سمير غانم","يونس شلبي","سعيد صالح","رشدي أباظة","رشدي اباظة","عبد الحليم حافظ")
+    private fun shortTitle(n: String, group: String = ""): String {
+        var t = n
+        // no actor names: the folder name (usually the star) + well-known stars
+        (listOf(group.trim()) + ACTORS).filter { it.length > 2 }.forEach { a -> t = t.replace(Regex("(^|\\s|و)" + Regex.escape(a) + "(?=\\s|$|[^\\p{L}])"), " ") }
+        t = t.replace(Regex("#\\S+"), " ").replace(Regex("\\([^)]*\\)|\\[[^]]*]"), " ")
         t = t.split(Regex("\\s[|\\-–—:]\\s|\\||\\.\\.|…")).firstOrNull { it.isNotBlank() } ?: t
         t = t.replace(Regex("(?i)\\b(full\\s*movie|hd|fhd|4k|1080p|720p|official)\\b"), " ")
             .replace(Regex("(فيلم|الفيلم|مسلسل|كامل|كاملة|كامله|بجودة\\s*عالية|جودة\\s*عالية|حصريا|حصرياً|بطولة|اونلاين)"), " ")
             .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ").replace(Regex("\\s+"), " ").trim()
-        val w = t.split(" ").filter { it.isNotEmpty() }
-        return (if (w.size > 4) w.take(4).joinToString(" ") else t).ifEmpty { n }
+        val stop = setOf("و","في","مع","من","عن","على","علي","الى","إلى","ضد","يا","بين")
+        var w = t.split(" ").filter { it.isNotEmpty() && it != "و" }
+        while (w.isNotEmpty() && w.first() in stop) w = w.drop(1)
+        if (w.size > 3) w = w.take(3)
+        while (w.size > 1 && w.last() in stop) w = w.dropLast(1)
+        return w.joinToString(" ").ifEmpty { n }
     }
     inner class CAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val poster get() = section == "movies" || section == "series"
@@ -473,7 +481,7 @@ class ListActivity : AppCompatActivity() {
             // picture from the link; if missing, found automatically from the name
             val pic = c.logo.ifEmpty { Epg.item(c.url)?.optString("poster") ?: "" }.ifEmpty { YouTube.thumb(c.url) }.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
-            v.findViewById<TextView>(12).apply { text = if (epMode) label(i, c) else if (section == "movies") shortTitle(c.clean) else label(i, c); typeface = Ui.HEAVY }
+            v.findViewById<TextView>(12).apply { text = if (epMode) label(i, c) else if (section == "movies") shortTitle(c.clean, Repo.groupLabel(this@ListActivity, c.group).substringAfter(" / ")) else label(i, c); typeface = Ui.HEAVY }
             val fr = if (section == "live") 0f else resumeFrac(c.url)
             v.findViewById<View>(18).visibility = if (fr > 0f) View.VISIBLE else View.GONE
             v.findViewById<View>(19).layoutParams = (v.findViewById<View>(19).layoutParams as android.widget.LinearLayout.LayoutParams).apply { weight = fr }
