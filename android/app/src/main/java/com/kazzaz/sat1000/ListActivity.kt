@@ -434,7 +434,9 @@ class ListActivity : AppCompatActivity() {
     private val RE_SYM = Regex("[^\\p{L}\\p{N}\\s]"); private val RE_WS = Regex("\\s+"); private val RE_GRP = Regex("\\s*(طرب|أغاني|اغاني|حفلات)\\s*")
     private fun namesRe(group: String): Regex = reCache.getOrPut(group) {
         val names = (listOf(group.trim(), group.replace(RE_GRP, " ").trim()) + ACTORS).filter { it.length > 2 }.distinct().sortedByDescending { it.length }
-        Regex("(^|\\s|و)(" + names.joinToString("|") { Regex.escape(it) } + ")(?=\\s|$|[^\\p{L}])") }
+        // tolerant to spelling: ى/ي/ئ, ا/أ/إ/آ, ة/ه
+        fun fuzzy(n: String) = n.map { ch -> when (ch) { 'ا','أ','إ','آ' -> "[اأإآ]"; 'ى','ي','ئ' -> "[ىيئ]"; 'ة','ه' -> "[ةه]"; ' ' -> "\\s+"; else -> Regex.escape(ch.toString()) } }.joinToString("")
+        Regex("(^|\\s|و)(" + names.joinToString("|") { fuzzy(it) } + ")(?=\\s|$|[^\\p{L}])") }
     private fun shortTitle(n: String, group: String = ""): String = titleCache.getOrPut(group + "\u0001" + n) {
         var t = n.replace(namesRe(group), " ")
         t = t.replace(RE_TAG, " ").replace(RE_BR, " ")
@@ -445,7 +447,7 @@ class ListActivity : AppCompatActivity() {
         while (w.isNotEmpty() && w.first() in stop) w = w.drop(1)
         if (w.size > 3) w = w.take(3)
         while (w.size > 1 && w.last() in stop) w = w.dropLast(1)
-        w.joinToString(" ").ifEmpty { n }
+        w.joinToString(" ")
     }
     inner class CAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val poster get() = section == "movies" || section == "series"
@@ -513,10 +515,10 @@ class ListActivity : AppCompatActivity() {
             if (txt) { img.setImageDrawable(null); img.visibility = View.GONE; ini.visibility = View.GONE } else img.visibility = View.VISIBLE
             val pic = if (txt) "" else c.logo.ifEmpty { Epg.item(c.url)?.optString("poster") ?: "" }.ifEmpty { YouTube.thumb(c.url) }.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
-            v.findViewById<TextView>(12).apply { text = if (epMode) label(i, c) else if (section == "movies" || section == "radio") shortTitle(c.clean, Repo.groupLabel(this@ListActivity, c.group).substringAfter(" / ")) else label(i, c); typeface = Ui.HEAVY }
+            v.findViewById<TextView>(12).apply { text = if (epMode) label(i, c) else if (section == "movies" || section == "radio") shortTitle(c.clean, Repo.groupLabel(this@ListActivity, c.group).substringAfter(" / ")).ifEmpty { if (section == "radio") "وصلة طربية" else c.clean } else label(i, c); typeface = Ui.HEAVY }
             if (txt) {
                 v.findViewById<TextView>(20)?.text = String.format(java.util.Locale.US, "%02d", i + 1)
-                v.findViewById<TextView>(21)?.text = "•  " + Repo.groupLabel(this@ListActivity, c.group).substringAfterLast(" / ").replace(RE_GRP, " ").trim()
+                v.findViewById<TextView>(21)?.text = ""
                 val playing = Repo.getStr(this@ListActivity, "lastPlayed") == c.url
                 v.findViewById<TextView>(23)?.text = if (playing) "🟢" else "🪕"
                 v.findViewById<TextView>(20)?.setTextColor(if (playing) 0xFF4ADE80.toInt() else Ui.GOLD)
@@ -531,7 +533,7 @@ class ListActivity : AppCompatActivity() {
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
             // link status dot: grey = checking, green = works, red = not answering (checked as each card appears)
             if ((section == "live" || section == "radio") && !c.url.contains("youtu") && !c.url.startsWith("ytlist:") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
-            v.findViewById<View>(17).apply { val st = LinkCheck.state(c.url); visibility = if (c.url.startsWith("xtseries:")) View.GONE else View.VISIBLE
+            v.findViewById<View>(17).apply { val st = LinkCheck.state(c.url); visibility = if (c.url.startsWith("xtseries:") || txt) View.GONE else View.VISIBLE
                 background = Ui.round(when (st) { true -> 0xFF22C55E.toInt(); false -> 0xFFEF4444.toInt(); else -> 0xFF6B7280.toInt() }, Ui.dp(this@ListActivity, 7f).toFloat(), 0xFF0B1020.toInt(), Ui.dp(this@ListActivity, 2f)) }
             val on = sel?.contains(c.url) == true
             v.findViewById<TextView>(16).visibility = if (on) View.VISIBLE else View.GONE
