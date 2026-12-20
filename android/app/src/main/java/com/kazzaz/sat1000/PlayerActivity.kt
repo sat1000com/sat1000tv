@@ -631,6 +631,13 @@ class PlayerActivity : AppCompatActivity() {
             if ((event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER)) { if (event.action == KeyEvent.ACTION_UP && !okHeld) adminMark(); if (event.action == KeyEvent.ACTION_UP) okHeld = false; return true }
             if (event.keyCode == KeyEvent.KEYCODE_BACK) { if (event.action == KeyEvent.ACTION_UP) { adminShown = false; markFrom = -1; updSkip(); Toast.makeText(this, "خرجت من وضع الشارة", Toast.LENGTH_SHORT).show() }; return true }
         }
+        // viewer: press OK twice quickly = skip the intro (to its saved end, or +90 s)
+        if (isVod() && !adminShown && (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP) {
+            if (okHeld) { okHeld = false; return true }
+            val now = System.currentTimeMillis()
+            if (now - lastOk < 600) { lastOk = 0; h.removeCallbacks(okSingle); quickSkip(); return true }
+            lastOk = now; h.removeCallbacks(okSingle); h.postDelayed(okSingle, 600); return true }
+        if (isVod() && !adminShown && (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) return true
         if (isVod()) when (event.keyCode) {   // films / episodes: arrows only seek — never leave the episode
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> {
                 if (event.action == KeyEvent.ACTION_DOWN) {
@@ -722,7 +729,15 @@ class PlayerActivity : AppCompatActivity() {
     // ---------- admin: mark the intro of this series with two presses ----------
     private lateinit var wmark: android.widget.ImageView
     private lateinit var adminBar: LinearLayout; private var markFrom = -1L
-    private var adminShown = false; private var okHeld = false
+    private var adminShown = false; private var okHeld = false; private var lastOk = 0L
+    private val okSingle = Runnable { showList() }
+    private fun quickSkip() {
+        val p = player ?: return; val c = list.getOrNull(idx) ?: return; introFetch(c.g)
+        val pos = p.currentPosition; selfSeek = true; introSkippedUrl = c.url
+        val to = if (introTo > 0 && pos < introTo) introTo else minOf(pos + 90_000, maxOf(0L, p.duration - 60_000))
+        p.seekTo(to); skipMode = 0; if (::skipBtn.isInitialized) skipBtn.visibility = View.GONE
+        Toast.makeText(this, "⏭ تخطي الشارة", Toast.LENGTH_SHORT).show()
+    }
     /** Hold OK (TV) or long-press the screen (phone) on a film / episode → admin password once → intro buttons. */
     private fun adminEntry() {
         if (Repo.isManager(this)) { adminShown = !adminShown; updSkip(); if (adminShown) adminBar.getChildAt(0)?.requestFocus()
@@ -741,15 +756,18 @@ class PlayerActivity : AppCompatActivity() {
         if (markFrom < 0) { markFrom = p.currentPosition; (adminBar.getChildAt(0) as TextView).text = "🏁 نهاية الشارة"; Toast.makeText(this, "✔ بداية الشارة سُجّلت — اضغط عند نهايتها", Toast.LENGTH_SHORT).show(); return }
         val f = markFrom / 1000; val t = p.currentPosition / 1000; markFrom = -1; (adminBar.getChildAt(0) as TextView).text = "🎬 بداية الشارة"
         if (t <= f) { Toast.makeText(this, "النهاية قبل البداية — أعد المحاولة", Toast.LENGTH_SHORT).show(); return }
-        introPost(c.g, "act=fix&from=$f&to=$t") { ok -> if (ok) { introFrom = f * 1000; introTo = t * 1000 }
-            Toast.makeText(this, if (ok) "✅ ثبتت شارة «${c.g}» من ${f}ث إلى ${t}ث لكل الحلقات" else "❌ لم تُحفظ (كلمة مرور المدير؟)", Toast.LENGTH_LONG).show() }
+        introFrom = f * 1000; introTo = t * 1000; Repo.putStr(this, "intro_" + c.g, "$f,$t")   // works at once on this device
+        introPost(c.g, "act=fix&from=$f&to=$t") { ok ->
+            Toast.makeText(this, if (ok) "✅ ثبتت شارة «${c.g}» من ${f}ث إلى ${t}ث لكل الحلقات ولكل المشاهدين" else "⚠ حُفظت على هذا الجهاز فقط — لم تصل للموقع (ثبّت تحديث الموقع الأخير وتأكد من كلمة المرور)", Toast.LENGTH_LONG).show() }
     }
     private fun adminClear() { val c = list.getOrNull(idx) ?: return
-        introPost(c.g, "act=clear") { ok -> if (ok) { introFrom = -1; introTo = -1; introG = "" }; Toast.makeText(this, if (ok) "🗑 أُلغي توقيت الشارة" else "❌ لم يُلغَ", Toast.LENGTH_SHORT).show() } }
+        Repo.putStr(this, "intro_" + c.g, ""); introFrom = -1; introTo = -1
+        introPost(c.g, "act=clear") { ok -> if (ok) { introG = "" }; Toast.makeText(this, if (ok) "🗑 أُلغي توقيت الشارة" else "❌ لم يُلغَ", Toast.LENGTH_SHORT).show() } }
     private fun introPost(g: String, body: String, done: (Boolean) -> Unit) {
         Thread { val ok = try { val con = java.net.URL("https://kazzaz.site/sapro/intro.php").openConnection() as java.net.HttpURLConnection
             con.connectTimeout = 8000; con.readTimeout = 15000; con.doOutput = true; con.requestMethod = "POST"; con.setRequestProperty("X-Pass", Repo.getStr(this, "mgrPass"))
-            con.outputStream.use { it.write(("g=" + java.net.URLEncoder.encode(g, "UTF-8") + "&" + body).toByteArray()) }; con.responseCode == 200 } catch (_: Exception) { false }
+            con.outputStream.use { it.write(("g=" + java.net.URLEncoder.encode(g, "UTF-8") + "&" + body).toByteArray()) }
+            con.responseCode == 200 && con.inputStream.bufferedReader().readText().contains("\"ok\":true") } catch (_: Exception) { false }
             runOnUiThread { done(ok) } }.start()
     }
 
@@ -758,8 +776,9 @@ class PlayerActivity : AppCompatActivity() {
     private fun introFetch(g: String) {
         if (g == introG) return; introG = g; introFrom = -1; introTo = -1
         if (g.isEmpty()) return
+        Repo.getStr(this, "intro_$g").split(",").takeIf { it.size == 2 }?.let { val a = it[0].toLongOrNull(); val b = it[1].toLongOrNull(); if (a != null && b != null && b > a) { introFrom = a * 1000; introTo = b * 1000 } }
         Thread { try { val j = org.json.JSONObject(Repo.httpGet("https://kazzaz.site/sapro/intro.php?g=" + java.net.URLEncoder.encode(g, "UTF-8"))).optJSONObject("intro")
-            if (j != null && introG == g) { introFrom = j.optLong("from") * 1000; introTo = j.optLong("to") * 1000 } } catch (_: Exception) {} }.start()
+            if (j != null && introG == g && j.optLong("to") > j.optLong("from")) { introFrom = j.optLong("from") * 1000; introTo = j.optLong("to") * 1000 } } catch (_: Exception) {} }.start()
     }
     private fun learnSkip(from: Long, to: Long) {
         if (selfSeek) { selfSeek = false; return }
