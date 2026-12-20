@@ -58,5 +58,11 @@ jobs:
           if [ -z "$SAPRO_PASS" ]; then echo "SAPRO_PASS not set, skip"; exit 0; fi
           VER=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
           NOTE=$(printf '%s' "$MSG" | head -1 | sed -E 's/^v[0-9.]+: ?//')
-          ls -la SAT1000TV.apk; curl -sS -D - -w "\nHTTP %{http_code} size=%{size_upload}\n" -H "Cache-Control: no-cache" -H "X-Pass: $SAPRO_PASS" -F "apk=@SAT1000TV.apk" -F "version=$VER" -F "changelog=• $NOTE" https://kazzaz.site/sapro/admin/publish.php
-          echo; echo "Published $VER"
+          ls -la SAT1000TV.apk
+          # the host sometimes answers a bot-check page instead of publish.php: retry until the real answer comes
+          for i in 1 2 3 4 5 6 7 8; do
+            R=$(curl -sS -w "\nHTTP %{http_code}" -A "SAT1000-Publisher/1.0" -H "Cache-Control: no-cache" -H "X-Pass: $SAPRO_PASS" -F "apk=@SAT1000TV.apk" -F "version=$VER" -F "changelog=• $NOTE" https://kazzaz.site/sapro/admin/publish.php || true)
+            if echo "$R" | grep -qiE "wsidchk|being verified|<html"; then echo "try $i: blocked by host bot-check, retrying in 45s"; sleep 45; continue; fi
+            echo "$R" | tail -c 600; echo; echo "Published $VER (try $i)"; exit 0
+          done
+          echo "::error::kazzaz.site kept blocking the upload (bot-check) — $VER NOT published"; exit 1
