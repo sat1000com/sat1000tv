@@ -94,6 +94,11 @@ class ListActivity : AppCompatActivity() {
             setItemViewCacheSize(30); setPadding(Ui.dp(context, 4f), 0, Ui.dp(context, 4f), Ui.dp(context, 8f)); clipToPadding = false
         }
         body.addView(cGrid, LinearLayout.LayoutParams(0, -1, 1f - gw).apply { marginStart = Ui.dp(this@ListActivity, 12f) })
+        // series / films with parts: the parts list on the LEFT side
+        partsList = Ui.row(this, true).apply { setPadding(Ui.dp(context, 8f), Ui.dp(context, 8f), Ui.dp(context, 8f), Ui.dp(context, 8f)) }
+        partsBox = android.widget.ScrollView(this).apply { visibility = View.GONE; isFillViewport = true
+            background = Ui.round(0x33000000, Ui.dp(context, 16f).toFloat(), 0x66D9B44A, Ui.dp(context, 1f)); addView(partsList) }
+        body.addView(partsBox, LinearLayout.LayoutParams(Ui.dp(this, 190f), -1).apply { marginStart = Ui.dp(this@ListActivity, 10f) })
         selBar = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE
             setPadding(Ui.dp(context, 12f), Ui.dp(context, 6f), Ui.dp(context, 12f), Ui.dp(context, 6f)); background = Ui.round(0xEE0A0F24.toInt(), Ui.dp(context, 14f).toFloat(), Ui.GOLD, Ui.dp(context, 2f)) }
         selInfo = Ui.text(this, "", 15f, Ui.GOLD, true)
@@ -126,6 +131,7 @@ class ListActivity : AppCompatActivity() {
 
     private var sq = ""; private var found: List<Ch> = emptyList()
     private fun renderChannels(restoreFocus: Boolean) {
+        showParts()
         val q = search.text.toString().trim()
         // smart search: in the background (never freezes / crashes the app), over ALL groups of this section
         if (q.isNotEmpty() && sq != q) { sq = q; val src = all
@@ -339,6 +345,25 @@ class ListActivity : AppCompatActivity() {
         return out
     }
     private var rows: List<GRow> = emptyList()
+    private lateinit var partsBox: android.widget.ScrollView; private lateinit var partsList: LinearLayout
+    /** left panel: the parts of the series you are in (shown only when the series has parts) */
+    private fun showParts() {
+        if (!::partsBox.isInitialized) return
+        val lab = Repo.groupLabel(this, curGroup); val k = lab.indexOf(" / ")
+        val parent = if (k > 0) lab.substring(0, k).trim() else ""
+        val parts = if (parent.isEmpty()) emptyList() else groups.filter { Repo.groupLabel(this, it.first).startsWith("$parent / ") }
+        if (parts.size < 2) { partsBox.visibility = View.GONE; return }
+        partsBox.visibility = View.VISIBLE; partsList.removeAllViews()
+        partsList.addView(Ui.text(this, "📂 $parent", 17f, Ui.GOLD, true).apply { typeface = Ui.HEAVY; gravity = Gravity.CENTER; maxLines = 2; setPadding(0, 0, 0, Ui.dp(context, 8f)) })
+        parts.forEach { (g, n) -> val on = g == curGroup
+            partsList.addView(Ui.text(this, Repo.groupLabel(this, g).substringAfter(" / ").trim() + "\n" + n + " حلقة", 16f, if (on) Color.BLACK else Color.WHITE, true).apply {
+                gravity = Gravity.CENTER; isFocusable = true; isClickable = true; typeface = Ui.HEAVY
+                setPadding(Ui.dp(context, 8f), Ui.dp(context, 12f), Ui.dp(context, 8f), Ui.dp(context, 12f))
+                background = Ui.focusBg(context, if (on) Ui.GOLD else 0x1AFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(context, 12f).toFloat())
+                setOnClickListener { curGroup = g; openParent = parent; search.setText(""); refreshRows(); gAdapter.notifyDataSetChanged(); renderChannels(false); showParts()
+                    cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 120) }
+            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@ListActivity, 8f) }) }
+    }
     /** OK on a series folder → an elegant list of its parts (poster, name, episodes); OK on a part → opens it. */
     private fun pickPart(parent: String) {
         val parts = groups.filter { Repo.groupLabel(this, it.first).startsWith("$parent / ") }
@@ -417,7 +442,11 @@ class ListActivity : AppCompatActivity() {
             } else { v.findViewById<TextView>(1).visibility = View.VISIBLE; av.visibility = View.GONE; sub.visibility = View.GONE }
             val sel = if (isPar) Repo.groupLabel(v.context, curGroup).startsWith(r.parent + " / ") else g == curGroup
             if (isPar) { v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
-                v.setOnClickListener { pickPart(r.parent) }
+                v.setOnClickListener {
+                    val parts = groups.filter { Repo.groupLabel(this@ListActivity, it.first).startsWith(r.parent + " / ") }
+                    val pick = parts.firstOrNull { it.first == curGroup } ?: parts.firstOrNull() ?: return@setOnClickListener
+                    openParent = r.parent; curGroup = pick.first; search.setText(""); refreshRows(); notifyDataSetChanged(); renderChannels(false); showParts()
+                    partsBox.postDelayed({ partsList.getChildAt(1 + maxOf(0, parts.indexOf(pick)))?.requestFocus() }, 120) }
                 v.setOnLongClickListener(null); return }
             v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
             v.setOnClickListener { curGroup = g; search.setText(""); renderChannels(false); cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 80) }
