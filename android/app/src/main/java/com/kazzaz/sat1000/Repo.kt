@@ -148,6 +148,20 @@ object Repo {
         val sig = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "")).hashCode().toString()
         val age = System.currentTimeMillis() - sp(ctx).getLong("dataTs", 0L)
         if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) return t.isNotEmpty()
+        // only the panel's own episodes / channels changed (servers the same): patch them in at once, no re-download of servers
+        val srcOnly = own + (cfg.optJSONArray("sources")?.toString() ?: "").hashCode().toString()
+        if (!force && own.isEmpty() && data.isNotEmpty() && srcOnly == sp(ctx).getString("srcOnly", "") && age < 24 * 3600 * 1000L) {
+            val oldMan = HashSet<String>(); sp(ctx).getString("manUrls", null)?.let { try { val a = JSONArray(it); for (i in 0 until a.length()) oldMan.add(a.optString(i)) } catch (_: Exception) {} }
+            val man = HashMap<String, MutableList<Ch>>(); val newMan = JSONArray()
+            cfg.optJSONArray("channels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { j ->
+                val (cn, q) = cleanName(j.optString("name")); val sct = j.optString("section", "live"); newMan.put(j.optString("url"))
+                man.getOrPut(sct) { ArrayList() }.add(Ch(j.optString("name"), j.optString("url"), j.optString("logo"), j.optString("group", "عام"), sct, quality = q, clean = cn)) } }
+            val nd = HashMap<String, MutableList<Ch>>()
+            (data.keys + man.keys).toSet().forEach { k -> val rest = (data[k] ?: emptyList()).filter { it.url !in oldMan }
+                val seen = HashSet<String>(); nd[k] = ((man[k] ?: emptyList()) + rest).filterTo(ArrayList()) { it.virt || seen.add(it.url) } }
+            data = nd; saveCache(ctx); sp(ctx).edit().putString("srcSig", sig).putString("manUrls", newMan.toString()).apply()
+            return true
+        }
         sp(ctx).edit().putBoolean("busy", true).commit()   // crash guard: still true on next launch = this load killed the app
         val src = ArrayList<JSONObject>()
         cfg.optJSONArray("sources")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { if (it.optBoolean("on", true)) src.add(it) } }
@@ -177,7 +191,8 @@ object Repo {
             }
         }
         val total = nd.values.sumOf { it.size }
-        if (total > 0) { data = nd; saveCache(ctx); sp(ctx).edit().putString("srcSig", sig).putLong("dataTs", System.currentTimeMillis()).apply() }
+        if (total > 0) { data = nd; saveCache(ctx); val mu = JSONArray(); cfg.optJSONArray("channels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { mu.put(it.optString("url")) } }
+            sp(ctx).edit().putString("srcSig", sig).putString("srcOnly", own + (cfg.optJSONArray("sources")?.toString() ?: "").hashCode().toString()).putString("manUrls", mu.toString()).putLong("dataTs", System.currentTimeMillis()).apply() }
         sp(ctx).edit().putBoolean("busy", false).commit()
         return total > 0
     }

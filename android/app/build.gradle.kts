@@ -1,12 +1,12 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
-val VC = 156   // bump this one number for every release (full and lite)
+val VC = 157   // bump this one number for every release (full and lite)
 android {
     namespace = "com.kazzaz.sat1000"
     compileSdk = 35
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 23; targetSdk = 34
-        versionCode = VC; versionName = "16.8"
+        versionCode = VC; versionName = "16.9"
     }
     flavorDimensions += "size"
     productFlavors {
