@@ -169,7 +169,9 @@ class SettingsActivity : AppCompatActivity() {
         c.addView(Ui.text(this, "📋 قوائمك على هذا الجهاز: $n • امسح الكود بالجوال لإضافة قائمة", 13f, 0xFFAAB4C8.toInt()).apply { setPadding(0, d(8f), 0, 0) })
         c.addView(btnRow(
             btn("🔄 تحديث قوائمي", 0, true) { Thread { Dev.fetch(this); val ok = Repo.refresh(this, true); runOnUiThread { Repo.invalidateCustom(); toast(if (ok) "✅ تم التحديث" else "تعذّر التحديث"); recreate() } }.start() },
-            btn("☁ نسخ احتياطي الآن", 0, false) { Dev.backup(this); toast("☁ حُفظت نسخة من المفضلة والسجل وتعديلاتك") }))
+            btn("☁ حفظ كامل الآن", 0, false) { toast("⏳ جارٍ رفع كل بياناتك…"); Dev.backup(this, true) { ok -> runOnUiThread { toast(if (ok) "✅ حُفظ كل شيء على الموقع" else "❌ تعذّر الحفظ — تحقق من الإنترنت") } } },
+            btn("⤓ استرجاع كامل", 0, false) { toast("⏳ جارٍ الاسترجاع…"); Thread { val n = Dev.restoreAll(this); if (n >= 0) { Dev.fetch(this); Repo.refresh(this, true) }
+                runOnUiThread { Repo.invalidateCustom(); toast(if (n < 0) "لا توجد نسخة محفوظة لهذا الجهاز" else "✅ استُرجع $n عنصراً"); if (n >= 0) recreate() } }.start() }))
         return c
     }
     private fun btn(t: String, colorIgnored: Int, filled: Boolean, onClick: () -> Unit) = Button(this).apply {

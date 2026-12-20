@@ -45,25 +45,52 @@ object Dev {
             } catch (_: Exception) {}
             val pl = j.optJSONArray("playlists")?.toString() ?: "[]"
             if (pl != Repo.getStr(c, "devLists")) { Repo.putStr(c, "devLists", pl); changed = true }
-            j.optJSONObject("backup")?.let { b -> restore(c, b); Repo.putStr(c, "devRestored", "1"); changed = true }
+            j.optJSONObject("backup")?.let { b -> restore(c, b, false); Repo.putStr(c, "devRestored", "1"); changed = true }
         }
         changed
     } catch (_: Exception) { false }
 
     private val KEYS = listOf("favs", "recent")
-    private val STR = listOf("myCustom", "design", "quality", "uiStyle", "extM3u")
-    fun backup(c: Context) { Thread { try {
-        val b = JSONObject(); KEYS.forEach { b.put(it, Repo.getArr(c, it)) }; STR.forEach { k -> Repo.getStr(c, k).takeIf { it.isNotEmpty() }?.let { b.put(k, it) } }
-        val sig = b.toString().hashCode().toString(); if (sig == Repo.getStr(c, "devBakSig")) return@Thread
+    /** never copied: caches, this device's identity, licence & paid flags (those come from the server) */
+    private val SKIP = setOf("cfgCache", "counts", "dataTs", "srcOnly", "srcSig", "manUrls", "devKey", "devBakSig", "devLists", "devRestored", "devId",
+        "wx", "wxT", "diagLog", "actChk", "actCode", "actExp", "actPass", "editOn", "ownM3u", "last", "recOn", "liveTrPaid")
+    private val FILES = listOf("sat", "resume")
+    private fun dump(c: Context): JSONObject { val all = JSONObject()
+        for (f in FILES) { val o = JSONObject()
+            c.getSharedPreferences(f, Context.MODE_PRIVATE).all.forEach { (k, v) ->
+                if (k in SKIP || v == null) return@forEach
+                val t = when (v) { is String -> if (v.length > 300_000) return@forEach else "s"; is Boolean -> "b"; is Int -> "i"; is Long -> "l"; is Float -> "f"; else -> return@forEach }
+                o.put(k, JSONObject().put("t", t).put("v", v)) }
+            all.put(f, o) }
+        return JSONObject().put("v", 2).put("at", System.currentTimeMillis()).put("model", android.os.Build.MODEL ?: "").put("all", all) }
+    /** full backup of everything the user did in the app (favourites, history, resume points, edits, design, lists, settings) */
+    fun backup(c: Context, force: Boolean = false, done: ((Boolean) -> Unit)? = null) { Thread { var ok = false; try {
+        val b = dump(c); val sig = b.optJSONObject("all").toString().hashCode().toString()
+        if (!force && sig == Repo.getStr(c, "devBakSig")) { ok = true; return@Thread }
         val con = URL("$API?" + q(c) + "&act=backup").openConnection() as HttpURLConnection
-        con.connectTimeout = 10000; con.readTimeout = 15000; con.doOutput = true; con.requestMethod = "POST"; con.setRequestProperty("Content-Type", "application/json")
+        con.connectTimeout = 10000; con.readTimeout = 20000; con.doOutput = true; con.requestMethod = "POST"; con.setRequestProperty("Content-Type", "application/json")
         con.outputStream.use { it.write(b.toString().toByteArray()) }
-        if (con.responseCode == 200) Repo.putStr(c, "devBakSig", sig); con.disconnect()
-    } catch (_: Exception) {} }.start() }
-    private fun restore(c: Context, b: JSONObject) {
-        KEYS.forEach { k -> b.optJSONArray(k)?.let { if (it.length() > 0 && Repo.getArr(c, k).length() == 0) Repo.putArr(c, k, it) } }
-        STR.forEach { k -> b.optString(k).takeIf { it.isNotEmpty() && Repo.getStr(c, k).isEmpty() }?.let { Repo.putStr(c, k, it) } }
-    }
+        ok = con.responseCode == 200 && JSONObject(con.inputStream.bufferedReader().readText()).optBoolean("ok")
+        if (ok) Repo.putStr(c, "devBakSig", sig); con.disconnect()
+    } catch (_: Exception) {} finally { done?.invoke(ok) } }.start() }
+    /** overwrite = full restore (button); otherwise only fills what is empty (fresh install) */
+    private fun restore(c: Context, b: JSONObject, overwrite: Boolean = false): Int { var n = 0
+        val all = b.optJSONObject("all")
+        if (all == null) { // old format (18.6)
+            KEYS.forEach { k -> b.optJSONArray(k)?.let { if (overwrite || Repo.getArr(c, k).length() == 0) { Repo.putArr(c, k, it); n++ } } }
+            return n }
+        for (f in FILES) { val o = all.optJSONObject(f) ?: continue; val sp = c.getSharedPreferences(f, Context.MODE_PRIVATE); val e = sp.edit()
+            o.keys().forEach { k -> if (k in SKIP) return@forEach; if (!overwrite && sp.contains(k) && !(k in KEYS && Repo.getArr(c, k).length() == 0)) return@forEach
+                val x = o.optJSONObject(k) ?: return@forEach
+                when (x.optString("t")) { "s" -> e.putString(k, x.optString("v")); "b" -> e.putBoolean(k, x.optBoolean("v")); "i" -> e.putInt(k, x.optInt("v"))
+                    "l" -> e.putLong(k, x.optLong("v")); "f" -> e.putFloat(k, x.optDouble("v").toFloat()) }; n++ }
+            e.commit() }
+        return n }
+    /** button «استرجاع كامل»: returns number of restored items, -1 if no backup */
+    fun restoreAll(c: Context): Int = try {
+        val j = JSONObject(Repo.httpGet("$API?" + q(c) + "&withBackup=1")); val b = j.optJSONObject("backup")
+        if (b == null) -1 else restore(c, b, true).also { Repo.putStr(c, "devRestored", "1") }
+    } catch (_: Exception) { -1 }
 
     fun qr(text: String, size: Int): Bitmap? = try {
         val m = com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, size, size, mapOf(com.google.zxing.EncodeHintType.MARGIN to 1))
