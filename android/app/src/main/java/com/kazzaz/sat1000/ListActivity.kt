@@ -334,6 +334,19 @@ class ListActivity : AppCompatActivity() {
         return out
     }
     private var rows: List<GRow> = emptyList()
+    /** OK on a series folder → a list of its parts; OK on a part → opens it. */
+    private fun pickPart(parent: String) {
+        val parts = groups.filter { Repo.groupLabel(this, it.first).startsWith("$parent / ") }
+        if (parts.isEmpty()) return
+        val names = parts.map { "📁  " + Repo.groupLabel(this, it.first).substringAfter(" / ").trim() + "   (" + it.second + ")" }.toTypedArray()
+        val cur = parts.indexOfFirst { it.first == curGroup }
+        AlertDialog.Builder(this).setTitle("📂 $parent — اختر الجزء")
+            .setSingleChoiceItems(names, cur) { d, w -> d.dismiss()
+                openParent = parent; curGroup = parts[w].first; search.setText("")
+                refreshRows(); gAdapter.notifyDataSetChanged(); renderChannels(false)
+                cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 120) }
+            .setNegativeButton("إغلاق", null).show()
+    }
     private fun refreshRows() { rows = gRows() }
     inner class GAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun getItemCount() = rows.size
@@ -356,9 +369,7 @@ class ListActivity : AppCompatActivity() {
             v.findViewById<TextView>(3).text = n.toString()
             val sel = if (isPar) Repo.groupLabel(v.context, curGroup).startsWith(r.parent + " / ") else g == curGroup
             if (isPar) { v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
-                v.setOnClickListener { openParent = if (openParent == r.parent) "" else r.parent
-                    if (openParent.isNotEmpty()) groups.firstOrNull { Repo.groupLabel(this@ListActivity, it.first).startsWith(r.parent + " / ") }?.let { curGroup = it.first; search.setText(""); renderChannels(false) }
-                    refreshRows(); notifyDataSetChanged() }
+                v.setOnClickListener { pickPart(r.parent) }
                 v.setOnLongClickListener(null); return }
             v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
             v.setOnClickListener { curGroup = g; search.setText(""); renderChannels(false); cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 80) }
