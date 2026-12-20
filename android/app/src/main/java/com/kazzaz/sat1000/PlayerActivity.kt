@@ -210,6 +210,16 @@ class PlayerActivity : AppCompatActivity() {
             background = GradientDrawable().apply { cornerRadius = 10 * d; setColor(0xF2FFFFFF.toInt()) }
             setOnClickListener { doSkip() }
         }
+        // shaded logo at the bottom (films / series)
+        wmark = android.widget.ImageView(this).apply { setImageResource(R.mipmap.ic_launcher); alpha = 0.35f; visibility = View.GONE }
+        root.addView(wmark, FrameLayout.LayoutParams((54 * d).toInt(), (54 * d).toInt(), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, (22 * d).toInt(), (22 * d).toInt()) })
+        adminBar = LinearLayout(this).apply { visibility = View.GONE
+            fun b(t: String, f: () -> Unit) = TextView(this@PlayerActivity).apply { text = t; textSize = 14f; setTextColor(Color.WHITE); isFocusable = true
+                setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+                background = GradientDrawable().apply { cornerRadius = 10 * d; setColor(0xCC1A1150.toInt()); setStroke((2 * d).toInt(), 0xFFD9B44A.toInt()) }
+                setOnClickListener { f() } }
+            addView(b("🎬 بداية الشارة") { adminMark() }); addView(View(this@PlayerActivity), LinearLayout.LayoutParams((8 * d).toInt(), 1)); addView(b("🗑 إلغاء التوقيت") { adminClear() }) }
+        root.addView(adminBar, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins((18 * d).toInt(), (18 * d).toInt(), 0, 0) })
         root.addView(skipBtn, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins((28 * d).toInt(), 0, (28 * d).toInt(), (120 * d).toInt()) })
         recTick.run()
         setContentView(root)
@@ -303,6 +313,7 @@ class PlayerActivity : AppCompatActivity() {
                 return true
             }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (isVod()) return false   // no accidental episode change while watching
                 if (abs(vy) > abs(vx) && abs(vy) > 800) { change(if (vy < 0) 1 else -1); return true }
                 return false
             }
@@ -611,6 +622,16 @@ class PlayerActivity : AppCompatActivity() {
             if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && false) { if (event.action == KeyEvent.ACTION_UP) hideList(); return true }
             return super.dispatchKeyEvent(event)
         }
+        if (isVod()) when (event.keyCode) {   // films / episodes: arrows only seek — never leave the episode
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    val dir = if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) 1 else -1
+                    val r = event.repeatCount; val step = when { r == 0 -> 10; r < 10 -> 10; r < 25 -> 30; else -> 60 }   // hold = faster
+                    if (r == 0 || r % 2 == 0) seekBy(dir * step) }
+                return true }
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                if (event.action == KeyEvent.ACTION_DOWN) player?.let { it.playWhenReady = !it.playWhenReady }; return true }
+        }
         if (event.action == KeyEvent.ACTION_DOWN) when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { change(-1); return true }
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { change(1); return true }
@@ -686,6 +707,30 @@ class PlayerActivity : AppCompatActivity() {
     // ---------- Netflix-style: «skip intro» at the start, «next episode» at the end ----------
     private lateinit var skipBtn: TextView
     private var skipMode = 0; private var introSkippedUrl = ""
+    private fun isVod(): Boolean { val p = player ?: return false; val d = p.duration
+        return !p.isCurrentMediaItemLive && d != androidx.media3.common.C.TIME_UNSET && d > 120_000 }
+
+    // ---------- admin: mark the intro of this series with two presses ----------
+    private lateinit var wmark: android.widget.ImageView
+    private lateinit var adminBar: LinearLayout; private var markFrom = -1L
+    private fun adminMark() {
+        val p = player ?: return; val c = list.getOrNull(idx) ?: return
+        if (c.g.isEmpty()) { Toast.makeText(this, "هذه الحلقة بلا مجلد", Toast.LENGTH_SHORT).show(); return }
+        if (markFrom < 0) { markFrom = p.currentPosition; (adminBar.getChildAt(0) as TextView).text = "🏁 نهاية الشارة"; Toast.makeText(this, "✔ بداية الشارة سُجّلت — اضغط عند نهايتها", Toast.LENGTH_SHORT).show(); return }
+        val f = markFrom / 1000; val t = p.currentPosition / 1000; markFrom = -1; (adminBar.getChildAt(0) as TextView).text = "🎬 بداية الشارة"
+        if (t <= f) { Toast.makeText(this, "النهاية قبل البداية — أعد المحاولة", Toast.LENGTH_SHORT).show(); return }
+        introPost(c.g, "act=fix&from=$f&to=$t") { ok -> if (ok) { introFrom = f * 1000; introTo = t * 1000 }
+            Toast.makeText(this, if (ok) "✅ ثبتت شارة «${c.g}» من ${f}ث إلى ${t}ث لكل الحلقات" else "❌ لم تُحفظ (كلمة مرور المدير؟)", Toast.LENGTH_LONG).show() }
+    }
+    private fun adminClear() { val c = list.getOrNull(idx) ?: return
+        introPost(c.g, "act=clear") { ok -> if (ok) { introFrom = -1; introTo = -1; introG = "" }; Toast.makeText(this, if (ok) "🗑 أُلغي توقيت الشارة" else "❌ لم يُلغَ", Toast.LENGTH_SHORT).show() } }
+    private fun introPost(g: String, body: String, done: (Boolean) -> Unit) {
+        Thread { val ok = try { val con = java.net.URL("https://kazzaz.site/sapro/intro.php").openConnection() as java.net.HttpURLConnection
+            con.connectTimeout = 8000; con.readTimeout = 15000; con.doOutput = true; con.requestMethod = "POST"; con.setRequestProperty("X-Pass", Repo.getStr(this, "mgrPass"))
+            con.outputStream.use { it.write(("g=" + java.net.URLEncoder.encode(g, "UTF-8") + "&" + body).toByteArray()) }; con.responseCode == 200 } catch (_: Exception) { false }
+            runOnUiThread { done(ok) } }.start()
+    }
+
     // intro times learned from viewers (kazzaz.site/sapro/intro.php): same jump 3+ times → fixed automatically
     private var introG = ""; private var introFrom = -1L; private var introTo = -1L; private var selfSeek = false
     private fun introFetch(g: String) {
@@ -709,6 +754,8 @@ class PlayerActivity : AppCompatActivity() {
         if (c != null) introFetch(c.g)
         val dur = p?.duration ?: 0L; val pos = p?.currentPosition ?: 0L
         val vod = p != null && c != null && !p.isCurrentMediaItemLive && dur != androidx.media3.common.C.TIME_UNSET && dur > 300_000
+        if (::adminBar.isInitialized) adminBar.visibility = if (vod && Repo.isManager(this) && pos < 600_000) View.VISIBLE else View.GONE
+        if (::wmark.isInitialized) wmark.visibility = if (vod && pos % 3_600_000L < 60_000L) View.VISIBLE else View.GONE   // shows 1 minute, hides 1 hour
         val known = introTo > 0
         val mode = when {
             !vod -> 0
