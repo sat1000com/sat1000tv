@@ -1,12 +1,12 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
-val VC = 171   // bump this one number for every release (full and lite)
+val VC = 172   // bump this one number for every release (full and lite)
 android {
     namespace = "com.kazzaz.sat1000"
     compileSdk = 35
     defaultConfig {
         applicationId = "com.kazzaz.sat1000"
         minSdk = 23; targetSdk = 34
-        versionCode = VC; versionName = "18.3"
+        versionCode = VC; versionName = "18.4"
     }
     flavorDimensions += "size"
     productFlavors {
@@ -40,5 +40,6 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.9.0")
     implementation(files("libs/media3-ffmpeg-decoder-mp2.aar"))
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
+    implementation("com.google.firebase:firebase-messaging:24.1.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 }

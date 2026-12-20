@@ -360,7 +360,7 @@ async function publish(){
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok){if(r.status===403||r.status===401)try{sessionStorage.removeItem("flp")}catch(e){};throw new Error(j.err||("خطأ "+r.status))}
     try{sessionStorage.setItem("flp",pw);localStorage.setItem("foldersSavedAt",Date.now())}catch(e){}
-    dirty=false;b.classList.remove("dirty");toast("✅ تم النشر — يظهر في التطبيق عند التحديث");
+    dirty=false;b.classList.remove("dirty");toast("✅ تم النشر — يصل للأجهزة الآن");fetch("fcm.php?act=sync").catch(()=>{});
   }catch(e){alert("لم يتم النشر: "+e.message+"\n\nيمكنك تنزيل نسخة واستيرادها من لوحة التحكم.")}
   b.disabled=false;if(!dirty)b.textContent="💾 حفظ ونشر";else b.textContent="💾 حفظ ونشر (تغييرات)";
 }

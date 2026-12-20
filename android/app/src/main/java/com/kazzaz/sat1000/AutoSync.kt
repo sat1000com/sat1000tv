@@ -32,12 +32,14 @@ object AutoSync {
         }.start()
     } }
     /** no timer: asked only when a list screen is opened again (after you saved something it shows the new items) */
+    fun bump() { Repo.invalidateCustom(); version++ }
     fun poke() { if (on) { h.removeCallbacks(tick); h.postDelayed(tick, 1500) } }
     /** Each time the app is opened (new start after closing): download the channel lists fresh, once. */
     fun start(c: Context) {
         app = c.applicationContext; if (on) return; on = true
 
-        Thread { try { if (Repo.refresh(c.applicationContext, true)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {} }.start()
+        Thread { try { if (Repo.refresh(c.applicationContext, true)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {}
+            try { Push.init(c.applicationContext) } catch (_: Throwable) {} }.start()
     }
     fun stop() { on = false; h.removeCallbacks(tick) }
 }

@@ -18,6 +18,9 @@
       d.onclick=function(){location.reload()};document.body.appendChild(d);
     }
   }
+  // after any «حفظ» in the panel: tell every device to refresh now (Firebase) — fcm.php only sends if config.json really changed
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||!/حفظ|نشر/.test(b.textContent))return;
+    [5000,20000].forEach(function(t){setTimeout(function(){fetch('fcm.php?act=sync').catch(function(){})},t)});},true);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addBtn);else addBtn();
   setTimeout(addBtn,1500);
   window.addEventListener('focus',check);window.addEventListener('storage',check);
