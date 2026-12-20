@@ -21,7 +21,7 @@ object Updater {
         if (latest.isEmpty() || url.isEmpty() || Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(latest)) {
             if (manual) Toast.makeText(a, "لديك أحدث إصدار ✔", Toast.LENGTH_SHORT).show(); return
         }
-        if (!manual && Repo.getStr(a, "skipVer") == latest && Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(cfg.optString(if (lite) "liteMinVersion" else "minVersion", "0"))) return
+        if (!manual) { background(a, url, latest); return }   // automatic: download quietly, install by itself
         AlertDialog.Builder(a).setTitle("تحديث جديد $latest")
             .setMessage(cfg.optString("changelog").ifEmpty { "يتوفر إصدار جديد من التطبيق" })
             .setPositiveButton("⬇ تحديث الآن") { _, _ -> download(a, url) }
@@ -46,6 +46,56 @@ object Updater {
                     .setNegativeButton("لاحقاً") { _, _ -> Repo.putStr(a, "skipVer", latest) }.show()
             }
         }.start()
+    }
+
+    // ---------- background update: download silently, then install (silent on Android 12+) ----------
+    @Volatile private var busy = false
+    private fun fetch(url: String, f: File, progress: ((Int) -> Unit)? = null) {
+        val tmp = File(f.path + ".part")
+        var cur = URL(url); var c = cur.openConnection() as HttpURLConnection; c.instanceFollowRedirects = false; c.connectTimeout = 15000; c.readTimeout = 30000
+        var hops = 0
+        while (c.responseCode in 300..399 && hops++ < 6) { cur = URL(cur, c.getHeaderField("Location")); c.disconnect(); c = cur.openConnection() as HttpURLConnection; c.instanceFollowRedirects = false }
+        val total = c.contentLength.toLong(); var done = 0L
+        c.inputStream.use { inp -> tmp.outputStream().use { out -> val buf = ByteArray(64 * 1024)
+            while (true) { val n = inp.read(buf); if (n < 0) break; out.write(buf, 0, n); done += n; if (total > 0) progress?.invoke((done * 100 / total).toInt()) } } }
+        if (total > 0 && done != total) throw Exception("incomplete")
+        f.delete(); tmp.renameTo(f)
+    }
+    private fun background(a: Activity, url: String, ver: String) {
+        if (busy) return; busy = true
+        val app = a.applicationContext
+        Thread {
+            try {
+                val f = File(app.cacheDir, "update_$ver.apk")
+                app.cacheDir.listFiles()?.forEach { if (it.name.startsWith("update") && it.name != f.name) it.delete() }
+                if (!f.exists() || f.length() < 1_000_000) fetch(url, f)
+                a.runOnUiThread { if (!a.isFinishing) install(a, f) }
+            } catch (_: Exception) { } finally { busy = false }
+        }.start()
+    }
+    /** PackageInstaller session: Android 12+ updates itself without asking (after the first time); older asks once with OK. */
+    fun install(a: Activity, f: File) {
+        if (Build.VERSION.SDK_INT >= 26 && !a.packageManager.canRequestPackageInstalls()) {
+            AlertDialog.Builder(a).setTitle("⬇ التحديث جاهز").setMessage("اسمح للتطبيق بتثبيت التحديثات مرة واحدة فقط، وبعدها تتم تلقائياً.")
+                .setPositiveButton("السماح") { _, _ -> a.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${a.packageName}"))) }
+                .setNegativeButton("لاحقاً", null).show(); return
+        }
+        try {
+            val pi = a.packageManager.packageInstaller
+            val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            params.setAppPackageName(a.packageName)
+            val id = pi.createSession(params)
+            pi.openSession(id).use { s ->
+                f.inputStream().use { inp -> s.openWrite("app.apk", 0, f.length()).use { out -> inp.copyTo(out); s.fsync(out) } }
+                val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0)
+                val cb = android.app.PendingIntent.getBroadcast(a, id, Intent(a, InstallReceiver::class.java), flags)
+                s.commit(cb.intentSender)
+            }
+        } catch (_: Exception) {   // fallback: classic installer screen
+            val uri = androidx.core.content.FileProvider.getUriForFile(a, "${a.packageName}.files", f)
+            a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     fun download(a: Activity, url: String) {
