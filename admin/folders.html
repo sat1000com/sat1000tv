@@ -82,7 +82,7 @@ input:focus,select:focus{outline:0;border-color:var(--gold)}
 <script>
 const $=s=>document.querySelector(s);
 const SECS={live:"📺 بث مباشر",radio:"🎵 طرب / راديو",movies:"🎬 أفلام",series:"🎞️ مسلسلات"};
-let cfg=null,sec="live",folder=null,q="",dirty=false,picked=new Set();
+let par=null,cfg=null,sec="live",folder=null,q="",dirty=false,picked=new Set();
 
 /* ---------- تحميل ---------- */
 async function boot(){
@@ -114,17 +114,28 @@ function allFolderNames(s){return folders(s).map(f=>f[0])}
 /* ---------- العرض ---------- */
 function render(){
   if(!cfg)return;
-  $("#tabs").innerHTML=Object.entries(SECS).map(([k,v])=>`<div class="tab ${k===sec?"on":""}" onclick="sec='${k}';folder=null;picked.clear();render()">${v}<b>${inSec(k).length}</b></div>`).join("");
+  $("#tabs").innerHTML=Object.entries(SECS).map(([k,v])=>`<div class="tab ${k===sec?"on":""}" onclick="sec='${k}';par=null;folder=null;picked.clear();render()">${v}<b>${inSec(k).length}</b></div>`).join("");
   folder===null?renderFolders():renderItems();
 }
 function renderFolders(){
-  const Q=q.trim().toLowerCase(),fs=folders(sec).filter(([g])=>!Q||g.toLowerCase().includes(Q));
+  const Q=q.trim().toLowerCase();let fs=folders(sec).filter(([g])=>!Q||g.toLowerCase().includes(Q));
+  const SEP=" / ",parents={};
+  if(!Q){ if(par){fs=fs.filter(([g])=>g.startsWith(par+SEP));}
+    else{const out=[];fs.forEach(([g,l])=>{const k=g.indexOf(SEP);if(k>0){const p=g.slice(0,k);if(!parents[p]){parents[p]={n:0,parts:0,l:[]};out.push(["P:"+p,parents[p].l])}parents[p].n+=l.length;parents[p].parts++;parents[p].l.push(...l)}else out.push([g,l])});fs=out}}
   const hits=Q?cfg.channels.map((c,i)=>({c,i})).filter(o=>(o.c.name||"").toLowerCase().includes(Q)||(o.c.group||"").toLowerCase().includes(Q)||(o.c.url||"").toLowerCase().includes(Q)):[];
   if(!$("#fq"))$("#view").innerHTML=`<div class="bar"><input id="fq" placeholder="🔎 ابحث في المجلدات والحلقات والقنوات (كل الأقسام)..." oninput="q=this.value;renderFolders()">
   <button class="btn p" onclick="folderModal()">＋ مجلد جديد</button></div><div id="fres"></div>`;
   $("#fq").value=q;
-  $("#fres").innerHTML=(Q?`<h3 style="color:var(--gold);margin:6px 0 10px">📁 مجلدات (${fs.length})</h3>`:"")+`
-  <div class="grid">${fs.map(([g,l],i)=>{const t=l.map(thumb).find(Boolean);return`
+  $("#fres").innerHTML=(Q?`<h3 style="color:var(--gold);margin:6px 0 10px">📁 مجلدات (${fs.length})</h3>`:"")+
+  (par&&!Q?`<div class="crumb"><button class="btn s" onclick="par=null;renderFolders()">→ رجوع</button><h2>📂 ${esc(par)} <span class="tag">${fs.length} جزء</span></h2>
+    <button class="btn s" onclick='renameParent(${JSON.stringify(par)})'>✏️ تعديل الاسم</button><button class="btn s p" onclick="folderModal(undefined,par)">＋ جزء جديد</button></div>`:"")+`
+  <div class="grid">${fs.map(([g,l],i)=>{const t=l.map(thumb).find(Boolean);
+    if(g.startsWith("P:")){const p=g.slice(2),o=parents[p];return`
+    <div class="fold" onclick='par=${JSON.stringify(p)};renderFolders()'>
+      <div class="cov ${t?"":"none"}" ${t?`style="background-image:url('${esc(t)}')"`:""}></div><span class="ic">📂</span>
+      <div class="acts" onclick="event.stopPropagation()"><button title="تعديل" onclick='renameParent(${JSON.stringify(p)})'>✏️</button></div>
+      <div class="in"><h3>${esc(p)}</h3><small>${o.parts} أجزاء • ${o.n} عنصر</small></div></div>`}
+    const lab=par&&!Q?g.slice(par.length+3):g;return`
     <div class="fold" style="${isHid(g)?"opacity:.55":""}" onclick="openFolder(${JSON.stringify(g).replace(/"/g,"&quot;")})">
       <div class="cov ${t?"":"none"}" ${t?`style="background-image:url('${esc(t)}')"`:""}></div>
       <span class="ic">📁</span>
@@ -134,9 +145,9 @@ function renderFolders(){
         <button title="تعديل" onclick='folderModal(${JSON.stringify(g)})'>✏️</button>
         <button title="حذف" onclick='delFolder(${JSON.stringify(g)})'>🗑</button>
       </div>
-      <div class="in"><h3>${esc(g)}</h3><small>${l.length} عنصر</small>${isHid(g)?'<span class="tag" style="background:#c0392b;color:#fff">مخفي عن التطبيق</span>':""}</div>
+      <div class="in"><h3>${esc(lab)}</h3><small>${l.length} عنصر</small>${isHid(g)?'<span class="tag" style="background:#c0392b;color:#fff">مخفي عن التطبيق</span>':""}</div>
     </div>`}).join("")}
-    ${Q?"":`<div class="fold add" onclick="folderModal()">＋ إضافة مجلد</div>`}
+    ${Q?"":par?`<div class="fold add" onclick="folderModal(undefined,par)">＋ إضافة جزء</div>`:`<div class="fold add" onclick="folderModal()">＋ إضافة مجلد</div>`}
   </div>
   ${Q?`<h3 style="color:var(--gold);margin:18px 0 10px">🎬 عناصر (${hits.length})</h3>`+(hits.slice(0,200).map(({c,i})=>{const t=thumb(c);return`
     <div class="item">${t?`<img src="${esc(t)}" loading="lazy">`:`<div class="ph">📺</div>`}
@@ -176,16 +187,21 @@ function pick(i,on){on?picked.add(i):picked.delete(i);renderItems()}
 function pickAll(on){picked.clear();if(on)cfg.channels.forEach((c,i)=>{if(c.section===sec&&c.group===folder)picked.add(i)});renderItems()}
 
 /* ---------- مجلدات ---------- */
-function folderModal(g){
-  const isNew=g===undefined;
+function renameParent(p){const n=clean(prompt("الاسم الجديد للمجلد",p)||"");if(!n||n===p)return;
+  cfg.channels.forEach(c=>{if(c.section===sec&&c.group.startsWith(p+" / "))c.group=n+c.group.slice(p.length)});if(par===p)par=n;mark();render();toast("تم تغيير الاسم")}
+function folderModal(g,inPar){
+  const isNew=g===undefined;let g0=g||"",p0=inPar||"";{const k=g0.indexOf(" / ");if(k>0){p0=g0.slice(0,k);g0=g0.slice(k+3)}}
+  const tops=[...new Set(allFolderNames(sec).map(x=>x.split(" / ")[0]))];
   modal(`<h3>${isNew?"＋ مجلد جديد":"✏️ تعديل المجلد"}</h3>
-   <label>اسم المجلد</label><input id="fn" value="${esc(g||"")}" placeholder="مثال: عادل إمام">
+   <label>اسم المجلد / الجزء</label><input id="fn" value="${esc(g0)}" placeholder="مثال: الجزء 2">
+   <label>داخل مجلد (اختياري — للأجزاء)</label><input id="fp" list="fpl" value="${esc(p0)}" placeholder="مثال: بقعة ضوء — اتركه فارغاً لمجلد رئيسي"><datalist id="fpl">${tops.map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
    <label>القسم</label><select id="fs">${Object.entries(SECS).map(([k,v])=>`<option value="${k}" ${k===sec?"selected":""}>${v}</option>`).join("")}</select>
    ${isNew?"":`<p style="color:var(--mut);font-size:13px;margin-top:8px">تغيير القسم ينقل كل عناصر المجلد معه. إذا كتبت اسم مجلد موجود سيتم دمجهما.</p>`}
    <div class="row"><button class="btn" onclick="closeM()">إلغاء</button><button class="btn p" id="ok">حفظ</button></div>`);
   $("#fn").focus();
   $("#ok").onclick=()=>{
-    const n=clean($("#fn").value),s=$("#fs").value;if(!n)return alert("اكتب اسم المجلد");
+    const pp=clean($("#fp").value).replace(/\//g,"-"),nn=clean($("#fn").value).replace(/\//g,"-"),s=$("#fs").value;if(!nn)return alert("اكتب اسم المجلد");
+    const n=pp?pp+" / "+nn:nn;
     if(isNew){if(allFolderNames(s).includes(n))return alert("المجلد موجود مسبقاً");cfg._empty=cfg._empty||{};(cfg._empty[s]=cfg._empty[s]||[]).push(n);sec=s;closeM();mark();openFolder(n);return}
     cfg.channels.forEach(c=>{if(c.section===sec&&c.group===g){c.group=n;c.section=s}});
     renameOrder(sec,g,n);if(cfg._empty?.[sec])cfg._empty[sec]=cfg._empty[sec].filter(x=>x!==g);
