@@ -188,7 +188,8 @@ class ListActivity : AppCompatActivity() {
         Repo.recordPlay(this, c); Repo.putStr(this, "lastUrl_$section", c.url)
         var from = 0; var list = shown
         if (list.size > 300) { from = maxOf(0, i - 150); list = list.subList(from, minOf(list.size, from + 300)) }
-        val a = JSONArray(); list.forEachIndexed { k, it -> a.put(JSONObject().put("u", it.url).put("n", if (epMode) Repo.groupLabel(this, it.group) + " • الحلقة ${from + k + 1}" else it.clean).put("l", it.logo).put("q", it.quality).put("g", Repo.groupLabel(this, it.group))) }
+        val a = JSONArray(); list.forEachIndexed { k, it -> a.put(JSONObject().put("u", it.url).put("n", if (epMode) Repo.groupLabel(this, it.group) + " • الحلقة ${from + k + 1}" else it.clean).put("l", it.logo).put("q", it.quality).put("g", Repo.groupLabel(this, it.group))
+            .put("s", section).put("t", if (section == "radio") shortTitle(it.clean, Repo.groupLabel(this, it.group).substringAfter(" / ")).ifEmpty { "وصلة طربية" } else "")) }
         startActivity(Intent(this, PlayerActivity::class.java).putExtra("list", a.toString()).putExtra("idx", i - from))
     }
 
@@ -438,16 +439,19 @@ class ListActivity : AppCompatActivity() {
         fun fuzzy(n: String) = n.map { ch -> when (ch) { 'ا','أ','إ','آ' -> "[اأإآ]"; 'ى','ي','ئ' -> "[ىيئ]"; 'ة','ه' -> "[ةه]"; ' ' -> "\\s+"; else -> Regex.escape(ch.toString()) } }.joinToString("")
         Regex("(^|\\s|و)(" + names.joinToString("|") { fuzzy(it) } + ")(?=\\s|$|[^\\p{L}])") }
     private fun shortTitle(n: String, group: String = ""): String = titleCache.getOrPut(group + "\u0001" + n) {
-        var t = n.replace(namesRe(group), " ")
-        t = t.replace(RE_TAG, " ").replace(RE_BR, " ")
-        t = t.split(RE_SPLIT).firstOrNull { it.isNotBlank() } ?: t
-        t = t.replace(RE_EN, " ").replace(RE_AR, " ").replace(RE_SYM, " ").replace(RE_WS, " ").trim()
+        val nr = namesRe(group)
         val stop = setOf("و","في","مع","من","عن","على","علي","الى","إلى","ضد","يا","بين")
-        var w = t.split(" ").filter { it.isNotEmpty() && it != "و" }
-        while (w.isNotEmpty() && w.first() in stop) w = w.drop(1)
-        if (w.size > 3) w = w.take(3)
-        while (w.size > 1 && w.last() in stop) w = w.dropLast(1)
-        w.joinToString(" ")
+        fun clean(seg: String): String {
+            var t = seg.replace(nr, " ").replace(RE_TAG, " ").replace(RE_BR, " ")
+            t = t.replace(RE_EN, " ").replace(RE_AR, " ").replace(RE_SYM, " ").replace(RE_WS, " ").trim()
+            var w = t.split(" ").filter { it.isNotEmpty() && it != "و" }
+            while (w.isNotEmpty() && w.first() in stop) w = w.drop(1)
+            if (w.size > 3) w = w.take(3)
+            while (w.size > 1 && w.last() in stop) w = w.dropLast(1)
+            return w.joinToString(" ")
+        }
+        // «المطرب - عنوان الأغنية (حفل…)»: take the first part that is not just the artist's name
+        n.replace(RE_BR, " ").split(RE_SPLIT).map { clean(it) }.firstOrNull { it.isNotEmpty() } ?: ""
     }
     inner class CAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val poster get() = section == "movies" || section == "series"

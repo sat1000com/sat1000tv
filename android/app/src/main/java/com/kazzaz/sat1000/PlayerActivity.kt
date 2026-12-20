@@ -134,7 +134,7 @@ class PlayerActivity : AppCompatActivity() {
         val trimmed = org.json.JSONArray(); val start = maxOf(0, log.length() - 100); for (i in start until log.length()) trimmed.put(log.get(i))
         sp.edit().putString("diagLog", trimmed.toString()).apply()
     }
-    private val recTick = object : Runnable { override fun run() { updateRec(); updSkip(); DataMeter.sample(this@PlayerActivity); if (++dmT % 3 == 0) lock?.update(); h.postDelayed(this, 1000) } }
+    private val recTick = object : Runnable { override fun run() { updateRec(); updSkip(); updMarquee(); DataMeter.sample(this@PlayerActivity); if (++dmT % 3 == 0) lock?.update(); h.postDelayed(this, 1000) } }
     private fun updateRec() {
         if (!::recBtn.isInitialized) return
         // main screen: no record button; only a small REC badge while recording
@@ -220,6 +220,10 @@ class PlayerActivity : AppCompatActivity() {
                 setOnClickListener { f() } }
             addView(b("🎬 بداية الشارة") { adminMark() }); addView(View(this@PlayerActivity), LinearLayout.LayoutParams((8 * d).toInt(), 1)); addView(b("🗑 إلغاء التوقيت") { adminClear() }) }
         root.addView(adminBar, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins((18 * d).toInt(), (18 * d).toInt(), 0, 0) })
+        marq = TextView(this).apply { textSize = 26f; setTextColor(0xFFFFE7A3.toInt()); typeface = Ui.HEAVY; maxLines = 1; isSingleLine = true; visibility = View.GONE
+            setShadowLayer(10f, 0f, 3f, 0xFF000000.toInt()); setPadding((26 * d).toInt(), (10 * d).toInt(), (26 * d).toInt(), (10 * d).toInt())
+            background = GradientDrawable().apply { cornerRadius = 30 * d; setColor(0xB3120C3A.toInt()); setStroke((2 * d).toInt(), 0xFFD9B44A.toInt()) } }
+        root.addView(marq, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply { bottomMargin = (70 * d).toInt() })
         root.addView(skipBtn, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins((28 * d).toInt(), 0, (28 * d).toInt(), (120 * d).toInt()) })
         recTick.run()
         setContentView(root)
@@ -227,7 +231,8 @@ class PlayerActivity : AppCompatActivity() {
 
         intent.getStringExtra("list")?.let {
             val a = JSONArray(it)
-            for (i in 0 until a.length()) { val o = a.getJSONObject(i); list.add(Ch(o.getString("u"), o.optString("n"), o.optString("l"), o.optString("q"), o.optString("g"))) }
+            for (i in 0 until a.length()) { val o = a.getJSONObject(i); list.add(Ch(o.getString("u"), o.optString("n"), o.optString("l"), o.optString("q"), o.optString("g")))
+                if (o.optString("s") == "radio") tarab[o.getString("u")] = o.optString("t").ifEmpty { o.optString("n") } }
             idx = intent.getIntExtra("idx", 0)
         }
         intent.getStringExtra("file")?.let { list.add(Ch(android.net.Uri.fromFile(java.io.File(it)).toString(), java.io.File(it).nameWithoutExtension, "")) }
@@ -723,6 +728,28 @@ class PlayerActivity : AppCompatActivity() {
     // ---------- Netflix-style: «skip intro» at the start, «next episode» at the end ----------
     private lateinit var skipBtn: TextView
     private var skipMode = 0; private var introSkippedUrl = ""
+    // ---------- طرب: moving title (left → right), twice, at the start, 22 s, the middle and near the end ----------
+    private val tarab = HashMap<String, String>()
+    private lateinit var marq: TextView; private val shownAt = HashSet<String>(); private var marqUrl = ""
+    private fun updMarquee() {
+        if (!::marq.isInitialized) return
+        val p = player ?: return; val c = list.getOrNull(idx) ?: return; val t = tarab[c.url] ?: return
+        if (c.url != marqUrl) { marqUrl = c.url; shownAt.clear() }
+        val pos = p.currentPosition / 1000; val dur = if (p.duration > 0) p.duration / 1000 else 0
+        val marks = mutableListOf("a" to 1L, "b" to 22L); if (dur > 90) { marks += "c" to dur / 2; marks += "d" to dur - 40 }
+        val hit = marks.firstOrNull { (k, s) -> k !in shownAt && pos >= s && pos < s + 6 } ?: return
+        shownAt.add(hit.first); runMarquee("🎵  $t  •  ${c.g.replace(Regex("\\s*(طرب|أغاني|اغاني)\\s*"), " ").trim()}  🎵")
+    }
+    private fun runMarquee(text: String) {
+        marq.text = text; marq.visibility = View.VISIBLE; marq.measure(0, 0)
+        val w = resources.displayMetrics.widthPixels.toFloat(); val tw = marq.measuredWidth.toFloat()
+        fun pass(n: Int) {
+            if (n >= 2) { marq.animate().alpha(0f).setDuration(400).withEndAction { marq.visibility = View.GONE; marq.alpha = 1f }.start(); return }
+            marq.translationX = -tw; marq.animate().translationX(w).setDuration(((w + tw) * 7).toLong().coerceIn(6000, 16000)).setInterpolator(android.view.animation.LinearInterpolator())
+                .withEndAction { pass(n + 1) }.start()
+        }
+        pass(0)
+    }
     private fun isVod(): Boolean { val p = player ?: return false; val d = p.duration
         return !p.isCurrentMediaItemLive && d != androidx.media3.common.C.TIME_UNSET && d > 120_000 }
 
