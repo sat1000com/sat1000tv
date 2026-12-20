@@ -407,6 +407,17 @@ class ListActivity : AppCompatActivity() {
         }
     }
 
+    private val CAP = 46f
+    /** Short film name: «فيلم بخيت وعديلة كامل HD | عادل إمام» → «بخيت وعديلة». */
+    private fun shortTitle(n: String): String {
+        var t = n.replace(Regex("#\\S+"), " ").replace(Regex("\\([^)]*\\)|\\[[^]]*]"), " ")
+        t = t.split(Regex("\\s[|\\-–—:]\\s|\\||\\.\\.|…")).firstOrNull { it.isNotBlank() } ?: t
+        t = t.replace(Regex("(?i)\\b(full\\s*movie|hd|fhd|4k|1080p|720p|official)\\b"), " ")
+            .replace(Regex("(فيلم|الفيلم|مسلسل|كامل|كاملة|كامله|بجودة\\s*عالية|جودة\\s*عالية|حصريا|حصرياً|بطولة|اونلاين)"), " ")
+            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+        val w = t.split(" ").filter { it.isNotEmpty() }
+        return (if (w.size > 4) w.take(4).joinToString(" ") else t).ifEmpty { n }
+    }
     inner class CAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val poster get() = section == "movies" || section == "series"
         private val cs by lazy { Design.dbl(this@ListActivity, "cardScale", 1.0).toFloat() }
@@ -420,30 +431,34 @@ class ListActivity : AppCompatActivity() {
                 // movies / series: square cards (height = width of one column)
                 val cols = ((p as? RecyclerView)?.layoutManager as? GridLayoutManager)?.spanCount ?: 4
                 val sq = if (p.width > 0) p.width / cols - d(12f) else d(160f)
-                layoutParams = RecyclerView.LayoutParams(-1, if (poster) sq else d(215f * cs)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
+                layoutParams = RecyclerView.LayoutParams(-1, if (poster) sq + d(CAP) else d(215f * cs)).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) }
                 clipToOutline = true
             }
-            val imgH = if (poster) -1 else d(125f * cs)
+            val sqH = run { val cols = ((p as? RecyclerView)?.layoutManager as? GridLayoutManager)?.spanCount ?: 4; if (p.width > 0) p.width / cols - d(12f) else d(160f) }
+            val imgH = if (poster) sqH else d(125f * cs)
             val ini = Ui.text(ctx, "", 34f, Ui.GOLD, true).apply { id = 10; gravity = Gravity.CENTER }
             card.addView(ini, FrameLayout.LayoutParams(-1, imgH))
             // movies / series: big poster filling the card; channels: logo
             val img = ImageView(ctx).apply { id = 11
                 if (poster) { scaleType = ImageView.ScaleType.CENTER_CROP; setPadding(0, 0, 0, 0) } else { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(d(18f), d(16f), d(18f), d(6f)) } }
             card.addView(img, FrameLayout.LayoutParams(-1, imgH))
-            val bottom = Ui.row(ctx, true).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(d(6f), if (poster) d(18f) else 0, d(6f), d(8f))
-                if (poster) background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xE6000000.toInt(), 0x99000000.toInt(), 0x00000000)) }
-            bottom.addView(Ui.text(ctx, "", (if (poster) 14f else Design.dbl(ctx, "nameSize", 17.0).toFloat()), Color.WHITE, true).apply { id = 12; maxLines = if (poster) 2 else 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f) })
+            val bottom = Ui.row(ctx, true).apply { gravity = Gravity.CENTER; setPadding(d(8f), 0, d(8f), 0)
+                // films / series: the name sits UNDER the poster on a dark-gold strip, short and bold
+                if (poster) background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1C1548.toInt(), 0xFF0B0828.toInt())) else setPadding(d(6f), 0, d(6f), d(8f)) }
+            bottom.addView(Ui.text(ctx, "", (if (poster) 18f else Design.dbl(ctx, "nameSize", 17.0).toFloat()), if (poster) 0xFFFFE7A3.toInt() else Color.WHITE, true).apply { id = 12; maxLines = if (poster) 1 else 3; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f)
+                if (poster) setShadowLayer(6f, 0f, 2f, 0xFF000000.toInt()) })
             val tags = Ui.row(ctx).apply { gravity = Gravity.CENTER }
             tags.addView(Ui.pill(ctx, "", Ui.GOLD).apply { id = 13 })
             tags.addView(Ui.text(ctx, "", 11f, 0xFFFF5A6A.toInt(), true).apply { id = 14; visibility = View.GONE })   // «مباشر» removed
             tags.addView(Ui.text(ctx, "", 13f, Ui.GOLD).apply { id = 15 })
             bottom.addView(tags)
-            card.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+            card.addView(bottom, FrameLayout.LayoutParams(-1, if (poster) d(CAP) else -2, Gravity.BOTTOM))
+            if (poster) card.addView(View(ctx).apply { setBackgroundColor(Ui.GOLD) }, FrameLayout.LayoutParams(-1, d(2f), Gravity.BOTTOM).apply { bottomMargin = d(CAP) })
             // red bar = how much of this film / episode was watched (continues from there)
             val bar = android.widget.LinearLayout(ctx).apply { id = 18; visibility = View.GONE; setBackgroundColor(0x66FFFFFF)
                 addView(View(ctx).apply { id = 19; setBackgroundColor(0xFFE50914.toInt()) }, android.widget.LinearLayout.LayoutParams(0, -1, 0f))
                 addView(View(ctx), android.widget.LinearLayout.LayoutParams(0, -1, 1f)) }
-            card.addView(bar, FrameLayout.LayoutParams(-1, d(5f), Gravity.BOTTOM))
+            card.addView(bar, FrameLayout.LayoutParams(-1, d(5f), Gravity.BOTTOM).apply { if (poster) bottomMargin = d(CAP) + d(2f) })
             card.addView(View(ctx).apply { id = 17; background = Ui.round(0xFF6B7280.toInt(), d(7f).toFloat(), 0xFF0B1020.toInt(), d(2f)) }, FrameLayout.LayoutParams(d(14f), d(14f), Gravity.TOP or Gravity.END).apply { setMargins(d(10f), d(10f), d(10f), d(10f)) })
             card.addView(Ui.text(ctx, "✔", 18f, Color.WHITE, true).apply { id = 16; gravity = Gravity.CENTER; visibility = View.GONE; background = Ui.round(0xFF22C55E.toInt(), d(14f).toFloat()) }, FrameLayout.LayoutParams(d(28f), d(28f), Gravity.TOP or Gravity.START).apply { setMargins(d(6f), d(6f), d(6f), d(6f)) })
             card.setOnFocusChangeListener { v, f -> v.animate().scaleX(if (f) 1.05f else 1f).scaleY(if (f) 1.05f else 1f).setDuration(70).start(); if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url) } } }
@@ -458,7 +473,7 @@ class ListActivity : AppCompatActivity() {
             // picture from the link; if missing, found automatically from the name
             val pic = c.logo.ifEmpty { Epg.item(c.url)?.optString("poster") ?: "" }.ifEmpty { YouTube.thumb(c.url) }.ifEmpty { Posters.get(this@ListActivity, c) { u -> img.post { if (v.tag == i) bindPic(img, ini, u) } } }
             if (pic.startsWith("http")) bindPic(img, ini, pic) else img.setImageDrawable(null)
-            v.findViewById<TextView>(12).apply { text = label(i, c); typeface = Ui.HEAVY }
+            v.findViewById<TextView>(12).apply { text = if (epMode) label(i, c) else if (section == "movies") shortTitle(c.clean) else label(i, c); typeface = Ui.HEAVY }
             val fr = if (section == "live") 0f else resumeFrac(c.url)
             v.findViewById<View>(18).visibility = if (fr > 0f) View.VISIBLE else View.GONE
             v.findViewById<View>(19).layoutParams = (v.findViewById<View>(19).layoutParams as android.widget.LinearLayout.LayoutParams).apply { weight = fr }
