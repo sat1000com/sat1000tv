@@ -169,6 +169,9 @@ object Repo {
         val devSrc = Dev.sources(ctx)   // «جهازي»: this device's own playlists
         val sig = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "") + devSrc.toString()).hashCode().toString()
         val age = System.currentTimeMillis() - sp(ctx).getLong("dataTs", 0L)
+        // No background updating of the channel lists: the list planted in the app / saved cache is used as it is.
+        // The lists change only with an app update, or when the user presses a refresh button (force).
+        if (!force && data.isNotEmpty() && !cfg.optBoolean("bgLists", false)) return t.isNotEmpty()
         // ONE ready file (made every hour from all servers, already organised & without duplicates):
         // only a tiny version check each time; the channels are downloaded again only when they really changed
         if (own.isEmpty() && devSrc.length() == 0 && cfg.optBoolean("bundle", true)) try {
