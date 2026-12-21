@@ -44,4 +44,4 @@ jobs:
               for x in out: f.write(f'#EXTINF:-1 tvg-logo="{x["lg"]}" group-title="{x["gl"]}",{x["n"]}\n{x["u"]}\n')
           print('channels',len(out),'groups',len(set(x['g'] for x in out)),'sources',len(srcs))
           P
-          git clone -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} r && cd r && git checkout -q --orphan export && git rm -rq . && cp ../SAT1000_ALL.m3u . && git add SAT1000_ALL.m3u && git -c user.name=sat1000com -c user.email=sat1000com@users.noreply.github.com commit -qm export && git push -qf origin export
+          git clone -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} r && cd r && git checkout -q --orphan export && git rm -rqf . && cp ../SAT1000_ALL.m3u . && git add SAT1000_ALL.m3u && git -c user.name=sat1000com -c user.email=sat1000com@users.noreply.github.com commit -qm export && git push -qf origin export
