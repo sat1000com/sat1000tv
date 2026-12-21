@@ -108,6 +108,7 @@ object Engine {
                         override fun onPortMessage(message: Any, port: WebExtension.Port) {
                             val o = message as? JSONObject ?: return
                             o.optJSONObject("counts")?.let { counts = it; onCounts?.invoke() }
+                            o.optJSONObject("report")?.let { Report.merge(it) }
                             if (o.optBoolean("ready") && !ready) { ready = true; android.util.Log.i("Sitr", "shield ready, ${o.optInt("hosts")} hosts"); onReady?.invoke() }
                         }
                         override fun onDisconnect(pt2: WebExtension.Port) { if (port === pt2) port = null }
@@ -124,6 +125,8 @@ object Engine {
         port?.postMessage(JSONObject().put("ads", p.ads).put("google", p.google).put("proxyYt", p.ytProxy)
             .put("inst", p.instance).put("allow", JSONArray(p.allow.toList())))
     }
+
+    fun clearReport() { Report.clear(); port?.postMessage(JSONObject().put("clear", true)) }
 
     fun blocked(host: String) = counts.optInt(host, 0)
 }

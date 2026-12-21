@@ -18,7 +18,7 @@ class Prefs(c: Context) {
     /** true: nothing is written to disk, everything vanishes when the app closes. */
     var private: Boolean get() = b("private", true); set(v) = put("private", v)
     var lock: Boolean get() = b("lock", false); set(v) = put("lock", v)
-    var hideScreen: Boolean get() = b("hideScreen", true); set(v) = put("hideScreen", v)
+    var hideScreen: Boolean get() = b("hideScreen", false); set(v) = put("hideScreen", v)
     var engine: String get() = p.getString("engine", "DuckDuckGo")!!; set(v) = put("engine", v)
     var inst: Int get() = p.getInt("inst", 0); set(v) { p.edit().putInt("inst", v).commit() }
     var customInst: String get() = p.getString("customInst", "")!!; set(v) = put("customInst", v)

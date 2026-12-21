@@ -418,7 +418,7 @@ class MainActivity : Activity() {
     }
 
     private fun wipe() {
-        closeAll()
+        closeAll(); Engine.clearReport()
         runtime.storageController.clearData(StorageController.ClearFlags.ALL).accept({ toast("مُحي كل شيء") }, { toast("تعذّر المحو، أعد المحاولة") })
     }
 
@@ -429,6 +429,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle(h.ifEmpty { "الدرع" })
             .setMessage(if (off) "الدرع متوقف في هذا الموقع." else "مُنع ${Engine.blocked(h)} من طلبات الإعلانات والتتبع وجوجل في هذه الصفحة.\n\nإذا لم تعمل الصفحة، أوقف الدرع لهذا الموقع فقط.")
             .setPositiveButton(if (off) "تشغيل الدرع" else "إيقاف لهذا الموقع") { _, _ -> p.setAllow(h, !off); Engine.push(p); t.session.reload(); refresh(t) }
+            .setNeutralButton("شرح الموقع") { _, _ -> explain(h) }
             .setNegativeButton("إغلاق", null).show()
     }
 
@@ -454,10 +455,82 @@ class MainActivity : Activity() {
             }
             r += "مشاركة" to { share(t.url) }
         }
+        r += "المواقع المحظورة" to { blockedSites() }
+        r += "تقرير المواقع" to { reports() }
         r += "التنزيلات" to { downloads.show() }
-        r += "محو كل شيء الآن" to { confirm("محو كل شيء؟", "تُغلق كل الصفحات وتُمحى تسجيلات الدخول وملفات الارتباط والذاكرة المؤقتة. تبقى مواقع الرئيسية والملفات المنزّلة.", "محو", "إلغاء") { if (it) wipe() } }
+        r += "محو كل شيء الآن" to { confirm("محو كل شيء؟", "تُغلق كل الصفحات وتُمحى تسجيلات الدخول وملفات الارتباط والذاكرة المؤقتة وتقرير المواقع. تبقى مواقع الرئيسية والملفات المنزّلة.", "محو", "إلغاء") { if (it) wipe() } }
         r += "الإعدادات" to { settings() }
         list(null, r)
+    }
+
+    // ---------- site report ----------
+    private fun page(title: String, fill: LinearLayout.(AlertDialog) -> Unit) {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(dp(22), dp(10), dp(22), dp(24)) }
+        val d = AlertDialog.Builder(this, android.R.style.Theme_Material_NoActionBar).setView(ScrollView(this).apply { setBackgroundColor(BG); addView(col) }).create()
+        col.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(icon(R.drawable.i_fwd, "رجوع") { d.dismiss() }, dp(48), dp(48))
+            addView(this@MainActivity.text(title, 23f, INK, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        }, -1, -2)
+        col.fill(d)
+        d.show(); d.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        if (p.hideScreen) d.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    private fun LinearLayout.line(t: CharSequence, size: Float = 15.5f, c: Int = INK, bold: Boolean = false, top: Int = 0) =
+        addView(this@MainActivity.text(t, size, c, bold).apply { setLineSpacing(0f, 1.15f) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) })
+
+    private fun name(h: String) = if (p.instances.any { Links.host(it) == h }) "وسيط يوتيوب ($h)" else h
+
+    private fun reports() = page("تقرير المواقع") { d ->
+        val sites = Report.sites()
+        if (sites.isEmpty()) { line("لم تفتح أي موقع بعد. افتح موقعاً ثم عد إلى هنا لترى من حاول تتبّعك فيه.", 16f, DIM, top = 12); return@page }
+        line("${sites.size} من المواقع، ومُنع فيها ${sites.sumOf { it.blockedTotal }} من الطلبات. يبقى التقرير حتى تغلق سِتر أو تمسحه.", 14.5f, DIM, top = 4)
+        sites.forEach { s ->
+            val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; background = press(CARD, 16); setPadding(dp(16), dp(12), dp(16), dp(12)); setOnClickListener { explain(s.host) } }
+            row.line(name(s.host), 17f, INK, true)
+            if (s.title.isNotBlank()) row.addView(this@MainActivity.text(s.title, 13.5f, DIM).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            row.line(Report.summary(s), 14f, MINT, top = 4)
+            addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        }
+        addView(this@MainActivity.text("مسح التقرير", 16f, INK, true).apply { gravity = Gravity.CENTER; background = press(Color.TRANSPARENT, 24); setOnClickListener { Engine.clearReport(); d.dismiss(); toast("مُسح التقرير") } },
+            LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(16) })
+    }
+
+    private fun blockedSites() = page("المواقع المحظورة") { _ ->
+        val m = Report.blockedHosts()
+        if (m.isEmpty()) { line("لم يحظر الدرع شيئاً بعد. افتح موقعاً ثم عد إلى هنا.", 16f, DIM, top = 12); return@page }
+        line("حظر الدرع ${m.size} من المواقع الخفية التي حاولت صفحاتك الاتصال بها. الرقم بجانب كل اسم هو عدد المحاولات.", 14.5f, DIM, top = 4)
+        Trackers.group(m).forEach { g ->
+            val box = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; background = round(CARD, 16); setPadding(dp(16), dp(12), dp(16), dp(12)) }
+            box.line(g.name + "  ×" + g.count, 17f, INK, true)
+            box.line(g.what, 14.5f, DIM, top = 2)
+            box.line(g.hosts.joinToString("\n") { it + "  ×" + m[it] }, 14f, MINT, top = 6)
+            val on = Report.seenOn(g.hosts)
+            box.line("ظهر في: " + on.take(5).joinToString("، ") + if (on.size > 5) " و${on.size - 5} غيرها" else "", 13.5f, DIM, top = 6)
+            addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        }
+    }
+
+    private fun explain(h: String) = page(name(h)) { _ ->
+        val s = Report.site(h) ?: run { line("لا توجد معلومات عن هذا الموقع بعد. حدّث الصفحة ثم حاول مرة أخرى.", 16f, DIM, top = 12); return@page }
+        if (s.title.isNotBlank()) line(s.title, 15f, DIM)
+        val clock = android.text.format.DateFormat.getTimeFormat(this@MainActivity)
+        line("فتحت منه ${s.pages} صفحة، آخرها ${clock.format(java.util.Date(s.last))}.", 15f, DIM, top = 4)
+        line("الخلاصة", 15f, MINT, true, 20); line(Report.verdict(s, h in p.allow), 16.5f, top = 4)
+        line("الاتصال", 15f, MINT, true, 20)
+        line(if (s.secure) "مشفّر: مزوّد الإنترنت قد يعرف اسم الموقع، لكنه لا يرى ما تقرؤه أو تكتبه فيه." else "غير مشفّر: من على الشبكة نفسها يستطيع قراءة ما تفتحه. لا تكتب فيه كلمة مرور أو بيانات بطاقة.", 15.5f, top = 4)
+        fun group(title: String, sub: String, m: Map<String, Int>, blocked: Boolean) {
+            if (m.isEmpty()) return
+            line(title, 15f, MINT, true, 20); line(sub, 14f, DIM, top = 2)
+            Trackers.group(m, blocked).forEach { g ->
+                line(g.name + "  ×" + g.count, 16.5f, INK, true, 12)
+                line(g.what, 14.5f, DIM)
+                line(g.hosts.take(4).joinToString("\n") + if (g.hosts.size > 4) "\nو${g.hosts.size - 4} غيرها" else "", 12.5f, DIM)
+            }
+        }
+        group("مَن مُنع", "حاول الموقع الاتصال بهم من هاتفك، فأوقفهم الدرع.", s.blocked, true)
+        group("جهات أخرى سُمح لها", "ليست في قائمة المنع. قد يحتاجها الموقع ليعمل، وهي ترى عنوان اتصالك.", s.allowed, false)
     }
 
     // ---------- YouTube ----------

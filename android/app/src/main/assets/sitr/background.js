@@ -33,7 +33,17 @@ function topHost(d) {
 }
 function count(h) { counts[h] = (counts[h] || 0) + 1; dirty = true; }
 
-browser.webRequest.onBeforeRequest.addListener(d => {
+// Per site: outside hosts blocked (b) and let through (a). Kept in memory only, for the person's own report.
+let report = {}, touched = new Set();
+const base = h => { const p = h.split("."); return p.slice(/^(com?|net|org|gov|edu|gen)$/.test(p[p.length - 2]) && p[p.length - 1].length === 2 ? -3 : -2).join("."); };
+function note(top, h, kind) {
+  if (!top || !h || base(top) === base(h)) return;
+  const r = report[top] || (report[top] = { b: {}, a: {} });
+  if (!(h in r[kind]) && Object.keys(r[kind]).length >= 80) return;
+  r[kind][h] = (r[kind][h] || 0) + 1; touched.add(top);
+}
+
+function judge(d) {
   const h = host(d.url);
   if (d.type === "main_frame") { tops[d.tabId] = h; counts[h] = 0; dirty = true; return {}; }
   const top = topHost(d);
@@ -50,16 +60,28 @@ browser.webRequest.onBeforeRequest.addListener(d => {
   }
   if (cfg.ads && inSet(h, hosts) && h !== top && !top.endsWith("." + h)) { count(top); return { cancel: true }; }
   return {};
+}
+
+browser.webRequest.onBeforeRequest.addListener(d => {
+  const v = judge(d);
+  if (d.type !== "main_frame") note(topHost(d), host(d.url), v.cancel || v.redirectUrl ? "b" : "a");
+  return v;
 }, { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] }, ["blocking"]);
 
 setInterval(() => {
   if (dirty && port) { dirty = false; port.postMessage({ counts }); }
+  if (touched.size && port) {
+    const out = {}; touched.forEach(t => { if (report[t]) out[t] = report[t]; });
+    touched.clear(); port.postMessage({ report: out });
+  }
 }, 700);
 
 async function start() {
   const t = await (await fetch(browser.runtime.getURL("hosts.txt"))).text();
   hosts = new Set(t.split("\n"));
   port = browser.runtime.connectNative("sitr");
-  port.onMessage.addListener(m => { cfg = Object.assign(cfg, m); port.postMessage({ ready: true, hosts: hosts.size }); });
+  port.onMessage.addListener(m => {
+    if (m.clear) { report = {}; touched.clear(); return; }
+    cfg = Object.assign(cfg, m); port.postMessage({ ready: true, hosts: hosts.size }); });
 }
 start();

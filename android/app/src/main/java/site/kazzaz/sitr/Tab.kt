@@ -69,13 +69,13 @@ class Tab(private val a: MainActivity, private val p: Prefs) {
         }
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(s: GeckoSession, u: String) { loading = true; progress = 5; secure = false; a.refresh(this@Tab) }
-            override fun onPageStop(s: GeckoSession, ok: Boolean) { loading = false; progress = 100; a.refresh(this@Tab) }
+            override fun onPageStop(s: GeckoSession, ok: Boolean) { loading = false; progress = 100; Report.visit(url, title); a.refresh(this@Tab) }
             override fun onProgressChange(s: GeckoSession, v: Int) { progress = v; a.refresh(this@Tab) }
             override fun onSecurityChange(s: GeckoSession, i: GeckoSession.ProgressDelegate.SecurityInformation) { secure = i.isSecure; a.refresh(this@Tab) }
         }
         session.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onTitleChange(s: GeckoSession, t: String?) {
-                title = t ?: ""; a.refresh(this@Tab)
+                title = t ?: ""; Report.title(url, title); a.refresh(this@Tab)
                 if (onInstance && title.isNotEmpty()) {
                     if (BAD.containsMatchIn(title)) { val u = url; a.main.post { a.instanceFailed(this@Tab, u) } }
                     else if (title.endsWith("Invidious")) tries = 0
