@@ -89,6 +89,9 @@ object Repo {
     }
 
     // ---------- m3u ----------
+    private val RADIO_G = Regex("radio|راديو|إذاعة|اذاعة|طرب|اغاني|أغاني|music|fm\\b", RegexOption.IGNORE_CASE)
+    private val RADIO_U = Regex("\\.(mp3|aac|ogg|m4a)(\\?|$)|/radio/|icecast|shoutcast", RegexOption.IGNORE_CASE)
+    private val SER = Regex("\\s*[-|:]?\\s*(S\\d{1,2}\\s*E\\d{1,4}|الموسم\\s*\\d+|الحلقة\\s*\\d+|Season\\s*\\d+|Ep(isode)?\\s*\\d+)", RegexOption.IGNORE_CASE)
     fun parseM3U(t: String, section: String, forceGroup: String?): List<Ch> {
         val out = ArrayList<Ch>(); var name: String? = null; var logo = ""; var group = "عام"
         for (raw in t.lineSequence()) {
@@ -101,8 +104,12 @@ object Repo {
                 if (out.size >= 40000) break   // cap: very big panels (VOD) would crash small devices
                 val n = name ?: l.substringAfterLast('/')
                 val (cn, q) = cleanName(n)
-                val sec = if (section == "live" && l.contains("/movie/")) "movies" else if (section == "live" && l.contains("/series/")) "series" else section   // Xtream VOD -> أفلام / مسلسلات
-                out.add(Ch(n, l, logo.ifEmpty { if (sec == "live") wlogo(cn) else "" }, forceGroup ?: group, sec, quality = q, clean = cn)); name = null; logo = ""
+                val auto = section == "live" || section == "auto"
+                val sec = if (!auto) section else if (l.contains("/movie/")) "movies" else if (l.contains("/series/")) "series"
+                    else if (section == "auto" && (RADIO_G.containsMatchIn(group) || RADIO_U.containsMatchIn(l))) "radio" else "live"   // «سحب القاعدة»: each item to its own section
+                // series: one folder per show (episodes «Show S01 E05» grouped under «Show»)
+                val g = forceGroup ?: if (sec == "series" && section == "auto") SER.find(n)?.let { n.substring(0, it.range.first).trim(' ', '-', '|', ':').ifEmpty { null } } ?: group else group
+                out.add(Ch(n, l, logo.ifEmpty { if (sec == "live") wlogo(cn) else "" }, g, sec, quality = q, clean = cn)); name = null; logo = ""
             }
         }
         return out
@@ -176,7 +183,7 @@ object Repo {
         val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
         val futures = src.map { s -> pool.submit<Pair<JSONObject, List<Ch>>> { val xa = Xtream.parse(s.optString("url")); val xl = if (xa != null) Xtream.load(xa) else emptyList()
             if (xl.isNotEmpty()) return@submit s to xl   // Xtream panel: live / أفلام / مسلسلات sorted by its own categories
-            val tx = httpGet(s.optString("url")); s to (if (tx.contains("#EXT-X-")) listOf(Ch(s.optString("name", "قناة"), s.optString("url"), "", s.optString("group").ifEmpty { s.optString("name", "قناتي") }, s.optString("section", "live"), clean = s.optString("name", "قناة")))   // a single HLS stream, not a channel list
+            val tx = httpGet(s.optString("url")); s to (if (tx.contains("#EXT-X-")) listOf(Ch(s.optString("name", "قناة"), s.optString("url"), "", s.optString("group").ifEmpty { s.optString("name", "قناتي") }, s.optString("section", "live").let { if (it == "auto") "live" else it }, clean = s.optString("name", "قناة")))   // a single HLS stream, not a channel list
             else if (tx.isNotEmpty()) parseM3U(tx, s.optString("section", "live"), s.optString("group").ifEmpty { null }) else emptyList()) } }
         for (f in futures) { val (s, l) = try { f.get() } catch (_: Throwable) { continue }
             if (l.isEmpty()) bad.add(s.optString("name")) else l.forEach { c -> nd.getOrPut(c.section) { ArrayList() }.add(c) } }
