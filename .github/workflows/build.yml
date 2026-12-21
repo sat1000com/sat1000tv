@@ -1,5 +1,7 @@
 name: Build Sitr browser
-on: [push, workflow_dispatch]
+on:
+  push: { paths-ignore: ['.github/workflows/compat.yml'] }
+  workflow_dispatch:
 permissions: { contents: write }
 jobs:
   build:

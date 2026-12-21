@@ -1,0 +1,28 @@
+name: Install check on Android versions
+on:
+  push: { paths: ['.github/workflows/compat.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { api: [28, 29, 30, 31, 33] } }
+    steps:
+      - run: |
+          curl -fsSLO https://github.com/${{ github.repository }}/releases/download/sitr-apk/Sitr.apk
+          curl -fsSLO https://github.com/${{ github.repository }}/releases/download/sitr-apk/Sitr-old-phones.apk
+          ls -la; sha256sum *.apk
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $B/apksigner verify -v Sitr.apk | head -12
+          $B/aapt2 dump badging Sitr.apk | grep -E "^package|dkVersion|native|uses-f" 
+          $B/aapt2 dump xmltree --file AndroidManifest.xml Sitr.apk | cut -c1-190 | head -150
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.api < 31 && 'x86' || 'x86_64' }}
+          target: ${{ matrix.api < 31 && 'google_apis' || 'google_apis' }}
+          script: |
+            for f in Sitr.apk Sitr-old-phones.apk; do echo "RESULT api ${{ matrix.api }} $f"; adb install $f 2>&1 | cut -c1-500; done; true
+            adb logcat -d | grep -iE "PackageParser|ParsingPackage|parse fail|ParseException" | cut -c1-400 | head -20; true
