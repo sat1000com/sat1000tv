@@ -1,0 +1,6 @@
+{
+  "manifest_version": 2, "name": "Sitr Shield", "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "shield@sitr.kazzaz.site" } },
+  "background": { "scripts": ["background.js"] },
+  "permissions": ["webRequest", "webRequestBlocking", "<all_urls>", "nativeMessaging", "geckoViewAddons"]
+}

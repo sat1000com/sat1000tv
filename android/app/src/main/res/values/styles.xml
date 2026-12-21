@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">سِتر</string>
+    <color name="bg">#1D1429</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#1D1429</item>
+        <item name="android:colorAccent">#7FE3C4</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">#1D1429</item>
+        <item name="android:navigationBarColor">#1D1429</item>
+        <item name="android:alertDialogTheme">@style/Dlg</item>
+    </style>
+    <style name="Dlg" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#7FE3C4</item>
+        <item name="android:colorBackground">#2A1E3A</item>
+        <item name="android:windowMinWidthMajor">80%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+</resources>

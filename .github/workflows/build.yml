@@ -1,0 +1,36 @@
+name: Build Sitr browser
+on: [push, workflow_dispatch]
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: '9.9.1' }
+      - name: Restore signing key
+        env: { KEYSTORE: "${{ secrets.KEYSTORE }}" }
+        run: if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > android/app/release.jks; fi
+      - run: gradle assembleRelease
+        env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
+        working-directory: android
+      - run: |
+          O=android/app/build/outputs/apk
+          cp $O/arm64/release/*.apk Sitr.apk; cp $O/arm32/release/*.apk Sitr-old-phones.apk; cp $O/x64/release/*.apk x64.apk; ls -la *.apk
+      - uses: actions/upload-artifact@v6
+        with: { name: Sitr-apk, path: "Sitr*.apk" }
+      - name: Run on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: bash .github/smoke.sh
+      - name: Publish download
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete sitr-apk -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create sitr-apk Sitr.apk Sitr-old-phones.apk --prerelease --target ${{ github.sha }} -t "سِتر" -n "متصفح أندرويد خاص بمحرك Gecko" -R ${{ github.repository }}
