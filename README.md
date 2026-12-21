@@ -12,4 +12,4 @@
 يصدر المحرك إصداراً جديداً كل بضعة أسابيع. غيّر رقم `162.+` في `android/app/build.gradle.kts` إلى رقم إصدار Firefox الحالي ثم أعد البناء.
 
 ## المصادر
-الدرع في `android/app/src/main/assets/sitr/`. قائمة المنع مشتقة من StevenBlack/hosts (MIT). المحرك Mozilla GeckoView (MPL 2.0).
+الدرع في `android/app/src/main/assets/sitr/`. قوائم المنع: StevenBlack/hosts (MIT)، EasyList وEasyPrivacy وListe AR، وuBlock filters وAdGuard (GPLv3). محرك المنع @ghostery/adblocker (MPL 2.0)، ومصدر `engine.js` و`engine.bin` في `filters/`. المحرك Mozilla GeckoView (MPL 2.0).

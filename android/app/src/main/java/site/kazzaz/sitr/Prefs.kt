@@ -25,6 +25,10 @@ class Prefs(c: Context) {
     /** "", or "socks:host:port", or "http:host:port" */
     var proxy: String get() = p.getString("proxy", "")!!; set(v) = put("proxy", v)
 
+    /** Hosts and single addresses the person blocked by hand. */
+    val mine: Set<String> get() = p.getStringSet("mine", emptySet())!!.toSet()
+    fun setMine(x: String, on: Boolean) { p.edit().putStringSet("mine", if (on) mine + x else mine - x).commit() }
+
     val allow: MutableSet<String> get() = p.getStringSet("allow", emptySet())!!.toMutableSet()
     fun setAllow(h: String, on: Boolean) {
         val s = allow; if (on) s.add(h) else s.remove(h)

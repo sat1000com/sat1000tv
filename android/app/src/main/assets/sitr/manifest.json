@@ -1,6 +1,49 @@
 {
-  "manifest_version": 2, "name": "Sitr Shield", "version": "1.0",
-  "browser_specific_settings": { "gecko": { "id": "shield@sitr.kazzaz.site" } },
-  "background": { "scripts": ["background.js"] },
-  "permissions": ["webRequest", "webRequestBlocking", "<all_urls>", "nativeMessaging", "geckoViewAddons"]
+  "manifest_version": 2,
+  "name": "Sitr Shield",
+  "version": "1.4",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "shield@sitr.kazzaz.site"
+    }
+  },
+  "background": {
+    "scripts": [
+      "engine.js",
+      "background.js"
+    ]
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>",
+    "nativeMessaging",
+    "geckoViewAddons"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": false
+    },
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.youtube-nocookie.com/*"
+      ],
+      "js": [
+        "youtube.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ]
 }

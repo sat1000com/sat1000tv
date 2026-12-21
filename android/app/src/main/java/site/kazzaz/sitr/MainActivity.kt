@@ -96,6 +96,10 @@ class MainActivity : Activity() {
         val go = { pending?.let { (t, u) -> pending = null; if (t in tabs) t.load(u) } }
         Engine.onReady = { main.post { go(); Unit } }
         Engine.onCounts = { main.post { cur?.let { refresh(it) } } }
+        Engine.onPopup = { main.post {
+            tabs.filter { it.fromPage && (it.url.isEmpty() || it.url == "about:blank") }.forEach { closeTab(it) }
+            toast("حظر الدرع نافذة إعلانية")
+        } }
         if (!Engine.ready) main.postDelayed({ go(); Unit }, 6000)
         val start = incoming(intent)
         select(newTab()); if (start != null) open(start)
@@ -120,7 +124,7 @@ class MainActivity : Activity() {
     override fun onResume() { super.onResume(); leaving = false; if (locked && !asking) unlock() }
 
     override fun onDestroy() {
-        Engine.onReady = null; Engine.onCounts = null
+        Engine.onReady = null; Engine.onPopup = null; Engine.onLists = null; Engine.onCounts = null
         gecko.releaseSession(); tabs.forEach { it.session.close() }
         super.onDestroy()
     }
@@ -393,8 +397,33 @@ class MainActivity : Activity() {
             r += "فتح الصورة أو الفيديو في صفحة جديدة" to { select(newTab()); open(s) }
             r += "نسخ رابط الصورة أو الفيديو" to { copy(s) }
         }
+        val ad = src ?: link
+        if (ad != null && ad.startsWith("http")) r += "حظر هذا الإعلان" to { blockAd(src, link) }
         if (r.isNotEmpty()) list(null, r)
     }
+
+    /** Blocks the outside company behind an advert, or just this one picture when it comes from the site itself. */
+    private fun blockAd(src: String?, link: String?) {
+        val t = cur ?: return
+        fun outside(u: String?) = u?.takeIf { it.startsWith("http") }?.let { Links.host(it) }?.takeIf { it.isNotEmpty() && it != t.host && !t.host.endsWith(".$it") && !it.endsWith("." + t.host) }
+        val hosts = listOfNotNull(outside(src), outside(link)).distinct()
+        val what = hosts.ifEmpty { listOf((src ?: link)!!.substringBefore('?').substringBefore('#')) }
+        confirm("حظر هذا الإعلان؟", "لن يُحمّل بعد الآن في أي صفحة:\n" + what.joinToString("\n") + "\n\nيمكنك التراجع من الإعدادات.", "حظر", "إلغاء") {
+            if (it) { what.forEach { x -> p.setMine(x, true) }; Engine.push(p); t.session.reload() }
+        }
+    }
+
+    private fun mineMenu() {
+        val rows = listOf<Pair<String, () -> Unit>>("إضافة موقع" to {
+            input("حظر موقع", listOf("مثال: ads.example.com" to ""), "يُمنع تحميله داخل كل الصفحات.") { (v) ->
+                val h = Links.host(if (v.contains("://")) v else "https://$v")
+                if (h.contains('.')) { p.setMine(h, true); Engine.push(p); toast("حُظر $h") } else toast("اكتب عنوان موقع صحيحاً")
+            }
+        }) + p.mine.sorted().map { x -> x to { confirm("إلغاء حظره؟", x, "إلغاء الحظر", "إبقاؤه") { if (it) { p.setMine(x, false); Engine.push(p) } }; Unit } }
+        list("مواقع حظرتها بنفسي", rows)
+    }
+
+    private fun listDate() = if (Engine.lists == 0L) "غير معروف" else android.text.format.DateFormat.getDateFormat(this).format(java.util.Date(Engine.lists))
 
     private fun copy(s: String) { getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("رابط", s)); toast("نُسخ الرابط") }
     private fun share(s: String) { leaving = true; startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), null)) }
@@ -455,12 +484,72 @@ class MainActivity : Activity() {
             }
             r += "مشاركة" to { share(t.url) }
         }
+        r += "عرض على التلفاز" to { tvMenu() }
         r += "المواقع المحظورة" to { blockedSites() }
         r += "تقرير المواقع" to { reports() }
         r += "التنزيلات" to { downloads.show() }
         r += "محو كل شيء الآن" to { confirm("محو كل شيء؟", "تُغلق كل الصفحات وتُمحى تسجيلات الدخول وملفات الارتباط والذاكرة المؤقتة وتقرير المواقع. تبقى مواقع الرئيسية والملفات المنزّلة.", "محو", "إلغاء") { if (it) wipe() } }
         r += "الإعدادات" to { settings() }
         list(null, r)
+    }
+
+    // ---------- television ----------
+    private fun tvMenu() {
+        val t = cur ?: return
+        val v = if (t.home) emptyList() else Engine.videosOn(t.host)
+        val r = ArrayList<Pair<String, () -> Unit>>()
+        v.forEachIndexed { i, u -> r += (if (v.size == 1) "إرسال الفيديو إلى التلفاز" else "إرسال الفيديو ${i + 1} (${Links.host(u)})") to { findTv(u, t.title) } }
+        r += "عرض شاشة الهاتف كاملة" to { mirror() }
+        list(if (v.isEmpty()) "شغّل الفيديو في الصفحة أولاً لإرساله وحده" else "عرض على التلفاز", r)
+    }
+
+    private fun mirror() {
+        if (p.hideScreen) { toast("أوقف «إخفاء الشاشة» من الإعدادات أولاً، وإلا ظهرت الشاشة سوداء على التلفاز"); return }
+        leaving = true
+        for (a in listOf("com.samsung.wfd.LAUNCH_WFD_PICKER_DLG", "android.settings.WIFI_DISPLAY_SETTINGS", Settings.ACTION_CAST_SETTINGS))
+            if (runCatching { startActivity(Intent(a)) }.isSuccess) return
+        leaving = false; toast("لم أجد خاصية عرض الشاشة. افتح Smart View من لوحة الإعدادات السريعة.")
+    }
+
+    private fun tv(): Tv? {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java)
+        @Suppress("DEPRECATION")
+        val n = cm.allNetworks.firstOrNull { x -> cm.getNetworkCapabilities(x)?.let {
+            (it.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) && !it.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) } == true } ?: return null
+        return Tv({ n.bindSocket(it) }, { n.openConnection(it, java.net.Proxy.NO_PROXY) })
+    }
+
+    private fun findTv(u: String, title: String) {
+        val tv = tv() ?: run { toast("وصّل هاتفك بشبكة Wi-Fi نفسها المتصل بها التلفاز"); return }
+        val wait = AlertDialog.Builder(this).setMessage("أبحث عن التلفاز…").setNegativeButton("إلغاء", null).show()
+        Thread {
+            val found = runCatching { tv.find() }.getOrDefault(emptyList())
+            main.post {
+                if (isDestroyed || !wait.isShowing) return@post
+                wait.dismiss()
+                if (found.isEmpty()) confirm("لم أجد تلفازاً", "تأكد أن التلفاز مفتوح وعلى شبكة Wi-Fi نفسها، أو اعرض شاشة الهاتف كاملة.", "عرض الشاشة", "إغلاق") { if (it) mirror() }
+                else list("اختر التلفاز", found.map { d -> d.name to { sendTv(tv, d, u, title) } })
+            }
+        }.start()
+    }
+
+    private fun onTv(work: () -> Unit, bad: String, ok: () -> Unit = {}) = Thread {
+        val e = runCatching(work).isFailure
+        main.post { if (!isDestroyed) { if (e) toast(bad) else ok() } }
+    }.start()
+
+    private fun sendTv(tv: Tv, d: Tv.Device, u: String, title: String) {
+        toast("أرسل الفيديو إلى ${d.name}")
+        onTv({ tv.play(d, u, title.ifBlank { "سِتر" }) }, "رفض التلفاز هذا الفيديو. جرّب عرض شاشة الهاتف كاملة.") { remote(tv, d) }
+    }
+
+    private fun remote(tv: Tv, d: Tv.Device) {
+        val r = AlertDialog.Builder(this).setTitle(d.name).setMessage("أُرسل الفيديو إلى التلفاز.")
+            .setPositiveButton("تشغيل", null).setNeutralButton("إيقاف مؤقت", null).setNegativeButton("إنهاء العرض", null).show()
+        val bad = "لم يستجب التلفاز"
+        r.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { onTv({ tv.resume(d) }, bad) }
+        r.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { onTv({ tv.pause(d) }, bad) }
+        r.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { onTv({ tv.stop(d) }, bad); r.dismiss() }
     }
 
     // ---------- site report ----------
@@ -596,7 +685,13 @@ class MainActivity : Activity() {
         col.addView(top)
 
         head("الدرع")
-        sw("منع الإعلانات والتتبع", "قائمة من نحو 92 ألف نطاق", p.ads) { p.ads = it; Engine.push(p) }
+        sw("منع الإعلانات والتتبع", "الإعلانات ومربعاتها والنوافذ الإعلانية، مع قوائم عربية وتركية", p.ads) { p.ads = it; Engine.push(p); cur?.takeUnless { t -> t.home }?.session?.reload() }
+        go("تحديث قوائم الإعلانات", "آخر تحديث: ${listDate()}. تتحدث وحدها كل أسبوع.") { s ->
+            s.text = "جارٍ التحديث…"
+            Engine.onLists = { bad -> main.post { s.text = if (bad) "تعذّر التحديث. تأكد من اتصالك ثم اضغط مجدداً." else "تم التحديث: ${listDate()}" } }
+            Engine.refreshLists()
+        }
+        go("مواقع حظرتها بنفسي", "أضف موقعاً أو ألغِ حظره. لحظر إعلان، اضغط عليه مطوّلاً.") { mineMenu() }
         sw("منع جوجل", "يمنع طلبات جوجل المخفية داخل المواقع. قد يعطّل التحقق «أنا لست روبوتاً».", p.google) { p.google = it; Engine.push(p) }
 
         head("يوتيوب")
@@ -624,7 +719,7 @@ class MainActivity : Activity() {
         go("المتصفح الافتراضي", "فتح روابط الهاتف كلها في سِتر") { askDefault() }
 
         head("عن سِتر")
-        col.addView(text("الإصدار ${packageManager.getPackageInfo(packageName, 0).versionName} · محرك Gecko ${org.mozilla.geckoview.BuildConfig.MOZILLA_VERSION}\nلا يحتوي خدمات جوجل ولا يرسل أي بيانات إلى صاحب التطبيق.\nقائمة المنع: StevenBlack/hosts (MIT). المحرك: Mozilla GeckoView (MPL 2.0).", 13.5f, DIM))
+        col.addView(text("الإصدار ${packageManager.getPackageInfo(packageName, 0).versionName} · محرك Gecko ${org.mozilla.geckoview.BuildConfig.MOZILLA_VERSION}\nلا يحتوي خدمات جوجل ولا يرسل أي بيانات إلى صاحب التطبيق.\nقوائم المنع: StevenBlack وEasyList وuBlock وAdGuard. محرك المنع: Ghostery (MPL 2.0). المحرك: Mozilla GeckoView (MPL 2.0).", 13.5f, DIM))
         d.show(); d.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         if (p.hideScreen) d.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         d.setOnDismissListener { cur?.let { if (it.home) buildHome(); refresh(it) } }

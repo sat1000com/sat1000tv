@@ -17,6 +17,11 @@ object Engine {
     var counts = JSONObject()
     var ready = false; private set
     var onReady: (() -> Unit)? = null
+    private var videos = JSONObject()
+    fun videosOn(h: String): List<String> = videos.optJSONArray(h)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+    var lists = 0L; private set
+    var onPopup: ((String) -> Unit)? = null
+    var onLists: ((Boolean) -> Unit)? = null
     var onCounts: (() -> Unit)? = null
 
     fun runtime(c: Context, p: Prefs): GeckoRuntime = rt ?: create(c.applicationContext, p).also { rt = it }
@@ -108,6 +113,9 @@ object Engine {
                         override fun onPortMessage(message: Any, port: WebExtension.Port) {
                             val o = message as? JSONObject ?: return
                             o.optJSONObject("counts")?.let { counts = it; onCounts?.invoke() }
+                            o.optString("popup").takeIf { it.isNotEmpty() }?.let { onPopup?.invoke(it) }
+                            if (o.has("lists")) { lists = o.getLong("lists"); if (o.has("fresh") || o.has("failed")) onLists?.invoke(o.optBoolean("failed")) }
+                            o.optJSONObject("videos")?.let { videos = it }
                             o.optJSONObject("report")?.let { Report.merge(it) }
                             if (o.optBoolean("ready") && !ready) { ready = true; android.util.Log.i("Sitr", "shield ready, ${o.optInt("hosts")} hosts"); onReady?.invoke() }
                         }
@@ -123,8 +131,10 @@ object Engine {
     /** Sends current settings to the Shield. */
     fun push(p: Prefs) {
         port?.postMessage(JSONObject().put("ads", p.ads).put("google", p.google).put("proxyYt", p.ytProxy)
-            .put("inst", p.instance).put("allow", JSONArray(p.allow.toList())))
+            .put("inst", p.instance).put("allow", JSONArray(p.allow.toList())).put("mine", JSONArray(p.mine.toList())))
     }
+
+    fun refreshLists() { port?.postMessage(JSONObject().put("refresh", true)) }
 
     fun clearReport() { Report.clear(); port?.postMessage(JSONObject().put("clear", true)) }
 
