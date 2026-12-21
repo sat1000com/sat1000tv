@@ -63,7 +63,7 @@ class Tab(private val a: MainActivity, private val p: Prefs) {
                 GeckoResult.fromValue(a.newTabForPage().session)
             override fun onLoadError(s: GeckoSession, uri: String?, e: WebRequestError): GeckoResult<String>? {
                 loading = false; a.refresh(this@Tab)
-                if (uri != null && p.instances.any { uri.startsWith(it) }) a.main.post { a.instanceFailed(this@Tab, uri) }
+                if (uri != null && p.instances.any { uri.startsWith(it) }) a.main.postDelayed({ a.instanceFailed(this@Tab, uri) }, 700) // after the error page has settled, or it cancels the next load
                 return GeckoResult.fromValue(ErrorPage.of(uri ?: "", e, p, onInstance || p.instances.any { uri?.startsWith(it) == true }))
             }
         }

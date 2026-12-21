@@ -38,6 +38,8 @@ object Engine {
             "network.predictor.enabled" to false,
             "network.http.speculative-parallel-limit" to 0,
             "browser.send_pings" to false,
+            // Give up on a dead server after 15 seconds instead of 90.
+            "network.http.connection-timeout" to 15,
             "beacon.enabled" to false,
             // Less to identify the phone by.
             "privacy.globalprivacycontrol.enabled" to true,
