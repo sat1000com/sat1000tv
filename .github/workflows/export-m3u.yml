@@ -9,11 +9,13 @@ jobs:
           curl -s https://kazzaz.site/sapro/config.json -o c.json
           python3 - <<'P'
           import json,urllib.request,re
-          c=json.load(open('c.json')); cu=c.get('custom',{})
-          ren=cu.get('ren',{}); hid=set(cu.get('hidden',[])); logo=cu.get('logo',{}); gmap=cu.get('gmap',{}); cmove=cu.get('cmove',{})
-          gorder=cu.get('gorder',[]); corder=cu.get('corder',{})
+          c=json.load(open('c.json')); cu=c.get('custom') or {}
+          D=lambda v: v if isinstance(v,dict) else {}
+          cu=D(cu)
+          ren=D(cu.get('ren')); hid=set(cu.get('hidden') or []); logo=D(cu.get('logo')); gmap=D(cu.get('gmap')); cmove=D(cu.get('cmove'))
+          gorder=cu.get('gorder') or []; corder=D(cu.get('corder'))
           out=[]; seen=set()
-          srcs=[s for s in c.get('sources',[]) if s.get('on',True)]
+          srcs=[s for s in (c.get('sources') or []) if isinstance(s,dict) and s.get('on',True)]
           for s in srcs:
               try: t=urllib.request.urlopen(urllib.request.Request(s['url'],headers={'User-Agent':'Mozilla/5.0'}),timeout=90).read().decode('utf-8','ignore')
               except Exception as e: print('skip',s.get('name'),e); continue
@@ -31,7 +33,8 @@ jobs:
                       if 'c:'+l in hid or 'g:'+g in hid: inf=None; continue
                       out.append(dict(n=ren.get('c:'+l,name),u=l,g=g,gl=ren.get('g:'+g,g),lg=logo.get(l,lg),sec=s.get('section','live')))
                       inf=None
-          for ch in c.get('channels',[]):
+          for ch in c.get('channels') or []:
+              if not isinstance(ch,dict): continue
               u=ch.get('url','')
               if u and u not in seen and 'c:'+u not in hid: seen.add(u); out.append(dict(n=ch.get('name',''),u=u,g=ch.get('group','عام'),gl=ch.get('group','عام'),lg=ch.get('logo',''),sec='live'))
           go={g:i for i,g in enumerate(gorder)}
