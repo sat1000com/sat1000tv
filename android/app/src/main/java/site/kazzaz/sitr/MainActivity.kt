@@ -461,6 +461,14 @@ class MainActivity : Activity() {
     }
 
     // ---------- YouTube ----------
+    /** A mediator failed: move to the next one by itself, and ask only when all have been tried. */
+    fun instanceFailed(t: Tab, u: String) {
+        if (t !in tabs) return
+        t.url = u
+        if (t.tries < p.instances.size - 1) { t.tries++; nextInstance(t) }
+        else { t.tries = 0; if (t === cur) directYoutube(t, "كل الوسطاء لا يعملون الآن") }
+    }
+
     private fun nextInstance(t: Tab) {
         val old = p.instances.firstOrNull { t.url.startsWith(it) } ?: p.instance
         p.inst = p.instances.indexOf(p.instance) + 1
@@ -468,7 +476,7 @@ class MainActivity : Activity() {
         t.load(if (t.url.startsWith(old)) p.instance + t.url.removePrefix(old) else t.url); refresh(t)
     }
 
-    private fun directYoutube(t: Tab) = confirm("فتح يوتيوب مباشرة؟", "سترى جوجل عنوان اتصالك والفيديو الذي تشاهده. لن يرتبط ذلك بحساب ما لم تسجّل الدخول. يتوقف الوسيط حتى تعيده من الإعدادات.", "فتح مباشرة", "إلغاء") {
+    private fun directYoutube(t: Tab, title: String = "فتح يوتيوب مباشرة؟") = confirm(title, "سترى جوجل عنوان اتصالك والفيديو الذي تشاهده. لن يرتبط ذلك بحساب ما لم تسجّل الدخول. يتوقف الوسيط حتى تعيده من الإعدادات.", "فتح مباشرة", "إلغاء") {
         if (it) {
             val u = Uri.parse(t.url); val v = u.getQueryParameter("v")
             p.ytProxy = false; Engine.push(p)

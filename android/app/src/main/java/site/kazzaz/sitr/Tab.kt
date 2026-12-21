@@ -26,6 +26,8 @@ class Tab(private val a: MainActivity, private val p: Prefs) {
     var home = true
     var desktop = false
     var fromPage = false
+    /** YouTube mediators already tried for the current page. */
+    var tries = 0
     /** Google hosts the person agreed to open in this tab. */
     val opened = HashSet<String>()
 
@@ -61,6 +63,7 @@ class Tab(private val a: MainActivity, private val p: Prefs) {
                 GeckoResult.fromValue(a.newTabForPage().session)
             override fun onLoadError(s: GeckoSession, uri: String?, e: WebRequestError): GeckoResult<String>? {
                 loading = false; a.refresh(this@Tab)
+                if (uri != null && p.instances.any { uri.startsWith(it) }) a.main.post { a.instanceFailed(this@Tab, uri) }
                 return GeckoResult.fromValue(ErrorPage.of(uri ?: "", e, p, onInstance || p.instances.any { uri?.startsWith(it) == true }))
             }
         }
@@ -71,7 +74,13 @@ class Tab(private val a: MainActivity, private val p: Prefs) {
             override fun onSecurityChange(s: GeckoSession, i: GeckoSession.ProgressDelegate.SecurityInformation) { secure = i.isSecure; a.refresh(this@Tab) }
         }
         session.contentDelegate = object : GeckoSession.ContentDelegate {
-            override fun onTitleChange(s: GeckoSession, t: String?) { title = t ?: ""; a.refresh(this@Tab) }
+            override fun onTitleChange(s: GeckoSession, t: String?) {
+                title = t ?: ""; a.refresh(this@Tab)
+                if (onInstance && title.isNotEmpty()) {
+                    if (BAD.containsMatchIn(title)) { val u = url; a.main.post { a.instanceFailed(this@Tab, u) } }
+                    else if (title.endsWith("Invidious")) tries = 0
+                }
+            }
             override fun onFullScreen(s: GeckoSession, full: Boolean) = a.fullScreen(full)
             override fun onCloseRequest(s: GeckoSession) { a.closeTab(this@Tab) }
             override fun onContextMenu(s: GeckoSession, x: Int, y: Int, e: GeckoSession.ContentDelegate.ContextElement) =
@@ -86,7 +95,10 @@ class Tab(private val a: MainActivity, private val p: Prefs) {
 
     fun load(u: String) { home = false; url = u; session.loadUri(Links.rewrite(u, p) ?: u) }
 
-    companion object { val WEB = setOf("http", "https", "about", "data", "blob", "javascript", "file", "resource", "moz-extension", "view-source") }
+    companion object {
+        private val BAD = Regex("^(Error\\b|\\d{3} |Bad Gateway|Service Unavailable)", RegexOption.IGNORE_CASE)
+        val WEB = setOf("http", "https", "about", "data", "blob", "javascript", "file", "resource", "moz-extension", "view-source")
+    }
 }
 
 object ErrorPage {
@@ -94,7 +106,7 @@ object ErrorPage {
         val (t, d) = when {
             p.proxy.isNotEmpty() && e.code in listOf(WebRequestError.ERROR_PROXY_CONNECTION_REFUSED, WebRequestError.ERROR_UNKNOWN_PROXY_HOST, WebRequestError.ERROR_CONNECTION_REFUSED) ->
                 "البروكسي لا يستجيب" to "شغّل تطبيق البروكسي أو أوقفه من الإعدادات. لم يُفتح الموقع بعنوانك الحقيقي."
-            inst -> "وسيط يوتيوب لا يستجيب" to "افتح القائمة واختر «وسيط يوتيوب آخر»."
+            inst -> "وسيط يوتيوب لا يستجيب" to "ينتقل سِتر إلى وسيط آخر وحده. إن لم يفعل، افتح القائمة واختر «وسيط يوتيوب آخر»."
             e.category == WebRequestError.ERROR_CATEGORY_SECURITY -> "الاتصال بهذا الموقع غير آمن" to "شهادة الموقع غير صالحة، فأوقف سِتر فتحه."
             e.code == WebRequestError.ERROR_UNKNOWN_HOST -> "لم نجد هذا الموقع" to "تأكد من كتابة العنوان ومن اتصالك بالإنترنت."
             else -> "تعذّر فتح الصفحة" to "تأكد من اتصالك ثم حدّث الصفحة."

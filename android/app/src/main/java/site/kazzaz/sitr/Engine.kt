@@ -105,9 +105,8 @@ object Engine {
                     pt.setDelegate(object : WebExtension.PortDelegate {
                         override fun onPortMessage(message: Any, port: WebExtension.Port) {
                             val o = message as? JSONObject ?: return
-                            android.util.Log.i("Sitr", "shield $o")
                             o.optJSONObject("counts")?.let { counts = it; onCounts?.invoke() }
-                            if (o.optBoolean("ready") && !ready) { ready = true; onReady?.invoke() }
+                            if (o.optBoolean("ready") && !ready) { ready = true; android.util.Log.i("Sitr", "shield ready, ${o.optInt("hosts")} hosts"); onReady?.invoke() }
                         }
                         override fun onDisconnect(pt2: WebExtension.Port) { if (port === pt2) port = null }
                     })
