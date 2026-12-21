@@ -114,7 +114,7 @@ class ListActivity : AppCompatActivity() {
     private fun load() {
         title.text = "⏳ جارِ التحميل..."
         Thread {
-            if (Repo.data.isEmpty()) Repo.loadCache(this)
+            if (Repo.data.isEmpty() && !Repo.loadCache(this)) Repo.loadPlanted(this)
             val a = Repo.items(this, section); val g = Repo.groups(this, section, a)
             runOnUiThread { if (!isFinishing) { all = a; groups = g; afterLoad() } }
         }.start()

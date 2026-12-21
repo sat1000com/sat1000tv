@@ -40,7 +40,7 @@ object AutoSync {
         app = c.applicationContext; if (on) return; on = true
 
         Thread { try { Dev.fetch(c.applicationContext) } catch (_: Throwable) {}
-            try { if (Repo.refresh(c.applicationContext, true)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {}
+            try { if (Repo.refresh(c.applicationContext, false)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {}
             try { Push.init(c.applicationContext) } catch (_: Throwable) {} }.start()
     }
     fun stop() { on = false; h.removeCallbacks(tick) }

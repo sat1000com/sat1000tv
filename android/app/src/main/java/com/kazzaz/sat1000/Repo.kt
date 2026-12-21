@@ -124,6 +124,17 @@ object Repo {
         try { File(ctx.filesDir, "c_data.json").delete() } catch (_: Throwable) {}
         return true
     }
+    /** First start (nothing saved yet): use the channel list planted inside the app — no download at all. */
+    fun loadPlanted(ctx: Context): Boolean = try {
+        val nd = HashMap<String, MutableList<Ch>>()
+        for (sec in listOf("live", "radio", "movies", "series")) try {
+            val tx = ctx.assets.open("bundle/b_$sec.m3u").bufferedReader().readText(); val l = parseM3U(tx, sec, null); if (l.isNotEmpty()) nd[sec] = ArrayList(l)
+        } catch (_: Throwable) {}
+        if (nd.isEmpty()) false else {
+            data = nd; saveCache(ctx)
+            val v = try { ctx.assets.open("bundle/version.txt").bufferedReader().readText().trim() } catch (_: Throwable) { "" }
+            sp(ctx).edit().putString("bVer", v).putLong("dataTs", System.currentTimeMillis()).apply(); true }
+    } catch (_: Throwable) { false }
     fun loadCache(ctx: Context): Boolean {
         loadWorld(ctx)
         try { cfg = JSONObject(getStr(ctx, "cfgCache", "{}").ifEmpty { "{}" }) } catch (_: Exception) {}
@@ -150,13 +161,14 @@ object Repo {
     fun refresh(ctx: Context, force: Boolean = true): Boolean {
         loadWorld(ctx)
         val url = getStr(ctx, "cfgUrl").ifEmpty { DEF_CFG }
-        val t = httpGet(url)
-        if (t.isNotEmpty()) try { cfg = JSONObject(t); sp(ctx).edit().putString("cfgCache", cfg.toString()).apply() } catch (_: Exception) {}
+        // kazzaz.site is asked for the (small) settings at most every 30 min — less load on the site
+        val fresh = force || System.currentTimeMillis() - sp(ctx).getLong("cfgT", 0) > 30 * 60_000L || cfg.length() == 0
+        val t = if (fresh) httpGet(url) else cfg.toString()
+        if (fresh && t.isNotEmpty()) try { cfg = JSONObject(t); sp(ctx).edit().putString("cfgCache", cfg.toString()).putLong("cfgT", System.currentTimeMillis()).apply() } catch (_: Exception) {}
         val own = if (Lic.useOwn(ctx)) Lic.ownM3u(ctx) else ""
         val devSrc = Dev.sources(ctx)   // «جهازي»: this device's own playlists
         val sig = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "") + devSrc.toString()).hashCode().toString()
         val age = System.currentTimeMillis() - sp(ctx).getLong("dataTs", 0L)
-        if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) return t.isNotEmpty()
         // ONE ready file (made every hour from all servers, already organised & without duplicates):
         // only a tiny version check each time; the channels are downloaded again only when they really changed
         if (own.isEmpty() && devSrc.length() == 0 && cfg.optBoolean("bundle", true)) try {
@@ -174,6 +186,7 @@ object Repo {
                 }
             }
         } catch (_: Throwable) {}   // file not reachable -> normal way below
+        if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) return t.isNotEmpty()
         // only the panel's own episodes / channels changed (servers the same): patch them in at once, no re-download of servers
         val srcOnly = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + devSrc.toString()).hashCode().toString()
         if (!force && own.isEmpty() && data.isNotEmpty() && srcOnly == sp(ctx).getString("srcOnly", "") && age < 24 * 3600 * 1000L) {

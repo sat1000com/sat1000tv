@@ -42,7 +42,7 @@ class HomeActivity : AppCompatActivity() {
         showSplash()
         Presence.start(this)
         Thread {
-            if (Repo.loadCache(this)) runOnUiThread { applyCfg() }
+            if (Repo.loadCache(this) || Repo.loadPlanted(this)) runOnUiThread { applyCfg() }
             val ok = Repo.refresh(this, false)
             Lic.verify(this)
             runOnUiThread {

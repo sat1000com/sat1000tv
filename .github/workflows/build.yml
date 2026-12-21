@@ -14,6 +14,12 @@ jobs:
       - name: Restore signing key
         env: { KEYSTORE: "${{ secrets.KEYSTORE }}" }
         run: if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > android/app/release.jks; fi
+      - name: Plant the ready channel list inside the app (works with no internet / no server)
+        run: |
+          mkdir -p android/app/src/main/assets/bundle
+          B=https://raw.githubusercontent.com/sat1000com/sat1000tv/export
+          for f in version.txt b_live.m3u b_radio.m3u b_movies.m3u b_series.m3u; do curl -sfL "$B/$f" -o "android/app/src/main/assets/bundle/$f" || true; done
+          ls -la android/app/src/main/assets/bundle
       - run: gradle assembleRelease
         env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
         working-directory: android
