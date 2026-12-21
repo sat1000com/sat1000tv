@@ -146,6 +146,7 @@ object Repo {
     /** Download config + all sources (blocking, call from a background thread). */
     /** force=false: channels are downloaded only once and kept; they are re-downloaded only when
      *  the admin changes the servers, after 24 h, or when the user presses «تحديث السيرفرات». */
+    private const val BUNDLE = "https://raw.githubusercontent.com/sat1000com/sat1000tv/export/"
     fun refresh(ctx: Context, force: Boolean = true): Boolean {
         loadWorld(ctx)
         val url = getStr(ctx, "cfgUrl").ifEmpty { DEF_CFG }
@@ -156,6 +157,23 @@ object Repo {
         val sig = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + (cfg.optJSONArray("channels")?.toString() ?: "") + devSrc.toString()).hashCode().toString()
         val age = System.currentTimeMillis() - sp(ctx).getLong("dataTs", 0L)
         if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) return t.isNotEmpty()
+        // ONE ready file (made every hour from all servers, already organised & without duplicates):
+        // only a tiny version check each time; the channels are downloaded again only when they really changed
+        if (own.isEmpty() && devSrc.length() == 0 && cfg.optBoolean("bundle", true)) try {
+            val ver = httpGet(BUNDLE + "version.txt").trim()
+            if (ver.length == 40) {
+                if (data.isNotEmpty() && ver == sp(ctx).getString("bVer", "")) { sp(ctx).edit().putString("srcSig", sig).apply(); return true }
+                val nd = HashMap<String, MutableList<Ch>>()
+                for (sec in listOf("live", "radio", "movies", "series")) {
+                    val tx = httpGet(BUNDLE + "b_$sec.m3u"); if (tx.isNotEmpty()) { val l = parseM3U(tx, sec, null); if (l.isNotEmpty()) nd[sec] = ArrayList(l) }
+                }
+                if (nd.values.sumOf { it.size } > 0) {
+                    data = nd; saveCache(ctx)
+                    sp(ctx).edit().putString("bVer", ver).putString("srcSig", sig).putLong("dataTs", System.currentTimeMillis()).putBoolean("busy", false).apply()
+                    return true
+                }
+            }
+        } catch (_: Throwable) {}   // file not reachable -> normal way below
         // only the panel's own episodes / channels changed (servers the same): patch them in at once, no re-download of servers
         val srcOnly = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + devSrc.toString()).hashCode().toString()
         if (!force && own.isEmpty() && data.isNotEmpty() && srcOnly == sp(ctx).getString("srcOnly", "") && age < 24 * 3600 * 1000L) {
