@@ -143,6 +143,8 @@ object Repo {
         loadWorld(ctx)
         try { cfg = JSONObject(getStr(ctx, "cfgCache", "{}").ifEmpty { "{}" }) } catch (_: Exception) {}
         val f = File(ctx.filesDir, "c_data.json"); if (!f.exists()) return false
+        // old saved lists had films / series / radio inside «بث مباشر»: drop them once, use the new sorted list
+        if (sp(ctx).getInt("dataVer", 0) < 2) { sp(ctx).edit().putInt("dataVer", 2).remove("bVer").apply(); f.delete(); return false }
         return try {
             if (f.length() > 25_000_000) { f.delete(); return false }
             val o = JSONObject(f.readText()); val d = HashMap<String, MutableList<Ch>>()
