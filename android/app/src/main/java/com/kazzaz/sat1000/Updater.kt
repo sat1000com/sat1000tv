@@ -14,6 +14,7 @@ import java.net.URL
 /** Native auto-update: checks config.latestVersion, downloads the APK and opens the installer. */
 object Updater {
     fun check(a: Activity, manual: Boolean = false) {
+        if (!manual) return   // PRIVATE copy (YouTube): never replaced automatically by the public version
         if (BuildConfig.FLAVOR == "lite") { checkLite(a, manual); return }
         val cfg = Repo.cfg
         val lite = false
