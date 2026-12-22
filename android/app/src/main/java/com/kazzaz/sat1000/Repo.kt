@@ -132,7 +132,7 @@ object Repo {
     fun loadPlanted(ctx: Context): Boolean = try {
         val nd = HashMap<String, MutableList<Ch>>()
         for (sec in listOf("live", "radio", "movies", "series")) try {
-            val tx = ctx.assets.open("bundle/b_$sec.m3u").bufferedReader().readText(); val l = parseM3U(tx, sec, null); if (l.isNotEmpty()) nd[sec] = ArrayList(l)
+            val tx = ctx.assets.open("bundle/b_$sec.m3u").bufferedReader().readText(); parseM3U(tx, sec, null).forEach { c -> nd.getOrPut(c.section) { ArrayList() }.add(c) }
         } catch (_: Throwable) {}
         if (nd.isEmpty()) false else {
             data = nd; saveCache(ctx)
@@ -184,7 +184,7 @@ object Repo {
                 if (data.isNotEmpty() && ver == sp(ctx).getString("bVer", "")) { sp(ctx).edit().putString("srcSig", sig).apply(); return true }
                 val nd = HashMap<String, MutableList<Ch>>()
                 for (sec in listOf("live", "radio", "movies", "series")) {
-                    val tx = httpGet(BUNDLE + "b_$sec.m3u"); if (tx.isNotEmpty()) { val l = parseM3U(tx, sec, null); if (l.isNotEmpty()) nd[sec] = ArrayList(l) }
+                    val tx = httpGet(BUNDLE + "b_$sec.m3u"); if (tx.isNotEmpty()) { parseM3U(tx, sec, null).forEach { c -> nd.getOrPut(c.section) { ArrayList() }.add(c) } }
                 }
                 if (nd.values.sumOf { it.size } > 0) {
                     data = nd; saveCache(ctx)

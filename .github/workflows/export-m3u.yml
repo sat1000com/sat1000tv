@@ -17,6 +17,7 @@ jobs:
           cu=D(cu)
           ren=D(cu.get('ren')); hid=set(cu.get('hidden') or []); logo=D(cu.get('logo')); gmap=D(cu.get('gmap')); cmove=D(cu.get('cmove'))
           gorder=cu.get('gorder') or []; corder=D(cu.get('corder'))
+          RADIO=re.compile(r'radio|راديو|إذاعة|اذاعة|طرب|اغاني|أغاني|music|fm\b',re.I); RADIO_U=re.compile(r'\.(mp3|aac)(\?|$)|/radio|icecast|shoutcast|:8000/|/stream$',re.I)
           out=[]; seen=set()
           srcs=[s for s in (c.get('sources') or []) if isinstance(s,dict) and s.get('on',True)]
           for s in srcs:
@@ -34,7 +35,14 @@ jobs:
                       lg=(re.search(r'tvg-logo="([^"]*)"',inf) or [None,''])[1]
                       g=cmove.get(l) or gmap.get(g) or g
                       if 'c:'+l in hid or 'g:'+g in hid: inf=None; continue
-                      out.append(dict(n=ren.get('c:'+l,name),u=l,g=g,gl=ren.get('g:'+g,g),lg=logo.get(l,lg) or lg,sec=s.get('section','live')))
+                      sec0=s.get('section','live')
+                      sec=sec0
+                      if sec0 in ('live','auto'):
+                          if '/movie/' in l: sec='movies'
+                          elif '/series/' in l: sec='series'
+                          elif sec0=='auto' and (RADIO.search(g) or RADIO_U.search(l)): sec='radio'
+                          else: sec='live'
+                      out.append(dict(n=ren.get('c:'+l,name),u=l,g=g,gl=ren.get('g:'+g,g),lg=logo.get(l,lg) or lg,sec=sec))
                       inf=None
           for ch in c.get('channels') or []:
               if not isinstance(ch,dict): continue
