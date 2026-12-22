@@ -21,6 +21,7 @@ jobs:
           RADIO=re.compile(r'radio|راديو|إذاعة|اذاعة|طرب|اغاني|أغاني|music|fm\b',re.I); RADIO_U=re.compile(r'\.(mp3|aac)(\?|$)|/radio|icecast|shoutcast|:8000/|/stream$',re.I)
           out=[]; seen=set()
           srcs=[s for s in (c.get('sources') or []) if isinstance(s,dict) and s.get('on',True)]
+          if not any(s.get('section')=='radio' for s in srcs): srcs.append({'name':'راديو','url':'https://kazzaz.site/sat1000/pl_radio.m3u','section':'radio'})   # same built-in radio as the app
           for s in srcs:
               print('source',s.get('name'),flush=True)
               try: t=urllib.request.urlopen(urllib.request.Request(s['url'],headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read(60_000_000).decode('utf-8','ignore')
@@ -49,7 +50,7 @@ jobs:
           for ch in c.get('channels') or []:
               if not isinstance(ch,dict): continue
               u=ch.get('url','')
-              if u and u not in seen and 'c:'+u not in hid: seen.add(u); out.append(dict(n=ch.get('name',''),u=u,g=ch.get('group','عام'),gl=ch.get('group','عام'),lg=ch.get('logo',''),sec='live'))
+              if u and u not in seen and 'c:'+u not in hid: seen.add(u); out.append(dict(n=ch.get('name',''),u=u,g=ch.get('group','عام'),gl=ch.get('group','عام'),lg=ch.get('logo',''),sec=ch.get('section','live') if ch.get('section') in ('live','radio','movies','series') else 'live'))
           go={g:i for i,g in enumerate(gorder)}
           cpos={g:{u:i for i,u in enumerate(l)} for g,l in corder.items() if isinstance(l,list)}
           out.sort(key=lambda x:(x['sec']!='live',go.get(x['g'],9999),x['g'],cpos.get(x['g'],{}).get(x['u'],99999)))
