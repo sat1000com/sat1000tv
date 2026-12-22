@@ -19,7 +19,7 @@ import androidx.appcompat.app.AppCompatActivity
 class HomeActivity : AppCompatActivity() {
     private val tiles = listOf(
         Triple("live", "${R.drawable.ic_tv}", "بث مباشر"), Triple("radio", "${R.drawable.ic_radio}", "راديو"), Triple("recent", "${R.drawable.ic_history}", "المشاهدة الأخيرة"), Triple("movies", "${R.drawable.ic_movies}", "أفلام"),
-        Triple("series", "${R.drawable.ic_series}", "مسلسلات"), Triple("favorites", "${R.drawable.ic_star}", "المفضلة"), Triple("top", "${R.drawable.ic_bars}", "الأكثر"), Triple("settings", "${R.drawable.ic_settings}", "الإعدادات"))
+        Triple("series", "${R.drawable.ic_series}", "مسلسلات"), Triple("favorites", "${R.drawable.ic_star}", "المفضلة"), Triple("top", "${R.drawable.ic_bars}", "الأكثر"), Triple("settings", "${R.drawable.ic_settings}", "الإعدادات"), Triple("yt", "${R.drawable.ic_search}", "يوتيوب"))
     private val caps = mapOf("live" to "القنوات المباشرة", "radio" to "محطات الراديو", "recent" to "شاهدت مؤخراً", "movies" to "أحدث الأفلام",
         "series" to "المسلسلات", "favorites" to "قنواتك المفضلة", "top" to "الأكثر مشاهدة", "settings" to "إعدادات التطبيق")
     private lateinit var root: FrameLayout
@@ -177,7 +177,7 @@ class HomeActivity : AppCompatActivity() {
     private fun buildTiles(acc: Int) {
         grid.removeAllViews()
         val hid = Design.list(this, "hideTiles"); val ord = Design.list(this, "tileOrder")
-        val vis = tiles.filter { Repo.cfg.optJSONObject("sections")?.optJSONObject(it.first)?.optBoolean("on", true) != false && it.first !in hid }
+        val vis = tiles.filter { (it.first != "yt" || Repo.isManager(this)) }.filter { Repo.cfg.optJSONObject("sections")?.optJSONObject(it.first)?.optBoolean("on", true) != false && it.first !in hid }
             .sortedBy { ord.indexOf(it.first).let { i -> if (i < 0) 99 + tiles.indexOf(it) else i } }
         val iconCol = lighten(acc)
         val per = Design.int(this, "homeCols", if (phone) 2 else 4).coerceIn(1, 6)
@@ -350,6 +350,7 @@ class HomeActivity : AppCompatActivity() {
 
     private fun open(k: String) {
         if (k == "settings") { startActivity(Intent(this, SettingsActivity::class.java)); return }
+        if (k == "yt") { startActivity(Intent(this, YtSearchActivity::class.java)); return }
         openList(k, false)
     }
 
