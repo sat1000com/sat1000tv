@@ -77,13 +77,17 @@ object Repo {
             val m = HashMap<String, String>(o.length()); o.keys().forEach { m[it] = o.getString(it) }; worldLogos = m
         } catch (_: Exception) {}
     }
+    private val AR_CH = Regex("[\\u0600-\\u06FF]"); private val TARAB_N = Regex("rotana|mazzika|mazika|melody|nogoum|aghani|wanasah|arabica|funoon|mawwal|tarab", RegexOption.IGNORE_CASE)
+    private val QURAN_G = Regex("قرآن|quran|religio|islam|دين", RegexOption.IGNORE_CASE)
+    private val WL1 = Regex("[^0-9a-z\\u0600-\\u06ff]"); private val WL2 = Regex("(hd|fhd|uhd|4k)$")
+    private val CN1 = Regex("\\(\\d{3,4}[pi]\\)", RegexOption.IGNORE_CASE); private val CN2 = Regex("\\[[^\\]]*]"); private val CN3 = Regex("\\s+")
     fun wlogo(n: String): String {
-        val k = n.lowercase().replace(Regex("[^0-9a-z\\u0600-\\u06ff]"), "").replace(Regex("(hd|fhd|uhd|4k)$"), "")
+        val k = n.lowercase().replace(WL1, "").replace(WL2, "")
         return worldLogos[k] ?: worldLogos[k.removeSuffix("tv")] ?: worldLogos[k + "tv"] ?: ""
     }
     fun cleanName(n: String): Pair<String, String> {
         val q = Q_RE.find(n)?.groupValues?.get(1)?.toIntOrNull()
-        val nm = n.replace(Regex("\\(\\d{3,4}[pi]\\)", RegexOption.IGNORE_CASE), "").replace(Regex("\\[[^\\]]*]"), "").replace(Regex("\\s+"), " ").trim()
+        val nm = n.replace(CN1, "").replace(CN2, "").replace(CN3, " ").trim()
         val ql = when { q == null -> ""; q >= 1080 -> "${q}p FHD"; q >= 720 -> "${q}p HD"; else -> "${q}p" }
         return nm to ql
     }
@@ -247,7 +251,8 @@ object Repo {
     @Volatile private var customCache: Custom? = null; private var customKey = ""
     fun invalidateCustom() { customCache = null }
     fun custom(ctx: Context): Custom {
-        val key = (sp(ctx).getString("custom", "") ?: "") + "|" + (cfg.optJSONObject("custom")?.toString()?.length ?: 0)
+        // cheap key (no re-serialising of the big edits list on every call — that made big lists open very slowly)
+        val key = (sp(ctx).getString("custom", "") ?: "").length.toString() + "|" + System.identityHashCode(sp(ctx).getString("custom", "")) + "|" + System.identityHashCode(cfg.optJSONObject("custom"))
         customCache?.let { if (key == customKey) return it }
         customKey = key
         return customRaw(ctx).also { customCache = it }
@@ -300,8 +305,8 @@ object Repo {
             if (nn != null || lg != null || ng != null) c.copy(name = nn ?: c.name, clean = nn ?: c.clean, logo = lg ?: c.logo, group = ng ?: c.group) else c }
         if (section == "live") {
             val seenT = HashSet<String>(); val seenQ = HashSet<String>()
-            val tarab = l.filter { TARAB_RE.containsMatchIn(it.name) && (ARAB_G.containsMatchIn(it.group) || Regex("[\\u0600-\\u06FF]").containsMatchIn(it.name) || Regex("rotana|mazzika|mazika|melody|nogoum|aghani|wanasah|arabica|funoon|mawwal|tarab", RegexOption.IGNORE_CASE).containsMatchIn(it.name)) && seenT.add(it.url) }.map { it.copy(group = TARAB, virt = true) }
-            val quran = l.filter { (QURAN_RE.containsMatchIn(it.name) || Regex("قرآن|quran|religio|islam|دين", RegexOption.IGNORE_CASE).containsMatchIn(it.group)) && seenQ.add(it.url) }.map { it.copy(group = QURAN, virt = true) }
+            val tarab = l.filter { TARAB_RE.containsMatchIn(it.name) && (ARAB_G.containsMatchIn(it.group) || AR_CH.containsMatchIn(it.name) || TARAB_N.containsMatchIn(it.name)) && seenT.add(it.url) }.map { it.copy(group = TARAB, virt = true) }
+            val quran = l.filter { (QURAN_RE.containsMatchIn(it.name) || QURAN_G.containsMatchIn(it.group)) && seenQ.add(it.url) }.map { it.copy(group = QURAN, virt = true) }
             l = l + tarab + quran
         }
         return l
