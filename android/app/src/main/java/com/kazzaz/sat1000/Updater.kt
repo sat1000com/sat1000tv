@@ -21,7 +21,8 @@ object Updater {
         if (latest.isEmpty() || url.isEmpty() || Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(latest)) {
             if (manual) Toast.makeText(a, "لديك أحدث إصدار ✔", Toast.LENGTH_SHORT).show(); return
         }
-        if (!manual) { background(a, url, latest); return }   // automatic: download quietly, install by itself
+        // no silent background update: the user is asked, and nothing downloads until he presses «تحديث الآن»
+        if (!manual && Repo.getStr(a, "skipVer") == latest) return
         AlertDialog.Builder(a).setTitle("تحديث جديد $latest")
             .setMessage(cfg.optString("changelog").ifEmpty { "يتوفر إصدار جديد من التطبيق" })
             .setPositiveButton("⬇ تحديث الآن") { _, _ -> download(a, url) }
