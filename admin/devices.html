@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الأجهزة والباقات — SAT 1000</title><style>
+*{box-sizing:border-box;font-family:Tahoma,sans-serif}body{margin:0;background:radial-gradient(circle at 80% 0,#2a1a7a,#07051a 60%);color:#fff;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:#0b0826ee;backdrop-filter:blur(8px);padding:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid #2c2366}
+h1{color:#d9b44a;font-size:22px;margin:0;flex:1}.w{max-width:980px;margin:auto;padding:14px}
+.btn{background:#241a5e;color:#fff;border:1px solid #d9b44a66;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:14px}.p{background:linear-gradient(135deg,#f3d77a,#d9b44a);color:#1a1300}
+.tabs{display:flex;gap:8px;margin:10px 0}.tabs .btn.on{background:#d9b44a;color:#1a1300}
+.card{background:#17113f;border:1px solid #2c2366;border-radius:18px;padding:14px;margin:12px 0}
+input{padding:10px;border-radius:10px;border:1px solid #2c2366;background:#0d0930;color:#fff;font-size:15px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{padding:7px 12px;border-radius:20px;background:#0d0930;border:1px solid #2c2366;cursor:pointer;font-size:14px;user-select:none}
+.chip.on{background:#d9b44a;color:#1a1300;border-color:#d9b44a;font-weight:700}.mut{color:#a9a3cf;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.sec{color:#d9b44a;margin:10px 0 4px;font-weight:700}
+.dev h3{margin:0;color:#d9b44a;direction:ltr;text-align:right;font-size:17px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#d9b44a;color:#1a1300;padding:10px 18px;border-radius:12px;font-weight:700;display:none;z-index:9}
+</style></head><body>
+<header><h1>📺 الأجهزة والباقات</h1><button class="btn" onclick="location.href='index.html'">↩ لوحة التحكم</button><button class="btn" onclick="load()">🔄 تحديث</button></header>
+<div class="w"><div class="tabs"><button class="btn on" id="tD" onclick="tab('d')">📺 الأجهزة</button><button class="btn" id="tP" onclick="tab('p')">📦 الباقات</button></div>
+<div id="vd"><input id="q" placeholder="🔍 بحث برقم الجهاز أو الاسم" oninput="drawD()"><div id="devs"></div></div>
+<div id="vp" style="display:none"><div class="card"><b>📌 الباقات الافتراضية للأجهزة الجديدة</b><div class="mut">الجهاز الذي لم تحدد له باقات يأخذ هذه</div><div class="chips" id="defs"></div></div>
+<div id="pks"></div><button class="btn" onclick="addPk()">＋ باقة جديدة</button> <button class="btn p" onclick="savePk()">💾 حفظ الباقات</button>
+<p class="mut">المجلد الموجود في باقة يظهر فقط للأجهزة التي تملك الباقة. المجلدات غير الموجودة في أي باقة تظهر للجميع، وكذلك قوائم الجهاز الخاصة.</p></div></div>
+<div id="toast"></div><script>
+const $=s=>document.getElementById(s);let D=[],P=[],G={},DEF=null;const SN={live:"📺 بث مباشر",movies:"🎬 أفلام",series:"🎞 مسلسلات",radio:"🎵 طرب"};
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2500)}
+function pw(){let p="";try{p=sessionStorage.getItem("flp")||localStorage.getItem("flpA")||""}catch(e){}if(!p){p=prompt("كلمة مرور لوحة التحكم")||"";try{sessionStorage.setItem("flp",p)}catch(e){}}return p}
+async function api(o){const r=await fetch("devices_api.php",{method:"POST",headers:{"X-Pass":pw(),"Content-Type":"application/json"},body:JSON.stringify(o)});const j=await r.json().catch(()=>({}));
+  if(r.status==403||r.status==401){try{sessionStorage.removeItem("flp")}catch(e){}}if(!j.ok)throw new Error(j.err||r.status);return j}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function tab(t){$("vd").style.display=t=="d"?"":"none";$("vp").style.display=t=="p"?"":"none";$("tD").classList.toggle("on",t=="d");$("tP").classList.toggle("on",t=="p")}
+async function load(){try{const j=await api({act:"list"});D=j.devices;P=j.packages;G=j.groups;DEF=j.packagesDefault;drawD();drawP()}catch(e){alert("تعذّر التحميل: "+e.message)}}
+function ago(t){if(!t)return"—";const m=(Date.now()-new Date(t))/60000;return m<5?"الآن":m<60?Math.round(m)+" د":m<1440?Math.round(m/60)+" س":Math.round(m/1440)+" يوم"}
+function drawD(){const q=$("q").value.trim().toLowerCase();const l=D.filter(d=>!q||(d.id+d.label+d.model).toLowerCase().includes(q));
+  $("devs").innerHTML=(l.length?"":'<p class="mut">لا توجد أجهزة بعد — تظهر هنا بعد فتح التطبيق على الجهاز</p>')+l.map(d=>{const on=(new Date()-new Date(d.seen))<36e5;const mine=d.packages;
+  return `<div class="card dev"><div class="row"><h3><span class="dot" style="background:${on?"#2ecc71":"#666"}"></span>${esc(d.id)}</h3><span class="mut" style="flex:0 0 auto">آخر ظهور: ${ago(d.seen)}</span></div>
+  <div class="row" style="margin-top:8px"><input value="${esc(d.label)}" placeholder="اسم الجهاز / المشترك" onchange="dev('${d.id}',{label:this.value})"></div>
+  <div class="mut" style="margin-top:6px">${esc(d.model)} • ${d.lists} قائمة خاصة${d.backup?" • ☁ نسخة احتياطية":""}</div>
+  ${P.length?`<div class="chips"><span class="chip ${mine===null?"on":""}" onclick="dev('${d.id}',{packages:null})">📌 الافتراضي</span>${P.map(p=>`<span class="chip ${mine&&mine.includes(p.id)?"on":""}" onclick="tg('${d.id}','${p.id}')">📦 ${esc(p.name)}</span>`).join("")}</div>`:'<p class="mut">أنشئ باقات أولاً من تبويب «📦 الباقات»</p>'}
+  <div style="margin-top:8px"><button class="btn" onclick="if(confirm('حذف الجهاز وقوائمه؟'))dev('${d.id}',{delete:1})" style="border-color:#c0392b">🗑 حذف</button></div></div>`}).join("")}
+async function dev(id,o){try{await api(Object.assign({act:"device",id},o));const d=D.find(x=>x.id==id);if(o.delete)D=D.filter(x=>x.id!=id);else Object.assign(d,o);drawD();toast("✅ حُفظ — يصل للجهاز عند فتح التطبيق")}catch(e){alert(e.message)}}
+function tg(id,p){const d=D.find(x=>x.id==id);let m=d.packages?[...d.packages]:(DEF?[...DEF]:P.map(x=>x.id));m=m.includes(p)?m.filter(x=>x!=p):[...m,p];dev(id,{packages:m})}
+function drawP(){$("defs").innerHTML=P.map(p=>`<span class="chip ${!DEF||DEF.includes(p.id)?"on":""}" onclick="tgDef('${p.id}')">📦 ${esc(p.name)}</span>`).join("")||'<span class="mut">لا توجد باقات</span>';
+  $("pks").innerHTML=P.map((p,i)=>`<div class="card"><div class="row"><input value="${esc(p.name)}" oninput="P[${i}].name=this.value" placeholder="اسم الباقة"><button class="btn" style="flex:0 0 auto" onclick="P.splice(${i},1);drawP()">🗑</button></div>
+  <div class="mut" style="margin-top:6px">${p.groups.length} مجلد مختار</div>${Object.keys(G).map(s=>`<div class="sec">${SN[s]||s}</div><div class="chips">${G[s].map(g=>`<span class="chip ${p.groups.includes(g)?"on":""}" onclick="tgG(${i},this)" data-g="${esc(g)}">${esc(g)}</span>`).join("")}</div>`).join("")}</div>`).join("")}
+function tgG(i,el){const g=el.dataset.g,a=P[i].groups;const k=a.indexOf(g);k<0?a.push(g):a.splice(k,1);el.classList.toggle("on");el.closest(".card").querySelector(".mut").textContent=a.length+" مجلد مختار"}
+function tgDef(id){let d=DEF?[...DEF]:P.map(x=>x.id);d=d.includes(id)?d.filter(x=>x!=id):[...d,id];DEF=d;drawP()}
+function addPk(){P.push({id:Math.random().toString(36).slice(2,8),name:"باقة "+(P.length+1),groups:[]});drawP()}
+async function savePk(){try{await api({act:"packages",packages:P,packagesDefault:DEF});toast("✅ حُفظت الباقات");fetch("fcm.php?act=sync").catch(()=>{});load()}catch(e){alert(e.message)}}
+load();
+</script></body></html>

@@ -35,7 +35,7 @@ object Dev {
     /** download this device's lists (+ restore the backup once on a fresh install). true = lists changed */
     fun fetch(c: Context): Boolean = try {
         val fresh = Repo.getArr(c, "favs").length() == 0 && Repo.getStr(c, "devRestored").isEmpty()
-        val j = JSONObject(Repo.httpGet("$API?" + q(c) + if (fresh) "&withBackup=1" else ""))
+        val j = JSONObject(Repo.httpGet("$API?" + q(c) + "&model=" + URLEncoder.encode(android.os.Build.MODEL ?: "", "UTF-8") + if (fresh) "&withBackup=1" else ""))
         var changed = false
         if (j.optBoolean("ok")) {
             // previous lists already typed inside the app → saved to the device page once
@@ -49,6 +49,9 @@ object Dev {
             } catch (_: Exception) {}
             val pl = j.optJSONArray("playlists")?.toString() ?: "[]"
             if (pl != Repo.getStr(c, "devLists")) { Repo.putStr(c, "devLists", pl); changed = true }
+            // 📦 packages: folders of packages this device doesn't have are hidden
+            val dn = j.optJSONArray("deny")?.toString() ?: "[]"
+            if (dn != Repo.getStr(c, "devDeny")) { Repo.putStr(c, "devDeny", dn); Repo.invalidateCustom(); changed = true }
             j.optJSONObject("backup")?.let { b -> restore(c, b, false); Repo.putStr(c, "devRestored", "1"); changed = true }
         }
         changed
@@ -56,7 +59,7 @@ object Dev {
 
     private val KEYS = listOf("favs", "recent")
     /** never copied: caches, this device's identity, licence & paid flags (those come from the server) */
-    private val SKIP = setOf("cfgCache", "counts", "dataTs", "srcOnly", "srcSig", "manUrls", "devKey", "devBakSig", "devLists", "devRestored", "devId",
+    private val SKIP = setOf("cfgCache", "counts", "dataTs", "srcOnly", "srcSig", "manUrls", "devKey", "devBakSig", "devLists", "devRestored", "devId", "devDeny",
         "wx", "wxT", "diagLog", "actChk", "actCode", "actExp", "actPass", "editOn", "ownM3u", "last", "recOn", "liveTrPaid")
     private val FILES = listOf("sat", "resume")
     private fun dump(c: Context): JSONObject { val all = JSONObject()

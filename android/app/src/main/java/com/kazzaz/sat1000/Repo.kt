@@ -264,7 +264,7 @@ object Repo {
         val co = HashMap<String, List<String>>()
         listOf(g, l).forEach { o -> o.optJSONObject("corder")?.let { c -> c.keys().forEach { co[it] = arrList(c.optJSONArray(it)) } } }
         return Custom(objMap(g.optJSONObject("ren")) + objMap(l.optJSONObject("ren")),
-            (arrList(g.optJSONArray("hidden")) + arrList(l.optJSONArray("hidden"))).toSet(),
+            (arrList(g.optJSONArray("hidden")) + arrList(l.optJSONArray("hidden")) + arrList(try { JSONArray(getStr(ctx, "devDeny").ifEmpty { "[]" }) } catch (_: Exception) { JSONArray() }).map { "g:$it" }).toSet(),
             objMap(g.optJSONObject("logo")) + objMap(l.optJSONObject("logo")),
             arrList(l.optJSONArray("gorder")).ifEmpty { arrList(g.optJSONArray("gorder")) }, co,
             objMap(g.optJSONObject("gmap")) + objMap(l.optJSONObject("gmap")), objMap(g.optJSONObject("cmove")) + objMap(l.optJSONObject("cmove")))

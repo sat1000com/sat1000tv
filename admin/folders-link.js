@@ -6,6 +6,8 @@
     b.style.cssText='background:linear-gradient(135deg,#f3d77a,#d9b44a);color:#1a1300;font-weight:700;border:0;border-radius:10px;padding:8px 14px;cursor:pointer';
     b.onclick=function(){location.href='folders.html'};
     nav.insertBefore(b,nav.firstChild);
+    var d=document.createElement('button');d.className='fl-dev';d.textContent='📺 الأجهزة والباقات';d.style.cssText=b.style.cssText;
+    d.onclick=function(){location.href='devices.html'};nav.insertBefore(d,b.nextSibling);
   }
   // إذا حُفظت المجلدات من صفحة المجلدات بعد فتح هذه اللوحة: نبّه حتى لا تُحفظ بيانات قديمة فوقها
   var opened=Date.now();
