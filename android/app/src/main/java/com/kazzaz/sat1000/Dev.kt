@@ -18,9 +18,13 @@ object Dev {
         val h = java.security.MessageDigest.getInstance("MD5").digest(a.toByteArray())
         return (0 until 6).joinToString(":") { String.format("%02X", h[it].toInt() and 0xFF) }
     }
-    fun key(c: Context): String = Repo.getStr(c, "devKey").ifEmpty { (100000 + java.security.SecureRandom().nextInt(900000)).toString().also { Repo.putStr(c, "devKey", it) } }
+    private fun aid(c: Context) = android.provider.Settings.Secure.getString(c.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "sat1000"
+    private fun sha(t: String) = java.security.MessageDigest.getInstance("SHA-256").digest(t.toByteArray()).joinToString("") { String.format("%02x", it.toInt() and 0xFF) }
+    /** fixed per device (same after reinstall), so the code shown never stops matching the site */
+    fun key(c: Context): String = (100000 + (sha("sat1000k|" + aid(c)).substring(0, 12).toLong(16) % 900000)).toString()
+    private fun proof(c: Context) = sha("sat1000p|" + aid(c))
     fun link(c: Context) = "$PAGE?id=${id(c)}&k=${key(c)}"
-    private fun q(c: Context) = "id=" + URLEncoder.encode(id(c), "UTF-8") + "&k=" + key(c) + "&app=1"
+    private fun q(c: Context) = "id=" + URLEncoder.encode(id(c), "UTF-8") + "&k=" + key(c) + "&app=1&p=" + proof(c)
 
     /** this device's own playlists, as extra «sources» */
     fun sources(c: Context): JSONArray { val out = JSONArray(); val ext = Lic.extM3u(c)
