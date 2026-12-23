@@ -50,8 +50,7 @@ object Updater {
                 if (latest.isEmpty() || url.isEmpty() || Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(latest)) {
                     if (manual) Toast.makeText(a, "لديك أحدث إصدار ✔", Toast.LENGTH_SHORT).show(); return@runOnUiThread
                 }
-                if (!manual && Repo.getStr(a, "skipVer") == latest) return
-        if (manual) Repo.putStr(a, "skipVer", "")@runOnUiThread
+                if (!manual && Repo.getStr(a, "skipVer") == latest) return@runOnUiThread
                 AlertDialog.Builder(a).setTitle("تحديث جديد $latest")
                     .setMessage(j!!.optString("changelog").ifEmpty { "يتوفر إصدار جديد من SAT 1000 Lite" })
                     .setPositiveButton("⬇ تحديث الآن") { _, _ -> download(a, url) }
