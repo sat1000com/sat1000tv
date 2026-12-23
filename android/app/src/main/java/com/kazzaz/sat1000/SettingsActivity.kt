@@ -608,9 +608,14 @@ class SettingsActivity : AppCompatActivity() {
             btn("♻ مسح تعديلاتي المحلية", 0xFF22C55E.toInt(), false) { Repo.sp(this).edit().remove("custom").apply(); Repo.invalidateCustom(); toast("تم المسح"); render() }))
         return c
     }
-    private fun cUpdate(): View = card("🔄", "التحديثات", "الإصدار الحالي ${BuildConfig.VERSION_NAME}", Ui.GOLD).apply {
-        addView(btnRow(btn("🔄 التحقق من التحديثات", Ui.GOLD, true) { toast("جارِ التحقق..."); Thread { Repo.refresh(this@SettingsActivity); runOnUiThread { Updater.check(this@SettingsActivity, true) } }.start() }))
-    }
+    private fun cUpdate(): View { val open = Updater.isOpen(this)
+        return card("🔄", "التحديثات", "الإصدار الحالي ${BuildConfig.VERSION_NAME} • " + (if (open) "🔓 التحديث مفعّل — يُغلق وحده بعد التثبيت" else "🔒 التحديث مغلق"), Ui.GOLD).apply {
+        addView(btnRow(
+            if (!open) btn("🔓 تفعيل التحديث", Ui.GOLD, true) { Updater.open(this@SettingsActivity); toast("🔓 تم التفعيل — جارِ البحث عن تحديث…")
+                Thread { Repo.refresh(this@SettingsActivity); runOnUiThread { Updater.check(this@SettingsActivity, true); recreate() } }.start() }
+            else btn("🔄 التحقق من التحديثات", Ui.GOLD, true) { toast("جارِ التحقق..."); Thread { Repo.refresh(this@SettingsActivity); runOnUiThread { Updater.check(this@SettingsActivity, true) } }.start() },
+            *(if (open) arrayOf<View>(btn("🔒 إغلاق التحديث", Ui.GOLD, false) { Updater.close(this@SettingsActivity); toast("🔒 أُغلق التحديث"); recreate() }) else arrayOf())))
+    } }
     private fun cOnline(): View = card("📡", "المتصلون والسيرفرات", "عدد المتصلين والـIP والدولة والسيرفرات العاملة", 0xFF06B6D4.toInt()).apply {
         addView(btnRow(btn("📡 عرض", 0xFF06B6D4.toInt(), true) { showOnline() }))
     }

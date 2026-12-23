@@ -13,7 +13,16 @@ import java.net.URL
 
 /** Native auto-update: checks config.latestVersion, downloads the APK and opens the installer. */
 object Updater {
+    /** 🔒 updates are closed by default: the user opens them with «تفعيل التحديث»; after the new version is installed they close again by themselves */
+    fun isOpen(c: android.content.Context): Boolean {
+        val from = Repo.getStr(c, "updFrom")
+        if (from.isNotEmpty() && from != BuildConfig.VERSION_NAME) { Repo.putStr(c, "updFrom", ""); return false }   // updated → closed again
+        return from.isNotEmpty()
+    }
+    fun open(c: android.content.Context) = Repo.putStr(c, "updFrom", BuildConfig.VERSION_NAME)
+    fun close(c: android.content.Context) = Repo.putStr(c, "updFrom", "")
     fun check(a: Activity, manual: Boolean = false) {
+        if (!isOpen(a)) { if (manual) Toast.makeText(a, "🔒 التحديث مغلق — اضغط «🔓 تفعيل التحديث» أولاً", Toast.LENGTH_LONG).show(); return }
         if (BuildConfig.FLAVOR == "lite") { checkLite(a, manual); return }
         val cfg = Repo.cfg
         val lite = false
@@ -23,6 +32,7 @@ object Updater {
         }
         // no silent background update: the user is asked, and nothing downloads until he presses «تحديث الآن»
         if (!manual && Repo.getStr(a, "skipVer") == latest) return
+        if (manual) Repo.putStr(a, "skipVer", "")
         AlertDialog.Builder(a).setTitle("تحديث جديد $latest")
             .setMessage(cfg.optString("changelog").ifEmpty { "يتوفر إصدار جديد من التطبيق" })
             .setPositiveButton("⬇ تحديث الآن") { _, _ -> download(a, url) }
@@ -40,7 +50,8 @@ object Updater {
                 if (latest.isEmpty() || url.isEmpty() || Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(latest)) {
                     if (manual) Toast.makeText(a, "لديك أحدث إصدار ✔", Toast.LENGTH_SHORT).show(); return@runOnUiThread
                 }
-                if (!manual && Repo.getStr(a, "skipVer") == latest) return@runOnUiThread
+                if (!manual && Repo.getStr(a, "skipVer") == latest) return
+        if (manual) Repo.putStr(a, "skipVer", "")@runOnUiThread
                 AlertDialog.Builder(a).setTitle("تحديث جديد $latest")
                     .setMessage(j!!.optString("changelog").ifEmpty { "يتوفر إصدار جديد من SAT 1000 Lite" })
                     .setPositiveButton("⬇ تحديث الآن") { _, _ -> download(a, url) }
