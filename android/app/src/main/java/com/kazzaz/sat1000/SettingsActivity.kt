@@ -104,7 +104,7 @@ class SettingsActivity : AppCompatActivity() {
             "view" -> cols(listOf(::cQuality, ::cLiveTr), listOf(::cBg), "الصورة", "التشغيل")
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
-            "data" -> cols(listOf(::cData), listOf(::cRec), "البيانات", "التسجيل")
+            "data" -> cols(listOf(::cData, ::cIcons), listOf(::cRec), "البيانات", "التسجيل")
             "acc" -> cols(listOf(::cDevice, ::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (isAdmin()) listOf(::cManager, ::cCleanup, ::cMembers, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
@@ -243,6 +243,29 @@ class SettingsActivity : AppCompatActivity() {
         val c = card("🎨", "ستايل الواجهة", "7 ألوان للواجهة الرئيسية", 0xFFF59E0B.toInt())
         st.chunked(3).forEach { row -> c.addView(btnRow(*row.map { (k, t, col) -> btn("● $t", col.toInt(), cur == k) { Repo.putStr(this, "style", k); toast("الستايل: $t"); render() } }.toTypedArray()), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(6f) }) }
         return c
+    }
+    /** ⤓ download every channel / movie / series icon once into the disk cache → lists open fast, icons show offline */
+    private fun cIcons(): View {
+        val c = card("🖼", "تحميل كل الأيقونات", "تُحفظ على الجهاز فتظهر القوائم أسرع وبدون انتظار", 0)
+        val st = Ui.text(this, "", 13f, 0xFFAAB4C8.toInt())
+        c.addView(btnRow(btn("⤓ تحميل كل الأيقونات الآن", 0, true) {
+            Thread {
+                if (Repo.data.isEmpty()) try { Repo.loadCache(this) } catch (_: Throwable) {}
+                val cu = try { Repo.custom(this).logo.values } catch (_: Throwable) { emptyList<String>() }
+                val urls = (Repo.data.values.flatten().map { it.logo } + cu).filter { it.startsWith("http") }.distinct()
+                runOnUiThread {
+                    if (urls.isEmpty()) { st.text = "لا توجد أيقونات — افتح القوائم أولاً"; return@runOnUiThread }
+                    val il = coil.Coil.imageLoader(this); val done = java.util.concurrent.atomic.AtomicInteger(); val bad = java.util.concurrent.atomic.AtomicInteger()
+                    st.text = "⏳ 0 / ${urls.size}"
+                    fun step(ok: Boolean) { if (!ok) bad.incrementAndGet(); val n = done.incrementAndGet()
+                        if (n % 10 == 0 || n == urls.size) runOnUiThread { st.text = if (n < urls.size) "⏳ $n / ${urls.size}" else "✅ تم تحميل ${n - bad.get()} أيقونة" + (if (bad.get() > 0) " • ${bad.get()} لا تعمل" else "") } }
+                    urls.forEach { u -> il.enqueue(coil.request.ImageRequest.Builder(this).data(u).size(256)
+                        .memoryCachePolicy(coil.request.CachePolicy.DISABLED).diskCachePolicy(coil.request.CachePolicy.ENABLED)
+                        .listener(onSuccess = { _, _ -> step(true) }, onError = { _, _ -> step(false) }).build()) }
+                }
+            }.start()
+        }))
+        c.addView(st); return c
     }
     private fun cData(): View = card("🗂️", "إدارة البيانات", "المفضلة: ${Repo.getArr(this, "favs").length()} • السجل: ${Repo.getArr(this, "recent").length()}", 0xFF14B8A6.toInt()).apply {
         addView(btnRow(
