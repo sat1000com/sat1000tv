@@ -154,7 +154,7 @@ class SettingsActivity : AppCompatActivity() {
     }
     /** 📲 جهازي: MAC + code + QR → kazzaz.site/sapro/device.php adds the user's own playlists; backup of favourites & edits */
     private fun cDevice(): View {
-        val c = card("📲", "جهازي — قوائمي الخاصة", "أضف قوائمك (M3U / Xtream / ملف) من الموقع، وكل ما تعمله يُحفظ ويعود عند إعادة التثبيت", 0)
+        val c = card("📲", "جهازي — قوائمي الخاصة", "باقاتك وسيرفراتك تصلك تلقائياً من الإدارة", 0)
         val row = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL }
         val info = Ui.row(this, true)
         info.addView(Ui.text(this, "رقم الجهاز (MAC)", 12f, 0xFFAAB4C8.toInt()))
@@ -166,12 +166,16 @@ class SettingsActivity : AppCompatActivity() {
         Dev.qr(Dev.link(this), 360)?.let { bm -> row.addView(android.widget.ImageView(this).apply { setImageBitmap(bm); background = Ui.round(Color.WHITE, d(10f).toFloat()); setPadding(d(6f), d(6f), d(6f), d(6f)) }, LinearLayout.LayoutParams(d(150f), d(150f))) }
         c.addView(row)
         val n = try { org.json.JSONArray(Repo.getStr(this, "devLists").ifEmpty { "[]" }).length() } catch (_: Exception) { 0 }
-        c.addView(Ui.text(this, "📋 قوائمك على هذا الجهاز: $n • امسح الكود بالجوال لإضافة قائمة", 13f, 0xFFAAB4C8.toInt()).apply { setPadding(0, d(8f), 0, 0) })
-        c.addView(btnRow(
-            btn("🔄 تحديث قوائمي", 0, true) { Thread { Dev.fetch(this); val ok = Repo.refresh(this, true); runOnUiThread { Repo.invalidateCustom(); toast(if (ok) "✅ تم التحديث" else "تعذّر التحديث"); recreate() } }.start() },
-            btn("☁ حفظ كامل الآن", 0, false) { toast("⏳ جارٍ رفع كل بياناتك…"); Dev.backup(this, true) { ok -> runOnUiThread { toast(if (ok) "✅ حُفظ كل شيء على الموقع" else "❌ تعذّر الحفظ — تحقق من الإنترنت") } } },
-            btn("⤓ استرجاع كامل", 0, false) { toast("⏳ جارٍ الاسترجاع…"); Thread { val n = Dev.restoreAll(this); if (n >= 0) { Dev.fetch(this); Repo.refresh(this, true) }
-                runOnUiThread { Repo.invalidateCustom(); toast(if (n < 0) "لا توجد نسخة محفوظة لهذا الجهاز" else "✅ استُرجع $n عنصراً"); if (n >= 0) recreate() } }.start() }))
+        val pk = try { org.json.JSONArray(Repo.getStr(this, "devPkN").ifEmpty { "[]" }).let { a -> (0 until a.length()).map { a.optString(it) } } } catch (_: Exception) { emptyList() }
+        val cnt = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(0, d(10f), 0, 0) }
+        fun box(num: String, t: String) = Ui.row(this, true).apply { gravity = Gravity.CENTER; setPadding(d(8f), d(8f), d(8f), d(8f)); background = Ui.round(0x22FFFFFF, d(12f).toFloat())
+            addView(Ui.text(this@SettingsActivity, num, 26f, 0xFFF7D774.toInt(), true).apply { typeface = Ui.HEAVY; gravity = Gravity.CENTER })
+            addView(Ui.text(this@SettingsActivity, t, 12f, 0xFFAAB4C8.toInt()).apply { gravity = Gravity.CENTER }) }
+        cnt.addView(box(pk.size.toString(), "📦 باقاتك"), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = d(8f) })
+        cnt.addView(box(n.toString(), "📡 سيرفراتك وقوائمك"), LinearLayout.LayoutParams(0, -2, 1f))
+        c.addView(cnt)
+        if (pk.isNotEmpty()) c.addView(Ui.text(this, pk.joinToString("  •  ") { "📦 $it" }, 13f, Color.WHITE).apply { setPadding(0, d(8f), 0, 0) })
+        c.addView(Ui.text(this, "يتحدّث تلقائياً عند فتح التطبيق", 12f, 0xFFAAB4C8.toInt()).apply { setPadding(0, d(6f), 0, 0) })
         return c
     }
     private fun btn(t: String, colorIgnored: Int, filled: Boolean, onClick: () -> Unit) = Button(this).apply {

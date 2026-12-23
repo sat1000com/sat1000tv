@@ -20,7 +20,7 @@ input{padding:10px;border-radius:10px;border:1px solid #2c2366;background:#0d093
 <div id="pks"></div><button class="btn" onclick="addPk()">＋ باقة جديدة</button> <button class="btn p" onclick="savePk()">💾 حفظ الباقات</button>
 <p class="mut">المجلد الموجود في باقة يظهر فقط للأجهزة التي تملك الباقة. المجلدات غير الموجودة في أي باقة تظهر للجميع، وكذلك قوائم الجهاز الخاصة.</p></div></div>
 <div id="toast"></div><script>
-const $=s=>document.getElementById(s);let D=[],P=[],G={},DEF=null;const SN={live:"📺 بث مباشر",movies:"🎬 أفلام",series:"🎞 مسلسلات",radio:"🎵 طرب"};
+const $=s=>document.getElementById(s);let D=[],P=[],G={},DEF=null;const SN={auto:"🧲 تلقائي",live:"📺 بث مباشر",movies:"🎬 أفلام",series:"🎞 مسلسلات",radio:"🎵 طرب"};
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2500)}
 function pw(){let p="";try{p=sessionStorage.getItem("flp")||localStorage.getItem("flpA")||""}catch(e){}if(!p){p=prompt("كلمة مرور لوحة التحكم")||"";try{sessionStorage.setItem("flp",p)}catch(e){}}return p}
 async function api(o){const r=await fetch("devices_api.php",{method:"POST",headers:{"X-Pass":pw(),"Content-Type":"application/json"},body:JSON.stringify(o)});const j=await r.json().catch(()=>({}));
@@ -35,8 +35,19 @@ function drawD(){const q=$("q").value.trim().toLowerCase();const l=D.filter(d=>!
   <div class="row" style="margin-top:8px"><input value="${esc(d.label)}" placeholder="اسم الجهاز / المشترك" onchange="dev('${d.id}',{label:this.value})"></div>
   <div class="mut" style="margin-top:6px">${esc(d.model)} • ${d.lists} قائمة خاصة${d.backup?" • ☁ نسخة احتياطية":""}</div>
   ${P.length?`<div class="chips"><span class="chip ${mine===null?"on":""}" onclick="dev('${d.id}',{packages:null})">📌 الافتراضي</span>${P.map(p=>`<span class="chip ${mine&&mine.includes(p.id)?"on":""}" onclick="tg('${d.id}','${p.id}')">📦 ${esc(p.name)}</span>`).join("")}</div>`:'<p class="mut">أنشئ باقات أولاً من تبويب «📦 الباقات»</p>'}
+  <div class="sec">📡 السيرفرات والقنوات لهذا الجهاز (${(d.playlists||[]).length})</div>
+  ${(d.playlists||[]).map(p=>`<div class="row" style="background:#0d0930;border-radius:10px;padding:8px;margin:4px 0"><div style="flex:1;overflow:hidden"><b>${esc(p.name)}</b> <span class="mut">${SN[p.section]||"🧲 تلقائي"}${p.on?"":" • 🙈 مخفي"}${p.admin?" • 👑 من الإدارة":""}</span><div class="mut" style="direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.url)}</div></div>
+    <button class="btn" style="flex:0 0 auto" onclick="pl('${d.id}','toggleList',{pid:'${p.id}'})">${p.on?"إخفاء":"إظهار"}</button><button class="btn" style="flex:0 0 auto;border-color:#c0392b" onclick="if(confirm('حذف؟'))pl('${d.id}','delList',{pid:'${p.id}'})">🗑</button></div>`).join("")}
+  <details style="margin-top:6px"><summary class="btn" style="display:inline-block">＋ إضافة سيرفر / قائمة / قناة</summary>
+  <div style="margin-top:8px"><input id="n_${d.id}" placeholder="الاسم (مثال: سيرفر رياضة)"><select id="s_${d.id}" style="width:100%;padding:10px;border-radius:10px;background:#0d0930;color:#fff;border:1px solid #2c2366;margin:6px 0"><option value="auto">🧲 تلقائي — توزيع على الأقسام</option><option value="live">📺 بث مباشر</option><option value="movies">🎬 أفلام</option><option value="series">🎞 مسلسلات</option><option value="radio">🎵 طرب</option></select>
+  <input id="u_${d.id}" dir="ltr" placeholder="رابط M3U أو رابط قناة مباشر (m3u8)"><div class="mut" style="margin:6px 0">أو Xtream:</div>
+  <div class="row"><input id="h_${d.id}" dir="ltr" placeholder="السيرفر http://host:port"><input id="xu_${d.id}" dir="ltr" placeholder="المستخدم"><input id="xp_${d.id}" dir="ltr" placeholder="كلمة المرور"></div>
+  <button class="btn p" style="margin-top:8px" onclick="addL('${d.id}')">＋ إضافة للجهاز</button></div></details>
   <div style="margin-top:8px"><button class="btn" onclick="if(confirm('حذف الجهاز وقوائمه؟'))dev('${d.id}',{delete:1})" style="border-color:#c0392b">🗑 حذف</button></div></div>`}).join("")}
 async function dev(id,o){try{await api(Object.assign({act:"device",id},o));const d=D.find(x=>x.id==id);if(o.delete)D=D.filter(x=>x.id!=id);else Object.assign(d,o);drawD();toast("✅ حُفظ — يصل للجهاز عند فتح التطبيق")}catch(e){alert(e.message)}}
+async function pl(id,act,o){try{const j=await api(Object.assign({act,id},o));D.find(x=>x.id==id).playlists=j.playlists;drawD();toast("✅ حُفظ — يصل للجهاز تلقائياً عند فتح التطبيق")}catch(e){alert(e.message)}}
+function addL(id){const v=k=>document.getElementById(k+"_"+id).value.trim();if(!v("u")&&!v("h"))return alert("ضع رابطاً أو بيانات Xtream");
+  pl(id,"addList",{name:v("n"),section:v("s"),url:v("u"),host:v("h"),user:v("xu"),pass:v("xp")})}
 function tg(id,p){const d=D.find(x=>x.id==id);let m=d.packages?[...d.packages]:(DEF?[...DEF]:P.map(x=>x.id));m=m.includes(p)?m.filter(x=>x!=p):[...m,p];dev(id,{packages:m})}
 function drawP(){$("defs").innerHTML=P.map(p=>`<span class="chip ${!DEF||DEF.includes(p.id)?"on":""}" onclick="tgDef('${p.id}')">📦 ${esc(p.name)}</span>`).join("")||'<span class="mut">لا توجد باقات</span>';
   $("pks").innerHTML=P.map((p,i)=>`<div class="card"><div class="row"><input value="${esc(p.name)}" oninput="P[${i}].name=this.value" placeholder="اسم الباقة"><button class="btn" style="flex:0 0 auto" onclick="P.splice(${i},1);drawP()">🗑</button></div>

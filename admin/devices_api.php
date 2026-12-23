@@ -12,7 +12,7 @@ $D=dirname(__DIR__).'/devices';$CF=dirname(__DIR__).'/config.json';$cfg=json_dec
 $in=json_decode(file_get_contents('php://input'),true)?:[];$act=$in['act']??'list';
 function saveCfg($cfg,$CF){@mkdir(dirname($CF).'/backups');@copy($CF,dirname($CF).'/backups/config_'.date('Ymd_His').'.json');file_put_contents($CF,json_encode($cfg,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT));}
 if($act==='list'){$dev=[];foreach(glob("$D/*.json")?:[] as $f){$d=json_decode(file_get_contents($f),true);if(!$d)continue;$id=implode(':',str_split(basename($f,'.json'),2));
-    $dev[]=['id'=>$id,'label'=>$d['label']??'','model'=>$d['model']??'','seen'=>$d['seen']??($d['updated']??''),'created'=>$d['created']??'','lists'=>count($d['playlists']??[]),'backup'=>!empty($d['backup']),'packages'=>$d['packages']??null];}
+    $dev[]=['id'=>$id,'label'=>$d['label']??'','model'=>$d['model']??'','seen'=>$d['seen']??($d['updated']??''),'created'=>$d['created']??'','lists'=>count($d['playlists']??[]),'backup'=>!empty($d['backup']),'packages'=>$d['packages']??null,'playlists'=>$d['playlists']??[]];}
   usort($dev,fn($a,$b)=>strcmp($b['seen'],$a['seen']));
   $groups=[];foreach($cfg['channels']??[] as $c){$g=explode(' / ',$c['group']??'عام')[0];$groups[$c['section']??'live'][$g]=1;}
   foreach($cfg['sources']??[] as $s){ // مجموعات القوائم المرفوعة (group-title)
@@ -26,4 +26,15 @@ if($act==='device'){$id=strtoupper(preg_replace('/[^0-9A-Fa-f]/','',$in['id']??'
   $d=json_decode(file_get_contents($f),true);if(array_key_exists('packages',$in))$d['packages']=is_array($in['packages'])?array_values($in['packages']):null;
   if(isset($in['label']))$d['label']=mb_substr(trim($in['label']),0,40);if(!empty($in['delete'])){unlink($f);out(['ok'=>true]);}
   file_put_contents($f,json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));out(['ok'=>true]);}
+// المدير يضيف سيرفر/قائمة/قناة لجهاز محدد — تصل للجهاز تلقائياً عند فتح التطبيق
+if($act==='addList'||$act==='delList'||$act==='toggleList'){$id=strtoupper(preg_replace('/[^0-9A-Fa-f]/','',$in['id']??''));$f="$D/$id.json";if(strlen($id)!==12||!is_file($f))out(['ok'=>false,'err'=>'جهاز غير موجود'],404);
+  $d=json_decode(file_get_contents($f),true);$d['playlists']=$d['playlists']??[];
+  if($act==='addList'){$url=trim($in['url']??'');
+    if(!empty($in['host'])){$h=rtrim(trim($in['host']),'/');if(!preg_match('~^https?://~',$h))$h='http://'.$h;$url=$h.'/get.php?username='.rawurlencode(trim($in['user']??'')).'&password='.rawurlencode(trim($in['pass']??'')).'&type=m3u_plus&output=ts';}
+    if(!preg_match('~^https?://~',$url))out(['ok'=>false,'err'=>'ضع رابطاً يبدأ بـ http']);
+    $sec=in_array($in['section']??'',['auto','live','movies','series','radio'])?$in['section']:'auto';
+    $d['playlists'][]=['name'=>mb_substr(trim($in['name']??'')?:'من الإدارة',0,40),'url'=>$url,'section'=>$sec,'on'=>true,'id'=>bin2hex(random_bytes(4)),'admin'=>true];}
+  if($act==='delList')$d['playlists']=array_values(array_filter($d['playlists'],fn($p)=>$p['id']!==($in['pid']??'')));
+  if($act==='toggleList')foreach($d['playlists'] as &$p)if($p['id']===($in['pid']??''))$p['on']=!$p['on'];unset($p);
+  $d['updated']=date('c');file_put_contents($f,json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));out(['ok'=>true,'playlists'=>$d['playlists']]);}
 out(['ok'=>false,'err'=>'act'],400);
