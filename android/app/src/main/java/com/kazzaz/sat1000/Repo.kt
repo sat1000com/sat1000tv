@@ -93,6 +93,7 @@ object Repo {
     }
 
     // ---------- m3u ----------
+    private val PFX = Regex("^\\S*\\s*(قنوات|أفلام|مسلسلات|طرب)\\s*\\|")
     private val RADIO_G = Regex("radio|راديو|إذاعة|اذاعة|طرب|اغاني|أغاني|music|fm\\b", RegexOption.IGNORE_CASE)
     private val RADIO_U = Regex("\\.(mp3|aac|ogg|m4a)(\\?|$)|/radio/|icecast|shoutcast", RegexOption.IGNORE_CASE)
     private val SER = Regex("\\s*[-|:]?\\s*(S\\d{1,2}\\s*E\\d{1,4}|الموسم\\s*\\d+|الحلقة\\s*\\d+|Season\\s*\\d+|Ep(isode)?\\s*\\d+)", RegexOption.IGNORE_CASE)
@@ -108,6 +109,11 @@ object Repo {
                 if (out.size >= 40000) break   // cap: very big panels (VOD) would crash small devices
                 val n = name ?: l.substringAfterLast('/')
                 val (cn, q) = cleanName(n)
+                // رابط «الكل» من m3u.php: «🎬 أفلام | عادل إمام» → قسم الأفلام، مجلد «عادل إمام» (لا تختلط الأقسام)
+                val pm = PFX.find(group)
+                if (pm != null) { val m = pm; val ps = when { m.value.contains("أفلام") -> "movies"; m.value.contains("مسلسلات") -> "series"; m.value.contains("طرب") -> "radio"; else -> "live" }
+                    val gg = group.substring(m.range.last + 1).trim().ifEmpty { "عام" }; val (cn2, q2) = cleanName(n)
+                    out.add(Ch(n, l, logo.ifEmpty { if (ps == "live") wlogo(cn2) else "" }, forceGroup ?: gg, ps, quality = q2, clean = cn2)); name = null; logo = ""; continue }
                 val auto = section == "live" || section == "auto"
                 val sec = if (!auto) section else if (l.contains("/movie/")) "movies" else if (l.contains("/series/")) "series"
                     else if (section == "auto" && (RADIO_G.containsMatchIn(group) || RADIO_U.containsMatchIn(l))) "radio" else "live"   // «سحب القاعدة»: each item to its own section
