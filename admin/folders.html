@@ -69,6 +69,7 @@ input:focus,select:focus{outline:0;border-color:var(--gold)}
   <a class="btn" href="./" style="text-decoration:none">↩ لوحة التحكم</a>
   <button class="btn" onclick="exportCfg()">⬇ نسخة</button>
   <button class="btn p" id="saveBtn" onclick="publish()">💾 حفظ ونشر</button>
+  <button class="btn" id="autoBtn" onclick="toggleAuto()" title="كل تعديل يُرفع للجميع تلقائياً بعد ثوانٍ">⚡ رفع تلقائي للجميع: معطّل</button>
   <input type="file" id="file" accept=".json" hidden onchange="loadFile(this.files[0])">
 </header>
 <main>
@@ -92,7 +93,19 @@ async function boot(){
 function loadFile(f){if(!f)return;f.text().then(t=>{try{setCfg(JSON.parse(t));toast("تم فتح الملف")}catch(e){alert("الملف غير صالح")}})}
 function setCfg(c){cfg=c;cfg.channels=cfg.channels||[];cfg.channels.forEach(x=>{x.group=clean(x.group)||"عام";x.section=x.section||"live"});cfg.folderOrder=cfg.folderOrder||{};render()}
 const clean=s=>(s||"").replace(/\s+/g," ").trim();
-function mark(){dirty=true;$("#saveBtn").classList.add("dirty");$("#saveBtn").textContent="💾 حفظ ونشر (تغييرات)"}
+function mark(){dirty=true;$("#saveBtn").classList.add("dirty");$("#saveBtn").textContent="💾 حفظ ونشر (تغييرات)";
+  if(AUTO){clearTimeout(autoT);$("#saveBtn").textContent="⚡ يُرفع للجميع خلال ثوانٍ…";autoT=setTimeout(()=>publish(true),4000)}}
+// ⚡ رفع تلقائي: كل تعديل يُحفظ ويصل لكل الأجهزة (Firebase) بدون ضغط «حفظ ونشر»
+let AUTO=false,autoT=0;try{AUTO=localStorage.getItem("flAuto")==="1"}catch(e){}
+function drawAuto(){const b=$("#autoBtn");if(!b)return;b.textContent="⚡ رفع تلقائي للجميع: "+(AUTO?"مفعّل ✅":"معطّل");b.style.background=AUTO?"#1f8f4e":"";b.style.color=AUTO?"#fff":""}
+function toggleAuto(){
+  if(!AUTO){let pw="";try{pw=sessionStorage.getItem("flp")||localStorage.getItem("flpA")||""}catch(e){}
+    if(!pw){pw=prompt("كلمة مرور لوحة التحكم (مرة واحدة)");if(!pw)return}
+    try{sessionStorage.setItem("flp",pw);localStorage.setItem("flpA",pw)}catch(e){}}
+  else{try{localStorage.removeItem("flpA")}catch(e){}}
+  AUTO=!AUTO;try{localStorage.setItem("flAuto",AUTO?"1":"0")}catch(e){};drawAuto();
+  toast(AUTO?"⚡ مفعّل — أي تعديل يصل للجميع تلقائياً":"تم الإيقاف — استخدم «حفظ ونشر»");if(AUTO&&dirty)publish(true)}
+setTimeout(drawAuto,0);
 function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2200)}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -351,8 +364,9 @@ function unhide(k){const h=hid(),i=h.indexOf(k);if(i>=0)h.splice(i,1);mark();ren
 function fixGm(k){delete cfg.custom.gmap[k];mark();openHealth()}
 
 /* ---------- حفظ ---------- */
-async function publish(){
-  if(!cfg)return;let pw="";try{pw=sessionStorage.getItem("flp")||""}catch(e){}
+async function publish(auto){
+  if(!cfg)return;let pw="";try{pw=sessionStorage.getItem("flp")||(AUTO?localStorage.getItem("flpA"):"")||""}catch(e){}
+  if(!pw&&auto){toast("⚠ اضغط «حفظ ونشر» وأدخل كلمة المرور");return}
   if(!pw){pw=prompt("كلمة مرور لوحة التحكم");if(!pw)return}
   const b=$("#saveBtn");b.disabled=true;b.textContent="⏳ جارِ النشر...";
   try{
@@ -360,8 +374,9 @@ async function publish(){
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok){if(r.status===403||r.status===401)try{sessionStorage.removeItem("flp")}catch(e){};throw new Error(j.err||("خطأ "+r.status))}
     try{sessionStorage.setItem("flp",pw);localStorage.setItem("foldersSavedAt",Date.now())}catch(e){}
-    dirty=false;b.classList.remove("dirty");toast("✅ تم النشر — يصل للأجهزة الآن");fetch("fcm.php?act=sync").catch(()=>{});
-  }catch(e){alert("لم يتم النشر: "+e.message+"\n\nيمكنك تنزيل نسخة واستيرادها من لوحة التحكم.")}
+    dirty=false;b.classList.remove("dirty");toast(auto?"⚡ رُفع للجميع":"✅ تم النشر — يصل للأجهزة الآن");fetch("fcm.php?act=sync").catch(()=>{});
+  }catch(e){if(auto){toast("❌ لم يُرفع: "+e.message);if(/403|401|كلمة/.test(e.message)){AUTO=false;try{localStorage.setItem("flAuto","0");localStorage.removeItem("flpA")}catch(x){};drawAuto()}}
+    else alert("لم يتم النشر: "+e.message+"\n\nيمكنك تنزيل نسخة واستيرادها من لوحة التحكم.")}
   b.disabled=false;if(!dirty)b.textContent="💾 حفظ ونشر";else b.textContent="💾 حفظ ونشر (تغييرات)";
 }
 function exportCfg(){
