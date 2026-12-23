@@ -123,12 +123,12 @@ class HomeActivity : AppCompatActivity() {
         head.addView(tools, LinearLayout.LayoutParams(0, -2, 1f))
         // center: infinity logo + gold title
         val mid = Ui.row(this, true).apply { gravity = Gravity.CENTER_HORIZONTAL }
-        mid.addView(ImageView(this).apply { setImageBitmap(homeImg("logo")); adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(-2, Ui.dp(this, z(96f))))
-        val title = Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), z(40f), Ui.GOLD, true).apply { tag = "appName"; typeface = Ui.HEAVY; letterSpacing = 0.03f; gravity = Gravity.CENTER; setShadowLayer(16f, 0f, 2f, 0x99000000.toInt()) }
+        mid.addView(ImageView(this).apply { setImageBitmap(homeImg("logo")); adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(-2, Ui.dp(this, if (phone) 58f else 86f)))
+        val title = Ui.text(this, Repo.cfg.optString("appName", "SAT 1000 TV"), if (phone) 24f else 36f, Ui.GOLD, true).apply { tag = "appName"; maxLines = 1; isSingleLine = true; typeface = Ui.HEAVY; letterSpacing = 0.03f; gravity = Gravity.CENTER; setShadowLayer(16f, 0f, 2f, 0x99000000.toInt()) }
         title.post { title.paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, title.textSize, intArrayOf(0xFFFFF1C1.toInt(), 0xFFE8C565.toInt(), 0xFFB8892E.toInt()), null, android.graphics.Shader.TileMode.CLAMP); title.invalidate() }
-        mid.addView(title)
-        mid.addView(Ui.text(this, "PREMIUM 4K UHD • BROADCAST • STREAMING", z(12f), 0xFFE0C477.toInt(), true).apply { letterSpacing = 0.08f; gravity = Gravity.CENTER })
-        head.addView(mid, LinearLayout.LayoutParams(-2, -2).apply { setMargins(Ui.dp(this@HomeActivity, z(20f)), Ui.dp(this@HomeActivity, z(8f)), Ui.dp(this@HomeActivity, z(20f)), Ui.dp(this@HomeActivity, z(14f))) })
+        mid.addView(title, LinearLayout.LayoutParams(-2, -2))
+        mid.addView(Ui.text(this, "PREMIUM 4K UHD • BROADCAST • STREAMING", if (phone) 8f else 11f, 0xFFE0C477.toInt(), true).apply { letterSpacing = 0.06f; gravity = Gravity.CENTER; maxLines = 1; isSingleLine = true })
+        head.addView(mid, LinearLayout.LayoutParams(0, -2, 1.15f).apply { setMargins(0, Ui.dp(this@HomeActivity, 4f), 0, Ui.dp(this@HomeActivity, 10f)) })
         // right: weather + data used
         val right = Ui.row(this, true).apply { gravity = Gravity.END; setPadding(0, 0, Ui.dp(context, z(22f)), Ui.dp(context, z(30f))) }
         wxView = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
@@ -136,8 +136,8 @@ class HomeActivity : AppCompatActivity() {
         val dataTv = Ui.text(this, "", z(13f), 0xFFF0CF74.toInt()).apply { gravity = Gravity.END; setPadding(0, Ui.dp(context, z(10f)), 0, 0) }
         right.addView(dataTv)
         head.addView(right, LinearLayout.LayoutParams(0, -2, 1f))
-        headF.addView(head, FrameLayout.LayoutParams(-1, -2))
-        col.addView(headF, LinearLayout.LayoutParams(-1, -2))
+        headF.addView(head, FrameLayout.LayoutParams(-1, -1))
+        col.addView(headF, LinearLayout.LayoutParams(-1, Ui.dp(this, if (phone) 150f else 190f)))   // fixed height: the gold frame never grows
         welcome = Ui.text(this, "", 1f); welcomeSub = Ui.text(this, "", 1f)   // kept for applyCfg (not shown in this style)
         Weather.cached(this)?.let { showWx(it) }
         Thread { val w = Weather.load(this); runOnUiThread { if (w != null && !isFinishing) showWx(w) } }.start()
