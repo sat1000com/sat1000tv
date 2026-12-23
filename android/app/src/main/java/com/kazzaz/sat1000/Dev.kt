@@ -52,7 +52,7 @@ object Dev {
             // 📦 packages: folders of packages this device doesn't have are hidden
             Repo.putStr(c, "devPkN", j.optJSONArray("pkNames")?.toString() ?: "[]")
             val dn = j.optJSONArray("deny")?.toString() ?: "[]"
-            if (dn != Repo.getStr(c, "devDeny")) { Repo.putStr(c, "devDeny", "devPkN", dn); Repo.invalidateCustom(); changed = true }
+            if (dn != Repo.getStr(c, "devDeny")) { Repo.putStr(c, "devDeny", dn); Repo.invalidateCustom(); changed = true }
             j.optJSONObject("backup")?.let { b -> restore(c, b, false); Repo.putStr(c, "devRestored", "1"); changed = true }
         }
         changed
