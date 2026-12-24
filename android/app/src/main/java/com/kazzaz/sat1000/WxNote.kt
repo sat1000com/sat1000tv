@@ -31,6 +31,7 @@ object WxNote {
     private fun pi(c: Context) = PendingIntent.getBroadcast(c, 7301, Intent(c, WxReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun show(c: Context, w: Weather.W) {
+        try { WxWidget.updateAll(c) } catch (_: Throwable) {}
         if (!on(c)) return
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null)
@@ -51,7 +52,6 @@ object WxNote {
 
 class WxReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (!WxNote.on(c)) return
         if (i.action == Intent.ACTION_BOOT_COMPLETED) { WxNote.start(c); return }
         val pr = goAsync()
         Thread { try { Repo.sp(c).edit().putLong("wxT", 0).apply(); Weather.load(c)?.let { WxNote.show(c, it) } } finally { pr.finish() } }.start()
