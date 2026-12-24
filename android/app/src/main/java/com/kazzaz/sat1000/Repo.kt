@@ -130,7 +130,7 @@ object Repo {
     /** Called first thing at launch: if the last channel load crashed the app (e.g. a huge external list), undo it. */
     fun crashGuard(ctx: Context): Boolean {
         if (!sp(ctx).getBoolean("busy", false)) return false
-        sp(ctx).edit().putBoolean("busy", false).putString("extM3u", "\"\"").remove("srcSig").commit()
+        sp(ctx).edit().putBoolean("busy", false).remove("srcSig").commit()
         try { File(ctx.filesDir, "c_data.json").delete() } catch (_: Throwable) {}
         return true
     }
