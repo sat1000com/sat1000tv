@@ -28,9 +28,9 @@ object AutoSync {
             if (lastStamp.isEmpty()) lastStamp = Repo.getStr(c, "cfgStamp")
             if (stamp.isNotEmpty() && stamp != "||-1" && stamp == lastStamp) return@Thread   // unchanged → nothing to do
             lastStamp = stamp; Repo.putStr(c, "cfgStamp", stamp)
-            val before = Repo.cfg.optJSONObject("custom")?.toString().orEmpty() + Repo.cfg.optJSONObject("ui")?.toString().orEmpty() + Repo.sp(c).getString("srcSig", "")
+            val before = Repo.cfg.optJSONObject("custom")?.toString().orEmpty() + Repo.cfg.optJSONObject("ui")?.toString().orEmpty() + Repo.sp(c).getString("srcSig", "") + Repo.sp(c).getString("manSig", "")
             try { Repo.refresh(c, false) } catch (_: Throwable) {}
-            val after = Repo.cfg.optJSONObject("custom")?.toString().orEmpty() + Repo.cfg.optJSONObject("ui")?.toString().orEmpty() + Repo.sp(c).getString("srcSig", "")
+            val after = Repo.cfg.optJSONObject("custom")?.toString().orEmpty() + Repo.cfg.optJSONObject("ui")?.toString().orEmpty() + Repo.sp(c).getString("srcSig", "") + Repo.sp(c).getString("manSig", "")
             if (before != after) { Repo.invalidateCustom(); version++; notifyAll2() }
         }.start()
     } }

@@ -166,6 +166,27 @@ object Repo {
         try { File(ctx.filesDir, "c_data.json").writeText(o.toString()) } catch (_: Exception) {}
     }
 
+    /** ✅ ROOT FIX: the panel's own channels / episodes / songs (config «channels») are always put on top of whatever
+     *  list the app has (cache, hourly bundle, servers) — a save in the panel shows at once, no waiting, no restart.
+     *  Returns true when something changed. */
+    fun applyManual(ctx: Context): Boolean {
+        if (data.isEmpty() || (Lic.useOwn(ctx) && Lic.ownM3u(ctx).isNotEmpty())) return false
+        val chs = cfg.optJSONArray("channels") ?: JSONArray()
+        val mSig = chs.toString().hashCode().toString()
+        if (mSig == sp(ctx).getString("manSig", "")) return false
+        val oldMan = HashSet<String>(); sp(ctx).getString("manUrls", null)?.let { try { val a = JSONArray(it); for (i in 0 until a.length()) oldMan.add(a.optString(i)) } catch (_: Exception) {} }
+        val man = HashMap<String, MutableList<Ch>>(); val newMan = JSONArray()
+        for (i in 0 until chs.length()) chs.optJSONObject(i)?.let { j ->
+            val (cn, q) = cleanName(j.optString("name")); val sct = j.optString("section", "live"); newMan.put(j.optString("url"))
+            man.getOrPut(sct) { ArrayList() }.add(Ch(j.optString("name"), j.optString("url"), j.optString("logo"), j.optString("group", "عام"), sct, quality = q, clean = cn)) }
+        val newSet = HashSet<String>(); for (i in 0 until newMan.length()) newSet.add(newMan.optString(i))
+        val nd = HashMap<String, MutableList<Ch>>()
+        (data.keys + man.keys).toSet().forEach { k -> val rest = (data[k] ?: emptyList()).filter { it.url !in oldMan && it.url !in newSet }
+            val seen = HashSet<String>(); nd[k] = ((man[k] ?: emptyList()) + rest).filterTo(ArrayList()) { it.virt || seen.add(it.url) } }
+        data = nd; saveCache(ctx); sp(ctx).edit().putString("manUrls", newMan.toString()).putString("manSig", mSig).apply()
+        return true
+    }
+
     /** Download config + all sources (blocking, call from a background thread). */
     /** force=false: channels are downloaded only once and kept; they are re-downloaded only when
      *  the admin changes the servers, after 24 h, or when the user presses «تحديث السيرفرات». */
@@ -183,25 +204,25 @@ object Repo {
         val age = System.currentTimeMillis() - sp(ctx).getLong("dataTs", 0L)
         // No background updating of the channel lists: the list planted in the app / saved cache is used as it is.
         // The lists change only with an app update, or when the user presses a refresh button (force).
-        if (!force && data.isNotEmpty() && !cfg.optBoolean("bgLists", false)) return t.isNotEmpty()
+        if (!force && data.isNotEmpty() && !cfg.optBoolean("bgLists", false)) { applyManual(ctx); return t.isNotEmpty() }
         // ONE ready file (made every hour from all servers, already organised & without duplicates):
         // only a tiny version check each time; the channels are downloaded again only when they really changed
         if (own.isEmpty() && devSrc.length() == 0 && cfg.optBoolean("bundle", true)) try {
             val ver = httpGet(BUNDLE + "version.txt").trim()
             if (ver.length == 40) {
-                if (data.isNotEmpty() && ver == sp(ctx).getString("bVer", "")) { sp(ctx).edit().putString("srcSig", sig).apply(); return true }
+                if (data.isNotEmpty() && ver == sp(ctx).getString("bVer", "")) { sp(ctx).edit().putString("srcSig", sig).apply(); applyManual(ctx); return true }
                 val nd = HashMap<String, MutableList<Ch>>()
                 for (sec in listOf("live", "radio", "movies", "series")) {
                     val tx = httpGet(BUNDLE + "b_$sec.m3u"); if (tx.isNotEmpty()) { parseM3U(tx, sec, null).forEach { c -> nd.getOrPut(c.section) { ArrayList() }.add(c) } }
                 }
                 if (nd.values.sumOf { it.size } > 0) {
-                    data = nd; saveCache(ctx)
+                    data = nd; sp(ctx).edit().remove("manSig").remove("manUrls").apply(); applyManual(ctx); saveCache(ctx)
                     sp(ctx).edit().putString("bVer", ver).putString("srcSig", sig).putLong("dataTs", System.currentTimeMillis()).putBoolean("busy", false).apply()
                     return true
                 }
             }
         } catch (_: Throwable) {}   // file not reachable -> normal way below
-        if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) return t.isNotEmpty()
+        if (!force && data.isNotEmpty() && sig == sp(ctx).getString("srcSig", "") && age < 24 * 3600 * 1000L) { applyManual(ctx); return t.isNotEmpty() }
         // only the panel's own episodes / channels changed (servers the same): patch them in at once, no re-download of servers
         val srcOnly = own + ((cfg.optJSONArray("sources")?.toString() ?: "") + devSrc.toString()).hashCode().toString()
         if (!force && own.isEmpty() && data.isNotEmpty() && srcOnly == sp(ctx).getString("srcOnly", "") && age < 24 * 3600 * 1000L) {
@@ -213,7 +234,7 @@ object Repo {
             val nd = HashMap<String, MutableList<Ch>>()
             (data.keys + man.keys).toSet().forEach { k -> val rest = (data[k] ?: emptyList()).filter { it.url !in oldMan }
                 val seen = HashSet<String>(); nd[k] = ((man[k] ?: emptyList()) + rest).filterTo(ArrayList()) { it.virt || seen.add(it.url) } }
-            data = nd; saveCache(ctx); sp(ctx).edit().putString("srcSig", sig).putString("manUrls", newMan.toString()).apply()
+            data = nd; saveCache(ctx); sp(ctx).edit().putString("srcSig", sig).putString("manUrls", newMan.toString()).putString("manSig", (cfg.optJSONArray("channels") ?: JSONArray()).toString().hashCode().toString()).apply()
             return true
         }
         sp(ctx).edit().putBoolean("busy", true).commit()   // crash guard: still true on next launch = this load killed the app
@@ -247,7 +268,7 @@ object Repo {
         }
         val total = nd.values.sumOf { it.size }
         if (total > 0) { data = nd; saveCache(ctx); val mu = JSONArray(); cfg.optJSONArray("channels")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { mu.put(it.optString("url")) } }
-            sp(ctx).edit().putString("srcSig", sig).putString("srcOnly", own + ((cfg.optJSONArray("sources")?.toString() ?: "") + devSrc.toString()).hashCode().toString()).putString("manUrls", mu.toString()).putLong("dataTs", System.currentTimeMillis()).apply() }
+            sp(ctx).edit().putString("srcSig", sig).putString("srcOnly", own + ((cfg.optJSONArray("sources")?.toString() ?: "") + devSrc.toString()).hashCode().toString()).putString("manUrls", mu.toString()).putString("manSig", (cfg.optJSONArray("channels") ?: JSONArray()).toString().hashCode().toString()).putLong("dataTs", System.currentTimeMillis()).apply() }
         sp(ctx).edit().putBoolean("busy", false).commit()
         return total > 0
     }
