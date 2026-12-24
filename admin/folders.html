@@ -302,7 +302,22 @@ function ytModal(){
   modal(`<h3>▶ جلب من يوتيوب</h3>
    <label>رابط قناة يوتيوب كاملة، أو قائمة تشغيل، أو فيديو</label><input id="yu" dir="ltr" placeholder="https://youtube.com/@اسم_القناة  أو  playlist?list=...">
    <div style="color:#a9a3cf;font-size:13px;margin-top:6px">📺 رابط القناة (مثل youtube.com/@name) يجلب <b>كل فيديوهاتها</b> — حتى 2000 فيديو</div>
-   <div class="row" style="margin-top:10px"><button class="btn p" id="yg">🔎 جلب</button></div><div id="yr"></div>`);
+   <div class="row" style="margin-top:10px"><button class="btn p" id="yg">🔎 جلب الفيديوهات</button><button class="btn" id="ypl">📋 قوائم تشغيل القناة</button></div><div id="yr"></div>`);
+  // 📋 اختيار قوائم تشغيل القناة: كل قائمة تصبح جزءاً داخل مجلد باسم القناة
+  $("#ypl").onclick=async()=>{const u=$("#yu").value.trim();if(!u)return;$("#yr").innerHTML='<div class="empty">⏳ جارِ جلب قوائم التشغيل...</div>';
+    let j;try{const r=await fetch("folders_yt.php?pls=1&url="+encodeURIComponent(u));j=await r.json();if(!j.ok)throw new Error(j.err||r.status)}catch(e){$("#yr").innerHTML=`<div class="empty">❌ ${esc(e.message)} — ضع رابط القناة نفسها (@اسم)</div>`;return}
+    if(!j.playlists.length){$("#yr").innerHTML='<div class="empty">لا توجد قوائم تشغيل عامة في هذه القناة</div>';return}
+    window._ypl=j;$("#yr").innerHTML=`<p style="margin:12px 0;color:var(--gold2)">${esc(j.title)} — ${j.playlists.length} قائمة تشغيل</p>
+     <label>اسم المجلد الرئيسي</label><input id="ypm" value="${esc(j.title)}">
+     <label style="margin-top:8px"><input type="checkbox" style="width:auto" onchange="document.querySelectorAll('.ypc').forEach(c=>c.checked=this.checked)"> تحديد الكل</label>
+     <div style="max-height:42vh;overflow:auto;margin-top:6px">${j.playlists.map((x,k)=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff"><input type="checkbox" class="ypc" data-k="${k}" style="width:auto">${x.thumb?`<img loading="lazy" src="${esc(x.thumb)}" style="width:64px;border-radius:6px">`:""}<span>${esc(x.title)} <span style="color:#a9a3cf">${x.count?"("+x.count+")":""}</span></span></label>`).join("")}</div>
+     <div class="row"><button class="btn" onclick="closeM()">إلغاء</button><button class="btn p" id="ypa">＋ إضافة القوائم المختارة</button></div><div id="yps"></div>`;
+    $("#ypa").onclick=async()=>{const sel=[...document.querySelectorAll(".ypc")].filter(c=>c.checked).map(c=>window._ypl.playlists[+c.dataset.k]);if(!sel.length)return alert("اختر قائمة واحدة على الأقل");
+      const main=clean($("#ypm").value)||j.title||"قناة يوتيوب";let n=0,k=0;
+      for(const p of sel){k++;$("#yps").innerHTML=`<div class="empty">⏳ ${k} / ${sel.length}: ${esc(p.title)}</div>`;
+        try{const r=await ytFetch("https://www.youtube.com/playlist?list="+p.id);const g=main+" / "+(clean(p.title)||("قائمة "+k));
+          r.items.forEach(x=>{const u2="https://youtu.be/"+x.id;if(!cfg.channels.some(c=>c.url===u2&&c.group===g&&c.section===sec)){cfg.channels.push({name:x.title||x.id,url:u2,logo:"",group:g,section:sec});n++}})}catch(e){}}
+      closeM();mark();render();toast("✅ أُضيفت "+sel.length+" قائمة ("+n+" فيديو) في «"+main+"»")}};
   $("#yg").onclick=async()=>{
     const u=$("#yu").value.trim();if(!u)return;$("#yr").innerHTML='<div class="empty">⏳ جارِ الجلب... (القناة الكبيرة قد تأخذ دقيقة)</div>';
     let j;try{j=await ytFetch(u)}catch(e){$("#yr").innerHTML=`<div class="empty">❌ ${esc(e.message)}</div>`;return}

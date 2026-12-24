@@ -15,6 +15,16 @@ if(preg_match('~youtube\.com/(@[^/?#]+|channel/UC[\w-]{22}|c/[^/?#]+|user/[^/?#]
     if(!preg_match('~<link rel="canonical" href="https://www\.youtube\.com/channel/(UC[\w-]{22})"~',$h,$c)&&!preg_match('~<meta itemprop="(?:identifier|channelId)" content="(UC[\w-]{22})"~',$h,$c)
        &&!preg_match('~"externalId":"(UC[\w-]{22})"~',$h,$c)&&!preg_match('~"browseId":"(UC[\w-]{22})"~',$h,$c))out(['ok'=>false,'err'=>'لم أجد القناة'],404);
     $cid=$c[1];}
+  if(!empty($_GET['pls'])){ // 📋 قوائم تشغيل القناة (للاختيار)
+    $h2=get("https://www.youtube.com/channel/$cid/playlists?hl=ar");$pl=[];$seen=[];
+    if(preg_match('~var ytInitialData = (\{.*?\});</script>~s',$h2,$j)){$w=function($n)use(&$w,&$pl,&$seen){if(!is_array($n))return;
+        if(isset($n['lockupViewModel']['contentId'])&&($n['lockupViewModel']['contentType']??'')==='LOCKUP_CONTENT_TYPE_PLAYLIST'){$v=$n['lockupViewModel'];$id=$v['contentId'];
+          if(!isset($seen[$id])){$seen[$id]=1;$cnt='';array_walk_recursive($v,function($x,$k)use(&$cnt){if($cnt===''&&$k==='text'&&is_string($x)&&preg_match('~^\d+\s~u',$x))$cnt=(int)$x;});
+            $pl[]=['id'=>$id,'title'=>$v['metadata']['lockupMetadataViewModel']['title']['content']??'','count'=>$cnt,'thumb'=>$v['contentImage']['collectionThumbnailViewModel']['primaryThumbnail']['thumbnailViewModel']['image']['sources'][0]['url']??''];}return;}
+        if(isset($n['gridPlaylistRenderer']['playlistId'])){$v=$n['gridPlaylistRenderer'];$id=$v['playlistId'];if(!isset($seen[$id])){$seen[$id]=1;$pl[]=['id'=>$id,'title'=>$v['title']['runs'][0]['text']??($v['title']['simpleText']??''),'count'=>(int)($v['videoCountText']['runs'][0]['text']??0),'thumb'=>$v['thumbnail']['thumbnails'][0]['url']??''];}return;}
+        foreach($n as $c)$w($c);};$w(json_decode($j[1],true));}
+    $ct='';if(preg_match('~<meta property="og:title" content="([^"]*)"~',$h2,$t))$ct=html_entity_decode($t[1],ENT_QUOTES,'UTF-8');
+    out(['ok'=>true,'type'=>'playlists','title'=>$ct,'playlists'=>$pl]);}
   $ctitle='';if(isset($h)&&preg_match('~<meta property="og:title" content="([^"]*)"~',$h,$t))$ctitle=html_entity_decode($t[1],ENT_QUOTES,'UTF-8');
   // UULF = فيديوهات القناة العادية فقط (بدون شورتس/ريلز وبدون البث المباشر)؛ إن لم تتوفر نرجع لكل الرفع
   $r=plist('UULF'.substr($cid,2),2000);if(!$r['items'])$r=plist('UU'.substr($cid,2),2000);if($ctitle)$r['title']=$ctitle;
