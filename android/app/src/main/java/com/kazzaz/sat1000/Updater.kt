@@ -21,9 +21,13 @@ object Updater {
     }
     fun open(c: android.content.Context) = Repo.putStr(c, "updFrom", BuildConfig.VERSION_NAME)
     fun close(c: android.content.Context) = Repo.putStr(c, "updFrom", "")
-    fun check(a: Activity, manual: Boolean = false) {
+    @Volatile private var lastFresh: org.json.JSONObject? = null
+    fun check(a: Activity, manual: Boolean = false, fresh: Boolean = false) {
         if (BuildConfig.FLAVOR == "lite") { checkLite(a, manual); return }
-        val cfg = Repo.cfg
+        // always ask the site for the newest version (the saved settings can be up to 30 min old)
+        if (!fresh) { Thread { val j = try { org.json.JSONObject(Repo.httpGet(Repo.getStr(a, "cfgUrl").ifEmpty { Repo.DEF_CFG } + "?v=" + System.currentTimeMillis())) } catch (_: Exception) { null }
+            a.runOnUiThread { if (!a.isFinishing) { if (j != null) { lastFresh = j }; check(a, manual, true) } } }.start(); return }
+        val cfg = lastFresh ?: Repo.cfg
         val lite = false
         val latest = cfg.optString("latestVersion"); val url = cfg.optString("updateUrl")
         if (latest.isEmpty() || url.isEmpty() || Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(latest)) {
