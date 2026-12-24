@@ -22,9 +22,9 @@ input{padding:10px;border-radius:10px;border:1px solid #2c2366;background:#0d093
 <div id="toast"></div><script>
 const $=s=>document.getElementById(s);let D=[],P=[],G={},DEF=null;const SN={auto:"🧲 تلقائي",live:"📺 بث مباشر",movies:"🎬 أفلام",series:"🎞 مسلسلات",radio:"🎵 طرب"};
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2500)}
-function pw(){let p="";try{p=sessionStorage.getItem("flp")||localStorage.getItem("flpA")||""}catch(e){}if(!p){p=prompt("كلمة مرور لوحة التحكم")||"";try{sessionStorage.setItem("flp",p)}catch(e){}}return p}
+function pw(){let p="";try{p=sessionStorage.getItem("flp")||localStorage.getItem("flpL")||localStorage.getItem("flpA")||""}catch(e){}if(!p){p=prompt("كلمة مرور لوحة التحكم")||"";try{sessionStorage.setItem("flp",p);localStorage.setItem("flpL",p)}catch(e){}}return p}
 async function api(o){const r=await fetch("devices_api.php",{method:"POST",headers:{"X-Pass":pw(),"Content-Type":"application/json"},body:JSON.stringify(o)});const j=await r.json().catch(()=>({}));
-  if(r.status==403||r.status==401){try{sessionStorage.removeItem("flp")}catch(e){}}if(!j.ok)throw new Error(j.err||r.status);return j}
+  if(r.status==403||r.status==401){try{sessionStorage.removeItem("flp");localStorage.removeItem("flpL")}catch(e){}}if(!j.ok)throw new Error(j.err||r.status);return j}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function tab(t){$("vd").style.display=t=="d"?"":"none";$("vp").style.display=t=="p"?"":"none";$("tD").classList.toggle("on",t=="d");$("tP").classList.toggle("on",t=="p")}
 async function load(){try{const j=await api({act:"list"});D=j.devices;P=j.packages;G=j.groups;DEF=j.packagesDefault;drawD();drawP()}catch(e){alert("تعذّر التحميل: "+e.message)}}

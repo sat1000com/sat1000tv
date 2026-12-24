@@ -100,7 +100,7 @@ function mark(){dirty=true;$("#saveBtn").classList.add("dirty");$("#saveBtn").te
 let AUTO=false,autoT=0;try{AUTO=localStorage.getItem("flAuto")==="1"}catch(e){}
 function drawAuto(){const b=$("#autoBtn");if(!b)return;b.textContent="⚡ رفع تلقائي للجميع: "+(AUTO?"مفعّل ✅":"معطّل");b.style.background=AUTO?"#1f8f4e":"";b.style.color=AUTO?"#fff":""}
 function toggleAuto(){
-  if(!AUTO){let pw="";try{pw=sessionStorage.getItem("flp")||localStorage.getItem("flpA")||""}catch(e){}
+  if(!AUTO){let pw="";try{pw=sessionStorage.getItem("flp")||localStorage.getItem("flpL")||localStorage.getItem("flpA")||""}catch(e){}
     if(!pw){pw=prompt("كلمة مرور لوحة التحكم (مرة واحدة)");if(!pw)return}
     try{sessionStorage.setItem("flp",pw);localStorage.setItem("flpA",pw)}catch(e){}}
   else{try{localStorage.removeItem("flpA")}catch(e){}}
@@ -384,9 +384,9 @@ function fixGm(k){delete cfg.custom.gmap[k];mark();openHealth()}
 
 /* ---------- حفظ ---------- */
 async function publish(auto){
-  if(!cfg)return;let pw="";try{pw=sessionStorage.getItem("flp")||(AUTO?localStorage.getItem("flpA"):"")||""}catch(e){}
+  if(!cfg)return;let pw="";try{pw=sessionStorage.getItem("flp")||localStorage.getItem("flpL")||(AUTO?localStorage.getItem("flpA"):"")||""}catch(e){}
   if(!pw&&auto){toast("⚠ اضغط «حفظ ونشر» وأدخل كلمة المرور");return}
-  if(!pw){pw=prompt("كلمة مرور لوحة التحكم");if(!pw)return}
+  if(!pw){pw=prompt("كلمة مرور لوحة التحكم");if(!pw)return;try{localStorage.setItem("flpL",pw)}catch(e){}}
   const b=$("#saveBtn");b.disabled=true;b.textContent="⏳ جارِ النشر...";
   try{
     const r=await fetch("folders_save.php",{method:"POST",headers:{"X-Pass":pw,"Content-Type":"application/json"},body:JSON.stringify({channels:cfg.channels,folderOrder:cfg.folderOrder,gmap:cfg.custom?.gmap||{},hidden:hid(),emptyFolders:cfg._empty||{}})});
