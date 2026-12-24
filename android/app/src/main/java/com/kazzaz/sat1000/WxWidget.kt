@@ -21,8 +21,8 @@ class WxWidget : AppWidgetProvider() {
             val v = RemoteViews(c.packageName, R.layout.wx_widget)
             Weather.cached(c)?.let { w -> val (ic, tx) = Weather.look(w)
                 v.setTextViewText(R.id.wx_temp, "${w.temp}°")
-                v.setTextViewText(R.id.wx_city, "$ic ${w.city}" + if (tx.isNotEmpty()) " • $tx" else "")
-                v.setTextViewText(R.id.wx_info, "↑${w.hi}°  ↓${w.lo}°   💧${w.hum}%   ${w.wind} كم/س") }
+                v.setTextViewText(R.id.wx_city, "$ic ${w.city}")
+                v.setTextViewText(R.id.wx_info, (if (tx.isNotEmpty()) "$tx  •  " else "") + "↑${w.hi}°  ↓${w.lo}°\n💧${w.hum}%  •  ${w.wind} كم/س") }
             try { c.assets.open("home_logo.png").use { BitmapFactory.decodeStream(it) }?.let { v.setImageViewBitmap(R.id.wx_logo, it) } } catch (_: Exception) {}
             v.setOnClickPendingIntent(R.id.wx_root, PendingIntent.getActivity(c, 1, Intent(c, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
             m.updateAppWidget(ids, v)
