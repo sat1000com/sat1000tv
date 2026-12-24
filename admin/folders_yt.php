@@ -7,24 +7,21 @@ function get($u){$ch=curl_init($u);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER
  $r=curl_exec($ch);curl_close($ch);return $r?:'';}
 if(!empty($_GET['ids'])){$items=[];foreach(array_slice(array_unique(explode(',',$_GET['ids'])),0,200) as $id)if(preg_match('~^[\w-]{11}$~',$id))$items[]=['id'=>$id,'title'=>''];fill($items);out(['ok'=>true,'type'=>'ids','items'=>$items]);}
 $url=trim($_GET['url']??'');if($url==='')out(['ok'=>false,'err'=>'ضع الرابط'],400);
+// 📺 قناة يوتيوب كاملة: @اسم أو /channel/UC.. أو /c/ أو /user/ ← قائمة «كل الفيديوهات» UU..
+if(preg_match('~youtube\.com/(@[^/?#]+|channel/UC[\w-]{22}|c/[^/?#]+|user/[^/?#]+)~',$url,$m)&&!preg_match('~[?&]list=~',$url)){
+  if(preg_match('~channel/(UC[\w-]{22})~',$m[1],$c))$cid=$c[1];
+  else{$h=get('https://www.youtube.com/'.$m[1].'?hl=ar');
+    if(!preg_match('~"(?:externalId|channelId)":"(UC[\w-]{22})"~',$h,$c)&&!preg_match('~<meta itemprop="identifier" content="(UC[\w-]{22})"~',$h,$c)&&!preg_match('~channel/(UC[\w-]{22})~',$h,$c))out(['ok'=>false,'err'=>'لم أجد القناة'],404);
+    $cid=$c[1];}
+  $r=plist('UU'.substr($cid,2),2000);
+  if(!$r['items'])out(['ok'=>false,'err'=>'القناة لا تحتوي فيديوهات عامة'],404);
+  fill($r['items']);out(['ok'=>true,'type'=>'channel','title'=>preg_replace('~^(Uploads from |تحميلات من |الفيديوهات المحمّلة من )~u','',$r['title']),'items'=>$r['items']]);
+}
 if(preg_match('~[?&]list=([\w-]+)~',$url,$m)){
-  $html=get('https://www.youtube.com/playlist?list='.$m[1].'&hl=ar');
-  $title='';if(preg_match('~<meta property="og:title" content="([^"]*)"~',$html,$t))$title=html_entity_decode($t[1],ENT_QUOTES,'UTF-8');
-  $items=[];$seen=[];
-  if(preg_match('~var ytInitialData = (\{.*?\});</script>~s',$html,$j)){
-    $d=json_decode($j[1],true);
-    $walk=function($n)use(&$walk,&$items,&$seen){if(!is_array($n))return;
-      if(isset($n['playlistVideoRenderer']['videoId'])){$v=$n['playlistVideoRenderer'];$id=$v['videoId'];
-        if(!isset($seen[$id])){$seen[$id]=1;$tt=$v['title']['runs'][0]['text']??($v['title']['simpleText']??'');$items[]=['id'=>$id,'title'=>$tt];}return;}
-      if(isset($n['lockupViewModel']['contentId'])){$v=$n['lockupViewModel'];$id=$v['contentId'];
-        if(strlen($id)==11&&!isset($seen[$id])){$seen[$id]=1;$items[]=['id'=>$id,'title'=>$v['metadata']['lockupMetadataViewModel']['title']['content']??''];}return;}
-      foreach($n as $c)$walk($c);};
-    $walk($d);
-  }
-  if(!$items){preg_match_all('~"videoId":"([\w-]{11})"~',$html,$all);foreach(array_unique($all[1]) as $id)$items[]=['id'=>$id,'title'=>''];}
-  if(!$items)out(['ok'=>false,'err'=>'لم أستطع قراءة القائمة (قد تكون خاصة)'],404);
-  fill($items);
-  out(['ok'=>true,'type'=>'playlist','title'=>$title,'items'=>$items]);
+  $r=plist($m[1],2000);
+  if(!$r['items'])out(['ok'=>false,'err'=>'لم أستطع قراءة القائمة (قد تكون خاصة)'],404);
+  fill($r['items']);
+  out(['ok'=>true,'type'=>'playlist','title'=>$r['title'],'items'=>$r['items']]);
 }
 if(preg_match('~(?:youtu\.be/|[?&]v=|/live/|/shorts/|/embed/)([\w-]{11})~',$url,$m)){
   $o=json_decode(get('https://www.youtube.com/oembed?format=json&url='.urlencode('https://www.youtube.com/watch?v='.$m[1])),true);
@@ -40,4 +37,27 @@ function fill(&$items){
   if(!$hs)return;do{curl_multi_exec($mh,$run);curl_multi_select($mh,1);}while($run>0);
   foreach($hs as $k=>$ch){$o=json_decode(curl_multi_getcontent($ch),true);if(!empty($o['title']))$items[$k]['title']=$o['title'];curl_multi_remove_handle($mh,$ch);}
   curl_multi_close($mh);
+}
+
+// قائمة تشغيل كاملة: الصفحة الأولى (100) ثم الصفحات التالية عبر continuation حتى $max فيديو
+function plist($id,$max){
+  $html=get('https://www.youtube.com/playlist?list='.$id.'&hl=ar');
+  $title='';if(preg_match('~<meta property="og:title" content="([^"]*)"~',$html,$t))$title=html_entity_decode($t[1],ENT_QUOTES,'UTF-8');
+  $items=[];$seen=[];$cont=null;
+  $walk=function($n)use(&$walk,&$items,&$seen,&$cont){if(!is_array($n))return;
+    if(isset($n['playlistVideoRenderer']['videoId'])){$v=$n['playlistVideoRenderer'];$id=$v['videoId'];
+      if(!isset($seen[$id])){$seen[$id]=1;$items[]=['id'=>$id,'title'=>$v['title']['runs'][0]['text']??($v['title']['simpleText']??'')];}return;}
+    if(isset($n['lockupViewModel']['contentId'])){$v=$n['lockupViewModel'];$id=$v['contentId'];
+      if(strlen($id)==11&&!isset($seen[$id])){$seen[$id]=1;$items[]=['id'=>$id,'title'=>$v['metadata']['lockupMetadataViewModel']['title']['content']??''];}return;}
+    if(isset($n['continuationCommand']['token']))$cont=$n['continuationCommand']['token'];
+    foreach($n as $c)$walk($c);};
+  if(preg_match('~var ytInitialData = (\{.*?\});</script>~s',$html,$j))$walk(json_decode($j[1],true));
+  $key=preg_match('~"INNERTUBE_API_KEY":"([^"]+)"~',$html,$k)?$k[1]:'';$ver=preg_match('~"INNERTUBE_CLIENT_VERSION":"([^"]+)"~',$html,$v)?$v[1]:'2.20241201.00.00';
+  for($p=0;$cont&&$key&&count($items)<$max&&$p<40;$p++){$tok=$cont;$cont=null;
+    $ch=curl_init('https://www.youtube.com/youtubei/v1/browse?key='.$key);
+    curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>1,CURLOPT_TIMEOUT=>25,CURLOPT_POST=>1,CURLOPT_HTTPHEADER=>['Content-Type: application/json','Cookie: CONSENT=YES+1; SOCS=CAI'],
+      CURLOPT_POSTFIELDS=>json_encode(['context'=>['client'=>['clientName'=>'WEB','clientVersion'=>$ver,'hl'=>'ar']],'continuation'=>$tok])]);
+    $d=json_decode((string)curl_exec($ch),true);curl_close($ch);if(!$d)break;$n0=count($items);$walk($d);if(count($items)==$n0&&!$cont)break;}
+  if(!$items){preg_match_all('~"videoId":"([\w-]{11})"~',$html,$all);foreach(array_unique($all[1]) as $i)$items[]=['id'=>$i,'title'=>''];}
+  return ['title'=>$title,'items'=>array_slice($items,0,$max)];
 }

@@ -300,24 +300,27 @@ const isPl=u=>/youtube\.com\/.*[?&]list=/.test(u||"")&&!/^ytlist:/.test(u);
 async function ytFetch(u){const r=await fetch("folders_yt.php?url="+encodeURIComponent(u));const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.err||("خطأ "+r.status));return j}
 function ytModal(){
   modal(`<h3>▶ جلب من يوتيوب</h3>
-   <label>رابط قائمة تشغيل أو فيديو</label><input id="yu" dir="ltr" placeholder="https://youtube.com/playlist?list=...">
+   <label>رابط قناة يوتيوب كاملة، أو قائمة تشغيل، أو فيديو</label><input id="yu" dir="ltr" placeholder="https://youtube.com/@اسم_القناة  أو  playlist?list=...">
+   <div style="color:#a9a3cf;font-size:13px;margin-top:6px">📺 رابط القناة (مثل youtube.com/@name) يجلب <b>كل فيديوهاتها</b> — حتى 2000 فيديو</div>
    <div class="row" style="margin-top:10px"><button class="btn p" id="yg">🔎 جلب</button></div><div id="yr"></div>`);
   $("#yg").onclick=async()=>{
-    const u=$("#yu").value.trim();if(!u)return;$("#yr").innerHTML='<div class="empty">⏳ جارِ الجلب...</div>';
+    const u=$("#yu").value.trim();if(!u)return;$("#yr").innerHTML='<div class="empty">⏳ جارِ الجلب... (القناة الكبيرة قد تأخذ دقيقة)</div>';
     let j;try{j=await ytFetch(u)}catch(e){$("#yr").innerHTML=`<div class="empty">❌ ${esc(e.message)}</div>`;return}
     window._yt=j;
     $("#yr").innerHTML=`<p style="margin:12px 0;color:var(--gold2)">${esc(j.title||"")} — ${j.items.length} فيديو</p>
      ${j.items.length>1?`<label><input type="radio" name="ym" value="each" checked style="width:auto"> كل فيديو عنصر مستقل (مناسب للمسلسلات والأفلام)</label>
      <label><input type="radio" name="ym" value="one" style="width:auto"> قناة واحدة متواصلة تنتقل بين الفيديوهات</label>
      <label>اسم القناة المتواصلة</label><input id="yn" value="${esc(j.title||"")}">`:""}
+     ${j.type==="channel"||j.type==="playlist"?`<label style="margin-top:10px"><input type="checkbox" id="ynew" ${j.type==="channel"?"checked":""} style="width:auto"> 📁 ضعها في مجلد جديد باسم «${esc(j.title||"قناة يوتيوب")}»</label>`:""}
      <label style="margin-top:10px"><input type="checkbox" checked style="width:auto" onchange="document.querySelectorAll('.yc').forEach(c=>c.checked=this.checked)"> تحديد الكل</label>
-     <div style="max-height:40vh;overflow:auto;margin-top:6px">${j.items.map((x,k)=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff"><input type="checkbox" class="yc" data-k="${k}" checked style="width:auto"><img src="https://i.ytimg.com/vi/${x.id}/default.jpg" style="width:60px;border-radius:6px">${esc(x.title||x.id)}</label>`).join("")}</div>
+     <div style="max-height:40vh;overflow:auto;margin-top:6px">${j.items.map((x,k)=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff"><input type="checkbox" class="yc" data-k="${k}" checked style="width:auto"><img loading="lazy" src="https://i.ytimg.com/vi/${x.id}/default.jpg" style="width:60px;border-radius:6px">${esc(x.title||x.id)}</label>`).join("")}</div>
      <div class="row"><button class="btn" onclick="closeM()">إلغاء</button><button class="btn p" onclick="ytAdd()">إضافة إلى «${esc(folder)}»</button></div>`;
   };
 }
 function ytAdd(){
   const j=window._yt,sel=[...document.querySelectorAll(".yc")].filter(c=>c.checked).map(c=>j.items[+c.dataset.k]);if(!sel.length)return alert("حدد فيديو واحد على الأقل");
   const mode=(document.querySelector('input[name=ym]:checked')||{}).value||"each";let n=0;
+  if($("#ynew")?.checked){let t=clean(j.title)||"قناة يوتيوب",b=t,i=2;while(allFolderNames(sec).includes(t)&&t!==folder)t=b+" "+(i++);folder=t}
   if(mode==="one"){cfg.channels.push({name:clean($("#yn").value)||j.title||"قائمة يوتيوب",url:"ytlist:ids="+sel.map(x=>x.id).join(","),logo:"",group:folder,section:sec});n=1}
   else sel.forEach(x=>{const u="https://youtu.be/"+x.id;if(!cfg.channels.some(c=>c.url===u&&c.group===folder&&c.section===sec)){cfg.channels.push({name:x.title||x.id,url:u,logo:"",group:folder,section:sec});n++}});
   if(cfg._empty?.[sec])cfg._empty[sec]=cfg._empty[sec].filter(x=>x!==folder);
