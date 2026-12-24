@@ -195,7 +195,7 @@ object Repo {
         loadWorld(ctx)
         val url = getStr(ctx, "cfgUrl").ifEmpty { DEF_CFG }
         // kazzaz.site is asked for the (small) settings at most every 30 min — less load on the site
-        val fresh = force || System.currentTimeMillis() - sp(ctx).getLong("cfgT", 0) > 30 * 60_000L || cfg.length() == 0
+        val fresh = force || System.currentTimeMillis() - sp(ctx).getLong("cfgT", 0) > 30 * 60_000L || cfg.length() == 0 || cfg.optBoolean("maintenance")   // in maintenance: always ask the site (so turning it off works at once)
         val t = if (fresh) httpGet(url) else cfg.toString()
         if (fresh && t.isNotEmpty()) try { cfg = JSONObject(t); sp(ctx).edit().putString("cfgCache", cfg.toString()).putLong("cfgT", System.currentTimeMillis()).apply() } catch (_: Exception) {}
         val own = if (Lic.useOwn(ctx)) Lic.ownM3u(ctx) else ""

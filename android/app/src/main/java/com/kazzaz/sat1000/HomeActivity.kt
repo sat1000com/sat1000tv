@@ -361,6 +361,12 @@ class HomeActivity : AppCompatActivity() {
     private fun maintenance() {
         root.removeAllViews()
         root.addView(Ui.text(this, Repo.cfg.optString("maintenanceMsg", "التطبيق تحت الصيانة"), 26f, Color.WHITE, true).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1))
+        // when the admin turns maintenance off, the app opens by itself (checks every 15 s while this screen shows)
+        root.postDelayed(object : Runnable { override fun run() {
+            if (isFinishing) return
+            Thread { try { Repo.refresh(this@HomeActivity, true) } catch (_: Throwable) {}
+                runOnUiThread { if (!Repo.cfg.optBoolean("maintenance")) recreate() else root.postDelayed(this, 15_000) } }.start()
+        } }, 15_000)
     }
 
     private fun open(k: String) {
