@@ -340,6 +340,7 @@ class PlayerActivity : AppCompatActivity() {
         schemeSwapped = false; errTries = 0; DataMeter.chanStart()
         val c = list[idx]
         Presence.channel = c.name
+        VInfo.show(this, c, 10_000)   // ℹ info (EPG) for 10 seconds on every channel change
         Thread { Presence.ping(getSharedPreferences("sat", MODE_PRIVATE).getString("devId", "") ?: "") }.start()
         val side = if (c.url.startsWith("file:")) java.io.File(android.net.Uri.parse(c.url).path!!).let { java.io.File(it.parentFile, it.nameWithoutExtension + ".audio.ts") } else null
         player?.apply {
@@ -723,7 +724,7 @@ class PlayerActivity : AppCompatActivity() {
         player?.apply { setMediaItem(MediaItem.Builder().setUri(r).setMimeType(androidx.media3.common.MimeTypes.AUDIO_AAC).build()); prepare(); playWhenReady = true }
         radio = true
     }
-    override fun onDestroy() { savePos(); KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
+    override fun onDestroy() { VInfo.detach(); savePos(); KeepAlive.stop(this); try { eq?.release() } catch (_: Exception) {}; eq = null; try { boost?.release() } catch (_: Exception) {}; boost = null; lock?.release(); lock = null; LiveCaptions.stop(); h.removeCallbacksAndMessages(null); h.removeCallbacks(hide); h.removeCallbacks(single); player?.release(); player = null; super.onDestroy() }
 
     // ---------- Netflix-style: «skip intro» at the start, «next episode» at the end ----------
     private lateinit var skipBtn: TextView

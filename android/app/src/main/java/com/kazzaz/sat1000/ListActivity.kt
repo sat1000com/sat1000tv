@@ -343,8 +343,9 @@ class ListActivity : AppCompatActivity() {
         if (AutoSync.version != syncVer && sel == null && search.text.isNullOrEmpty()) { syncVer = AutoSync.version; load() }
         cGrid.postDelayed(this, 15_000) } }
     private val onNew: () -> Unit = { if (!isFinishing && AutoSync.version != syncVer && sel == null && search.text.isNullOrEmpty()) { syncVer = AutoSync.version; load() } }
-    override fun onPause() { super.onPause(); AutoSync.listeners.remove(onNew); if (::cGrid.isInitialized) cGrid.removeCallbacks(syncTick); LinkCheck.cancelAll() }
+    override fun onPause() { super.onPause(); VInfo.hide(); AutoSync.listeners.remove(onNew); if (::cGrid.isInitialized) cGrid.removeCallbacks(syncTick); LinkCheck.cancelAll() }
     // isolation: a section you left keeps nothing in memory (pictures are reloaded from disk when you come back)
+    override fun onDestroy() { super.onDestroy(); VInfo.detach() }
     override fun onStop() { super.onStop(); try { coil.Coil.imageLoader(this).memoryCache?.clear() } catch (_: Throwable) {} }
     override fun onResume() {
         super.onResume(); Presence.channel = ""
@@ -571,7 +572,7 @@ class ListActivity : AppCompatActivity() {
                 v.findViewById<TextView>(12)?.let { tv -> val full = tv.getTag(R.id.tag_full) as? String; val short = tv.getTag(R.id.tag_short) as? String
                     if (full != null && short != null && full != short) { tv.text = if (f) full else short
                         tv.ellipsize = if (f) android.text.TextUtils.TruncateAt.MARQUEE else android.text.TextUtils.TruncateAt.END
-                        tv.marqueeRepeatLimit = -1; tv.isSingleLine = f || tv.maxLines == 1; tv.isSelected = f } }; if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url) } } }
+                        tv.marqueeRepeatLimit = -1; tv.isSingleLine = f || tv.maxLines == 1; tv.isSelected = f } }; if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url); VInfo.show(this@ListActivity, it) } } }
             return object : RecyclerView.ViewHolder(card) {}
         }
         private fun bindPic(img: ImageView, ini: TextView, u: String) =
