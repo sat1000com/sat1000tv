@@ -340,7 +340,7 @@ class PlayerActivity : AppCompatActivity() {
         schemeSwapped = false; errTries = 0; DataMeter.chanStart()
         val c = list[idx]
         Presence.channel = c.name
-        VInfo.show(this, c, 10_000)   // ℹ info (EPG) for 10 seconds on every channel change
+        VInfo.show(this, com.kazzaz.sat1000.Ch(c.name, c.url, c.logo, c.g, "live"), 10_000)   // ℹ info (EPG) for 10 seconds on every channel change
         Thread { Presence.ping(getSharedPreferences("sat", MODE_PRIVATE).getString("devId", "") ?: "") }.start()
         val side = if (c.url.startsWith("file:")) java.io.File(android.net.Uri.parse(c.url).path!!).let { java.io.File(it.parentFile, it.nameWithoutExtension + ".audio.ts") } else null
         player?.apply {
