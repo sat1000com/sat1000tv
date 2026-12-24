@@ -66,7 +66,7 @@ object Dev {
     private fun dump(c: Context): JSONObject { val all = JSONObject()
         for (f in FILES) { val o = JSONObject()
             c.getSharedPreferences(f, Context.MODE_PRIVATE).all.forEach { (k, v) ->
-                if (k in SKIP || v == null) return@forEach
+                if (k in SKIP || k.startsWith("seen_") || v == null) return@forEach
                 val t = when (v) { is String -> if (v.length > 300_000) return@forEach else "s"; is Boolean -> "b"; is Int -> "i"; is Long -> "l"; is Float -> "f"; else -> return@forEach }
                 o.put(k, JSONObject().put("t", t).put("v", v)) }
             all.put(f, o) }

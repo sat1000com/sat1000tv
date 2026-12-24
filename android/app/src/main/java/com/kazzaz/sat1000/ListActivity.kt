@@ -127,6 +127,32 @@ class ListActivity : AppCompatActivity() {
         run { refreshRows(); gAdapter.notifyDataSetChanged() }
         renderChannels(true)
         gList.post { gList.scrollToPosition(maxOf(0, rows.indexOfFirst { it.key == curGroup })) }
+        showNew()
+    }
+
+    /** 🆕 what was added to this section since the last visit — a gold banner on entering; tap it to open the folder */
+    private fun showNew() {
+        if (section in setOf("favorites", "recent", "top")) return
+        val key = "seen_$section"; val now = all.filter { !it.virt }
+        val cur = now.map { it.url.hashCode() }.toHashSet()
+        val old = Repo.getStr(this, key).split(',').mapNotNull { it.toIntOrNull() }.toHashSet()
+        Thread { Repo.putStr(this, key, cur.joinToString(",")) }.start()
+        if (old.isEmpty()) return                          // first visit: just remember
+        val fresh = now.filter { it.url.hashCode() !in old }; if (fresh.isEmpty()) return
+        val byG = fresh.groupBy { it.group }.entries.sortedByDescending { it.value.size }
+        val txt = "🆕 جديد: ${fresh.size} " + (if (section == "live") "قناة" else "عنصر") + "  •  " +
+            byG.take(3).joinToString("  •  ") { "${Repo.groupLabel(this, it.key)} (${it.value.size})" } + if (byG.size > 3) "  …" else ""
+        val dv = window.decorView as android.widget.FrameLayout
+        val b = Ui.text(this, txt, 17f, 0xFF2A1E05.toInt(), true).apply {
+            maxLines = 2; gravity = android.view.Gravity.CENTER; isFocusable = true; isClickable = true
+            setPadding(Ui.dp(context, 22f), Ui.dp(context, 12f), Ui.dp(context, 22f), Ui.dp(context, 12f))
+            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFFF6DD8C.toInt(), 0xFFD9B04A.toInt(), 0xFFB98A2C.toInt())).apply { cornerRadius = Ui.dp(context, 16f).toFloat() }
+            elevation = Ui.dp(context, 10f).toFloat(); alpha = 0f; translationY = -Ui.dp(context, 40f).toFloat()
+            setOnClickListener { val g = byG[0].key; curGroup = g; refreshRows(); gAdapter.notifyDataSetChanged(); renderChannels(false); (parent as? android.view.ViewGroup)?.removeView(this) }
+        }
+        dv.addView(b, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL).apply { topMargin = Ui.dp(this@ListActivity, 18f); leftMargin = Ui.dp(this@ListActivity, 20f); rightMargin = Ui.dp(this@ListActivity, 20f) })
+        b.animate().alpha(1f).translationY(0f).setDuration(350).start()
+        b.postDelayed({ b.animate().alpha(0f).setDuration(400).withEndAction { (b.parent as? android.view.ViewGroup)?.removeView(b) }.start() }, 7000)
     }
 
     private var sq = ""; private var found: List<Ch> = emptyList()
