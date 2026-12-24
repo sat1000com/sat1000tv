@@ -56,7 +56,7 @@ class AlbumActivity : AppCompatActivity() {
         val side = Ui.row(this, true).apply { gravity = Gravity.TOP }
         val np = Ui.row(this, true).apply { background = card(); setPadding(d(12f), d(12f), d(12f), d(12f)) }
         npImg = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true; background = card(12f) }
-        np.addView(npImg, LinearLayout.LayoutParams(-1, d(130f)))
+        np.addView(npImg, LinearLayout.LayoutParams(-1, d(170f)))
         npTitle = Ui.text(this, "", 15f, Color.WHITE, true).apply { maxLines = 2; setPadding(0, d(8f), 0, 0) }; np.addView(npTitle)
         npInfo = Ui.text(this, "", 13f, 0xFFE8C565.toInt()); np.addView(npInfo)
         side.addView(np)
@@ -80,9 +80,22 @@ class AlbumActivity : AppCompatActivity() {
         }
         // ---- middle: numbered songs
         val mid = Ui.row(this, true).apply { background = card(); setPadding(d(12f), d(10f), d(12f), d(10f)) }
-        val mh = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        mh.addView(Ui.text(this, "أغاني الألبوم (${tracks.size} أغنية)", 18f, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val mh = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(d(6f), d(4f), d(6f), d(10f)) }
+        val mt = Ui.row(this, true)
+        mt.addView(Ui.text(this, "أغاني الألبوم (${tracks.size} أغنية) - $title", 20f, Color.WHITE, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; typeface = Ui.HEAVY })
+        totalTv = Ui.text(this, "${tracks.size} أغنية", 14f, 0xFFAAB4C8.toInt()); mt.addView(totalTv)
+        mh.addView(mt, LinearLayout.LayoutParams(0, -2, 1f))
+        fun hb(t: String, gold: Boolean, f: () -> Unit) = Ui.text(this, t, 15f, if (gold) 0xFF2A1E05.toInt() else Color.WHITE, true).apply {
+            gravity = Gravity.CENTER; isFocusable = true; isClickable = true; setPadding(d(16f), d(10f), d(16f), d(10f))
+            background = if (gold) Ui.focusBg(context, 0xFFD9B04A.toInt(), 0xFFF6DD8C.toInt(), Color.WHITE, d(12f).toFloat()) else Ui.focusBg(context, 0xFF1A3054.toInt(), 0x5538BDF8, CYAN, d(12f).toFloat())
+            setOnClickListener { f() } }
+        mh.addView(hb("❤  المفضلة", false) { var n = 0; tracks.forEach { if (!Repo.isFav(this, it.url)) { Repo.toggleFav(this, it); n++ } }
+            android.widget.Toast.makeText(this, "❤ أُضيفت $n أغنية للمفضلة", android.widget.Toast.LENGTH_SHORT).show() }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(8f) })
+        mh.addView(hb("🔀  تشغيل عشوائي", false) { playFrom(0, true) }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(8f) })
+        val playAll = hb("▶  تشغيل الكل", true) { playFrom(0, false) }
+        mh.addView(playAll, LinearLayout.LayoutParams(-2, -2).apply { marginStart = d(8f) })
         mid.addView(mh)
+        mid.addView(View(this).apply { setBackgroundColor(0x22FFFFFF) }, LinearLayout.LayoutParams(-1, d(1f)))
         val list = Ui.row(this, true)
         tracks.forEachIndexed { i, c ->
             val r = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; isFocusable = true; isClickable = true; setPadding(d(14f), d(10f), d(14f), d(10f))
@@ -95,36 +108,18 @@ class AlbumActivity : AppCompatActivity() {
             list.addView(r, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(6f) }); rows.add(r)
         }
         mid.addView(ScrollView(this).apply { isVerticalScrollBarEnabled = true; addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = d(6f) })
-        // ---- left (RTL end): cover + buttons
-        val left = Ui.row(this, true).apply { gravity = Gravity.CENTER_HORIZONTAL }
-        left.addView(ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
-            background = GradientDrawable().apply { cornerRadius = d(16f).toFloat(); setColor(CARD); setStroke(d(2f), Ui.GOLD) }; setPadding(d(3f), d(3f), d(3f), d(3f))
-            load(thumb(tracks[0])) { size(640) } }, LinearLayout.LayoutParams(-1, d(190f)))
-        left.addView(Ui.text(this, title, 22f, 0xFFE8C565.toInt(), true).apply { gravity = Gravity.CENTER; typeface = Ui.HEAVY; maxLines = 2; setPadding(0, d(10f), 0, 0) })
-        totalTv = Ui.text(this, "${tracks.size} أغنية", 13f, 0xFFC9D1E3.toInt()).apply { gravity = Gravity.CENTER }; left.addView(totalTv)
-        fun big(t: String, gold: Boolean, f: () -> Unit) = Ui.text(this, t, 17f, if (gold) 0xFF2A1E05.toInt() else Color.WHITE, true).apply {
-            gravity = Gravity.CENTER; isFocusable = true; isClickable = true; setPadding(d(10f), d(12f), d(10f), d(12f))
-            background = if (gold) Ui.focusBg(context, 0xFFD9B04A.toInt(), 0xFFF6DD8C.toInt(), Color.WHITE, d(12f).toFloat()) else Ui.focusBg(context, CARD, 0x5538BDF8, CYAN, d(12f).toFloat())
-            setOnClickListener { f() } }
-        val playAll = big("▶  تشغيل الألبوم", true) { playFrom(0, false) }
-        left.addView(playAll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(12f) })
-        left.addView(big("🔀  تشغيل عشوائي", false) { playFrom(0, true) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(8f) })
-        left.addView(big("❤  إضافة للمفضلة", false) { var n = 0; tracks.forEach { if (!Repo.isFav(this, it.url)) { Repo.toggleFav(this, it); n++ } }
-            android.widget.Toast.makeText(this, "❤ أُضيفت $n أغنية للمفضلة", android.widget.Toast.LENGTH_SHORT).show() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d(8f) })
-
-        body.addView(side, LinearLayout.LayoutParams(0, -1, 0.95f))
-        body.addView(mid, LinearLayout.LayoutParams(0, -1, 1.45f).apply { setMargins(d(14f), 0, d(14f), 0) })
-        body.addView(left, LinearLayout.LayoutParams(0, -1, 0.95f))
+        body.addView(side, LinearLayout.LayoutParams(0, -1, 0.9f))
+        body.addView(mid, LinearLayout.LayoutParams(0, -1, 2.1f).apply { marginStart = d(16f) })
         col.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
         col.addView(Ui.text(this, "◀ ▶ تنقل     OK اختيار     BACK رجوع", 13f, 0xFFAAB4C8.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, d(8f), 0, 0) })
         root.addView(col, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
-        nowShow(tracks[0]); playAll.requestFocus()
+        nowShow(tracks[0]); rows.firstOrNull()?.requestFocus()
         loadDurations()
     }
 
     private fun nowShow(c: Ch) {
-        npImg.load(thumb(c)) { size(480) }; npTitle.text = "♫ الآن: " + c.clean.ifEmpty { c.name }
+        npImg.load(thumb(c)) { size(480) }; npTitle.text = "♫ الآن يستمع: " + c.clean.ifEmpty { c.name }
         npInfo.text = dur[c.url]?.let { "⏱ " + fmt(it) } ?: ""
     }
     /** durations from YouTube (sapro/vinfo.php, cached on the site for 7 days) */
@@ -134,7 +129,7 @@ class AlbumActivity : AppCompatActivity() {
             val id = yt(c.url) ?: return@forEachIndexed
             val s = try { JSONObject(Repo.httpGet("https://kazzaz.site/sapro/vinfo.php?id=$id")).optInt("dur") } catch (_: Exception) { 0 }
             if (s > 0) { dur[c.url] = s; runOnUiThread { rows.getOrNull(i)?.findViewWithTag<TextView>("dur")?.text = fmt(s)
-                val tot = dur.values.sum(); totalTv.text = "${tracks.size} أغنية  •  مدة الألبوم: ${fmt(tot)}" } }
+                val tot = dur.values.sum(); totalTv.text = "${tracks.size} أغنية  •  ${maxOf(1, tot / 60)} دقيقة" } }
         }
     }.start()
 
