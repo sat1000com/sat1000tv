@@ -19,21 +19,26 @@ object AutoSync {
         val c = app ?: return
         if (paused) return
         Thread { val devChanged = try { Dev.fetch(c) } catch (_: Throwable) { false }
-            if (devChanged) { try { if (Repo.refresh(c, false)) { Repo.invalidateCustom(); version++ } } catch (_: Throwable) {}; return@Thread }
+            if (devChanged) { try { if (Repo.refresh(c, false)) { Repo.invalidateCustom(); version++; notifyAll2() } } catch (_: Throwable) {}; return@Thread }
             // cheap check first: only download config.json when the server copy changed
             val stamp = try { val u = java.net.URL(Repo.getStr(c, "cfgUrl").ifEmpty { Repo.DEF_CFG }); val con = u.openConnection() as java.net.HttpURLConnection
                 con.requestMethod = "HEAD"; con.connectTimeout = 8000; con.readTimeout = 8000; con.setRequestProperty("Cache-Control", "no-cache")
                 (con.getHeaderField("Last-Modified") ?: "") + "|" + (con.getHeaderField("ETag") ?: "") + "|" + con.contentLength.also { con.disconnect() } } catch (_: Exception) { "" }
-            if (stamp.isEmpty() || stamp == "||-1" || stamp == lastStamp) { if (lastStamp.isEmpty()) lastStamp = stamp; return@Thread }   // unchanged / unknown → nothing to do
-            lastStamp = stamp
+            // compare with the copy we last downloaded (kept across restarts) — a new save on the site is always picked up
+            if (lastStamp.isEmpty()) lastStamp = Repo.getStr(c, "cfgStamp")
+            if (stamp.isNotEmpty() && stamp != "||-1" && stamp == lastStamp) return@Thread   // unchanged → nothing to do
+            lastStamp = stamp; Repo.putStr(c, "cfgStamp", stamp)
             val before = Repo.cfg.optJSONObject("custom")?.toString().orEmpty() + Repo.cfg.optJSONObject("ui")?.toString().orEmpty() + Repo.sp(c).getString("srcSig", "")
             try { Repo.refresh(c, false) } catch (_: Throwable) {}
             val after = Repo.cfg.optJSONObject("custom")?.toString().orEmpty() + Repo.cfg.optJSONObject("ui")?.toString().orEmpty() + Repo.sp(c).getString("srcSig", "")
-            if (before != after) { Repo.invalidateCustom(); version++ }
+            if (before != after) { Repo.invalidateCustom(); version++; notifyAll2() }
         }.start()
     } }
     /** no timer: asked only when a list screen is opened again (after you saved something it shows the new items) */
-    fun bump() { Repo.invalidateCustom(); version++ }
+    fun bump() { Repo.invalidateCustom(); version++; notifyAll2() }
+    /** open list screens reload at once when new content arrives (no waiting, no closing the app) */
+    val listeners = java.util.concurrent.CopyOnWriteArraySet<() -> Unit>()
+    private fun notifyAll2() { h.post { listeners.forEach { try { it() } catch (_: Throwable) {} } } }
     fun poke() { if (on) { h.removeCallbacks(tick); h.postDelayed(tick, 1500) } }
     /** Each time the app is opened (new start after closing): download the channel lists fresh, once. */
     fun start(c: Context) {

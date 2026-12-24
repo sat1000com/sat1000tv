@@ -342,11 +342,13 @@ class ListActivity : AppCompatActivity() {
     private val syncTick = object : Runnable { override fun run() {
         if (AutoSync.version != syncVer && sel == null && search.text.isNullOrEmpty()) { syncVer = AutoSync.version; load() }
         cGrid.postDelayed(this, 15_000) } }
-    override fun onPause() { super.onPause(); if (::cGrid.isInitialized) cGrid.removeCallbacks(syncTick); LinkCheck.cancelAll() }
+    private val onNew: () -> Unit = { if (!isFinishing && AutoSync.version != syncVer && sel == null && search.text.isNullOrEmpty()) { syncVer = AutoSync.version; load() } }
+    override fun onPause() { super.onPause(); AutoSync.listeners.remove(onNew); if (::cGrid.isInitialized) cGrid.removeCallbacks(syncTick); LinkCheck.cancelAll() }
     // isolation: a section you left keeps nothing in memory (pictures are reloaded from disk when you come back)
     override fun onStop() { super.onStop(); try { coil.Coil.imageLoader(this).memoryCache?.clear() } catch (_: Throwable) {} }
     override fun onResume() {
         super.onResume(); Presence.channel = ""
+        AutoSync.listeners.add(onNew); onNew()
         AutoSync.poke()   // one tiny check when you come back to the list — no checks while you browse or watch
         if (::cGrid.isInitialized) { cGrid.removeCallbacks(syncTick); cGrid.postDelayed(syncTick, 15_000) }
         if (MainActivity.openGroups) { MainActivity.openGroups = false; val i = rows.indexOfFirst { it.key == curGroup }.coerceAtLeast(0); gList.scrollToPosition(i); gList.postDelayed({ gList.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }, 120) }
