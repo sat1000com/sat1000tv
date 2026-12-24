@@ -141,6 +141,9 @@ class HomeActivity : AppCompatActivity() {
         welcome = Ui.text(this, "", 1f); welcomeSub = Ui.text(this, "", 1f)   // kept for applyCfg (not shown in this style)
         Weather.cached(this)?.let { showWx(it) }
         Thread { val w = Weather.load(this); runOnUiThread { if (w != null && !isFinishing) showWx(w) } }.start()
+        // 🌤 weather on the lock screen (asks for notification permission once on Android 13+)
+        if (WxNote.on(this)) { if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED && Repo.getStr(this, "wxAsk").isEmpty()) {
+            Repo.putStr(this, "wxAsk", "1"); requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 73) }; WxNote.start(this) }
         val dataTick = object : Runnable { override fun run() {
             dataTv.text = "📶 استهلاك البيانات آخر ساعة: " + DataMeter.fmt(DataMeter.lastHour(this@HomeActivity)); dataTv.postDelayed(this, 30_000) } }
         dataTv.post(dataTick)
