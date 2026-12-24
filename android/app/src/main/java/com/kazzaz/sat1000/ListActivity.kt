@@ -478,7 +478,9 @@ class ListActivity : AppCompatActivity() {
                     partsBox.postDelayed({ partsList.getChildAt(1 + maxOf(0, parts.indexOf(pick)))?.requestFocus() }, 120) }
                 v.setOnLongClickListener(null); return }
             v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
-            v.setOnClickListener { curGroup = g; search.setText(""); renderChannels(false); cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 80) }
+            v.setOnClickListener { curGroup = g; search.setText("")
+                if (section == "radio") { startActivity(android.content.Intent(this@ListActivity, AlbumActivity::class.java).putExtra("group", g)); return@setOnClickListener }   // 🎵 album page
+                renderChannels(false); cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 80) }
             v.setOnLongClickListener { groupMenu(g); true }
         }
     }
