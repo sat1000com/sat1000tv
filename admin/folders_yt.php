@@ -16,7 +16,8 @@ if(preg_match('~youtube\.com/(@[^/?#]+|channel/UC[\w-]{22}|c/[^/?#]+|user/[^/?#]
        &&!preg_match('~"externalId":"(UC[\w-]{22})"~',$h,$c)&&!preg_match('~"browseId":"(UC[\w-]{22})"~',$h,$c))out(['ok'=>false,'err'=>'لم أجد القناة'],404);
     $cid=$c[1];}
   $ctitle='';if(isset($h)&&preg_match('~<meta property="og:title" content="([^"]*)"~',$h,$t))$ctitle=html_entity_decode($t[1],ENT_QUOTES,'UTF-8');
-  $r=plist('UU'.substr($cid,2),2000);if($ctitle)$r['title']=$ctitle;
+  // UULF = فيديوهات القناة العادية فقط (بدون شورتس/ريلز وبدون البث المباشر)؛ إن لم تتوفر نرجع لكل الرفع
+  $r=plist('UULF'.substr($cid,2),2000);if(!$r['items'])$r=plist('UU'.substr($cid,2),2000);if($ctitle)$r['title']=$ctitle;
   if(!$r['items'])out(['ok'=>false,'err'=>'القناة لا تحتوي فيديوهات عامة'],404);
   fill($r['items']);out(['ok'=>true,'type'=>'channel','title'=>preg_replace('~^(Uploads from |تحميلات من |الفيديوهات المحمّلة من )~u','',$r['title']),'items'=>$r['items']]);
 }
