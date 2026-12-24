@@ -572,7 +572,7 @@ class ListActivity : AppCompatActivity() {
                 v.findViewById<TextView>(12)?.let { tv -> val full = tv.getTag(R.id.tag_full) as? String; val short = tv.getTag(R.id.tag_short) as? String
                     if (full != null && short != null && full != short) { tv.text = if (f) full else short
                         tv.ellipsize = if (f) android.text.TextUtils.TruncateAt.MARQUEE else android.text.TextUtils.TruncateAt.END
-                        tv.marqueeRepeatLimit = -1; tv.isSingleLine = f || tv.maxLines == 1; tv.isSelected = f } }; if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url); VInfo.show(this@ListActivity, it) } } }
+                        tv.marqueeRepeatLimit = -1; tv.isSingleLine = f || tv.maxLines == 1; tv.isSelected = f } }; if (f) { val i = (v.tag as? Int) ?: return@setOnFocusChangeListener; shown.getOrNull(i)?.let { Repo.putStr(v.context, "lastUrl_$section", it.url); if (section != "radio") VInfo.show(this@ListActivity, it) } } }
             return object : RecyclerView.ViewHolder(card) {}
         }
         private fun bindPic(img: ImageView, ini: TextView, u: String) =
