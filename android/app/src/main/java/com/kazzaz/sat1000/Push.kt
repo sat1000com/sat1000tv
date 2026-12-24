@@ -33,7 +33,7 @@ object Push {
 class PushService : FirebaseMessagingService() {
     override fun onMessageReceived(m: RemoteMessage) {
         // «sync»: something was saved in the panel → download the new lists now
-        Thread { try { if (Repo.refresh(applicationContext, false)) AutoSync.bump() } catch (_: Throwable) {} }.start()
+        Thread { try { if (Repo.refresh(applicationContext, false)) AutoSync.bump() } catch (_: Throwable) {}; try { Dev.fetch(applicationContext) } catch (_: Throwable) {} }.start()   // Dev.fetch = «received» receipt for the panel
     }
     override fun onNewToken(t: String) { try { FirebaseMessaging.getInstance().subscribeToTopic(Push.TOPIC) } catch (_: Throwable) {} }
 }

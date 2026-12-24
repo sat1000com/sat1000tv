@@ -36,6 +36,9 @@ $cfg['channels']=$clean;
 if(isset($in['folderOrder'])&&is_array($in['folderOrder']))$cfg['folderOrder']=$in['folderOrder'];
 if(isset($in['gmap'])&&is_array($in['gmap'])){$cfg['custom']=$cfg['custom']??[];$cfg['custom']['gmap']=(object)$in['gmap'];}
 if(isset($in['hidden'])&&is_array($in['hidden'])){$cfg['custom']=$cfg['custom']??[];$cfg['custom']['hidden']=array_values(array_unique(array_map('strval',$in['hidden'])));}
-$tmp=$file.'.tmp';
+if(isset($in['emptyFolders'])&&is_array($in['emptyFolders'])){$ef=[];foreach($in['emptyFolders'] as $k=>$v)if(is_array($v)&&$v)$ef[$k]=array_values(array_unique(array_map('strval',$v)));$cfg['emptyFolders']=(object)$ef;}
+clearstatcache();$tmp=$file.'.tmp';
 if(file_put_contents($tmp,json_encode($cfg,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))===false||!rename($tmp,$file))out(['ok'=>false,'err'=>'تعذر الكتابة'],500);
+if(function_exists('opcache_invalidate'))@opcache_invalidate($file,true);
+$chk=json_decode(@file_get_contents($file),true);if(count($chk['channels']??[])!==count($clean))out(['ok'=>false,'err'=>'الكتابة لم تكتمل على الخادم'],500);
 out(['ok'=>true,'channels'=>count($clean),'saved'=>time()]);

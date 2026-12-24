@@ -69,6 +69,7 @@ input:focus,select:focus{outline:0;border-color:var(--gold)}
   <a class="btn" href="./" style="text-decoration:none">↩ لوحة التحكم</a>
   <button class="btn" onclick="exportCfg()">⬇ نسخة</button>
   <button class="btn p" id="saveBtn" onclick="publish()">💾 حفظ ونشر</button>
+  <div id="sendSt" style="display:none;width:100%;background:#0d0930;border:1px solid #2c2366;border-radius:14px;padding:10px 14px;line-height:1.9;font-size:14px"></div>
   <button class="btn" id="autoBtn" onclick="toggleAuto()" title="كل تعديل يُرفع للجميع تلقائياً بعد ثوانٍ">⚡ رفع تلقائي للجميع: معطّل</button>
   <input type="file" id="file" accept=".json" hidden onchange="loadFile(this.files[0])">
 </header>
@@ -91,7 +92,7 @@ async function boot(){
   catch(e){$("#view").innerHTML=`<div class="empty">لم أستطع قراءة config.json تلقائياً.<br><br><button class="btn p" onclick="$('#file').click()">افتح ملف config.json</button><br><br><small>صدّره من لوحة التحكم (زر تصدير) ثم افتحه هنا.</small></div>`;}
 }
 function loadFile(f){if(!f)return;f.text().then(t=>{try{setCfg(JSON.parse(t));toast("تم فتح الملف")}catch(e){alert("الملف غير صالح")}})}
-function setCfg(c){cfg=c;cfg.channels=cfg.channels||[];cfg.channels.forEach(x=>{x.group=clean(x.group)||"عام";x.section=x.section||"live"});cfg.folderOrder=cfg.folderOrder||{};render()}
+function setCfg(c){cfg=c;cfg._empty=c.emptyFolders||{};cfg.channels=cfg.channels||[];cfg.channels.forEach(x=>{x.group=clean(x.group)||"عام";x.section=x.section||"live"});cfg.folderOrder=cfg.folderOrder||{};render()}
 const clean=s=>(s||"").replace(/\s+/g," ").trim();
 function mark(){dirty=true;$("#saveBtn").classList.add("dirty");$("#saveBtn").textContent="💾 حفظ ونشر (تغييرات)";
   if(AUTO){clearTimeout(autoT);$("#saveBtn").textContent="⚡ يُرفع للجميع خلال ثوانٍ…";autoT=setTimeout(()=>publish(true),4000)}}
@@ -370,15 +371,28 @@ async function publish(auto){
   if(!pw){pw=prompt("كلمة مرور لوحة التحكم");if(!pw)return}
   const b=$("#saveBtn");b.disabled=true;b.textContent="⏳ جارِ النشر...";
   try{
-    const r=await fetch("folders_save.php",{method:"POST",headers:{"X-Pass":pw,"Content-Type":"application/json"},body:JSON.stringify({channels:cfg.channels,folderOrder:cfg.folderOrder,gmap:cfg.custom?.gmap||{},hidden:hid()})});
+    const r=await fetch("folders_save.php",{method:"POST",headers:{"X-Pass":pw,"Content-Type":"application/json"},body:JSON.stringify({channels:cfg.channels,folderOrder:cfg.folderOrder,gmap:cfg.custom?.gmap||{},hidden:hid(),emptyFolders:cfg._empty||{}})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok){if(r.status===403||r.status===401)try{sessionStorage.removeItem("flp")}catch(e){};throw new Error(j.err||("خطأ "+r.status))}
+    // ✔ تأكيد: إعادة قراءة الملف من الموقع والتأكد أن الحفظ وصل فعلاً
+    try{const v=await (await fetch("../config.json?t="+Date.now(),{cache:"no-store"})).json();
+      if((v.channels||[]).length!==cfg.channels.length)throw new Error("الموقع لم يحفظ كل العناصر ("+(v.channels||[]).length+" من "+cfg.channels.length+")");}
+    catch(e){if(e.message.startsWith("الموقع"))throw e}
     try{sessionStorage.setItem("flp",pw);localStorage.setItem("foldersSavedAt",Date.now())}catch(e){}
-    dirty=false;b.classList.remove("dirty");toast(auto?"⚡ رُفع للجميع":"✅ تم النشر — يصل للأجهزة الآن");fetch("fcm.php?act=sync").catch(()=>{});
+    dirty=false;b.classList.remove("dirty");toast((auto?"⚡ رُفع للجميع":"✅ حُفظ وتأكدت منه")+" • "+cfg.channels.length+" عنصر");track(pw);
   }catch(e){if(auto){toast("❌ لم يُرفع: "+e.message);if(/403|401|كلمة/.test(e.message)){AUTO=false;try{localStorage.setItem("flAuto","0");localStorage.removeItem("flpA")}catch(x){};drawAuto()}}
     else alert("لم يتم النشر: "+e.message+"\n\nيمكنك تنزيل نسخة واستيرادها من لوحة التحكم.")}
   b.disabled=false;if(!dirty)b.textContent="💾 حفظ ونشر";else b.textContent="💾 حفظ ونشر (تغييرات)";
 }
+// 📡 تأكيد الإرسال: محفوظ على الموقع ← إشعار فوري ← كم جهاز استلم
+let trT=0;
+async function track(pw){const st=$("#sendSt"),t0=Date.now();clearInterval(trT);st.style.display="block";
+  const L={save:"✅ حُفظ على الموقع وتأكدت منه • "+cfg.channels.length+" عنصر",push:"🔔 الإشعار الفوري: ⏳",dev:"📱 الأجهزة: ⏳"};const draw=()=>st.innerHTML=L.save+"<br>"+L.push+"<br>"+L.dev;draw();
+  try{const j=await (await fetch("fcm.php?act=sync")).json();L.push=j.sent?"🔔 الإشعار الفوري: ✅ أُرسل لكل الأجهزة — تتحدّث الآن":j.err?"🔔 الإشعار الفوري: ⚠ "+j.err+" — يصل عند فتح التطبيق":"🔔 الإشعار الفوري: ✅ أُرسل قبل قليل"}catch(e){L.push="🔔 الإشعار الفوري: ⚠ تعذّر — يصل عند فتح التطبيق"}draw();
+  const poll=async()=>{try{const r=await fetch("devices_api.php",{method:"POST",headers:{"X-Pass":pw,"Content-Type":"application/json"},body:JSON.stringify({act:"list"})});const j=await r.json();if(!j.ok)throw 0;
+      const all=j.devices.length,got=j.devices.filter(d=>d.seen&&new Date(d.seen).getTime()>=t0-5000).length;
+      L.dev=`📱 الأجهزة التي استلمت التحديث: <b style="color:#2ecc71">${got}</b> من ${all}`+(got<all?" • الباقي يستلم عند فتح التطبيق":" ✅ الكل استلم")}catch(e){L.dev="📱 عدد الأجهزة: غير متاح"}draw()};
+  poll();let n=0;trT=setInterval(()=>{if(++n>20)return clearInterval(trT);poll()},15000)}
 function exportCfg(){
   if(!cfg)return;const o=JSON.parse(JSON.stringify(cfg));delete o._empty;
   const b=new Blob([JSON.stringify(o,null,1)],{type:"application/json"}),a=document.createElement("a");
