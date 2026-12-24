@@ -22,7 +22,6 @@ object Updater {
     fun open(c: android.content.Context) = Repo.putStr(c, "updFrom", BuildConfig.VERSION_NAME)
     fun close(c: android.content.Context) = Repo.putStr(c, "updFrom", "")
     fun check(a: Activity, manual: Boolean = false) {
-        if (!isOpen(a)) { if (manual) Toast.makeText(a, "🔒 التحديث مغلق — اضغط «🔓 تفعيل التحديث» أولاً", Toast.LENGTH_LONG).show(); return }
         if (BuildConfig.FLAVOR == "lite") { checkLite(a, manual); return }
         val cfg = Repo.cfg
         val lite = false
@@ -30,13 +29,10 @@ object Updater {
         if (latest.isEmpty() || url.isEmpty() || Repo.verNum(BuildConfig.VERSION_NAME) >= Repo.verNum(latest)) {
             if (manual) Toast.makeText(a, "لديك أحدث إصدار ✔", Toast.LENGTH_SHORT).show(); return
         }
-        // no silent background update: the user is asked, and nothing downloads until he presses «تحديث الآن»
-        if (!manual && Repo.getStr(a, "skipVer") == latest) return
-        if (manual) Repo.putStr(a, "skipVer", "")
-        AlertDialog.Builder(a).setTitle("تحديث جديد $latest")
-            .setMessage(cfg.optString("changelog").ifEmpty { "يتوفر إصدار جديد من التطبيق" })
-            .setPositiveButton("⬇ تحديث الآن") { _, _ -> download(a, url) }
-            .setNegativeButton("لاحقاً") { _, _ -> Repo.putStr(a, "skipVer", latest) }.show()
+        // ⬇ direct: a new version starts downloading at once (visible progress), then Android's install screen
+        if (busy) return
+        Toast.makeText(a, "⬇ تحديث جديد $latest — جارِ التحميل…", Toast.LENGTH_LONG).show()
+        download(a, url)
     }
 
     /** Lite app: its own update channel — lite.json + APK published by the build on GitHub (release "lite"). */
@@ -110,6 +106,7 @@ object Updater {
     }
 
     fun download(a: Activity, url: String) {
+        if (busy) return; busy = true
         val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         val dlg = AlertDialog.Builder(a).setTitle("جارِ تحميل التحديث...").setView(bar).setCancelable(false).show()
         Thread {
@@ -132,6 +129,7 @@ object Updater {
                     a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
             } catch (e: Exception) { a.runOnUiThread { dlg.dismiss(); Toast.makeText(a, "فشل التحميل، حاول مرة أخرى", Toast.LENGTH_LONG).show() } }
+            finally { busy = false }
         }.start()
     }
 }
