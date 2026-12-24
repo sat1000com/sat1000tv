@@ -9,6 +9,10 @@ function passOk($pass){ if($pass==='')return false; $sch=(!empty($_SERVER['HTTPS
 if($_SERVER['REQUEST_METHOD']==='POST'){
   if(!passOk($_POST['pass']??''))$msg='❌ كلمة المرور غير صحيحة';
   else{
+    // 🔄 لا يهم في أي خانة وُضع كل ملف: نتعرّف عليه من محتواه ونبدّلهما تلقائياً
+    $rd=function($k){return empty($_FILES[$k]['tmp_name'])?null:json_decode(file_get_contents($_FILES[$k]['tmp_name']),true);};
+    $a=$rd('gs');$b=$rd('key');
+    if((($a['type']??'')==='service_account')||isset($b['project_info'])){$t=$_FILES['gs']??null;$_FILES['gs']=$_FILES['key']??null;$_FILES['key']=$t;}
     if(!empty($_FILES['key']['tmp_name'])){$j=json_decode(file_get_contents($_FILES['key']['tmp_name']),true);
       if(!$j||empty($j['private_key'])||empty($j['client_email']))$msg='❌ ملف المفتاح غير صالح';
       else{file_put_contents(__DIR__.'/fcm-key.json',json_encode($j));@chmod(__DIR__.'/fcm-key.json',0600);
