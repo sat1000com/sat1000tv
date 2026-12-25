@@ -71,7 +71,9 @@ class ListActivity : AppCompatActivity() {
             hint = "🔍 بحث ذكي: عربي / English / رقم"; setHintTextColor(0x88FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 14f; isSingleLine = true
             background = Ui.focusBg(context, 0x55000000, 0x88000000.toInt(), Ui.GOLD, Ui.dp(context, 18f).toFloat())
             setPadding(Ui.dp(context, 14f), Ui.dp(context, 6f), Ui.dp(context, 14f), Ui.dp(context, 6f))
-            addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable?) { renderChannels(false) }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {} })
+            // ⚡ waits 250 ms after the last letter, then ONE search runs (no pile of searches = no freezing)
+            addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable?) { removeCallbacks(searchRun); postDelayed(searchRun, 250) }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {} })
+            setOnEditorActionListener { _, _, _ -> removeCallbacks(searchRun); searchRun.run(); cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 150); true }
         }
         saveBtn = Ui.text(this, "", 15f, 0xFF1A1405.toInt(), true).apply { isFocusable = true; isClickable = true; gravity = Gravity.CENTER; visibility = View.GONE
             setPadding(Ui.dp(context, 16f), Ui.dp(context, 8f), Ui.dp(context, 16f), Ui.dp(context, 8f)); background = Ui.focusBg(context, Ui.GOLD, 0xFFF2CF62.toInt(), Color.WHITE, Ui.dp(context, 18f).toFloat()); setOnClickListener { publish() } }
@@ -156,16 +158,38 @@ class ListActivity : AppCompatActivity() {
     }
 
     private var sq = ""; private var found: List<Ch> = emptyList()
+    @Volatile private var searchJob = 0
+    private val searchRun = Runnable { renderChannels(false) }
+    private var sugBar: LinearLayout? = null
+    /** 💡 suggestions under the search box, like Google: tap one to search it */
+    private fun showSuggest(items: List<String>, note: String?) {
+        val bar = sugBar ?: run {
+            val sc = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+            val b = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(Ui.dp(context, 10f), Ui.dp(context, 4f), Ui.dp(context, 10f), Ui.dp(context, 4f)) }
+            sc.addView(b); (search.parent?.parent as? LinearLayout)?.let { p -> p.addView(sc, minOf(p.childCount, p.indexOfChild(search.parent as View) + 1)) }
+            sugBar = b; b }
+        bar.removeAllViews(); (bar.parent as View).visibility = if (items.isEmpty() && note == null) View.GONE else View.VISIBLE
+        note?.let { bar.addView(Ui.text(this, it, 13f, 0xFFAAB4C8.toInt()).apply { setPadding(Ui.dp(context, 6f), 0, Ui.dp(context, 10f), 0) }) }
+        items.forEach { t -> bar.addView(Ui.text(this, "🔍 " + (if (t.length > 28) t.take(28) + "…" else t), 13f, Color.WHITE).apply {
+            isFocusable = true; isClickable = true; setPadding(Ui.dp(context, 12f), Ui.dp(context, 6f), Ui.dp(context, 12f), Ui.dp(context, 6f))
+            background = Ui.focusBg(context, 0x22FFFFFF, 0x55D9B44A, Ui.GOLD, Ui.dp(context, 14f).toFloat())
+            setOnClickListener { search.setText(t); search.setSelection(t.length) } }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this, 6f) }) }
+    }
     private fun renderChannels(restoreFocus: Boolean) {
         showParts()
         val q = search.text.toString().trim()
-        // smart search: in the background (never freezes / crashes the app), over ALL groups of this section
-        if (q.isNotEmpty() && sq != q) { sq = q; val src = all
-            Thread { val r = try { src.asSequence().filter { !it.virt }.map { it to SmartSearch.score(it.clean.ifEmpty { it.name }, q) }.filter { it.second > 0 }
-                .distinctBy { it.first.url }.sortedByDescending { it.second }.take(600).map { it.first }.toList() } catch (_: Throwable) { emptyList() }
-                runOnUiThread { if (search.text.toString().trim() == q) { found = r; renderChannels(false) } } }.start()
-            if (found.isEmpty()) return }
-        if (q.isEmpty()) { sq = ""; found = emptyList() }
+        // smart search: one background job at a time over ALL groups of this section (+ Google-like suggestions)
+        if (q.isNotEmpty() && sq != q) { sq = q; val src = all; val job = ++searchJob
+            showSuggest(emptyList(), "⏳ جارِ البحث…")
+            Thread { val qq = SmartSearch.Q(q); val r = try { val out = ArrayList<Pair<Ch, Int>>(); val seen = HashSet<String>()
+                    for (c in src) { if (job != searchJob) return@Thread; if (c.virt || !seen.add(c.url)) continue
+                        val sc = SmartSearch.score(c.clean.ifEmpty { c.name }, qq); if (sc > 0) out.add(c to sc) }
+                    out.sortedByDescending { it.second }.take(600).map { it.first } } catch (_: Throwable) { emptyList() }
+                runOnUiThread { if (job == searchJob && !isFinishing) { found = r
+                    showSuggest(r.map { it.clean.ifEmpty { it.name } }.distinct().take(8), if (r.isEmpty()) "لا توجد نتائج لـ «$q» — جرّب كلمة أقصر أو بالإنجليزي" else "${r.size} نتيجة")
+                    renderChannels(false) } } }.start()
+            return }
+        if (q.isEmpty()) { sq = ""; found = emptyList(); searchJob++; showSuggest(emptyList(), null) }
         shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup) else found
         epMode = section == "series" && q.isEmpty() && shown.size > 0 && shown.none { it.url.startsWith("xtseries:") }
         if (epMode && Repo.custom(this).corder[curGroup].isNullOrEmpty()) shown = shown.map { it to (epNum(it.name) ?: Int.MAX_VALUE) }.sortedBy { it.second }.map { it.first }

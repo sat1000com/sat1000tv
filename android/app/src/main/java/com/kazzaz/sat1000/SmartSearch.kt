@@ -44,6 +44,22 @@ object SmartSearch {
             else -> { val sq = skel(q); if (sq.length >= 2 && sk.startsWith(sq)) 30 else if (sq.length >= 2 && sk.contains(sq)) 20 else 0 }
         }
     }
+    /** fast version for searching thousands of names: the query is prepared once */
+    class Q(q: String) { val nq = norm(q); val nq2 = nq.removePrefix("ال"); val nqs = nq.replace(" ", ""); val sq = skel(q) }
+    fun score(name: String, q: Q): Int {
+        if (q.nq.isEmpty()) return 1
+        val (nn, sk) = cache.getOrPut(name) { norm(name).let { it to skel(name) } }
+        val nn2 = nn.removePrefix("ال")
+        return when {
+            nn == q.nq || nn2 == q.nq2 -> 100
+            nn.startsWith(q.nq) || nn2.startsWith(q.nq2) -> 80
+            nn.split(" ").any { it.removePrefix("ال").startsWith(q.nq2) } -> 60
+            nn.contains(q.nq) || nn.replace(" ", "").contains(q.nqs) -> 40
+            q.sq.length >= 2 && sk.startsWith(q.sq) -> 30
+            q.sq.length >= 2 && sk.contains(q.sq) -> 20
+            else -> 0
+        }
+    }
     fun match(name: String, q: String): Boolean {
         val nq = norm(q); if (nq.isEmpty()) return true
         val nn = norm(name)
