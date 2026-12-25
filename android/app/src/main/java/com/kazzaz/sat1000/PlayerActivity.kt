@@ -340,7 +340,7 @@ class PlayerActivity : AppCompatActivity() {
         schemeSwapped = false; errTries = 0; DataMeter.chanStart()
         val c = list[idx]
         Presence.channel = c.name
-        if (!tarab.containsKey(c.url)) VInfo.show(this, com.kazzaz.sat1000.Ch(c.name, c.url, c.logo, c.g, "live"), 10_000) else VInfo.hide()   // no info strip for tarab (the song title already scrolls)   // ℹ info (EPG) for 10 seconds on every channel change
+        VInfo.hide()   // one info box only (the channel card below) — the extra strip is removed   // no info strip for tarab (the song title already scrolls)   // ℹ info (EPG) for 10 seconds on every channel change
         Thread { Presence.ping(getSharedPreferences("sat", MODE_PRIVATE).getString("devId", "") ?: "") }.start()
         val side = if (c.url.startsWith("file:")) java.io.File(android.net.Uri.parse(c.url).path!!).let { java.io.File(it.parentFile, it.nameWithoutExtension + ".audio.ts") } else null
         player?.apply {
@@ -620,8 +620,10 @@ class PlayerActivity : AppCompatActivity() {
                 runOnUiThread { if (list[idx] == c && bmp != null) { osdLogo.setImageBitmap(bmp); osdIni.text = "" } }
             } catch (_: Exception) {}
         }.start()
+        // a little smaller, same features, shown for 6 seconds
+        osd.post { osd.pivotX = osd.width / 2f; osd.pivotY = osd.height.toFloat() }; osd.scaleX = 0.82f; osd.scaleY = 0.82f
         osd.alpha = 1f; osd.visibility = View.VISIBLE
-        h.postDelayed(hide, if (film != null) 6000 else 1500)
+        h.postDelayed(hide, 6000)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
