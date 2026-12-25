@@ -68,7 +68,7 @@ class ListActivity : AppCompatActivity() {
         tcol.addView(title); tcol.addView(sub)
         head.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f))
         search = EditText(this).apply {
-            hint = "🔍 بحث ذكي: عربي / English / رقم"; setHintTextColor(0x88FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 14f; isSingleLine = true
+            hint = if (intent.getBooleanExtra("search", false)) "🔍 ابحث في كل شيء: قنوات • أفلام • مسلسلات • طرب" else "🔍 بحث ذكي: عربي / English / رقم"; setHintTextColor(0x88FFFFFF.toInt()); setTextColor(Color.WHITE); textSize = 14f; isSingleLine = true
             background = Ui.focusBg(context, 0x55000000, 0x88000000.toInt(), Ui.GOLD, Ui.dp(context, 18f).toFloat())
             setPadding(Ui.dp(context, 14f), Ui.dp(context, 6f), Ui.dp(context, 14f), Ui.dp(context, 6f))
             // ⚡ waits 250 ms after the last letter, then ONE search runs (no pile of searches = no freezing)
@@ -159,6 +159,8 @@ class ListActivity : AppCompatActivity() {
 
     private var sq = ""; private var found: List<Ch> = emptyList()
     @Volatile private var searchJob = 0
+    private val globalSearch by lazy { intent.getBooleanExtra("search", false) }
+    private val SEC_ICON = mapOf("live" to "📺", "movies" to "🎬", "series" to "🎞", "radio" to "🎵")
     private val searchRun = Runnable { renderChannels(false) }
     private var sugBar: LinearLayout? = null
     /** 💡 suggestions under the search box, like Google: tap one to search it */
@@ -173,20 +175,21 @@ class ListActivity : AppCompatActivity() {
         items.forEach { t -> bar.addView(Ui.text(this, "🔍 " + (if (t.length > 28) t.take(28) + "…" else t), 13f, Color.WHITE).apply {
             isFocusable = true; isClickable = true; setPadding(Ui.dp(context, 12f), Ui.dp(context, 6f), Ui.dp(context, 12f), Ui.dp(context, 6f))
             background = Ui.focusBg(context, 0x22FFFFFF, 0x55D9B44A, Ui.GOLD, Ui.dp(context, 14f).toFloat())
-            setOnClickListener { search.setText(t); search.setSelection(t.length) } }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@ListActivity, 6f) }) }
+            setOnClickListener { val tt = t.replace(Regex("^[📺🎬🎞🎵] "), ""); search.setText(tt); search.setSelection(tt.length) } }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@ListActivity, 6f) }) }
     }
     private fun renderChannels(restoreFocus: Boolean) {
         showParts()
         val q = search.text.toString().trim()
         // smart search: one background job at a time over ALL groups of this section (+ Google-like suggestions)
-        if (q.isNotEmpty() && sq != q) { sq = q; val src = all; val job = ++searchJob
+        // 🔎 from the home screen's search: everything — channels, films, series, tarab
+        if (q.isNotEmpty() && sq != q) { sq = q; val src = if (globalSearch) Repo.data.values.flatten() else all; val job = ++searchJob
             showSuggest(emptyList(), "⏳ جارِ البحث…")
             Thread { val qq = SmartSearch.Q(q); val r = try { val out = ArrayList<Pair<Ch, Int>>(); val seen = HashSet<String>()
                     for (c in src) { if (job != searchJob) return@Thread; if (c.virt || !seen.add(c.url)) continue
                         val sc = SmartSearch.score(c.clean.ifEmpty { c.name }, qq); if (sc > 0) out.add(c to sc) }
                     out.sortedByDescending { it.second }.take(600).map { it.first } } catch (_: Throwable) { emptyList() }
                 runOnUiThread { if (job == searchJob && !isFinishing) { found = r
-                    showSuggest(r.map { it.clean.ifEmpty { it.name } }.distinct().take(8), if (r.isEmpty()) "لا توجد نتائج لـ «$q» — جرّب كلمة أقصر أو بالإنجليزي" else "${r.size} نتيجة")
+                    showSuggest(r.map { (if (globalSearch) (SEC_ICON[it.section] ?: "") + " " else "") + it.clean.ifEmpty { it.name } }.distinct().take(8), if (r.isEmpty()) "لا توجد نتائج لـ «$q» — جرّب كلمة أقصر أو بالإنجليزي" else "${r.size} نتيجة")
                     renderChannels(false) } } }.start()
             return }
         if (q.isEmpty()) { sq = ""; found = emptyList(); searchJob++; showSuggest(emptyList(), null) }
@@ -245,7 +248,7 @@ class ListActivity : AppCompatActivity() {
         var from = 0; var list = shown
         if (list.size > 300) { from = maxOf(0, i - 150); list = list.subList(from, minOf(list.size, from + 300)) }
         val a = JSONArray(); list.forEachIndexed { k, it -> a.put(JSONObject().put("u", it.url).put("n", if (epMode) Repo.groupLabel(this, it.group) + " • الحلقة ${from + k + 1}" else it.clean).put("l", it.logo).put("q", it.quality).put("g", Repo.groupLabel(this, it.group))
-            .put("s", section).put("t", if (section == "radio") shortTitle(it.clean, Repo.groupLabel(this, it.group).substringAfter(" / ")).ifEmpty { "وصلة طربية" } else "")) }
+            .put("s", it.section).put("t", if (it.section == "radio") shortTitle(it.clean, Repo.groupLabel(this, it.group).substringAfter(" / ")).ifEmpty { "وصلة طربية" } else "")) }
         startActivity(Intent(this, PlayerActivity::class.java).putExtra("list", a.toString()).putExtra("idx", i - from))
     }
 
