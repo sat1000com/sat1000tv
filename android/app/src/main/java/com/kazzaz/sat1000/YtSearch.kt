@@ -7,7 +7,7 @@ import java.net.URL
 
 /** Searches YouTube directly from the device (youtubei, no key). Videos only, no shorts/live. */
 object YtSearch {
-    data class V(val id: String, val title: String, val channel: String, val dur: String)
+    data class V(val id: String, val title: String, val channel: String, val dur: String, val cid: String = "")
 
     fun search(q: String): List<V> {
         val out = ArrayList<V>(); val seen = HashSet<String>()
@@ -44,7 +44,7 @@ object YtSearch {
                 if (v != null) {
                     val id = v.optString("videoId"); val dur = txt(v.optJSONObject("lengthText"))
                     if (id.isNotEmpty() && dur.isNotEmpty() && seen.add(id))
-                        out.add(V(id, txt(v.optJSONObject("title")), txt(v.optJSONObject("ownerText")), dur))
+                        out.add(V(id, txt(v.optJSONObject("title")), txt(v.optJSONObject("ownerText")), dur, v.optJSONObject("ownerText")?.optJSONArray("runs")?.optJSONObject(0)?.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")?.optString("browseId") ?: ""))
                     return
                 }
                 val it = x.keys(); while (it.hasNext()) walk(x.opt(it.next()), out, seen)

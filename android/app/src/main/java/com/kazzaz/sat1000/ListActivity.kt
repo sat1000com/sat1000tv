@@ -195,7 +195,7 @@ class ListActivity : AppCompatActivity() {
         if (q.isNotEmpty() && sq != q) { sq = q; val src = if (globalSearch) Repo.data.entries.filter { searchFilter.isEmpty() || it.key == searchFilter }.flatMap { it.value } else all; val job = ++searchJob
             showSuggest(emptyList(), "⏳ جارِ البحث…")
             if (globalSearch && searchFilter == "yt") { Thread {   // ▶ YouTube search engine (through the site)
-                    val r = try { YtSearch.search(q).map { v -> Ch(v.title, "https://youtu.be/" + v.id, "https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg", "▶ " + v.channel + "  •  " + v.dur, "movies", clean = v.title) } } catch (_: Throwable) { emptyList() }
+                    val r = try { YtSearch.search(q).also { l -> ytLast = l; ytQ = q }.map { v -> Ch(v.title, "https://youtu.be/" + v.id, "https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg", "▶ " + v.channel + "  •  " + v.dur, "movies", clean = v.title) } } catch (_: Throwable) { emptyList() }
                     runOnUiThread { if (job == searchJob && !isFinishing) { found = r
                         showSuggest(r.map { it.name }.distinct().take(6), if (r.isEmpty()) "لا توجد نتائج على يوتيوب لـ «$q»" else "▶ ${r.size} فيديو من يوتيوب")
                         renderChannels(false) } } }.start(); return }
@@ -307,6 +307,32 @@ class ListActivity : AppCompatActivity() {
                 else -> { val keys = groups.map { it.first }.toMutableList(); o.put("gorder", JSONArray(move(keys, g, when (w) { 1 -> -1; 2 -> 1; else -> 0 }))) }
             }
             saveCustom(o); load()
+        }.show()
+    }
+
+    // ---------- YouTube search → admin panel inbox ----------
+    private var ytLast: List<YtSearch.V> = emptyList(); private var ytQ = ""
+    private fun ytMenu(i: Int) = editGate {
+        val c = shown.getOrNull(i) ?: return@editGate
+        val v = ytLast.firstOrNull { "https://youtu.be/" + it.id == c.url } ?: return@editGate
+        val items = arrayOf("📤 إرسال هذا الفيديو للوحة", "📤 إرسال كل النتائج (${ytLast.size}) للوحة", "📺 إرسال القناة كاملة «${v.channel}» للوحة")
+        AlertDialog.Builder(this).setTitle("▶ " + v.title).setItems(items) { _, w ->
+            val secs = arrayOf("📡 بث مباشر" to "live", "🎬 أفلام" to "movies", "🎞 مسلسلات" to "series", "🎵 طرب" to "radio")
+            AlertDialog.Builder(this).setTitle("إلى أي قسم؟").setItems(secs.map { it.first }.toTypedArray()) { _, k ->
+                val arr = JSONArray()
+                when (w) { 0 -> arr.put(JSONObject().put("id", v.id).put("title", v.title).put("channel", v.channel))
+                    1 -> ytLast.forEach { arr.put(JSONObject().put("id", it.id).put("title", it.title).put("channel", it.channel)) }
+                    else -> { if (v.cid.isEmpty()) { Toast.makeText(this, "تعذّر معرفة القناة", Toast.LENGTH_SHORT).show(); return@setItems }
+                        arr.put(JSONObject().put("id", v.cid).put("title", v.channel).put("channel", v.channel)) } }
+                val body = JSONObject().put("action", "add").put("code", Repo.getStr(this, "admEdit").ifEmpty { Repo.cfg.optString("adminEditCode", "3300").ifEmpty { "3300" } }).put("sec", secs[k].second).put("q", ytQ).put("items", arr)
+                Thread { val msg = try { val cn = java.net.URL("https://kazzaz.site/sapro/ytinbox.php").openConnection() as java.net.HttpURLConnection
+                        cn.requestMethod = "POST"; cn.doOutput = true; cn.connectTimeout = 12000; cn.readTimeout = 15000; cn.setRequestProperty("Content-Type", "application/json")
+                        cn.outputStream.use { it.write(body.toString().toByteArray()) }
+                        val j = JSONObject(((if (cn.responseCode >= 400) cn.errorStream else cn.inputStream)?.bufferedReader()?.readText()) ?: "{}")
+                        if (j.optBoolean("ok")) "✅ أُرسل ${j.optInt("added")} إلى اللوحة (📥 وارد التطبيق)" else "❌ " + j.optString("err", "فشل الإرسال")
+                    } catch (e: Throwable) { "❌ تعذّر الاتصال بالموقع" }
+                    runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() } }.start()
+            }.show()
         }.show()
     }
     private fun channelMenu(i: Int) = editGate {
@@ -657,7 +683,7 @@ class ListActivity : AppCompatActivity() {
             v.findViewById<TextView>(16).visibility = if (on) View.VISIBLE else View.GONE
             v.alpha = if (sel != null && !on) 0.6f else 1f
             v.setOnClickListener { val s = sel; if (s != null) { if (!s.add(c.url)) s.remove(c.url); selUpd() } else play(i) }
-            v.setOnLongClickListener { if (sel != null) selMove() else channelMenu(i); true }
+            v.setOnLongClickListener { if (sel != null) selMove() else if (globalSearch && searchFilter == "yt") ytMenu(i) else channelMenu(i); true }
         }
     }
 }
