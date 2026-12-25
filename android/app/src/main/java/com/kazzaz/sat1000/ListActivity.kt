@@ -496,6 +496,7 @@ class ListActivity : AppCompatActivity() {
             val sel = if (isPar) Repo.groupLabel(v.context, curGroup).startsWith(r.parent + " / ") else g == curGroup
             if (isPar) { v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
                 v.setOnClickListener {
+                    if (section == "series") { startActivity(android.content.Intent(this@ListActivity, SeriesActivity::class.java).putExtra("parent", r.parent)); return@setOnClickListener }   // 🎞 all parts merged
                     val parts = groups.filter { Repo.groupLabel(this@ListActivity, it.first).startsWith(r.parent + " / ") }
                     val pick = parts.firstOrNull { it.first == curGroup } ?: parts.firstOrNull() ?: return@setOnClickListener
                     openParent = r.parent; curGroup = pick.first; search.setText(""); refreshRows(); notifyDataSetChanged(); renderChannels(false); showParts()
@@ -503,6 +504,7 @@ class ListActivity : AppCompatActivity() {
                 v.setOnLongClickListener(null); return }
             v.background = Ui.focusBg(v.context, if (sel) 0x44D9B44A else 0x0DFFFFFF, 0x66D9B44A, Ui.GOLD, Ui.dp(v.context, 12f).toFloat())
             v.setOnClickListener { curGroup = g; search.setText("")
+                if (section == "series") { startActivity(android.content.Intent(this@ListActivity, SeriesActivity::class.java).putExtra("group", g)); return@setOnClickListener }   // 🎞 merged series page
                 if (section == "radio") { startActivity(android.content.Intent(this@ListActivity, AlbumActivity::class.java).putExtra("group", g)); return@setOnClickListener }   // 🎵 album page
                 renderChannels(false); cGrid.postDelayed({ cGrid.getChildAt(0)?.requestFocus() }, 80) }
             v.setOnLongClickListener { groupMenu(g); true }
