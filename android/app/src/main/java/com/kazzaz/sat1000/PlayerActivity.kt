@@ -365,7 +365,7 @@ class PlayerActivity : AppCompatActivity() {
                     runOnUiThread {
                         if (idx != my || isFinishing) return@runOnUiThread
                         r.onSuccess { u -> player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } }
-                         .onFailure { Toast.makeText(this@PlayerActivity, "يوتيوب: " + (it.message ?: "تعذّر جلب البث"), Toast.LENGTH_LONG).show() }
+                         .onFailure { Toast.makeText(this@PlayerActivity, "⚠ تعذّر تشغيل هذا الفيديو من يوتيوب — جرّب التالي", Toast.LENGTH_LONG).show() }
                     }
                 }.start()
                 return@apply
