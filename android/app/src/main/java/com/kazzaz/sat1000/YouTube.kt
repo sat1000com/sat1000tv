@@ -107,10 +107,13 @@ object YouTube {
         val ua: String
         if (ios) { client.put("clientVersion", "20.10.4").put("deviceMake", "Apple").put("deviceModel", "iPhone16,2").put("osName", "iPhone").put("osVersion", "18.3.2.22D82")
             ua = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)" }
+        else if (cl == "TVHTML5_SIMPLY_EMBEDDED_PLAYER") { client.put("clientVersion", "2.0"); ua = "Mozilla/5.0 (PlayStation; PlayStation 4/12.00) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15" }
+        else if (cl == "ANDROID") { client.put("clientVersion", "19.44.38").put("osName", "Android").put("osVersion", "11").put("androidSdkVersion", 30)
+            ua = "com.google.android.youtube/19.44.38 (Linux; U; Android 11) gzip" }
         else { client.put("clientVersion", "1.60.19").put("deviceMake", "Oculus").put("deviceModel", "Quest 3").put("osName", "Android").put("osVersion", "12L").put("androidSdkVersion", 32)
             ua = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip" }
         val body = org.json.JSONObject().put("videoId", id).put("contentCheckOk", true).put("racyCheckOk", true)
-            .put("context", org.json.JSONObject().put("client", client))
+            .put("context", org.json.JSONObject().put("client", client).apply { if (cl.startsWith("TVHTML5")) put("thirdParty", org.json.JSONObject().put("embedUrl", "https://www.youtube.com/")) })
         val c = URL("https://www.youtube.com/youtubei/v1/player?prettyPrint=false").openConnection() as HttpURLConnection
         c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 12000; c.readTimeout = 15000
         c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("User-Agent", ua)
@@ -128,7 +131,7 @@ object YouTube {
     fun resolve(src: String): String {
         cache[src]?.let { (u, t) -> if (System.currentTimeMillis() - t < TTL) return u }
         val w = watchUrl(src); val vid = w.substringAfter("v=").take(11)
-        val u = player(vid, "IOS") ?: player(vid, "ANDROID_VR") ?: run {
+        val u = player(vid, "IOS") ?: player(vid, "ANDROID_VR") ?: player(vid, "TVHTML5_SIMPLY_EMBEDDED_PLAYER") ?: player(vid, "ANDROID") ?: run {
             init()
             val info = StreamInfo.getInfo(ServiceList.YouTube, w)
             info.hlsUrl?.takeIf { it.isNotEmpty() }

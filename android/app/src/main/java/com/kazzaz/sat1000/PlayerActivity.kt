@@ -364,8 +364,8 @@ class PlayerActivity : AppCompatActivity() {
                     val r = runCatching { YouTube.resolve(c.url) }
                     runOnUiThread {
                         if (idx != my || isFinishing) return@runOnUiThread
-                        r.onSuccess { u -> player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } }
-                         .onFailure { Toast.makeText(this@PlayerActivity, "⚠ تعذّر تشغيل هذا الفيديو من يوتيوب — جرّب التالي", Toast.LENGTH_LONG).show() }
+                        r.onSuccess { u -> ytSkip = 0; player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } }
+                         .onFailure { Toast.makeText(this@PlayerActivity, "⏭ فيديو غير متاح — تم الانتقال للتالي", Toast.LENGTH_SHORT).show(); if (ytSkip++ < 5) change(1) }
                     }
                 }.start()
                 return@apply
@@ -380,6 +380,7 @@ class PlayerActivity : AppCompatActivity() {
         player?.audioSessionId?.let { applyBoost(it) }
     }
 
+    private var ytSkip = 0
     private fun change(step: Int) {
         savePos()
         if (list.size < 2) return
