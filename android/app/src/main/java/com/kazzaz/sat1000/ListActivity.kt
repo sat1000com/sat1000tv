@@ -195,9 +195,7 @@ class ListActivity : AppCompatActivity() {
         if (q.isNotEmpty() && sq != q) { sq = q; val src = if (globalSearch) Repo.data.entries.filter { searchFilter.isEmpty() || it.key == searchFilter }.flatMap { it.value } else all; val job = ++searchJob
             showSuggest(emptyList(), "⏳ جارِ البحث…")
             if (globalSearch && searchFilter == "yt") { Thread {   // ▶ YouTube search engine (through the site)
-                    val r = try { val a = org.json.JSONObject(Repo.httpGet("https://kazzaz.site/sapro/ytsearch.php?q=" + java.net.URLEncoder.encode(q, "UTF-8"))).optJSONArray("items") ?: org.json.JSONArray()
-                        (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o -> val t = o.optString("title"); Ch(t, "https://youtu.be/" + o.optString("id"), "https://i.ytimg.com/vi/" + o.optString("id") + "/hqdefault.jpg",
-                            "▶ " + o.optString("channel") + "  •  " + o.optString("dur"), "movies", clean = t) } } catch (_: Throwable) { emptyList() }
+                    val r = try { YtSearch.search(q).map { v -> Ch(v.title, "https://youtu.be/" + v.id, "https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg", "▶ " + v.channel + "  •  " + v.dur, "movies", clean = v.title) } } catch (_: Throwable) { emptyList() }
                     runOnUiThread { if (job == searchJob && !isFinishing) { found = r
                         showSuggest(r.map { it.name }.distinct().take(6), if (r.isEmpty()) "لا توجد نتائج على يوتيوب لـ «$q»" else "▶ ${r.size} فيديو من يوتيوب")
                         renderChannels(false) } } }.start(); return }
