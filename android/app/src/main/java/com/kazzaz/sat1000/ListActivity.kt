@@ -161,6 +161,7 @@ class ListActivity : AppCompatActivity() {
     @Volatile private var searchJob = 0
     private val globalSearch by lazy { intent.getBooleanExtra("search", false) }
     private val SEC_ICON = mapOf("live" to "📺", "movies" to "🎬", "series" to "🎞", "radio" to "🎵")
+    private var searchFilter = ""   // "" = everything, or one section
     private val searchRun = Runnable { renderChannels(false) }
     private var sugBar: LinearLayout? = null
     /** 💡 suggestions under the search box, like Google: tap one to search it */
@@ -170,7 +171,16 @@ class ListActivity : AppCompatActivity() {
             val b = Ui.row(this).apply { layoutDirection = View.LAYOUT_DIRECTION_RTL; setPadding(Ui.dp(context, 10f), Ui.dp(context, 4f), Ui.dp(context, 10f), Ui.dp(context, 4f)) }
             sc.addView(b); (search.parent?.parent as? LinearLayout)?.let { p -> p.addView(sc, minOf(p.childCount, p.indexOfChild(search.parent as View) + 1)) }
             sugBar = b; b }
-        bar.removeAllViews(); (bar.parent as View).visibility = if (items.isEmpty() && note == null) View.GONE else View.VISIBLE
+        bar.removeAllViews(); (bar.parent as View).visibility = if (items.isEmpty() && note == null && !globalSearch) View.GONE else View.VISIBLE
+        // 🎯 filter choices in the all-search: الكل • قنوات • أفلام • مسلسلات • طرب
+        if (globalSearch) listOf("" to "✨ الكل", "live" to "📺 قنوات", "movies" to "🎬 أفلام", "series" to "🎞 مسلسلات", "radio" to "🎵 طرب").forEach { (k, t) ->
+            val on = searchFilter == k
+            bar.addView(Ui.text(this, t, 14f, if (on) 0xFF1A1405.toInt() else Color.WHITE, true).apply { isFocusable = true; isClickable = true
+                setPadding(Ui.dp(context, 14f), Ui.dp(context, 6f), Ui.dp(context, 14f), Ui.dp(context, 6f))
+                background = if (on) Ui.focusBg(context, Ui.GOLD, 0xFFF2CF62.toInt(), Color.WHITE, Ui.dp(context, 14f).toFloat()) else Ui.focusBg(context, 0x33FFFFFF, 0x55D9B44A, Ui.GOLD, Ui.dp(context, 14f).toFloat())
+                setOnClickListener { searchFilter = k; sq = ""; if (search.text.isNullOrBlank()) showSuggest(emptyList(), null) else renderChannels(false) } },
+                LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@ListActivity, 6f) }) }
+        if (globalSearch) bar.addView(View(this).apply { setBackgroundColor(0x44FFFFFF) }, LinearLayout.LayoutParams(Ui.dp(this, 1f), Ui.dp(this, 22f)).apply { setMargins(Ui.dp(this@ListActivity, 10f), 0, Ui.dp(this@ListActivity, 4f), 0) })
         note?.let { bar.addView(Ui.text(this, it, 13f, 0xFFAAB4C8.toInt()).apply { setPadding(Ui.dp(context, 6f), 0, Ui.dp(context, 10f), 0) }) }
         items.forEach { t -> bar.addView(Ui.text(this, "🔍 " + (if (t.length > 28) t.take(28) + "…" else t), 13f, Color.WHITE).apply {
             isFocusable = true; isClickable = true; setPadding(Ui.dp(context, 12f), Ui.dp(context, 6f), Ui.dp(context, 12f), Ui.dp(context, 6f))
@@ -182,7 +192,7 @@ class ListActivity : AppCompatActivity() {
         val q = search.text.toString().trim()
         // smart search: one background job at a time over ALL groups of this section (+ Google-like suggestions)
         // 🔎 from the home screen's search: everything — channels, films, series, tarab
-        if (q.isNotEmpty() && sq != q) { sq = q; val src = if (globalSearch) Repo.data.values.flatten() else all; val job = ++searchJob
+        if (q.isNotEmpty() && sq != q) { sq = q; val src = if (globalSearch) Repo.data.entries.filter { searchFilter.isEmpty() || it.key == searchFilter }.flatMap { it.value } else all; val job = ++searchJob
             showSuggest(emptyList(), "⏳ جارِ البحث…")
             Thread { val qq = SmartSearch.Q(q); val r = try { val out = ArrayList<Pair<Ch, Int>>(); val seen = HashSet<String>()
                     for (c in src) { if (job != searchJob) return@Thread; if (c.virt || !seen.add(c.url)) continue
@@ -192,7 +202,7 @@ class ListActivity : AppCompatActivity() {
                     showSuggest(r.map { (if (globalSearch) (SEC_ICON[it.section] ?: "") + " " else "") + it.clean.ifEmpty { it.name } }.distinct().take(8), if (r.isEmpty()) "لا توجد نتائج لـ «$q» — جرّب كلمة أقصر أو بالإنجليزي" else "${r.size} نتيجة")
                     renderChannels(false) } } }.start()
             return }
-        if (q.isEmpty()) { sq = ""; found = emptyList(); searchJob++; showSuggest(emptyList(), null) }
+        if (q.isEmpty()) { sq = ""; found = emptyList(); searchJob++; showSuggest(emptyList(), if (globalSearch) "اكتب اسم قناة أو فيلم أو مسلسل أو أغنية" else null) }
         shown = if (q.isEmpty()) Repo.channelsOf(this, all, curGroup) else found
         epMode = section == "series" && q.isEmpty() && shown.size > 0 && shown.none { it.url.startsWith("xtseries:") }
         if (epMode && Repo.custom(this).corder[curGroup].isNullOrEmpty()) shown = shown.map { it to (epNum(it.name) ?: Int.MAX_VALUE) }.sortedBy { it.second }.map { it.first }
