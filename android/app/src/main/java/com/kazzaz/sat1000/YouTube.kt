@@ -99,14 +99,41 @@ object YouTube {
         return "https://www.youtube.com/watch?v=$id"
     }
 
+
+    /** طلب مباشر لمشغّل يوتيوب بعميل iOS (HLS) أو VR (رابط مدمج). */
+    private fun player(id: String, cl: String): String? = try {
+        val ios = cl == "IOS"
+        val client = org.json.JSONObject().put("clientName", cl).put("hl", "ar").put("gl", "TR")
+        val ua: String
+        if (ios) { client.put("clientVersion", "20.10.4").put("deviceMake", "Apple").put("deviceModel", "iPhone16,2").put("osName", "iPhone").put("osVersion", "18.3.2.22D82")
+            ua = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)" }
+        else { client.put("clientVersion", "1.60.19").put("deviceMake", "Oculus").put("deviceModel", "Quest 3").put("osName", "Android").put("osVersion", "12L").put("androidSdkVersion", 32)
+            ua = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip" }
+        val body = org.json.JSONObject().put("videoId", id).put("contentCheckOk", true).put("racyCheckOk", true)
+            .put("context", org.json.JSONObject().put("client", client))
+        val c = URL("https://www.youtube.com/youtubei/v1/player?prettyPrint=false").openConnection() as HttpURLConnection
+        c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 12000; c.readTimeout = 15000
+        c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("User-Agent", ua)
+        c.outputStream.use { it.write(body.toString().toByteArray()) }
+        val j = org.json.JSONObject(c.inputStream.bufferedReader().readText())
+        val sd = j.optJSONObject("streamingData")
+        sd?.optString("hlsManifestUrl")?.takeIf { it.isNotEmpty() } ?: run {
+            val f = sd?.optJSONArray("formats"); var best: String? = null; var h = -1
+            if (f != null) for (i in 0 until f.length()) { val o = f.getJSONObject(i); val u = o.optString("url")
+                if (u.isNotEmpty() && o.optInt("height") > h) { h = o.optInt("height"); best = u } }
+            best }
+    } catch (_: Throwable) { null }
+
     /** يُستدعى في خيط خلفي فقط. يعيد رابط m3u8 (بث مباشر) أو أفضل رابط فيديو+صوت. */
     fun resolve(src: String): String {
         cache[src]?.let { (u, t) -> if (System.currentTimeMillis() - t < TTL) return u }
-        init()
-        val info = StreamInfo.getInfo(ServiceList.YouTube, watchUrl(src))
-        val u = info.hlsUrl?.takeIf { it.isNotEmpty() }
-            ?: info.videoStreams.filter { !it.isVideoOnly && it.content.isNotEmpty() }.maxByOrNull { it.height }?.content
-            ?: throw Exception("لا يوجد رابط تشغيل")
+        val w = watchUrl(src); val vid = w.substringAfter("v=").take(11)
+        val u = player(vid, "IOS") ?: player(vid, "ANDROID_VR") ?: run {
+            init()
+            val info = StreamInfo.getInfo(ServiceList.YouTube, w)
+            info.hlsUrl?.takeIf { it.isNotEmpty() }
+                ?: info.videoStreams.filter { !it.isVideoOnly && it.content.isNotEmpty() }.maxByOrNull { it.height }?.content
+        } ?: throw Exception("لا يوجد رابط تشغيل")
         cache[src] = u to System.currentTimeMillis()
         return u
     }
