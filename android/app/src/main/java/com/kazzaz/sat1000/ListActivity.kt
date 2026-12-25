@@ -173,7 +173,7 @@ class ListActivity : AppCompatActivity() {
             sugBar = b; b }
         bar.removeAllViews(); (bar.parent as View).visibility = if (items.isEmpty() && note == null && !globalSearch) View.GONE else View.VISIBLE
         // 🎯 filter choices in the all-search: الكل • قنوات • أفلام • مسلسلات • طرب
-        if (globalSearch) listOf("" to "✨ الكل", "live" to "📺 قنوات", "movies" to "🎬 أفلام", "series" to "🎞 مسلسلات", "radio" to "🎵 طرب", "yt" to "▶ يوتيوب").forEach { (k, t) ->
+        if (globalSearch) listOf("" to "✨ الكل", "live" to "📺 قنوات", "movies" to "🎬 أفلام", "series" to "🎞 مسلسلات", "radio" to "🎵 طرب", "yt" to "▶ يوتيوب", "ytk" to "🧸 يوتيوب أطفال").forEach { (k, t) ->
             val on = searchFilter == k
             bar.addView(Ui.text(this, t, 14f, if (on) 0xFF1A1405.toInt() else Color.WHITE, true).apply { isFocusable = true; isClickable = true
                 setPadding(Ui.dp(context, 14f), Ui.dp(context, 6f), Ui.dp(context, 14f), Ui.dp(context, 6f))
@@ -194,8 +194,8 @@ class ListActivity : AppCompatActivity() {
         // 🔎 from the home screen's search: everything — channels, films, series, tarab
         if (q.isNotEmpty() && sq != q) { sq = q; val src = if (globalSearch) Repo.data.entries.filter { searchFilter.isEmpty() || it.key == searchFilter }.flatMap { it.value } else all; val job = ++searchJob
             showSuggest(emptyList(), "⏳ جارِ البحث…")
-            if (globalSearch && searchFilter == "yt") { Thread {   // ▶ YouTube search engine (through the site)
-                    val r = try { YtSearch.search(q).also { l -> ytLast = l; ytQ = q }.map { v -> Ch(v.title, "https://youtu.be/" + v.id, "https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg", "▶ " + v.channel + "  •  " + v.dur, "movies", clean = v.title) } } catch (_: Throwable) { emptyList() }
+            if (globalSearch && (searchFilter == "yt" || searchFilter == "ytk")) { val kids = searchFilter == "ytk"; Thread {   // ▶ YouTube search engine (through the site)
+                    val r = try { YtSearch.search(if (kids) "$q أطفال" else q).also { l -> ytLast = l; ytQ = q }.map { v -> Ch(v.title, "https://youtu.be/" + v.id, "https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg", "▶ " + v.channel + "  •  " + v.dur, "movies", clean = v.title) } } catch (_: Throwable) { emptyList() }
                     runOnUiThread { if (job == searchJob && !isFinishing) { found = r
                         showSuggest(r.map { it.name }.distinct().take(6), if (r.isEmpty()) "لا توجد نتائج على يوتيوب لـ «$q»" else "▶ ${r.size} فيديو من يوتيوب")
                         renderChannels(false) } } }.start(); return }
@@ -683,7 +683,7 @@ class ListActivity : AppCompatActivity() {
             v.findViewById<TextView>(16).visibility = if (on) View.VISIBLE else View.GONE
             v.alpha = if (sel != null && !on) 0.6f else 1f
             v.setOnClickListener { val s = sel; if (s != null) { if (!s.add(c.url)) s.remove(c.url); selUpd() } else play(i) }
-            v.setOnLongClickListener { if (sel != null) selMove() else if (globalSearch && searchFilter == "yt") ytMenu(i) else channelMenu(i); true }
+            v.setOnLongClickListener { if (sel != null) selMove() else if (globalSearch && (searchFilter == "yt" || searchFilter == "ytk")) ytMenu(i) else channelMenu(i); true }
         }
     }
 }
