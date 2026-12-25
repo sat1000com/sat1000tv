@@ -173,7 +173,7 @@ class ListActivity : AppCompatActivity() {
         items.forEach { t -> bar.addView(Ui.text(this, "🔍 " + (if (t.length > 28) t.take(28) + "…" else t), 13f, Color.WHITE).apply {
             isFocusable = true; isClickable = true; setPadding(Ui.dp(context, 12f), Ui.dp(context, 6f), Ui.dp(context, 12f), Ui.dp(context, 6f))
             background = Ui.focusBg(context, 0x22FFFFFF, 0x55D9B44A, Ui.GOLD, Ui.dp(context, 14f).toFloat())
-            setOnClickListener { search.setText(t); search.setSelection(t.length) } }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this, 6f) }) }
+            setOnClickListener { search.setText(t); search.setSelection(t.length) } }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@ListActivity, 6f) }) }
     }
     private fun renderChannels(restoreFocus: Boolean) {
         showParts()
