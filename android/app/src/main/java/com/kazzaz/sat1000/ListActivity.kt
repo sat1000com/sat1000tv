@@ -173,7 +173,7 @@ class ListActivity : AppCompatActivity() {
             sugBar = b; b }
         bar.removeAllViews(); (bar.parent as View).visibility = if (items.isEmpty() && note == null && !globalSearch) View.GONE else View.VISIBLE
         // 🎯 filter choices in the all-search: الكل • قنوات • أفلام • مسلسلات • طرب
-        if (globalSearch) listOf("" to "✨ الكل", "live" to "📺 قنوات", "movies" to "🎬 أفلام", "series" to "🎞 مسلسلات", "radio" to "🎵 طرب").forEach { (k, t) ->
+        if (globalSearch) listOf("" to "✨ الكل", "live" to "📺 قنوات", "movies" to "🎬 أفلام", "series" to "🎞 مسلسلات", "radio" to "🎵 طرب", "yt" to "▶ يوتيوب").forEach { (k, t) ->
             val on = searchFilter == k
             bar.addView(Ui.text(this, t, 14f, if (on) 0xFF1A1405.toInt() else Color.WHITE, true).apply { isFocusable = true; isClickable = true
                 setPadding(Ui.dp(context, 14f), Ui.dp(context, 6f), Ui.dp(context, 14f), Ui.dp(context, 6f))
@@ -194,6 +194,13 @@ class ListActivity : AppCompatActivity() {
         // 🔎 from the home screen's search: everything — channels, films, series, tarab
         if (q.isNotEmpty() && sq != q) { sq = q; val src = if (globalSearch) Repo.data.entries.filter { searchFilter.isEmpty() || it.key == searchFilter }.flatMap { it.value } else all; val job = ++searchJob
             showSuggest(emptyList(), "⏳ جارِ البحث…")
+            if (globalSearch && searchFilter == "yt") { Thread {   // ▶ YouTube search engine (through the site)
+                    val r = try { val a = org.json.JSONObject(Repo.httpGet("https://kazzaz.site/sapro/ytsearch.php?q=" + java.net.URLEncoder.encode(q, "UTF-8"))).optJSONArray("items") ?: org.json.JSONArray()
+                        (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o -> val t = o.optString("title"); Ch(t, "https://youtu.be/" + o.optString("id"), "https://i.ytimg.com/vi/" + o.optString("id") + "/hqdefault.jpg",
+                            "▶ " + o.optString("channel") + "  •  " + o.optString("dur"), "movies", clean = t) } } catch (_: Throwable) { emptyList() }
+                    runOnUiThread { if (job == searchJob && !isFinishing) { found = r
+                        showSuggest(r.map { it.name }.distinct().take(6), if (r.isEmpty()) "لا توجد نتائج على يوتيوب لـ «$q»" else "▶ ${r.size} فيديو من يوتيوب")
+                        renderChannels(false) } } }.start(); return }
             Thread { val qq = SmartSearch.Q(q); val r = try { val out = ArrayList<Pair<Ch, Int>>(); val seen = HashSet<String>()
                     for (c in src) { if (job != searchJob) return@Thread; if (c.virt || !seen.add(c.url)) continue
                         val sc = SmartSearch.score(c.clean.ifEmpty { c.name }, qq); if (sc > 0) out.add(c to sc) }
