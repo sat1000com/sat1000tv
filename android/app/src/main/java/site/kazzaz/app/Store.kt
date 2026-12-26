@@ -48,7 +48,10 @@ object Store {
         Parse.country(p.doc).takeIf { it.isNotBlank() && it.length < 40 }?.let { if (it != country) { country = it; sp.edit().putString("country", it).apply() } }
     }
     /** علم الدولة المختارة من صور الموقع نفسه */
-    fun flags(l: List<Tile>) { val n = Smart.norm(countryName()); flag = l.firstOrNull { Smart.norm(it.name) == n }?.img; sp.edit().putString("flag", flag).apply() }
+    fun flags(l: List<Tile>) { val n = Smart.norm(countryName()); flag = l.firstOrNull { Smart.norm(it.name) == n }?.img ?: FLAGS[n]?.let { "assets/flags/$it" }; sp.edit().putString("flag", flag).apply() }
+    // ملفات الأعلام الموجودة في الموقع، لأن الصفحة الرئيسية لا تعرض الدول بعد اختيار واحدة
+    private val FLAGS = mapOf("تركيا" to "tr.png", "سوريا" to "sy.png", "ألمانيا" to "de.svg", "الأردن" to "jo.png", "السعودية" to "sa.png", "الإمارات" to "ae.png", "الكويت" to "kw.png", "قطر" to "qa.png", "مصر" to "eg.png",
+        "المغرب" to "ma.png", "الجزائر" to "dz.png", "تونس" to "tn.png", "لبنان" to "lb.png", "العراق" to "iq.png", "ليبيا" to "ly.png").mapKeys { Smart.norm(it.key) }
     fun countryName() = country.dropWhile { !it.isLetter() }.trim()
     fun seen(a: AdCard, trail: List<Link>) {
         recent.removeAll { it.id == a.id }; recent.add(0, a); while (recent.size > 20) recent.removeAt(recent.size - 1)

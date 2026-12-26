@@ -1,7 +1,7 @@
 <?php /* خادم تجريبي يحاكي قوالب موقع بلدنا لاختبار التطبيق داخل بيئة البناء فقط */
 session_start(); $p=$_GET['p']??''; $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
 if($path==='/tatbiq/config.json'){header('Content-Type: application/json');echo '{"notice":{"id":""},"update":{"versionCode":1,"apk":""},"maintenance":false}';exit;}
-if(preg_match('~^/img/(\d+)\.svg~',$path,$m)){header('Content-Type: image/svg+xml');$h=$m[1]*47%360;echo "<svg xmlns='http://www.w3.org/2000/svg' width='600' height='450' viewBox='0 0 600 450'><rect width='600' height='450' fill='hsl($h,45%,62%)'/><circle cx='300' cy='225' r='110' fill='hsl($h,45%,40%)'/></svg>";exit;}
+if(preg_match('~^/img/(\d+)\.svg~',$path,$m)||($path==='/assets/flags/sy.png'&&$m=[0,2])){header('Content-Type: image/svg+xml');$h=$m[1]*47%360;echo "<svg xmlns='http://www.w3.org/2000/svg' width='600' height='450' viewBox='0 0 600 450'><rect width='600' height='450' fill='hsl($h,45%,62%)'/><circle cx='300' cy='225' r='110' fill='hsl($h,45%,40%)'/></svg>";exit;}
 if($path!=='/'&&$path!=='/index.php'){http_response_code(404);exit;}
 $in=!empty($_SESSION['u']); $post=$_SERVER['REQUEST_METHOD']==='POST';
 if($post&&($_POST['_csrf']??'')!=='tok'){http_response_code(419);echo 'csrf';exit;}
@@ -31,7 +31,7 @@ if($p==='turkey'){ $_SESSION['c']='تركيا'; $go('index.php'); }
 <main>
 <?php if(!empty($_SESSION['flash'])){echo '<div class="alert ok">'.$_SESSION['flash'].'</div>';unset($_SESSION['flash']);} if(!empty($err))echo '<div class="alert err">'.$err.'</div>';
 switch($p){
-case '': echo '<div class="ctry"><a href="index.php?p=turkey"><img src="img/1.svg" alt="تركيا"><span><b>تركيا</b><small>81 ولاية · 7 إعلان</small></span></a><a href="index.php?p=syria"><img src="img/3.svg" alt="سوريا"><span><b>سوريا</b><small>14 محافظة · 0 إعلان</small></span></a></div><div class="sec-title">الأقسام</div><div class="grid">';
+case '': echo ($_SESSION['c']??'')==='سوريا'?'<div class="sec-title">الأقسام</div><div class="grid">':'<div class="ctry"><a href="index.php?p=turkey"><img src="img/1.svg" alt="تركيا"><span><b>تركيا</b><small>81 ولاية · 7 إعلان</small></span></a><a href="index.php?p=syria"><img src="img/3.svg" alt="سوريا"><span><b>سوريا</b><small>14 محافظة · 0 إعلان</small></span></a></div><div class="sec-title">الأقسام</div><div class="grid">';
  foreach($kids(0) as $i=>$c)echo '<a class="tile" href="index.php?p=cats&amp;id='.$i.'"><div class="em">'.$c[2].'</div><div class="nm">'.$c[0].'</div><div class="ct">'.($i*37%4000).' إعلان</div></a>';
  echo '</div><div class="sec-title">أحدث الإعلانات</div><div class="cards">'.$card(3).$card(4).$card(5).$card(6).$card(2).'</div><div class="center"><a class="btn ghost" href="index.php?p=search">تصفح كل الإعلانات</a></div>'; break;
 case 'cats': $id=(int)($_GET['id']??0); if(!$id){echo '<h1>الأقسام</h1><div class="grid">';foreach($kids(0) as $i=>$c)echo '<a class="tile" href="index.php?p=cats&amp;id='.$i.'"><div class="em">'.$c[2].'</div><div class="nm">'.$c[0].'</div><div class="ct">3 إعلان</div></a>';echo '</div>';}

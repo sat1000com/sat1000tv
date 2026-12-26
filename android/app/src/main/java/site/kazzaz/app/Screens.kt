@@ -100,7 +100,7 @@ object Hub {
 @Composable fun HomeTop(nav: Nav) {
     val p = pal; val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val h = maxOf(maxWidth * .341f, bar + 118.dp)
+        val h = if (p === Green) maxOf(maxWidth * .341f, bar + 118.dp) else bar + 94.dp
         Box(Modifier.fillMaxWidth().height(h).then(if (p === Green) Modifier.background(Brush.horizontalGradient(listOf(Color(0xFF09472D), Color(0xFF0E4D32), Color(0xFF1C5F40), Color(0xFF176140), Color(0xFF15613B), Color(0xFF0E5A38)))) else Modifier.brandBg())) { if (p === Green) Image(painterResource(R.drawable.st_head), null, Modifier.align(Alignment.BottomCenter).fillMaxWidth(), contentScale = ContentScale.FillWidth) }
         Box(Modifier.fillMaxWidth().padding(top = bar + 3.dp, start = 12.dp, end = 12.dp)) {
             Logo(Modifier.align(Alignment.TopStart))
@@ -132,7 +132,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
 @Composable private fun BigCat(c: Tile, m: Modifier, wide: Boolean, onClick: () -> Unit) {
     val a = art(c.name); val sh = RoundedCornerShape(18.dp); val ink = Color(0xFF12211A); val deep = if (pal === Gold) Color(0xFF8A6A1E) else pal.accent
     @Composable fun Pict(x: Modifier) { if (a.pic != null) Image(painterResource(a.pic), null, x, contentScale = ContentScale.Fit) else if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, x, contentScale = ContentScale.Fit) else Box(x, Alignment.Center) { if (c.emoji.isNotBlank()) T(c.emoji, size = 38) else Icon(a.icon, null, Modifier.size(46.dp), tint = Color(0xFFC79A3C)) } }
-    Box(m.height(if (wide) 82.dp else 122.dp).shadow(3.dp, sh).clip(sh).background(Brush.verticalGradient(listOf(Color(0xFFFCFBF8), Color(0xFFFAF7EF)))).border(1.dp, Color.White, sh).clickable(onClick = onClick)) {
+    Box(m.height(if (wide) 84.dp else 134.dp).shadow(3.dp, sh).clip(sh).background(Brush.verticalGradient(listOf(Color(0xFFFCFBF8), Color(0xFFFAF7EF)))).border(1.dp, Color.White, sh).clickable(onClick = onClick)) {
         if (wide) { Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.ChevronRight, null, Modifier.size(28.dp), tint = deep)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { T(c.name, size = 17, w = FontWeight.ExtraBold, c = ink, max = 1); T(short(c.sub), size = 13, c = ink) }; Pict(Modifier.weight(1.35f).fillMaxHeight().padding(top = 3.dp)) } }
         else { Pict(Modifier.align(Alignment.TopCenter).padding(top = 5.dp).height(72.dp).fillMaxWidth())
