@@ -100,9 +100,9 @@ object Hub {
 @Composable fun HomeTop(nav: Nav) {
     val p = pal; val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val h = maxOf(maxWidth * .341f, bar + 112.dp)
-        Box(Modifier.fillMaxWidth().height(h).brandBg()) { if (p === Green) Image(painterResource(R.drawable.st_head), null, Modifier.fillMaxSize(), alignment = Alignment.BottomCenter, contentScale = ContentScale.Crop) }
-        Box(Modifier.fillMaxWidth().padding(top = bar + 6.dp, start = 12.dp, end = 12.dp)) {
+        val h = maxOf(maxWidth * .341f, bar + 118.dp)
+        Box(Modifier.fillMaxWidth().height(h).brandBg()) { if (p === Green) Image(painterResource(R.drawable.st_head), null, Modifier.fillMaxSize(), alignment = androidx.compose.ui.BiasAbsoluteAlignment(-1f, 1f), contentScale = ContentScale.Crop) }
+        Box(Modifier.fillMaxWidth().padding(top = bar + 3.dp, start = 12.dp, end = 12.dp)) {
             Logo(Modifier.align(Alignment.TopStart))
             Row(Modifier.align(Alignment.TopEnd).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(Modifier.height(34.dp).clip(CircleShape).background(Color(0xE6EEF4EF)).clickable { nav.open("index.php?p=country") }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -145,11 +145,12 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
     val d = p.doc; val cats = remember(p) { Parse.categories(d) }; val countries = remember(p) { Parse.countries(d) }; val secs = remember(p) { Parse.sections(d) }; val ban = remember(p) { Parse.banners(d) }
     var pick by remember { mutableStateOf<List<AdCard>>(emptyList()) }; val top = remember(p) { Store.topCat() }
     LaunchedEffect(p) { Store.flags(countries); Hub.alive(p); top?.let { (id, _) -> runCatching { pick = Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc)).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
-    Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val list = rememberLazyListState(); val down by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 260 } }
+    Box { Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { HomeTop(nav) }
         val side = Modifier.padding(horizontal = 14.dp)
-        item { val ps = rememberPagerState { ban.size + 1 }; HorizontalPager(ps, contentPadding = PaddingValues(horizontal = 10.dp), pageSpacing = 8.dp) { i -> val sh = RoundedCornerShape(20.dp); val m = Modifier.fillMaxWidth().aspectRatio(5.1f).shadow(4.dp, sh).clip(sh).border(2.dp, GoldLine, sh)
-            if (i == 0) Image(painterResource(R.drawable.st_banner), "مركبات بأفضل الأسعار، تصفح الآن", m.clickable { cats.firstOrNull { art(it.name).rank == 0 }?.let { nav.open(it.url) } ?: nav.tab(Nav.CATS) }, contentScale = ContentScale.Crop)
+        item { val ps = rememberPagerState { ban.size + 1 }; HorizontalPager(ps, contentPadding = PaddingValues(horizontal = 10.dp), pageSpacing = 8.dp) { i -> val sh = RoundedCornerShape(20.dp); val m = Modifier.fillMaxWidth().aspectRatio(5.18f).shadow(4.dp, sh).clip(sh).border(2.dp, GoldLine, sh)
+            if (i == 0) Image(painterResource(R.drawable.st_banner), "مركبات بأفضل الأسعار، تصفح الآن", m.clickable { cats.firstOrNull { art(it.name).rank == 0 }?.let { nav.open(it.url) } ?: nav.tab(Nav.CATS) }, contentScale = ContentScale.FillBounds)
             else Pic(ban[i - 1].first, m.clickable { if (ban[i - 1].second != "#") nav.open(ban[i - 1].second) }) } }
         item { Column(side) { Head("الأقسام الرئيسية", "عرض الكل") { nav.tab(Nav.CATS) } } }
         items(catRows(cats)) { r -> CatRow(r, Modifier.padding(horizontal = 10.dp), nav) }
@@ -162,6 +163,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
         if (Store.recent.isNotEmpty()) item { Column(side) { Head("شاهدتها مؤخراً", "الكل") { nav.open("app:recent") }; CardStrip(Store.recent.take(8), nav) } }
         if (countries.isNotEmpty()) { item { Column(side) { Head("تصفّح حسب الدولة") } }; items(countries.chunked(2)) { r -> Row(side, horizontalArrangement = Arrangement.spacedBy(9.dp)) { r.forEach { c -> CountryTile(c, Modifier.weight(1f), nav) }; if (r.size == 1) Spacer(Modifier.weight(1f)) } } }
     } }
+    if (down) Box(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) }
 }
 @Composable private fun CountryTile(c: Tile, m: Modifier, nav: Nav) = Panel(m, { nav.open(c.url) }, 10.dp) { Row(verticalAlignment = Alignment.CenterVertically) {
     if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, Modifier.size(42.dp, 28.dp).clip(RoundedCornerShape(5.dp)), contentScale = ContentScale.Crop) else T(c.emoji.ifBlank { "🌍" }, size = 24)
