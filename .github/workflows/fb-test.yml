@@ -5,8 +5,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: |
-          which kotlinc || (curl -sL https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip -o k.zip && unzip -q k.zip && echo "$PWD/kotlinc/bin" >> $GITHUB_PATH)
-      - run: |
-          kotlinc android/app/src/main/java/com/kazzaz/sat1000/Facebook.kt .github/FbTest.kt -include-runtime -d t.jar
-          java -jar t.jar https://www.facebook.com/cnn/videos/10155529876156509/ https://www.facebook.com/reel/1195289147628387 https://www.facebook.com/WatchESLOne/videos/359649331226507/ https://www.facebook.com/radiokicksfm/videos/3676516585958356/ "https://www.facebook.com/watch/?v=647537299265662"
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: '8.7' }
+      - run: gradle :app:assembleFullRelease
+        working-directory: android
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 30, target: google_apis, arch: x86_64, profile: pixel_c, script: bash .github/fb-emu.sh }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: shots, path: out }

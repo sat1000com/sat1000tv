@@ -300,7 +300,7 @@ class ListActivity : AppCompatActivity() {
 
     // ---------- 🩺 فحص روابط مجموعة (تجربة على هذا الجهاز فقط) ----------
     private fun linkTest(g: String) {
-        val list = all.filter { !it.virt && it.group == g && it.url.startsWith("http") && !it.url.contains("youtu") }
+        val list = all.filter { !it.virt && it.group == g && it.url.startsWith("http") && !it.url.contains("youtu") && !Facebook.isFb(it.url) }
         if (list.isEmpty()) { Toast.makeText(this, "لا توجد روابط تُفحص هنا", Toast.LENGTH_SHORT).show(); return }
         val pd = android.app.ProgressDialog(this).apply { setMessage("🩺 جارٍ فحص ${list.size} رابط..."); setCancelable(false); show() }
         Thread {
@@ -705,7 +705,7 @@ class ListActivity : AppCompatActivity() {
             Ui.gone(v.findViewById(14), section != "live")
             v.findViewById<TextView>(15).text = if (c.url in favSet) " ★" else ""
             // link status dot: grey = checking, green = works, red = not answering (checked as each card appears)
-            if ((section == "live" || section == "radio") && !c.url.contains("youtu") && !c.url.startsWith("ytlist:") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
+            if ((section == "live" || section == "radio") && !c.url.contains("youtu") && !Facebook.isFb(c.url) && !c.url.startsWith("ytlist:") && LinkCheck.state(c.url) == null) LinkCheck.check(listOf(c.url)) { u -> runOnUiThread { val j = shown.indexOfFirst { it.url == u }; if (j >= 0) notifyItemChanged(j) } }
             v.findViewById<View>(17).apply { val st = LinkCheck.state(c.url); visibility = if (c.url.startsWith("xtseries:") || txt) View.GONE else View.VISIBLE
                 background = Ui.round(when (st) { true -> 0xFF22C55E.toInt(); false -> 0xFFEF4444.toInt(); else -> 0xFF6B7280.toInt() }, Ui.dp(this@ListActivity, 7f).toFloat(), 0xFF0B1020.toInt(), Ui.dp(this@ListActivity, 2f)) }
             val on = sel?.contains(c.url) == true

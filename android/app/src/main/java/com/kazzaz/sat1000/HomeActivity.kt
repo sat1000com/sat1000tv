@@ -19,9 +19,9 @@ import androidx.appcompat.app.AppCompatActivity
 class HomeActivity : AppCompatActivity() {
     private val tiles = listOf(
         Triple("live", "${R.drawable.ic_tv}", "بث مباشر"), Triple("radio", "${R.drawable.ic_radio}", "راديو"), Triple("recent", "${R.drawable.ic_history}", "المشاهدة الأخيرة"), Triple("movies", "${R.drawable.ic_movies}", "أفلام"),
-        Triple("series", "${R.drawable.ic_series}", "مسلسلات"), Triple("favorites", "${R.drawable.ic_star}", "المفضلة"), Triple("top", "${R.drawable.ic_bars}", "الأكثر"), Triple("settings", "${R.drawable.ic_settings}", "الإعدادات"))
+        Triple("series", "${R.drawable.ic_series}", "مسلسلات"), Triple("favorites", "${R.drawable.ic_star}", "المفضلة"), Triple("top", "${R.drawable.ic_bars}", "الأكثر"), Triple("settings", "${R.drawable.ic_settings}", "الإعدادات"), Triple("fb", "${R.drawable.ic_tv}", "فيسبوك"))
     private val caps = mapOf("live" to "القنوات المباشرة", "radio" to "محطات الراديو", "recent" to "شاهدت مؤخراً", "movies" to "أحدث الأفلام",
-        "series" to "المسلسلات", "favorites" to "قنواتك المفضلة", "top" to "الأكثر مشاهدة", "settings" to "إعدادات التطبيق")
+        "series" to "المسلسلات", "favorites" to "قنواتك المفضلة", "top" to "الأكثر مشاهدة", "settings" to "إعدادات التطبيق", "fb" to "فيديوهات فيسبوك من هاتفك")
     private lateinit var root: FrameLayout
     private lateinit var cap: TextView
     private lateinit var grid: LinearLayout
@@ -169,7 +169,7 @@ class HomeActivity : AppCompatActivity() {
 
     /** section colours of the premium style */
     private val tint = mapOf("live" to 0xFF2BA7D9.toInt(), "movies" to 0xFF9C7C93.toInt(), "series" to 0xFF7C6BE0.toInt(), "radio" to 0xFFD8A23E.toInt(),
-        "favorites" to 0xFFE3C35A.toInt(), "settings" to 0xFF8FA3B8.toInt(), "recent" to 0xFF38BDF8.toInt(), "top" to 0xFFF59E0B.toInt())
+        "favorites" to 0xFFE3C35A.toInt(), "settings" to 0xFF8FA3B8.toInt(), "recent" to 0xFF38BDF8.toInt(), "top" to 0xFFF59E0B.toInt(), "fb" to 0xFF1877F2.toInt())
     private val imgKey = mapOf("live" to "live", "movies" to "movies", "series" to "series", "radio" to "radio", "favorites" to "fav", "settings" to "set")
     private val imgCache = HashMap<String, android.graphics.Bitmap?>()
     private fun homeImg(k: String) = imgCache.getOrPut(k) { try { assets.open("home_$k.png").use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null } }
@@ -371,6 +371,7 @@ class HomeActivity : AppCompatActivity() {
 
     private fun open(k: String) {
         if (k == "settings") { startActivity(Intent(this, SettingsActivity::class.java)); return }
+        if (k == "fb") { startActivity(Intent(this, FbActivity::class.java)); return }
         openList(k, false)
     }
 

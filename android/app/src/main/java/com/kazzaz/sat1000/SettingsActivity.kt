@@ -547,7 +547,7 @@ class SettingsActivity : AppCompatActivity() {
         scanning = true
         Thread {
             if (Repo.data.isEmpty()) Repo.loadCache(this)
-            val items = (Repo.items(this, "live") + Repo.items(this, "radio")).filter { !it.virt && it.url.startsWith("http") }.distinctBy { it.url }
+            val items = (Repo.items(this, "live") + Repo.items(this, "radio")).filter { !it.virt && it.url.startsWith("http") && !Facebook.isFb(it.url) }.distinctBy { it.url }
             val urls = items.map { it.url }
             LinkCheck.check(urls) {}
             while (true) {

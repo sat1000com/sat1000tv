@@ -61,7 +61,7 @@ object Dev {
     private val KEYS = listOf("favs", "recent")
     /** never copied: caches, this device's identity, licence & paid flags (those come from the server) */
     private val SKIP = setOf("cfgCache", "counts", "dataTs", "srcOnly", "srcSig", "manUrls", "devKey", "devBakSig", "devLists", "devRestored", "devId", "devDeny", "devPkN",
-        "wx", "wxT", "diagLog", "actChk", "actCode", "actExp", "actPass", "editOn", "ownM3u", "last", "recOn", "liveTrPaid")
+        "wx", "wxT", "diagLog", "actChk", "actCode", "actExp", "actPass", "editOn", "ownM3u", "last", "recOn", "liveTrPaid", "fbCode", "fbTv", "fbTvCode")
     private val FILES = listOf("sat", "resume")
     private fun dump(c: Context): JSONObject { val all = JSONObject()
         for (f in FILES) { val o = JSONObject()

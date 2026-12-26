@@ -86,7 +86,7 @@ object Facebook {
         if (direct == null && id != null) visit("https://www.facebook.com/reel/$id", false)
         if (direct == null && id != null) visit("https://www.facebook.com/watch/?v=$id", false)
         if (Regex("^(facebook|log in.*|تسجيل الدخول.*|فيسبوك)$", RegexOption.IGNORE_CASE).matches(title.trim())) title = ""
-        title = title.replace(Regex("^[\\d.,٠-٩]+\\s*[KMkm]?\\s*(views|مشاهدة|مشاهدات)[^|]*\\|\\s*"), "").replace(Regex("\\s+"), " ").trim().take(120)
+        title = title.replace(Regex("^[^|]*(?:views|reactions|shares|مشاهد|تفاعل|مشارك)[^|]*\\|\\s*"), "").replace(Regex("^.*\\| (?:Facebook|فيسبوك)$"), "").replace(Regex("[\\u200e\\u200f]"), "").replace(Regex("\\s+"), " ").trim().take(120)
         val i = Info(page.substringBefore("&rdid").substringBefore("?rdid"), title, thumb, direct ?: "")
         if (i.direct.isNotEmpty()) synchronized(cache) { cache[src] = i to System.currentTimeMillis() }
         return i
