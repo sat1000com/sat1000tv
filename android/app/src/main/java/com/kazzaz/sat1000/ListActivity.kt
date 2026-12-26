@@ -125,6 +125,7 @@ class ListActivity : AppCompatActivity() {
         if (intent.getBooleanExtra("search", false)) search.postDelayed({ search.requestFocus(); (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(search, 0) }, 300)
         val last = Repo.getStr(this, "lastGrp_$section")
         curGroup = when { groups.any { it.first == last } -> last; groups.any { it.first == "سوريا" } -> "سوريا"; groups.isNotEmpty() -> groups[0].first; else -> "" }
+        intent.getStringExtra("group")?.let { g -> if (groups.any { it.first == g }) curGroup = g }
         Repo.groupLabel(this, curGroup).let { l -> val k = l.indexOf(" / "); openParent = if (k > 0) l.substring(0, k).trim() else "" }
         run { refreshRows(); gAdapter.notifyDataSetChanged() }
         renderChannels(true)

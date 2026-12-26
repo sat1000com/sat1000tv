@@ -104,7 +104,7 @@ class SettingsActivity : AppCompatActivity() {
             "view" -> cols(listOf(::cQuality, ::cLiveTr), listOf(::cBg), "الصورة", "التشغيل")
             "net" -> cols(listOf(::cSpeed), listOf(::cServer), "الاتصال", "السيرفر")
             "look" -> cols(listOf(::cStyle), listOf(), "الألوان", "")
-            "data" -> cols(listOf(::cData, ::cIcons, ::cWxNote), listOf(::cRec), "البيانات", "التسجيل")
+            "data" -> cols(listOf(::cData, ::cNew, ::cIcons, ::cWxNote), listOf(::cRec), "البيانات", "التسجيل")
             "acc" -> cols(listOf(::cDevice, ::cLic, ::cLiveTr, ::cRec, ::cDiag), listOf(::cUpdate) + (if (isAdmin()) listOf(::cManager, ::cCleanup, ::cMembers, ::cDesign, ::cPush) else listOf()) + (if (flag("adm")) listOf(::cOnline) else listOf()), "👑 المميزات المدفوعة", "النظام")
         }
         nav.getChildAt(tabs.indexOfFirst { it[0] == tab }).requestFocus()
@@ -254,6 +254,37 @@ class SettingsActivity : AppCompatActivity() {
             addView(btnRow(btn(if (on) "إيقاف" else "تفعيل", 0, !on) {
                 if (!on && android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 73)
                 WxNote.set(this@SettingsActivity, !on); recreate() })) } }
+    private fun cNew(): View {
+        val c = card("🆕", "القنوات الجديدة", "ما أضافته اللوحة منذ آخر مرة، مع اسمها ومجلدها", 0)
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val st = Ui.text(this, "⏳ جارٍ الفحص...", 13f, 0xFFAAB4C8.toInt())
+        c.addView(st); c.addView(box)
+        fun key(ch: Ch) = (ch.url + "|" + ch.group + "|" + ch.section).hashCode().toString()
+        Thread {
+            if (Repo.data.isEmpty()) try { Repo.loadCache(this) } catch (_: Throwable) {}
+            val now = Repo.data.values.flatten().filter { !it.virt && it.url.isNotEmpty() }.distinctBy { key(it) }
+            val oldSet = Repo.getStr(this, "seen_cfg").split(',').toHashSet()
+            val first = oldSet.isEmpty() || oldSet == setOf("")
+            val fresh = if (first) emptyList() else now.filter { key(it) !in oldSet }
+            runOnUiThread {
+                st.text = if (first) "أول مرة: سيُعتبر كل شيء حالياً مُطّلعاً عليه" else if (fresh.isEmpty()) "لا توجد قنوات جديدة 🎉" else "🆕 ${fresh.size} جديدة — اضغط القناة لفتح مجلدها"
+                fresh.take(60).forEach { ch ->
+                    box.addView(TextView(this).apply {
+                        text = "${ch.clean.ifEmpty { ch.name }}\n📁 ${Repo.groupLabel(this@SettingsActivity, ch.group)} • ${ch.section}"
+                        setTextColor(0xFFFFFFFF.toInt()); textSize = 14f; setPadding(Ui.dp(context, 8f), Ui.dp(context, 8f), Ui.dp(context, 8f), Ui.dp(context, 8f))
+                        setOnClickListener { startActivity(Intent(context, ListActivity::class.java).putExtra("section", ch.section).putExtra("group", ch.group)) }
+                    })
+                }
+                if (!first) box.addView(btn("✔ تم الاطلاع على الكل", 0, true) {
+                    Thread { Repo.putStr(this, "seen_cfg", now.map { key(it) }.joinToString(",")) }.start()
+                    box.removeAllViews(); st.text = "تم تعليم الكل كمُطّلع عليه ✔"
+                })
+                if (first) Thread { Repo.putStr(this, "seen_cfg", now.map { key(it) }.joinToString(",")) }.start()
+            }
+        }.start()
+        return c
+    }
+
     private fun cIcons(): View {
         val c = card("🖼", "تحميل كل الأيقونات", "تُحفظ على الجهاز فتظهر القوائم أسرع وبدون انتظار", 0)
         val st = Ui.text(this, "", 13f, 0xFFAAB4C8.toInt())
