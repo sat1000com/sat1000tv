@@ -15,7 +15,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +29,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -125,6 +132,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(b); link = intent?.dataString?.takeIf { b == null } ?: intent?.getStringExtra("go")
         if (Build.VERSION.SDK_INT >= 33 && !BuildConfig.DEBUG) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         window.setBackgroundDrawableResource(R.color.crimson)
+        WindowCompat.setDecorFitsSystemWindows(window, false); window.statusBarColor = 0
+        if (Build.VERSION.SDK_INT >= 29) { window.isStatusBarContrastEnforced = false; window.isNavigationBarContrastEnforced = false }
         setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { AppTheme { Root(link) { link = null } } } }
     }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); link = i.dataString ?: i.getStringExtra("go") }
@@ -139,13 +148,16 @@ class MainActivity : ComponentActivity() {
     BackHandler(nav.canBack) { nav.back() }
     val s = nav.top
     LaunchedEffect(s.id) { if (s.page == null && !s.url.startsWith("app:")) nav.load(s) }
-    Column(Modifier.fillMaxSize().background(pal.bg)) {
+    val bg = pal.bg; val light = pal !== Gold; val act = ctx as? ComponentActivity
+    SideEffect { act?.window?.let { w -> WindowCompat.getInsetsController(w, w.decorView).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = light }; w.navigationBarColor = if (Build.VERSION.SDK_INT >= 26) bg.toArgb() else 0xFF000000.toInt() } }
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0; val chat = Parse.page(s.url) == "chat"
+    Column(Modifier.fillMaxSize().background(bg).imePadding().then(if (chat) Modifier.navigationBarsPadding() else Modifier)) {
         Box(Modifier.weight(1f)) {
             if (cfg?.optBoolean("maintenance") == true) EmptyBox(cfg?.optString("maintenanceText") ?: "", Icons.Filled.Build)
             else holder.SaveableStateProvider(s.id) { ScreenView(s, nav) }
             nav.toast?.let { (t, e) -> Box(Modifier.align(Alignment.BottomCenter).padding(16.dp).clip(CircleShape).background(if (e) Color(0xFFB3261E) else Color(0xFF1E7A46)).clickable { nav.toast = null }.padding(horizontal = 20.dp, vertical = 11.dp)) { T(t, c = Color.White, w = FontWeight.Medium) } }
         }
-        if (Parse.page(s.url) != "chat") BottomBar(nav)
+        if (!chat && !typing) BottomBar(nav)
     }
     nav.check?.let { HostCheckDialog(it, nav) }
     cfg?.optJSONObject("update")?.let { u -> if (u.optInt("versionCode") > BuildConfig.VERSION_CODE && u.optString("apk").startsWith("https://") && !hideUpdate) AlertDialog({ if (!u.optBoolean("force")) hideUpdate = true }, containerColor = pal.card,
@@ -154,17 +166,22 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun BottomBar(nav: Nav) {
-    val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME
-    @Composable fun RowScope.Item(i: ImageVector, on: ImageVector, t: String, sel: Boolean, badge: Int = 0, click: () -> Unit) = Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = click), Arrangement.Center, Alignment.CenterHorizontally) {
-        val c = if (sel) pal.onBrand else pal.onBrand.copy(alpha = .65f)
-        BadgedBox({ if (badge > 0) Badge { Text("$badge") } }) { Icon(if (sel) on else i, t, tint = c) }; T(t, size = 12, w = if (sel) FontWeight.Bold else FontWeight.Normal, c = c, max = 1)
+    val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME; val p = pal; val sh = RoundedCornerShape(32.dp); val g = Color(0xFFE5BF63)
+    @Composable fun RowScope.Item(i: ImageVector, on: ImageVector, t: String, sel: Boolean, badge: Int = 0, click: () -> Unit) = Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = click), Alignment.Center) {
+        if (sel) { Box(Modifier.align(Alignment.TopCenter).size(46.dp, 3.dp).background(GoldLine)); Box(Modifier.align(Alignment.BottomCenter).size(46.dp, 3.dp).background(GoldLine)) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            BadgedBox({ if (badge > 0) Badge(containerColor = Color(0xFFD8202A), contentColor = Color.White) { Text("$badge") } }) { Icon(if (sel) on else i, t, Modifier.size(27.dp), tint = if (sel) Color(0xFFFFDF8A) else g) }
+            T(t, size = 12, w = if (sel) FontWeight.ExtraBold else FontWeight.Medium, c = if (sel) Color(0xFFFFDF8A) else g, max = 1) }
     }
-    Row(Modifier.fillMaxWidth().brandBg().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-        Item(Icons.Outlined.Home, Icons.Filled.Home, "الرئيسية", !nav.canBack) { nav.tab(Nav.HOME) }
-        Item(Icons.Outlined.GridView, Icons.Filled.GridView, "الأقسام", u == Nav.CATS) { nav.tab(Nav.CATS) }
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0xFFE2BD63)).clickable { nav.tab(Nav.POST) }, Alignment.Center) { Icon(Icons.Filled.Add, "أضف إعلان", Modifier.size(30.dp), tint = Color(0xFF2A0304)) } }
-        Item(Icons.Outlined.ChatBubbleOutline, Icons.Filled.ChatBubble, "المحادثات", u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
-        Item(Icons.Outlined.Person, Icons.Filled.Person, if (Store.logged) "حسابي" else "دخول", u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) }
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 4.dp)) {
+        Row(Modifier.padding(top = 13.dp).fillMaxWidth().height(66.dp).clip(sh).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(2.dp, GoldLine, sh).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Item(Icons.Outlined.Home, Icons.Filled.Home, "الرئيسية", !nav.canBack) { nav.tab(Nav.HOME) }
+            Item(Icons.Outlined.GridView, Icons.Filled.GridView, "الأقسام", u == Nav.CATS) { nav.tab(Nav.CATS) }
+            Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.tab(Nav.POST) }, Alignment.BottomCenter) { T("إضافة إعلان", Modifier.padding(bottom = 5.dp), 12, FontWeight.Medium, g, 1) }
+            Item(Icons.Outlined.Sms, Icons.Filled.Sms, "المحادثات", u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
+            Item(Icons.Outlined.Person, Icons.Filled.Person, if (Store.logged) "حسابي" else "دخول", u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) }
+        }
+        Box(Modifier.align(Alignment.TopCenter).size(52.dp).shadow(8.dp, CircleShape, ambientColor = g, spotColor = g).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFF0303A), Color(0xFFA80F18)))).border(3.dp, GoldLine, CircleShape).clickable { nav.tab(Nav.POST) }, Alignment.Center) { Icon(Icons.Filled.Add, "أضف إعلان", Modifier.size(34.dp), tint = Color(0xFFF6DC93)) }
     }
 }
 

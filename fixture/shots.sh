@@ -9,7 +9,7 @@ if not l: print('NOTFOUND',sys.argv[1]); sys.exit()
 b=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',l[int(sys.argv[2])][0])[1]))); subprocess.run(['adb','shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2)])
 P
 }
-adb shell am start -n $A; shot 01-home 12
+adb shell am start -n $A; sleep 9; go "index.php?p=syria"; shot 01-home 6
 adb shell input swipe 500 1700 500 500 300; shot 02-home2 2
 go "app:smart?t=%D8%B4%D9%82%D8%A9%20%D9%84%D9%84%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D9%81%D9%8A%20%D8%A5%D8%B3%D8%B7%D9%86%D8%A8%D9%88%D9%84%20%D8%A3%D9%82%D9%84%20%D9%85%D9%86%2020%20%D8%A3%D9%84%D9%81"; shot 03-smart
 tapt "ابحث"; shot 04-search; tapt "تصفية"; shot 05-filter 3; adb shell input keyevent 4
@@ -21,5 +21,5 @@ go "index.php?p=account"; shot 11-account; go "index.php?p=messages"; shot 12-me
 adb shell input tap 650 2105; shot 13c-tap 2; adb shell input text Hello; adb shell input keyevent 4; shot 13d-typed 2; adb shell input tap 95 2110; shot 13b-sent; go "index.php?p=post&cat=3"; shot 14-post; adb shell input swipe 500 1700 500 500 300; shot 15-post2 2
 adb shell input swipe 500 500 500 1700 300; sleep 1; tapt "عنوان الإعلان"; sleep 1; adb shell input text Hyundai_Tucson; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; tapt "الوصف"; sleep 1; adb shell input text Very_good_car_2019; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; tapt "نشر الإعلان"; shot 15c-published
 go "index.php?p=feed"; shot 16-feed; go "index.php?p=cats&id=1"; shot 17-cats; go "index.php?p=page"; shot 18-page
-go "index.php?p=theme&to=gold"; sleep 1; go "index.php"; shot 19-gold
+go "index.php?p=theme&to=gold"; sleep 1; go "index.php"; shot 19-gold; go "index.php?p=theme&to=crimson"; shot 20-crimson; go "index.php?p=theme&to=green"; go "index.php?p=cats"; shot 21-allcats; go "app:settings"; shot 22-settings
 adb logcat -d -b crash > shots/crash.txt; adb logcat -d | grep -iE "AndroidRuntime|FATAL" | tail -40 >> shots/crash.txt; cat shots/crash.txt; tail -30 /tmp/php.log

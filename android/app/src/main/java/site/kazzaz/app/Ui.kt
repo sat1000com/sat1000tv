@@ -39,12 +39,15 @@ val Tajawal = FontFamily(Font(R.font.tajawal_regular), Font(R.font.tajawal_mediu
 
 class Pal(val bg: Color, val card: Color, val ink: Color, val muted: Color, val line: Color, val brand: Color, val brandDark: Color, val onBrand: Color, val accent: Color, val gold: Color, val soft: Color)
 val Crimson = Pal(Color(0xFFF4F1EF), Color.White, Color(0xFF241313), Color(0xFF776868), Color(0xFFE6DEDB), Color(0xFF8E0B12), Color(0xFF2A0304), Color.White, Color(0xFF8E0B12), Color(0xFFB98A2C), Color(0xFFFBEDED))
+val Green = Pal(Color(0xFFF1F5F2), Color(0xFFFEFDF9), Color(0xFF14201A), Color(0xFF66736B), Color(0xFFDFE5DD), Color(0xFF0E5230), Color(0xFF04301B), Color(0xFFF9EBC4), Color(0xFF0B4A2B), Color(0xFFB9902F), Color(0xFFE9F1EB))
+val GoldLine = Brush.linearGradient(listOf(Color(0xFF9C7626), Color(0xFFF3DC93), Color(0xFFB98F37), Color(0xFFF3DC93), Color(0xFF9C7626)))
+val GoldText = Brush.verticalGradient(listOf(Color(0xFFF8E6A6), Color(0xFFD9AF4F), Color(0xFFBF9034)))
 val Gold = Pal(Color(0xFF0E0D0B), Color(0xFF1B1916), Color(0xFFF5EEDF), Color(0xFFA79C88), Color(0xFF332E26), Color(0xFF2A241A), Color(0xFF000000), Color(0xFFE9C876), Color(0xFFE2BD63), Color(0xFFE2BD63), Color(0xFF2A251C))
-val LocalPal = staticCompositionLocalOf { Crimson }
+val LocalPal = staticCompositionLocalOf { Green }
 val pal: Pal @Composable get() = LocalPal.current
 
 @Composable fun AppTheme(content: @Composable () -> Unit) {
-    val p = if (Store.theme == "gold") Gold else Crimson
+    val p = when (Store.theme) { "gold" -> Gold; "crimson" -> Crimson; else -> Green }
     val base = Typography()
     fun TextStyle.t() = copy(fontFamily = Tajawal)
     val scheme = if (p === Gold) darkColorScheme(primary = p.accent, onPrimary = Color.Black, background = p.bg, surface = p.card, onSurface = p.ink, onBackground = p.ink, surfaceVariant = p.soft, onSurfaceVariant = p.muted, outline = p.line, surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerLow = p.card, surfaceContainerHighest = p.soft, surfaceTint = p.card)
@@ -94,8 +97,8 @@ fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
 }
 @Composable fun Head(s: String, action: String? = null, onAction: () -> Unit = {}) = Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.size(9.dp).drawBehind { rotate(45f) { drawRect(Color(0xFFB98A2C)) } }); Spacer(Modifier.width(9.dp))
-    T(s, Modifier.weight(1f), 18, FontWeight.ExtraBold, pal.accent)
-    if (action != null) T(action, Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(8.dp), 14, FontWeight.Bold, pal.gold)
+    T(s, Modifier.weight(1f), 18, FontWeight.ExtraBold, if (pal === Green) pal.ink else pal.accent)
+    if (action != null) Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp), verticalAlignment = Alignment.CenterVertically) { T(action, size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Icons.Filled.ChevronLeft, null, tint = Color(0xFFC79A3C)) }
 }
 @Composable fun Chip(s: String, on: Boolean = false, icon: ImageVector? = null, onClick: () -> Unit) {
     val p = pal; val fg = if (on) (if (p === Gold) Color.Black else Color.White) else p.ink
@@ -132,8 +135,8 @@ fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
 }
 @Composable fun CardStrip(cards: List<AdCard>, nav: Nav) = Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) { cards.forEach { c -> AdGridCard(c, Modifier.width(168.dp)) { nav.open(c.url) } } }
 
-@Composable fun TitleBar(title: String, nav: Nav, actions: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().brandBg().height(58.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable fun TitleBar(title: String, nav: Nav, actions: @Composable RowScope.() -> Unit = {}) = Column(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) { Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
     if (nav.canBack) IconButton({ nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع", tint = pal.onBrand) } else Spacer(Modifier.width(12.dp))
     T(title, Modifier.weight(1f), 19, FontWeight.ExtraBold, pal.onBrand, 1); actions()
-}
+}; Box(Modifier.fillMaxWidth().height(2.dp).background(GoldLine)) }
 @Composable fun BarIcon(i: ImageVector, d: String, tint: Color = pal.onBrand, onClick: () -> Unit) = IconButton(onClick) { Icon(i, d, tint = tint) }

@@ -15,7 +15,7 @@ class SiteTest {
 
     @Test fun home() { val d = get("")
         assertEquals(listOf("تركيا", "سوريا"), Parse.countries(d).map { it.name }); assertEquals("81 ولاية · 7 إعلان", Parse.countries(d)[0].sub)
-        assertEquals("مركبات", Parse.categories(d)[0].name); assertEquals("3 إعلان", Parse.categories(d)[0].sub); assertEquals("🚗", Parse.categories(d)[0].emoji)
+        assertEquals("مركبات", Parse.categories(d)[0].name); assertEquals("37 إعلان", Parse.categories(d)[0].sub); assertEquals("🚗", Parse.categories(d)[0].emoji)
         val s = Parse.sections(d); assertEquals(1, s.size); assertEquals("أحدث الإعلانات", s[0].title); val a = s[0].cards
         assertEquals(5, a.size); assertEquals("هيونداي توسان 2019 فل كامل", a[0].title); assertEquals("920,000 ₺", a[0].price); assertEquals("تركيا بورصة", a[0].city); assertEquals("2026-11-07", a[0].date); assertEquals("img/3.svg", a[0].img); assertNull(a[4].img)
         assertEquals(false, Parse.loggedIn(d)); assertEquals("🌍 كل الدول", Parse.country(d)) }

@@ -23,15 +23,16 @@ data class Alarm(val name: String, val url: String, val seen: Int)
 object Store {
     lateinit var sp: SharedPreferences; private set
     val recent = mutableStateListOf<AdCard>(); val alarms = mutableStateListOf<Alarm>(); val history = mutableStateListOf<String>()
-    var theme by mutableStateOf("crimson"); private set
+    var theme by mutableStateOf("green"); private set
     var logged by mutableStateOf(false); private set
     var unread by mutableStateOf(0)
     var country by mutableStateOf("")
+    var flag by mutableStateOf<String?>(null)
 
     fun init(c: Context) {
         if (::sp.isInitialized) return
-        sp = c.getSharedPreferences("app", 0); theme = sp.getString("theme", "crimson")!!; logged = sp.getBoolean("logged", false)
-        country = sp.getString("country", "")!!
+        sp = c.getSharedPreferences("app", 0); theme = sp.getString("theme", "green")!!; logged = sp.getBoolean("logged", false)
+        country = sp.getString("country", "")!!; flag = sp.getString("flag", null)
         arr("recent").forEach { recent += AdCard(it.getInt("id"), it.optString("t"), it.optString("p"), it.optString("s"), it.optString("c"), it.optString("d"), it.optString("i").ifEmpty { null }) }
         arr("alarms").forEach { alarms += Alarm(it.optString("n"), it.optString("u"), it.optInt("s")) }
         arr("history").forEach { history += it.optString("q") }
@@ -46,6 +47,9 @@ object Store {
         unread = if (logged) Parse.unread(p.doc) else 0
         Parse.country(p.doc).takeIf { it.isNotBlank() && it.length < 40 }?.let { if (it != country) { country = it; sp.edit().putString("country", it).apply() } }
     }
+    /** علم الدولة المختارة من صور الموقع نفسه */
+    fun flags(l: List<Tile>) { val n = Smart.norm(countryName()); flag = l.firstOrNull { Smart.norm(it.name) == n }?.img; sp.edit().putString("flag", flag).apply() }
+    fun countryName() = country.dropWhile { !it.isLetter() }.trim()
     fun seen(a: AdCard, trail: List<Link>) {
         recent.removeAll { it.id == a.id }; recent.add(0, a); while (recent.size > 20) recent.removeAt(recent.size - 1)
         save("recent", recent.map { JSONObject().put("id", it.id).put("t", it.title).put("p", it.price).put("s", it.spec).put("c", it.city).put("d", it.date).put("i", it.img ?: "") })

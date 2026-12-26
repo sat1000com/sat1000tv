@@ -33,6 +33,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -80,39 +85,83 @@ object Hub {
 }
 
 // ======================== الرئيسية ========================
-@Composable fun HomeTop(nav: Nav) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)).brandBg().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { T("بلدنا", size = 27, w = FontWeight.ExtraBold, c = pal.onBrand); T("للبيع والشراء", size = 13, c = pal.onBrand.copy(alpha = .75f)) }
-        Row(Modifier.clip(CircleShape).background(Color.White.copy(alpha = .13f)).clickable { nav.open("index.php?p=country") }.padding(horizontal = 13.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { T(Store.country.ifBlank { "🌍 الدولة" }, size = 14, c = pal.onBrand, w = FontWeight.Bold, max = 1); Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(18.dp), tint = pal.onBrand) }
-        BarIcon(Icons.Filled.Settings, "الإعدادات") { nav.open("app:settings") }
+@Composable private fun Logo(m: Modifier) = Box(m.size(104.dp, 74.dp).drawBehind {
+        val w = size.width; val h = size.height
+        fun o(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(w * (x - 1075) / 330f, h * (y - 140) / 236f)
+        fun path(vararg q: Float) = androidx.compose.ui.graphics.Path().apply { o(q[0], q[1]).let { moveTo(it.x, it.y) }; var i = 2; while (i < q.size) { o(q[i], q[i + 1]).let { lineTo(it.x, it.y) }; i += 2 }; close() }
+        drawPath(path(1343f, 160f, 1366f, 160f, 1366f, 212f, 1343f, 194f), GoldText)
+        drawPath(path(1160f, 220f, 1283f, 143f, 1405f, 232f, 1378f, 234f, 1283f, 166f, 1196f, 212f), GoldText)
+        drawPath(androidx.compose.ui.graphics.Path().apply { val p0 = o(1376f, 226f); val c1 = o(1398f, 330f); val p1 = o(1238f, 374f); val c2 = o(1440f, 370f); val p2 = o(1394f, 226f); moveTo(p0.x, p0.y); quadraticBezierTo(c1.x, c1.y, p1.x, p1.y); quadraticBezierTo(c2.x, c2.y, p2.x, p2.y); close() }, GoldText)
+    }) {
+    Column(Modifier.align(Alignment.CenterEnd).padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("بلدنا", style = TextStyle(brush = GoldText, fontFamily = Tajawal, fontWeight = FontWeight.ExtraBold, fontSize = 29.sp, lineHeight = 31.sp))
+        Text("للبيع والشراء", style = TextStyle(brush = GoldText, fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 14.sp)) }
+}
+@Composable fun HomeTop(nav: Nav) {
+    val p = pal; val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val h = maxOf(maxWidth * .341f, bar + 112.dp)
+        Box(Modifier.fillMaxWidth().height(h).brandBg()) { if (p === Green) Image(painterResource(R.drawable.st_head), null, Modifier.fillMaxSize(), alignment = Alignment.BottomCenter, contentScale = ContentScale.Crop) }
+        Box(Modifier.fillMaxWidth().padding(top = bar + 6.dp, start = 12.dp, end = 12.dp)) {
+            Logo(Modifier.align(Alignment.TopStart))
+            Row(Modifier.align(Alignment.TopEnd).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.height(34.dp).clip(CircleShape).background(Color(0xE6EEF4EF)).clickable { nav.open("index.php?p=country") }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (Store.flag != null) coil.compose.AsyncImage(Net.abs(Store.flag!!), null, Modifier.size(22.dp, 15.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop) else T("🌍", size = 13)
+                    T(Store.countryName().ifBlank { "الدولة" }, Modifier.widthIn(max = 66.dp), 13, FontWeight.Bold, Color(0xFF14201A), 1); Icon(Icons.Filled.LocationOn, null, Modifier.size(16.dp), tint = Color(0xFF0B4A2B)) }
+                Box(Modifier.size(38.dp).clip(CircleShape).background(p.brandDark).border(1.5.dp, GoldLine, CircleShape).clickable { nav.open("app:settings") }, Alignment.Center) { Icon(Icons.Outlined.Settings, "الإعدادات", Modifier.size(22.dp), tint = Color(0xFFE9C876)) }
+            } }
+        val sh = CircleShape
+        Row(Modifier.padding(top = h - 12.dp, start = 10.dp, end = 10.dp).fillMaxWidth().height(48.dp).shadow(5.dp, sh).clip(sh).background(p.brand).border(2.dp, GoldLine, sh).padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(50.dp).fillMaxHeight().clickable { nav.open("app:smart") }, Alignment.Center) { Icon(Icons.Filled.Search, "بحث", Modifier.size(27.dp), tint = Color(0xFFE9C876)) }
+            Row(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)).background(Color.White).clickable { nav.open("app:smart") }, verticalAlignment = Alignment.CenterVertically) {
+                T("ابحث عن شقق، سيارات، وظائف…", Modifier.weight(1f), 15, FontWeight.Medium, Color(0xFF33403A), 1, TextAlign.Center)
+                Box(Modifier.size(46.dp).clip(CircleShape).clickable { nav.open("app:smart?voice=1") }, Alignment.Center) { Icon(Icons.Filled.Mic, "بحث صوتي", tint = Color(0xFFC79A3C)) } }
+        }
     }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).clickable { nav.open("app:smart") }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.AutoAwesome, null, tint = Color(0xFFB98A2C)); Spacer(Modifier.width(10.dp)); T("قل ما تريد: شقة في إسطنبول أقل من 20 ألف", Modifier.weight(1f), 14, c = Color(0xFF6F6262), max = 1); Icon(Icons.Filled.Mic, "بحث صوتي", tint = Color(0xFF8E0B12))
+}
+private class CatArt(val rank: Int, val pic: Int?, val icon: ImageVector)
+private fun art(name: String): CatArt { val n = Smart.norm(name); fun h(vararg k: String) = k.any { n.contains(it) }
+    return when { h("مركبات", "arac", "vasita") -> CatArt(0, R.drawable.cat_cars, Icons.Filled.DirectionsCar); h("عقار", "emlak") -> CatArt(1, R.drawable.cat_estate, Icons.Filled.Home); h("اجهزه منزليه", "ev alet", "beyaz") -> CatArt(2, R.drawable.cat_appliances, Icons.Filled.Kitchen)
+        h("موبايل", "telefon") -> CatArt(3, R.drawable.cat_phones, Icons.Filled.Smartphone); h("الكتروني", "elektronik") -> CatArt(4, R.drawable.cat_electronics, Icons.Filled.LaptopMac); h("اثاث", "mobilya") -> CatArt(5, R.drawable.cat_furniture, Icons.Filled.Weekend); h("ازياء", "moda", "giyim") -> CatArt(6, R.drawable.cat_fashion, Icons.Filled.Checkroom)
+        h("غذاي", "gida") -> CatArt(7, null, Icons.Filled.ShoppingBasket); h("وظايف", "is ilan") -> CatArt(8, null, Icons.Filled.Work); h("خدمات", "hizmet") -> CatArt(9, null, Icons.Filled.Handyman); h("معدات", "ekipman", "makine") -> CatArt(10, null, Icons.Filled.Agriculture); else -> CatArt(20, null, Icons.Filled.Category) } }
+private fun short(s: String) = Regex("\\d+").replace(s) { m -> val v = m.value.toInt(); if (v >= 1000) "%.1fk".format(java.util.Locale.US, v / 1000f).replace(".0k", "k") else m.value }
+/** صفوف الأقسام كما في التصميم: بطاقتان في الصف، والأزياء بعرض كامل */
+fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name).rank }; val r = ArrayList<List<Tile>>(); var i = 0
+    while (i < o.size) { if (art(o[i].name).rank == 6 || i == o.size - 1) { r += listOf(o[i]); i++ } else { r += if (art(o[i + 1].name).rank == 6) listOf(o[i]) else listOf(o[i], o[i + 1]); i += r.last().size } }; return r }
+@Composable fun CatRow(r: List<Tile>, m: Modifier, nav: Nav) = Row(m.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { r.forEach { BigCat(it, Modifier.weight(1f), r.size == 1) { nav.open(it.url) } } }
+@Composable private fun BigCat(c: Tile, m: Modifier, wide: Boolean, onClick: () -> Unit) {
+    val a = art(c.name); val sh = RoundedCornerShape(18.dp); val ink = Color(0xFF12211A); val deep = if (pal === Gold) Color(0xFF8A6A1E) else pal.accent
+    @Composable fun Pict(x: Modifier) { if (a.pic != null) Image(painterResource(a.pic), null, x, contentScale = ContentScale.Fit) else if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, x, contentScale = ContentScale.Fit) else Box(x, Alignment.Center) { if (c.emoji.isNotBlank()) T(c.emoji, size = 38) else Icon(a.icon, null, Modifier.size(46.dp), tint = Color(0xFFC79A3C)) } }
+    Box(m.height(if (wide) 82.dp else 122.dp).shadow(3.dp, sh).clip(sh).background(Brush.verticalGradient(listOf(Color(0xFFFCFBF8), Color(0xFFFAF7EF)))).border(1.dp, Color.White, sh).clickable(onClick = onClick)) {
+        if (wide) { Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.ChevronRight, null, Modifier.size(28.dp), tint = deep)
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { T(c.name, size = 17, w = FontWeight.ExtraBold, c = ink, max = 1); T(short(c.sub), size = 13, c = ink) }; Pict(Modifier.weight(1.35f).fillMaxHeight().padding(top = 3.dp)) } }
+        else { Pict(Modifier.align(Alignment.TopCenter).padding(top = 5.dp).height(72.dp).fillMaxWidth())
+            Icon(Icons.Filled.ChevronRight, null, Modifier.align(Alignment.BottomStart).padding(bottom = 12.dp).size(27.dp), tint = deep)
+            Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(36.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color(0xFFFDFCF9)), Alignment.Center) { Icon(a.icon, null, Modifier.size(23.dp), tint = deep) }
+            Column(Modifier.align(Alignment.BottomCenter).padding(start = 24.dp, end = 42.dp, bottom = 5.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { T(c.name, size = if (c.name.length > 15) 13 else 15, w = FontWeight.ExtraBold, c = ink, max = 1, align = TextAlign.Center); T(short(c.sub), size = 12, c = ink, max = 1) } }
     }
 }
 @Composable private fun HomeScreen(s: Screen, p: Page, nav: Nav) {
     val d = p.doc; val cats = remember(p) { Parse.categories(d) }; val countries = remember(p) { Parse.countries(d) }; val secs = remember(p) { Parse.sections(d) }; val ban = remember(p) { Parse.banners(d) }
     var pick by remember { mutableStateOf<List<AdCard>>(emptyList()) }; val top = remember(p) { Store.topCat() }
-    LaunchedEffect(p) { Hub.alive(p); top?.let { (id, _) -> runCatching { pick = Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc)).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
+    LaunchedEffect(p) { Store.flags(countries); Hub.alive(p); top?.let { (id, _) -> runCatching { pick = Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc)).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
     Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { HomeTop(nav) }
         val side = Modifier.padding(horizontal = 14.dp)
-        if (ban.isNotEmpty()) item { val ps = rememberPagerState { ban.size }; HorizontalPager(ps, contentPadding = PaddingValues(horizontal = 14.dp), pageSpacing = 8.dp) { i -> Pic(ban[i].first, Modifier.fillMaxWidth().aspectRatio(2.3f).clip(RoundedCornerShape(18.dp)).clickable { if (ban[i].second != "#") nav.open(ban[i].second) }) } }
+        item { val ps = rememberPagerState { ban.size + 1 }; HorizontalPager(ps, contentPadding = PaddingValues(horizontal = 10.dp), pageSpacing = 8.dp) { i -> val sh = RoundedCornerShape(20.dp); val m = Modifier.fillMaxWidth().aspectRatio(5.1f).shadow(4.dp, sh).clip(sh).border(2.dp, GoldLine, sh)
+            if (i == 0) Image(painterResource(R.drawable.st_banner), "مركبات بأفضل الأسعار، تصفح الآن", m.clickable { cats.firstOrNull { art(it.name).rank == 0 }?.let { nav.open(it.url) } ?: nav.tab(Nav.CATS) }, contentScale = ContentScale.Crop)
+            else Pic(ban[i - 1].first, m.clickable { if (ban[i - 1].second != "#") nav.open(ban[i - 1].second) }) } }
+        item { Column(side) { Head("الأقسام الرئيسية", "عرض الكل") { nav.tab(Nav.CATS) } } }
+        items(catRows(cats)) { r -> CatRow(r, Modifier.padding(horizontal = 10.dp), nav) }
         item { Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("إعلانات حولي", icon = Icons.Outlined.NearMe) { nav.open("index.php?p=near") }; Chip("المنشورات", icon = Icons.Outlined.Newspaper) { nav.open("index.php?p=feed") }; Chip("كوبونات", icon = Icons.Outlined.LocalOffer) { nav.open("index.php?p=deals") }
             Chip("الروم", icon = Icons.Outlined.Mic) { nav.open("room") }; Chip("الأخبار", icon = Icons.Outlined.Public) { nav.open("akhbar") } } }
-        item { Column(side) { Head("الأقسام", "الكل") { nav.tab(Nav.CATS) } } }
-        items(cats.chunked(3)) { r -> Row(side, horizontalArrangement = Arrangement.spacedBy(9.dp)) { r.forEach { c -> CatTile(c, Modifier.weight(1f)) { nav.open(c.url) } }; repeat(3 - r.size) { Spacer(Modifier.weight(1f)) } } }
         if (pick.isNotEmpty()) item { Column(side) { Head("مختارات لك" + (top?.second?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), "المزيد") { nav.open("index.php?p=search&cat=${top?.first}") }; CardStrip(pick, nav) } }
         secs.forEach { x -> item { Column(side) { Head(x.title.ifBlank { "إعلانات" }, "الكل") { nav.open("index.php?p=search") }; Spacer(Modifier.height(4.dp)); CardGrid(x.cards, nav) } } }
         if (secs.isEmpty()) item { EmptyBox("لا توجد إعلانات هنا بعد. كن أول من ينشر!", Icons.Outlined.Campaign, "أضف إعلانك") { nav.tab(Nav.POST) } }
         if (Store.recent.isNotEmpty()) item { Column(side) { Head("شاهدتها مؤخراً", "الكل") { nav.open("app:recent") }; CardStrip(Store.recent.take(8), nav) } }
         if (countries.isNotEmpty()) { item { Column(side) { Head("تصفّح حسب الدولة") } }; items(countries.chunked(2)) { r -> Row(side, horizontalArrangement = Arrangement.spacedBy(9.dp)) { r.forEach { c -> CountryTile(c, Modifier.weight(1f), nav) }; if (r.size == 1) Spacer(Modifier.weight(1f)) } } }
     } }
-}
-@Composable private fun CatTile(c: Tile, m: Modifier, onClick: () -> Unit) = Panel(m, onClick, 9.dp) {
-    Box(Modifier.fillMaxWidth().height(58.dp), Alignment.Center) { if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, Modifier.fillMaxHeight(), contentScale = ContentScale.Fit) else if (c.emoji.isNotBlank()) T(c.emoji, size = 30) else Icon(Icons.Outlined.Category, null, Modifier.size(34.dp), tint = pal.accent) }
-    T(c.name, Modifier.fillMaxWidth(), 14, FontWeight.Bold, max = 1, align = TextAlign.Center); T(c.sub, Modifier.fillMaxWidth(), 12, c = pal.muted, max = 1, align = TextAlign.Center)
 }
 @Composable private fun CountryTile(c: Tile, m: Modifier, nav: Nav) = Panel(m, { nav.open(c.url) }, 10.dp) { Row(verticalAlignment = Alignment.CenterVertically) {
     if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, Modifier.size(42.dp, 28.dp).clip(RoundedCornerShape(5.dp)), contentScale = ContentScale.Crop) else T(c.emoji.ifBlank { "🌍" }, size = 24)
@@ -124,7 +173,7 @@ object Hub {
     Column { TitleBar(title, nav) { BarIcon(Icons.Filled.AutoAwesome, "بحث ذكي") { nav.open("app:smart") } }
         Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (all != null) item { MainBtn("كل إعلانات $title", Modifier.fillMaxWidth(), Icons.Filled.ViewList) { nav.open(all) } }
-            if (root) items(l.chunked(3)) { r -> Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) { r.forEach { c -> CatTile(c, Modifier.weight(1f)) { nav.open(c.url) } }; repeat(3 - r.size) { Spacer(Modifier.weight(1f)) } } }
+            if (root) items(catRows(l)) { r -> CatRow(r, Modifier, nav) }
             else items(l) { c -> RowItem(Block.Row(c.url, listOf(c.name.trim('‹', ' ').replace(Regex("\\s\\d+$"), "")), Regex("\\d+").find(c.sub)?.value ?: Regex("\\d+(?=\\s*‹?$)").find(c.name)?.value ?: "", c.img, c.emoji), nav) }
             if (l.isEmpty()) item { EmptyBox("لا أقسام فرعية هنا") }
         } } }
@@ -158,12 +207,14 @@ object Hub {
     LaunchedEffect(Unit) { ix = Hub.index(); failed = ix == null }
     val u = remember(t, ix) { ix?.takeIf { t.isNotBlank() }?.let { Smart.understand(t, it) } }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == Activity.RESULT_OK) r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { t = it } }
+    fun speak() { runCatching { voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SY").putExtra(RecognizerIntent.EXTRA_PROMPT, "ماذا تريد؟")) }.onFailure { nav.say("البحث الصوتي غير متاح على هذا الجهاز", true) } }
+    var asked by rememberSaveable { mutableStateOf(false) }; LaunchedEffect(Unit) { if (s.url.contains("voice=1") && !asked) { asked = true; speak() } }
     fun go() { if (t.isBlank()) return; Store.addHistory(t.trim()); nav.open(if (u != null && ix != null) Hub.link(u, ix!!) else "index.php?p=search&q=" + Uri.encode(t.trim())) }
     Column { TitleBar("البحث الذكي", nav)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { OutlinedTextField(t, { t = it }, Modifier.fillMaxWidth(), placeholder = { T("اكتب أو قل ما تبحث عنه بكلامك العادي", size = 15, c = pal.muted) }, shape = RoundedCornerShape(18.dp), textStyle = TextStyle(fontFamily = Tajawal, fontSize = 17.sp, color = pal.ink), minLines = 2, maxLines = 4,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { go() }), leadingIcon = { Icon(Icons.Filled.AutoAwesome, null, tint = pal.gold) },
-                trailingIcon = { IconButton({ runCatching { voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SY").putExtra(RecognizerIntent.EXTRA_PROMPT, "ماذا تريد؟")) }.onFailure { nav.say("البحث الصوتي غير متاح على هذا الجهاز", true) } }) { Icon(Icons.Filled.Mic, "تحدث", tint = pal.accent) } },
+                trailingIcon = { IconButton({ speak() }) { Icon(Icons.Filled.Mic, "تحدث", tint = pal.accent) } },
                 colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = pal.card, unfocusedContainerColor = pal.card, focusedBorderColor = pal.accent, unfocusedBorderColor = pal.line, cursorColor = pal.accent)) }
             if (u != null) item { Panel(Modifier.fillMaxWidth()) { T("فهمت طلبك هكذا", size = 14, c = pal.muted); Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -343,7 +394,7 @@ object Draft {
     if (Store.alarms.isEmpty()) item { EmptyBox("ابحث عن أي شيء ثم اضغط الجرس 🔔 أعلى النتائج", Icons.Outlined.NotificationAdd, "ابحث الآن") { nav.open("app:smart") } } } }
 @Composable private fun RecentScreen(nav: Nav) = Column { TitleBar("شاهدتها مؤخراً", nav); LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { items(Store.recent.chunked(2)) { CardGrid(it, nav) }; if (Store.recent.isEmpty()) item { EmptyBox("لم تفتح أي إعلان بعد") } } }
 @Composable private fun SettingsScreen(nav: Nav) = Column { TitleBar("الإعدادات", nav); LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    item { Head("المظهر") }; item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chip("قرمزي", Store.theme == "crimson") { Store.setTheme2("crimson") }; Chip("أسود وذهبي", Store.theme == "gold") { Store.setTheme2("gold") } } }
+    item { Head("المظهر") }; item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chip("أخضر ملكي", Store.theme == "green") { Store.setTheme2("green") }; Chip("قرمزي", Store.theme == "crimson") { Store.setTheme2("crimson") }; Chip("أسود وذهبي", Store.theme == "gold") { Store.setTheme2("gold") } } }
     item { Head("الدولة واللغة") }; item { RowItem(Block.Row("index.php?p=country", listOf("الدولة", Store.country), "", null, "🌍"), nav) }
     item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chip("إعلانات بالعربية") { nav.open("index.php?p=lang&to=ar") }; Chip("Türkçe") { nav.open("index.php?p=lang&to=tr") } } }
     item { Head("ذكاء التطبيق") }; item { RowItem(Block.Row("app:alarms", listOf("تنبيهات البحث"), "", null, "🔔"), nav) }
