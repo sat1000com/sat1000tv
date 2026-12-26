@@ -1,0 +1,12 @@
+name: fb-test
+on: { push: { branches: [fb-screen] } }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          which kotlinc || (curl -sL https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip -o k.zip && unzip -q k.zip && echo "$PWD/kotlinc/bin" >> $GITHUB_PATH)
+      - run: |
+          kotlinc android/app/src/main/java/com/kazzaz/sat1000/Facebook.kt .github/FbTest.kt -include-runtime -d t.jar
+          java -jar t.jar https://www.facebook.com/cnn/videos/10155529876156509/ https://www.facebook.com/reel/1195289147628387 https://www.facebook.com/WatchESLOne/videos/359649331226507/ https://www.facebook.com/radiokicksfm/videos/3676516585958356/ "https://www.facebook.com/watch/?v=647537299265662"
