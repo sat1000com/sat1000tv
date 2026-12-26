@@ -1,4 +1,4 @@
-name: Build Kazzaz APK
+name: Build Baladna native app
 on: [push, workflow_dispatch]
 permissions: { contents: write }
 jobs:
@@ -13,14 +13,35 @@ jobs:
       - name: Restore signing key
         env: { KEYSTORE: "${{ secrets.KEYSTORE }}" }
         run: if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > android/app/release.jks; fi
-      - run: gradle assembleRelease
+      - name: Start local test server
+        run: PHP_CLI_SERVER_WORKERS=4 nohup php -S 0.0.0.0:8080 fixture/router.php > /tmp/php.log 2>&1 &
+      - name: Unit tests
+        run: gradle testDebugUnitTest || { python3 - <<'P'
+          import glob,re
+          for f in glob.glob('app/build/test-results/**/*.xml',recursive=True):
+              s=open(f).read()
+              for m in re.finditer(r'<testcase name="(\w+)"[^>]*>\s*<failure message="([^"]*)"[^>]*>([^<]*)',s): print('TESTFAIL',m[1],m[2][:300],[l.strip() for l in m[3].splitlines() if 'SiteTest.kt' in l][:2])
+          P
+          exit 1; }
+        working-directory: android
+      - run: gradle assembleRelease assembleDebug
         env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
         working-directory: android
-      - run: cp android/app/build/outputs/apk/release/*.apk Kazzaz.apk
-      - uses: actions/upload-artifact@v6
-        with: { name: Kazzaz-apk, path: Kazzaz.apk }
-      - name: Direct download release
+      - run: cp android/app/build/outputs/apk/release/*.apk Baladna.apk && ls -la Baladna.apk
+      - name: Run on emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 30, arch: x86_64, target: google_apis, profile: pixel_5, disable-animations: true, script: bash fixture/shots.sh }
+      - name: Save screenshots
+        if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete kazzaz-apk -y --cleanup-tag -R ${{ github.repository }} || true
-          gh release create kazzaz-apk Kazzaz.apk --prerelease --target ${{ github.sha }} -t "تطبيق بلدنا Kazzaz" -n "تطبيق موقع kazzaz.site" -R ${{ github.repository }}
+          mkdir -p shots; cd shots; git init -q; git checkout -q -b baladna-shots; git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A; git commit -q --allow-empty -m shots; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" baladna-shots
+      - name: Publish APK
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete baladna-native -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create baladna-native Baladna.apk --prerelease --target ${{ github.sha }} -t "بلدنا 2.0 — تطبيق أصلي" -n "تطبيق أندرويد أصلي لموقع kazzaz.site" -R ${{ github.repository }}

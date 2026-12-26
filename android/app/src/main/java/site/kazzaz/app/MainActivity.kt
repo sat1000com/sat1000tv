@@ -2,254 +2,180 @@ package site.kazzaz.app
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.*
-import android.content.*
-import android.content.pm.PackageManager
-import android.graphics.Color
-import android.graphics.Typeface
-import android.net.*
-import android.os.*
-import android.provider.MediaStore
-import android.view.*
-import android.webkit.*
-import android.widget.*
-import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
-import androidx.core.content.FileProvider
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import com.google.android.material.bottomnavigation.BottomNavigationView
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.json.JSONObject
-import java.io.File
-import java.net.URL
-import kotlin.concurrent.thread
+import java.io.IOException
 
-class MainActivity : AppCompatActivity() {
-    companion object { const val HOME = "https://kazzaz.site/"; const val CONFIG = "https://kazzaz.site/tatbiq/config.json" }
-    private lateinit var web: WebView
-    private lateinit var swipe: SwipeRefreshLayout
-    private lateinit var bar: ProgressBar
-    private lateinit var nav: BottomNavigationView
-    private lateinit var offline: LinearLayout
-    private lateinit var splash: FrameLayout
-    private var tabs = listOf(
-        "الرئيسية" to HOME, "الروم" to "${HOME}room", "الأخبار" to "${HOME}akhbar",
-        "الروابط" to "${HOME}123", "حسابي" to "${HOME}login.php")
-    private var green = Color.parseColor("#0B7A3E")
-    private var fileCb: ValueCallback<Array<Uri>>? = null
-    private var camUri: Uri? = null
-    private val prefs by lazy { getSharedPreferences("k", MODE_PRIVATE) }
+/** صفحة من الموقع محمّلة لشاشة أصلية */
+class Screen(url0: String, val id: Long) {
+    var url by mutableStateOf(url0); var page by mutableStateOf<Page?>(null, neverEqualPolicy()); var loading by mutableStateOf(false); var error by mutableStateOf<String?>(null); var busy by mutableStateOf(false)
+    val more = mutableStateListOf<AdCard>(); var next by mutableStateOf<String?>(null); var keep: Map<String, String> = emptyMap(); var photos: List<Uri> = emptyList()
+}
 
-    @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreate(s: Bundle?) {
-        super.onCreate(s)
-        val root = FrameLayout(this)
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-        col.addView(bar, LinearLayout.LayoutParams(-1, dp(3)))
-        swipe = SwipeRefreshLayout(this)
-        web = WebView(this)
-        swipe.addView(web, -1, -1)
-        val content = FrameLayout(this); content.addView(swipe, -1, -1)
-        offline = buildOffline(); content.addView(offline, -1, -1)
-        col.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        nav = BottomNavigationView(this).apply { setBackgroundColor(Color.WHITE); labelVisibilityMode = 1 }
-        col.addView(nav, -1, -2)
-        root.addView(col, -1, -1)
-        splash = buildSplash(); root.addView(splash, -1, -1)
-        setContentView(root)
+class Nav(val ctx: Context, val scope: CoroutineScope) {
+    val stack = mutableStateListOf<Screen>(); private var n = 0L
+    var check by mutableStateOf<String?>(null); private var retry: (() -> Unit)? = null
+    var toast by mutableStateOf<Pair<String, Boolean>?>(null)
+    val top get() = stack.last(); val canBack get() = stack.size > 1
+    fun new(u: String) = Screen(u, ++n)
+    private var home: Screen? = null
+    init { fresh() }
+    private fun fresh() { stack.clear(); new(HOME).let { home = it; stack += it } }
 
-        web.settings.apply {
-            javaScriptEnabled = true; domStorageEnabled = true; databaseEnabled = true
-            mediaPlaybackRequiresUserGesture = false; setSupportMultipleWindows(false)
-            allowFileAccess = false; loadWithOverviewMode = true; useWideViewPort = true
-            userAgentString = "$userAgentString KazzazApp/${BuildConfig.VERSION_NAME}"
-        }
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
-        web.webViewClient = Client()
-        web.webChromeClient = Chrome()
-        web.setDownloadListener { url, ua, cd, mime, _ -> download(url, ua, cd, mime) }
-        swipe.setColorSchemeColors(green)
-        swipe.setOnRefreshListener { web.reload() }
-        web.viewTreeObserver.addOnScrollChangedListener { swipe.isEnabled = web.scrollY == 0 }
-
-        loadCachedConfig(); buildTabs()
-        val start = intent?.data?.toString() ?: s?.let { null } ?: HOME
-        if (s != null) web.restoreState(s) else web.loadUrl(start)
-        fetchConfig()
-        if (Build.VERSION.SDK_INT >= 33) ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (web.canGoBack()) web.goBack() else { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
-            }
-        })
-    }
-
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.data?.let { web.loadUrl(it.toString()) } }
-    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); web.saveState(o) }
-    override fun onPause() { super.onPause(); CookieManager.getInstance().flush() }
-
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    private fun buildSplash() = FrameLayout(this).apply {
-        setBackgroundColor(green)
-        val t = TextView(context).apply {
-            text = "بلدنا\nللبيع والشراء"; textSize = 30f; setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-        }
-        addView(t, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        addView(TextView(context).apply { text = "kazzaz.site"; setTextColor(Color.parseColor("#F2B705")) },
-            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(40) })
-    }
-
-    private fun buildOffline() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(Color.WHITE); visibility = View.GONE
-        addView(TextView(context).apply { text = "📡"; textSize = 60f; gravity = Gravity.CENTER })
-        addView(TextView(context).apply { text = "لا يوجد اتصال بالإنترنت"; textSize = 20f; setTextColor(Color.DKGRAY); gravity = Gravity.CENTER })
-        addView(Button(context).apply {
-            text = "إعادة المحاولة"; setBackgroundColor(green); setTextColor(Color.WHITE)
-            setOnClickListener { this@MainActivity.offline.visibility = View.GONE; web.reload() }
-        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(20) })
-    }
-
-    private fun buildTabs() {
-        nav.menu.clear()
-        val icons = listOf(android.R.drawable.ic_menu_view, android.R.drawable.ic_btn_speak_now,
-            android.R.drawable.ic_menu_agenda, android.R.drawable.ic_menu_share, android.R.drawable.ic_menu_myplaces)
-        tabs.take(5).forEachIndexed { i, (n, _) -> nav.menu.add(0, i, i, n).setIcon(icons[i % icons.size]) }
-        val st = android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(green, Color.GRAY))
-        nav.itemIconTintList = st; nav.itemTextColor = st
-        nav.setOnItemSelectedListener { web.loadUrl(tabs[it.itemId].second); true }
-        nav.setOnItemReselectedListener { web.loadUrl(tabs[it.itemId].second) }
-    }
-
-    // ===== Remote config controlled from kazzaz.site/tatbiq/admin.php =====
-    private fun loadCachedConfig() { prefs.getString("cfg", null)?.let { runCatching { applyConfig(JSONObject(it), false) } } }
-    private fun fetchConfig() = thread {
-        runCatching {
-            val txt = URL(CONFIG + "?t=" + System.currentTimeMillis()).readText()
-            val j = JSONObject(txt)
-            prefs.edit().putString("cfg", txt).apply()
-            runOnUiThread { applyConfig(j, true) }
+    fun open(h: String) {
+        if (h.startsWith("app:")) { stack += new(h); return }
+        if (h.startsWith("tel:")) { act(Intent(Intent.ACTION_DIAL, Uri.parse(h))); return }
+        if (h.startsWith("mailto:")) { act(Intent(Intent.ACTION_SENDTO, Uri.parse(h))); return }
+        val u = Net.abs(h)
+        if (!Net.internal(u)) { external(u); return }
+        val p = Parse.page(u)
+        when {
+            p == "google" || p == "logout" -> say("هذه الخطوة غير متاحة هنا", true)
+            p in Parse.COUNTRY || Parse.param(u, "site") != null -> go(u, "تم تغيير الدولة")
+            p == "lang" -> go(u, null)
+            p == "theme" -> Store.setTheme2(Parse.param(u, "to") ?: "crimson")
+            p == "" && Parse.param(u, "q") == null -> tab(HOME)
+            p in setOf("messages", "account", "cats") && Parse.param(u, "id") == null -> { if (stack.any { it.url == "index.php?p=$p" } && p != "cats") tab("index.php?p=$p") else stack += new("index.php?p=$p") }
+            else -> stack += new(u)
         }
     }
-    private fun applyConfig(j: JSONObject, fresh: Boolean) {
-        j.optString("color").takeIf { it.startsWith("#") }?.let { runCatching { green = Color.parseColor(it); window.statusBarColor = green } }
-        j.optJSONArray("tabs")?.let { a ->
-            val l = (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optBoolean("on", true) }
-                .map { it.getString("title") to it.getString("url") }
-            if (l.isNotEmpty()) { tabs = l; buildTabs() }
-        }
-        if (!fresh) return
-        // notification / announcement
-        val n = j.optJSONObject("notice")
-        if (n != null && n.optString("id").isNotEmpty() && prefs.getString("notice", "") != n.optString("id")) {
-            prefs.edit().putString("notice", n.optString("id")).apply()
-            notify(n.optString("title", "بلدنا"), n.optString("text"), n.optString("url", HOME))
-            AlertDialog.Builder(this).setTitle(n.optString("title", "بلدنا")).setMessage(n.optString("text"))
-                .setPositiveButton("فتح") { _, _ -> n.optString("url").takeIf { it.isNotEmpty() }?.let { web.loadUrl(it) } }
-                .setNegativeButton("إغلاق", null).show()
-        }
-        // update check
-        val u = j.optJSONObject("update")
-        if (u != null && u.optInt("versionCode") > BuildConfig.VERSION_CODE) {
-            val b = AlertDialog.Builder(this).setTitle("تحديث جديد ${u.optString("versionName")}")
-                .setMessage(u.optString("changelog", "يتوفر إصدار جديد من التطبيق"))
-                .setPositiveButton("تحديث") { _, _ -> openExternal(u.optString("apk")) }
-            if (u.optBoolean("force")) b.setCancelable(false) else b.setNegativeButton("لاحقاً", null)
-            b.show()
-        }
-        if (j.optBoolean("maintenance")) AlertDialog.Builder(this).setMessage(j.optString("maintenanceText", "الموقع قيد الصيانة"))
-            .setCancelable(false).setPositiveButton("خروج") { _, _ -> finish() }.show()
+    private fun go(u: String, msg: String?) { scope.launch { try { Store.session(Net.get(u, false)); Net.clearPages(); fresh(); msg?.let { say(it) } } catch (e: HostCheck) { ask(u) { go(u, msg) } } catch (e: IOException) { say("لا يوجد اتصال بالإنترنت", true) } } }
+    fun tab(u: String) { val cur = stack.firstOrNull { it.url == u }; val h = home ?: new(HOME).also { home = it }; stack.clear(); stack += h; if (u != HOME) stack += cur ?: new(u) }
+    fun back(): Boolean { if (stack.size < 2) return false; stack.removeAt(stack.size - 1); return true }
+    fun replace(u: String) { stack[stack.size - 1] = new(u) }
+    fun say(s: String, err: Boolean = false) { toast = s to err }
+    fun ask(u: String, r: () -> Unit) { retry = r; check = u }
+    fun checked() { check = null; retry?.invoke(); retry = null }
+    private fun act(i: Intent) = runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { say("لا يوجد تطبيق يفتح هذا", true) }
+    fun external(u: String) { if (u.contains("wa.me") || u.contains("whatsapp") || u.startsWith("geo:")) act(Intent(Intent.ACTION_VIEW, Uri.parse(u))) else runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(ctx, Uri.parse(u)) }.onFailure { act(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
+    fun share(t: String, u: String) = act(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t + "\n" + Net.abs(u)), "مشاركة"))
+
+    fun load(s: Screen, silent: Boolean = false) { scope.launch {
+        if (s.loading) return@launch; s.loading = !silent; if (!silent) s.error = null
+        try { val p = Net.get(s.url); Store.session(p); arrive(s, p, false); if (p.offline && !silent) say("أنت بلا إنترنت — نعرض آخر نسخة محفوظة", true) }
+        catch (e: HostCheck) { if (!silent) { s.error = "تطلب الاستضافة تأكيداً سريعاً."; ask(e.url) { s.loading = false; load(s) } } } catch (e: IOException) { if (!silent) s.error = "تعذّر الاتصال بالموقع. تحقق من الإنترنت ثم أعد المحاولة." }
+        s.loading = false } }
+
+    /** وصول صفحة: إن حوّلنا الموقع إلى صفحة أخرى نفتح شاشتها الصحيحة */
+    private fun arrive(s: Screen, p: Page, posted: Boolean) {
+        val from = Parse.page(s.url); val to = Parse.page(p.url)
+        Parse.flash(p.doc)?.let { (t, e) -> if (posted || from != to) say(t, e) }
+        if (from == to || !Net.internal(p.url)) { s.more.clear(); s.next = Parse.nextPage(p.doc); if (posted || from == "chat") s.url = p.url; s.page = p; return }
+        val i = stack.indexOf(s); if (i < 0) return
+        when { to == "" -> tab(HOME).also { home?.page = p; Net.clearPages() }
+            s.url == ACCOUNT || s.url == MESSAGES -> { s.page = p }
+            else -> { val x = new(p.url); x.page = p; x.next = Parse.nextPage(p.doc); stack[i] = x } }
     }
+    fun send(s: Screen, f: FormSpec, pairs: List<Pair<String, String>>, files: List<Pair<String, Uri>> = emptyList(), done: () -> Unit = {}) { scope.launch {
+        if (s.busy) return@launch; s.busy = true
+        try {
+            val target = f.action.ifBlank { s.page?.url ?: s.url }
+            val q = if (pairs.any { it.first == "p" }) pairs else listOf("p" to Parse.page(target)) + pairs
+            val p = if (f.post) Net.post(target, pairs, files) else Net.get(target.substringBefore("?") + "?" + q.filter { it.second.isNotBlank() }.joinToString("&") { Uri.encode(it.first) + "=" + Uri.encode(it.second) })
+            val was = Store.logged; Store.session(p)
+            if (was != Store.logged) { Net.clearPages(); val pg = Parse.page(p.url); fresh()
+                if (pg !in setOf("", "login", "register") ) stack += new(p.url).also { it.page = p }; say(Parse.flash(p.doc)?.first ?: if (Store.logged) "أهلاً بك 👋" else "تم تسجيل الخروج") }
+            else arrive(s, p, true); done()
+        } catch (e: HostCheck) { ask(e.url) { send(s, f, pairs, files, done) } } catch (e: IOException) { say("لم يصل الطلب. تحقق من الإنترنت ثم أعد المحاولة.", true) }
+        s.busy = false } }
 
-    private fun notify(title: String, text: String, url: String) {
-        val nm = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("news", "إشعارات بلدنا", NotificationManager.IMPORTANCE_DEFAULT))
-        val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).setData(Uri.parse(url)), PendingIntent.FLAG_IMMUTABLE)
-        runCatching { nm.notify(1, NotificationCompat.Builder(this, "news").setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle(title).setContentText(text).setContentIntent(pi).setAutoCancel(true).build()) }
+    companion object { const val HOME = "index.php"; const val ACCOUNT = "index.php?p=account"; const val MESSAGES = "index.php?p=messages"; const val CATS = "index.php?p=cats"; const val POST = "index.php?p=post" }
+}
+
+class MainActivity : ComponentActivity() {
+    private var link by mutableStateOf<String?>(null)
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b); link = intent?.dataString?.takeIf { b == null } ?: intent?.getStringExtra("go")
+        if (Build.VERSION.SDK_INT >= 33 && !BuildConfig.DEBUG) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        window.setBackgroundDrawableResource(R.color.crimson)
+        setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { AppTheme { Root(link) { link = null } } } }
     }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); link = i.dataString ?: i.getStringExtra("go") }
+}
 
-    private fun openExternal(url: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-
-    private fun download(url: String, ua: String, cd: String, mime: String) {
-        runCatching {
-            val name = URLUtil.guessFileName(url, cd, mime)
-            val r = DownloadManager.Request(Uri.parse(url)).setMimeType(mime)
-                .addRequestHeader("cookie", CookieManager.getInstance().getCookie(url)).addRequestHeader("User-Agent", ua)
-                .setTitle(name).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
-            getSystemService(DownloadManager::class.java).enqueue(r)
-            Toast.makeText(this, "جاري التحميل: $name", Toast.LENGTH_SHORT).show()
-        }.onFailure { openExternal(url) }
+@Composable fun Root(link: String?, used: () -> Unit) {
+    val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val nav = remember { Nav(ctx, scope) }; val holder = rememberSaveableStateHolder()
+    var cfg by remember { mutableStateOf<JSONObject?>(null) }; var hideUpdate by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { runCatching { cfg = JSONObject(Net.raw("tatbiq/config.json")) } }
+    LaunchedEffect(link) { if (link != null) { nav.open(link); used() } }
+    LaunchedEffect(nav.toast) { if (nav.toast != null) { delay(3200); nav.toast = null } }
+    BackHandler(nav.canBack) { nav.back() }
+    val s = nav.top
+    LaunchedEffect(s.id) { if (s.page == null && !s.url.startsWith("app:")) nav.load(s) }
+    Column(Modifier.fillMaxSize().background(pal.bg)) {
+        Box(Modifier.weight(1f)) {
+            if (cfg?.optBoolean("maintenance") == true) EmptyBox(cfg?.optString("maintenanceText") ?: "", Icons.Filled.Build)
+            else holder.SaveableStateProvider(s.id) { ScreenView(s, nav) }
+            nav.toast?.let { (t, e) -> Box(Modifier.align(Alignment.BottomCenter).padding(16.dp).clip(CircleShape).background(if (e) Color(0xFFB3261E) else Color(0xFF1E7A46)).clickable { nav.toast = null }.padding(horizontal = 20.dp, vertical = 11.dp)) { T(t, c = Color.White, w = FontWeight.Medium) } }
+        }
+        if (Parse.page(s.url) != "chat") BottomBar(nav)
     }
+    nav.check?.let { HostCheckDialog(it, nav) }
+    cfg?.optJSONObject("update")?.let { u -> if (u.optInt("versionCode") > BuildConfig.VERSION_CODE && u.optString("apk").startsWith("https://") && !hideUpdate) AlertDialog({ if (!u.optBoolean("force")) hideUpdate = true }, containerColor = pal.card,
+        title = { T("تحديث جديد ${u.optString("versionName")}", size = 18, w = FontWeight.Bold) }, text = { T(u.optString("changelog").ifBlank { "تتوفر نسخة أحدث من التطبيق." }) },
+        confirmButton = { TextButton({ nav.external(u.optString("apk")) }) { T("تحديث الآن", c = pal.accent, w = FontWeight.Bold) } }, dismissButton = { if (!u.optBoolean("force")) TextButton({ hideUpdate = true }) { T("لاحقاً", c = pal.muted) } }) }
+}
 
-    inner class Client : WebViewClient() {
-        override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
-            val u = r.url; val h = u.host ?: ""
-            if (u.scheme == "https" || u.scheme == "http") {
-                if (h.endsWith("kazzaz.site") || h.contains("google.com") || h.contains("gstatic")) return false
-                openExternal(u.toString()); return true
-            }
-            if (u.scheme == "intent") { runCatching { startActivity(Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME)) }; return true }
-            openExternal(u.toString()); return true   // tel:, whatsapp:, mailto:, sms:
-        }
-        override fun onPageFinished(v: WebView, url: String) {
-            swipe.isRefreshing = false; splash.visibility = View.GONE
-            tabs.indexOfFirst { url.trimEnd('/') == it.second.trimEnd('/') }.takeIf { it >= 0 }?.let { nav.menu.getItem(it).isChecked = true }
-        }
-        override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
-            if (r.isForMainFrame) { offline.visibility = View.VISIBLE; splash.visibility = View.GONE; swipe.isRefreshing = false }
-        }
+@Composable private fun BottomBar(nav: Nav) {
+    val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME
+    @Composable fun RowScope.Item(i: ImageVector, on: ImageVector, t: String, sel: Boolean, badge: Int = 0, click: () -> Unit) = Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = click), Arrangement.Center, Alignment.CenterHorizontally) {
+        val c = if (sel) pal.onBrand else pal.onBrand.copy(alpha = .65f)
+        BadgedBox({ if (badge > 0) Badge { Text("$badge") } }) { Icon(if (sel) on else i, t, tint = c) }; T(t, size = 12, w = if (sel) FontWeight.Bold else FontWeight.Normal, c = c, max = 1)
     }
-
-    inner class Chrome : WebChromeClient() {
-        private var full: View? = null
-        override fun onProgressChanged(v: WebView, p: Int) { bar.progress = p; bar.visibility = if (p < 100) View.VISIBLE else View.GONE }
-        override fun onPermissionRequest(r: PermissionRequest) {
-            val need = mutableListOf<String>()
-            if (r.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) need += Manifest.permission.RECORD_AUDIO
-            if (r.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) need += Manifest.permission.CAMERA
-            val missing = need.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-            if (missing.isNotEmpty()) ActivityCompat.requestPermissions(this@MainActivity, missing.toTypedArray(), 2)
-            runOnUiThread { r.grant(r.resources) }
-        }
-        override fun onGeolocationPermissionsShowPrompt(o: String, cb: GeolocationPermissions.Callback) {
-            ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 3); cb.invoke(o, true, false)
-        }
-        override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
-            fileCb?.onReceiveValue(null); fileCb = cb
-            val pick = p.createIntent().apply { putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE) }
-            val extras = mutableListOf<Intent>()
-            runCatching {
-                val f = File.createTempFile("cam", ".jpg", cacheDir)
-                camUri = FileProvider.getUriForFile(this@MainActivity, "site.kazzaz.app.files", f)
-                extras += Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, camUri).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            }
-            val chooser = Intent.createChooser(pick, "اختر ملف").putExtra(Intent.EXTRA_INITIAL_INTENTS, extras.toTypedArray())
-            return runCatching { startActivityForResult(chooser, 9); true }.getOrElse { fileCb = null; false }
-        }
-        override fun onShowCustomView(view: View, cb: CustomViewCallback) {
-            full = view; (window.decorView as FrameLayout).addView(view, -1, -1)
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        }
-        override fun onHideCustomView() { full?.let { (window.decorView as FrameLayout).removeView(it) }; full = null; window.decorView.systemUiVisibility = 0 }
+    Row(Modifier.fillMaxWidth().brandBg().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Item(Icons.Outlined.Home, Icons.Filled.Home, "الرئيسية", !nav.canBack) { nav.tab(Nav.HOME) }
+        Item(Icons.Outlined.GridView, Icons.Filled.GridView, "الأقسام", u == Nav.CATS) { nav.tab(Nav.CATS) }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0xFFE2BD63)).clickable { nav.tab(Nav.POST) }, Alignment.Center) { Icon(Icons.Filled.Add, "أضف إعلان", Modifier.size(30.dp), tint = Color(0xFF2A0304)) } }
+        Item(Icons.Outlined.ChatBubbleOutline, Icons.Filled.ChatBubble, "المحادثات", u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
+        Item(Icons.Outlined.Person, Icons.Filled.Person, if (Store.logged) "حسابي" else "دخول", u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) }
     }
+}
 
-    @Deprecated("") override fun onActivityResult(rc: Int, res: Int, d: Intent?) {
-        super.onActivityResult(rc, res, d)
-        if (rc != 9) return
-        var out: Array<Uri>? = null
-        if (res == RESULT_OK) {
-            out = when {
-                d?.clipData != null -> Array(d.clipData!!.itemCount) { d.clipData!!.getItemAt(it).uri }
-                d?.data != null -> arrayOf(d.data!!)
-                camUri != null -> arrayOf(camUri!!)
-                else -> null
-            }
-        }
-        fileCb?.onReceiveValue(out); fileCb = null
+/** تطلب الاستضافة أحياناً التأكد أن الزائر إنسان: يظهر الفحص كما هو، ثم يكمل التطبيق */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable private fun HostCheckDialog(url: String, nav: Nav) = Dialog({ nav.check = null }, DialogProperties(usePlatformDefaultWidth = false)) {
+    Column(Modifier.fillMaxWidth(.94f).fillMaxHeight(.75f).background(pal.card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        T("تأكيد سريع من الاستضافة", size = 18, w = FontWeight.Bold); T("إذا ظهر لك طلب تأكيد أكمله، وسيتابع التطبيق وحده.", c = pal.muted, size = 14)
+        AndroidView({ c -> WebView(c).apply { settings.javaScriptEnabled = true; settings.domStorageEnabled = true; settings.userAgentString = Net.ua
+            webViewClient = object : WebViewClient() { override fun onPageFinished(v: WebView, u: String) { v.evaluateJavascript("(function(){var h=document.documentElement.innerHTML;return h.indexOf('wsidchk')<0&&h.indexOf('being verified')<0&&!!document.querySelector('main')})()") { if (it == "true") { Net.takeCookies(Net.BASE); nav.checked() } } } }
+            loadUrl(url) } }, Modifier.weight(1f).fillMaxWidth())
+        MainBtn("متابعة", Modifier.fillMaxWidth(), ghost = true) { Net.takeCookies(Net.BASE); nav.checked() }
     }
 }

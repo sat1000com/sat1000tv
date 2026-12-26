@@ -5,7 +5,8 @@ android {
     defaultConfig {
         applicationId = "site.kazzaz.app"
         minSdk = 23; targetSdk = 34
-        versionCode = 1; versionName = "1.0"
+        versionCode = 20; versionName = "2.0"
+        resourceConfigurations += listOf("ar", "tr", "en")
     }
     val ks = file("release.jks")
     signingConfigs {
@@ -14,14 +15,45 @@ android {
             keyAlias = "sat1000"; keyPassword = System.getenv("KEY_PASS")
         }
     }
-    buildTypes { release { isMinifyEnabled = false; signingConfig = if (ks.exists()) signingConfigs.getByName("rel") else signingConfigs.getByName("debug") } }
+    buildTypes {
+        release {
+            isMinifyEnabled = true; isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("String", "BASE", "\"https://kazzaz.site/\"")
+            signingConfig = if (ks.exists()) signingConfigs.getByName("rel") else signingConfigs.getByName("debug")
+        }
+        // نسخة الاختبار تتصل بخادم تجريبي داخل بيئة البناء، لا بالموقع الحقيقي
+        debug { applicationIdSuffix = ".test"; buildConfigField("String", "BASE", "\"http://10.0.2.2:8080/\"") }
+    }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
-    buildFeatures { buildConfig = true }
+    kotlinOptions {
+        jvmTarget = "17"
+        freeCompilerArgs += listOf(
+            "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
+            "-opt-in=androidx.compose.material.ExperimentalMaterialApi",
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
+            "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi")
+    }
+    buildFeatures { buildConfig = true; compose = true }
+    composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
+    lint { checkReleaseBuilds = false; abortOnError = false }
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 dependencies {
-    implementation("androidx.appcompat:appcompat:1.7.0")
+    val bom = platform("androidx.compose:compose-bom:2024.06.00")
+    implementation(bom)
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material:material")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
-    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.browser:browser:1.8.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.jsoup:jsoup:1.17.2")
+    implementation("io.coil-kt:coil-compose:2.6.0")
+    implementation("io.coil-kt:coil-svg:2.6.0")
+    testImplementation("junit:junit:4.13.2")
 }

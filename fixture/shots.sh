@@ -1,0 +1,24 @@
+set -x; P=site.kazzaz.app.test; A=$P/site.kazzaz.app.MainActivity; mkdir -p shots
+adb install -r android/app/build/outputs/apk/debug/*.apk; adb logcat -c
+shot(){ sleep "${2:-4}"; adb exec-out screencap -p > shots/$1.png; }
+go(){ adb shell "am start -n $A --es go '$1'"; }
+tapt(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null; python3 - "$1" "${2:-0}" <<'P'
+import re,sys,subprocess
+s=open('/tmp/u.xml',encoding='utf8').read(); l=[m for m in re.finditer(r'<node [^>]*>',s) if 'text="'+sys.argv[1] in m[0] or 'content-desc="'+sys.argv[1] in m[0]]
+if not l: print('NOTFOUND',sys.argv[1]); sys.exit()
+b=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',l[int(sys.argv[2])][0])[1]))); subprocess.run(['adb','shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2)])
+P
+}
+adb shell am start -n $A; shot 01-home 12
+adb shell input swipe 500 1700 500 500 300; shot 02-home2 2
+go "app:smart?t=%D8%B4%D9%82%D8%A9%20%D9%84%D9%84%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D9%81%D9%8A%20%D8%A5%D8%B3%D8%B7%D9%86%D8%A8%D9%88%D9%84%20%D8%A3%D9%82%D9%84%20%D9%85%D9%86%2020%20%D8%A3%D9%84%D9%81"; shot 03-smart
+tapt "ابحث"; shot 04-search; tapt "تصفية"; shot 05-filter 3; adb shell input keyevent 4
+go "index.php?p=ad&id=3"; shot 06-ad; adb shell input swipe 500 1700 500 400 300; shot 07-ad2 2
+tapt "حسابي"; tapt "دخول"; shot 08-login
+tapt "البريد"; sleep 1; adb shell input text a@b.co; adb shell input keyevent 61; adb shell input text test1234; adb shell input keyevent 4; sleep 1; shot 09-login2 1; tapt "دخول" 0; sleep 1
+adb shell uiautomator dump /sdcard/u.xml; shot 10-after 3
+go "index.php?p=account"; shot 11-account; go "index.php?p=messages"; shot 12-messages; go "index.php?p=chat&id=1"; shot 13-chat
+tapt "ما آخر سعر"; go "index.php?p=post&cat=3"; shot 14-post; adb shell input swipe 500 1700 500 500 300; shot 15-post2 2
+go "index.php?p=feed"; shot 16-feed; go "index.php?p=cats&id=1"; shot 17-cats; go "index.php?p=page"; shot 18-page
+go "index.php?p=theme&to=gold"; sleep 1; go "index.php"; shot 19-gold
+adb logcat -d -b crash > shots/crash.txt; adb logcat -d | grep -iE "AndroidRuntime|FATAL" | tail -40 >> shots/crash.txt; cat shots/crash.txt; tail -30 /tmp/php.log

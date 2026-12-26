@@ -1,10 +1,9 @@
 <resources>
-    <color name="green">#0B7A3E</color>
-    <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/green</item>
-        <item name="colorPrimaryVariant">#075C2E</item>
-        <item name="colorSecondary">#F2B705</item>
-        <item name="android:statusBarColor">@color/green</item>
-        <item name="android:windowBackground">@color/green</item>
+    <color name="crimson">#5A0408</color>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#2A0304</item>
+        <item name="android:navigationBarColor">#2A0304</item>
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

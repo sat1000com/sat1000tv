@@ -1,0 +1,65 @@
+package site.kazzaz.app
+
+import android.app.Application
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.decode.SvgDecoder
+import org.json.JSONArray
+import org.json.JSONObject
+
+class App : Application(), ImageLoaderFactory {
+    override fun onCreate() { super.onCreate(); Net.init(this); Store.init(this); Watcher.start(this) }
+    override fun newImageLoader() = ImageLoader.Builder(this).okHttpClient { Net.client }.components { add(SvgDecoder.Factory()) }.crossfade(true).build()
+}
+
+data class Alarm(val name: String, val url: String, val seen: Int)
+
+object Store {
+    lateinit var sp: SharedPreferences; private set
+    val recent = mutableStateListOf<AdCard>(); val alarms = mutableStateListOf<Alarm>(); val history = mutableStateListOf<String>()
+    var theme by mutableStateOf("crimson"); private set
+    var logged by mutableStateOf(false); private set
+    var unread by mutableStateOf(0)
+    var country by mutableStateOf("")
+
+    fun init(c: Context) {
+        if (::sp.isInitialized) return
+        sp = c.getSharedPreferences("app", 0); theme = sp.getString("theme", "crimson")!!; logged = sp.getBoolean("logged", false)
+        country = sp.getString("country", "")!!
+        arr("recent").forEach { recent += AdCard(it.getInt("id"), it.optString("t"), it.optString("p"), it.optString("s"), it.optString("c"), it.optString("d"), it.optString("i").ifEmpty { null }) }
+        arr("alarms").forEach { alarms += Alarm(it.optString("n"), it.optString("u"), it.optInt("s")) }
+        arr("history").forEach { history += it.optString("q") }
+    }
+    private fun arr(k: String): List<JSONObject> = runCatching { val a = JSONArray(sp.getString(k, "[]")); (0 until a.length()).map { a.getJSONObject(it) } }.getOrDefault(emptyList())
+    private fun save(k: String, l: List<JSONObject>) = sp.edit().putString(k, JSONArray(l).toString()).apply()
+
+    fun setTheme2(t: String) { theme = t; sp.edit().putString("theme", t).apply() }
+    fun session(p: Page) {
+        if (p.offline) return
+        Parse.loggedIn(p.doc)?.let { if (it != logged) { logged = it; sp.edit().putBoolean("logged", it).apply() } }
+        unread = if (logged) Parse.unread(p.doc) else 0
+        Parse.country(p.doc).takeIf { it.isNotBlank() && it.length < 40 }?.let { if (it != country) { country = it; sp.edit().putString("country", it).apply() } }
+    }
+    fun seen(a: AdCard, trail: List<Link>) {
+        recent.removeAll { it.id == a.id }; recent.add(0, a); while (recent.size > 20) recent.removeAt(recent.size - 1)
+        save("recent", recent.map { JSONObject().put("id", it.id).put("t", it.title).put("p", it.price).put("s", it.spec).put("c", it.city).put("d", it.date).put("i", it.img ?: "") })
+        trail.lastOrNull { Parse.param(it.url, "cat") != null }?.let { l ->
+            val o = JSONObject(sp.getString("likes", "{}")!!); val k = Parse.param(l.url, "cat")!!
+            val e = sp.edit().putString("likes", o.put(k, o.optInt(k) + 1).toString()); e.putString("catname_$k", l.label).apply()
+        }
+    }
+    /** القسم الأكثر اهتماماً حسب ما يتصفحه المستخدم (يبقى داخل الجهاز) */
+    fun topCat(): Pair<String, String>? { val o = JSONObject(sp.getString("likes", "{}")!!); val k = o.keys().asSequence().maxByOrNull { o.optInt(it) } ?: return null; return k to (sp.getString("catname_$k", "") ?: "") }
+    fun addHistory(q: String) { history.remove(q); history.add(0, q); while (history.size > 10) history.removeAt(history.size - 1); save("history", history.map { JSONObject().put("q", it) }) }
+    fun clearHistory() { history.clear(); save("history", emptyList()) }
+    fun setAlarm(a: Alarm) { alarms.removeAll { it.url == a.url }; alarms.add(0, a); saveAlarms() }
+    fun delAlarm(a: Alarm) { alarms.removeAll { it.url == a.url }; saveAlarms() }
+    private fun saveAlarms() = save("alarms", alarms.map { JSONObject().put("n", it.name).put("u", it.url).put("s", it.seen) })
+    fun forgetMe() { recent.clear(); clearHistory(); sp.edit().remove("likes").remove("recent").apply() }
+}

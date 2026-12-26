@@ -1,0 +1,54 @@
+package site.kazzaz.app
+
+import org.jsoup.Connection
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import org.junit.Assert.*
+import org.junit.Test
+
+class SiteTest {
+    private val b = "http://127.0.0.1:8080/index.php"; private val ck = HashMap<String, String>()
+    private fun c(q: String): Connection = Jsoup.connect("$b$q").cookies(ck)
+    private fun get(q: String): Document { val r = c(q).execute(); ck.putAll(r.cookies()); return r.parse() }
+    private fun login() { get("?p=login"); val r = c("?p=login").data("_csrf", "tok", "email", "a@b.c", "password", "test1234").method(Connection.Method.POST).execute(); ck.putAll(r.cookies()) }
+    private val ix by lazy { Smart.index(Parse.main(get("?p=search")).select("form").map { Parse.form(it) }.first { it.fields.any { f -> f.name == "cat" } }) }
+
+    @Test fun home() { val d = get("")
+        assertEquals(listOf("تركيا", "سوريا"), Parse.countries(d).map { it.name }); assertEquals("81 ولاية · 7 إعلان", Parse.countries(d)[0].sub)
+        assertEquals("مركبات", Parse.categories(d)[0].name); assertEquals("3 إعلان", Parse.categories(d)[0].sub); assertEquals("🚗", Parse.categories(d)[0].emoji)
+        val s = Parse.sections(d); assertEquals(1, s.size); assertEquals("أحدث الإعلانات", s[0].title); val a = s[0].cards
+        assertEquals(5, a.size); assertEquals("هيونداي توسان 2019 فل كامل", a[0].title); assertEquals("920,000 ₺", a[0].price); assertEquals("تركيا بورصة", a[0].city); assertEquals("2026-11-07", a[0].date); assertEquals("img/3.svg", a[0].img); assertNull(a[4].img)
+        assertEquals(false, Parse.loggedIn(d)); assertEquals("🌍 كل الدول", Parse.country(d)) }
+    @Test fun ad() { val a = Parse.ad(get("?p=ad&id=3"))!!
+        assertEquals("هيونداي توسان 2019 فل كامل", a.title); assertEquals(2, a.images.size); assertEquals("سنة الصنع" to "2019", a.specs[0]); assertEquals(listOf("فتحة سقف", "كاميرا خلفية"), a.feats[0].second)
+        assertTrue(a.desc, a.desc.startsWith("السيارة بحالة ممتازة وفحص كامل.\n")); assertEquals("زكريا", a.seller); assertTrue(a.sellerInfo.contains("1 إعلان")); assertEquals("tel:+905551112233", a.tel); assertNotNull(a.wa); assertEquals(40.21, a.lat!!, .001)
+        assertEquals("نيلوفر — بورصة", a.place); assertEquals(3, a.similar.size); assertNotNull(a.report); assertNull(a.favForm); assertEquals("هيونداي", a.trail.last().label)
+        assertEquals(-1, Smart.priceHint(a.price, a.similar.map { it.price })!!.second) }
+    @Test fun pager() { assertEquals("index.php?page=2&p=search", Parse.nextPage(get("?p=search"))) }
+    @Test fun catsList() { val l = Parse.categories(get("?p=cats&id=1")); assertEquals(1, l.size); assertTrue(l[0].name, l[0].name.contains("سيارات كورية")) }
+    @Test fun member() { login(); val d = get(""); assertEquals(true, Parse.loggedIn(d)); assertEquals(2, Parse.unread(d))
+        val m = Parse.convos(get("?p=messages")); assertEquals("زكريا", m[0].name); assertEquals("هيونداي توسان 2019", m[0].ad); assertEquals("أهلاً، نعم ما زالت موجودة", m[0].last); assertEquals(2, m[0].unread)
+        val c = Parse.bubbles(get("?p=chat&id=1")); assertTrue(c[0].mine); assertFalse(c[1].mine); assertTrue(Smart.scam(c[1].text)); assertFalse(Smart.scam(c[0].text))
+        val f = Parse.form(Parse.main(get("?p=post&cat=3")).selectFirst("form")!!); assertEquals(listOf("القسم", "القسم الفرعي (مركبات)", "القسم الفرعي (سيارات كورية)"), f.fields.take(3).map { it.label }); assertEquals("3", f.fields[2].value)
+        assertTrue(f.hidden.contains("category_id" to "3")); assertEquals("الكماليات", f.fields.first { it.name == "attr[opt][]" }.label); assertEquals(8, f.fields.first { it.type == "file" }.max)
+        val b = Parse.blocks(Parse.main(get("?p=account"))); val u = b[0] as Block.User; assertEquals("أبو محمد", u.name); assertTrue(b.any { it is Block.Row && it.lines == listOf("إعلاناتي") && it.badge == "2" && it.emoji == "📰" }); assertTrue(b.any { it is Block.Form && it.form.submits[0].danger }) }
+    @Test fun register() { val f = Parse.blocks(Parse.main(get("?p=register"))).let { it.first { x -> x is Block.Box } as Block.Box }.blocks.filterIsInstance<Block.Form>()[0].form
+        assertTrue(f.hidden.contains("website" to "")); assertEquals(listOf("الاسم", "بلدك", "كلمة المرور"), f.fields.take(3).map { it.label }); assertEquals("check", f.fields[3].type); assertTrue(f.fields[3].label.startsWith("أوافق على")) }
+    @Test fun feed() { val p = Parse.blocks(Parse.main(get("?p=feed"))).filterIsInstance<Block.Post>()[0].post; assertEquals(12, p.likes); assertEquals(4, p.comments); assertEquals("img/6.svg", p.img); assertTrue(p.body.contains("\n")) }
+    @Test fun page() { val b = Parse.blocks(Parse.main(get("?p=page"))); assertEquals("من نحن", (b[0] as Block.Head).text); assertEquals("• انشر مجاناً", ((b[1] as Block.Box).blocks[1] as Block.Txt).text) }
+
+    @Test fun smart() {
+        fun u(s: String) = Smart.understand(s, ix)
+        u("شقة للإيجار في إسطنبول أقل من 20 ألف").let { assertEquals("63", it.cat?.id); assertEquals("إسطنبول", it.city); assertEquals(20000L, it.max); assertEquals("", it.q) }
+        u("بدي سيارة هيونداي من 500 ألف إلى مليون").let { assertEquals("3", it.cat?.id); assertEquals(500000L, it.min) }
+        u("شقة للبيع باسطنبول بين 2 و 5 مليون").let { assertEquals("58", it.cat?.id); assertEquals(2000000L, it.min); assertEquals(5000000L, it.max); assertEquals("إسطنبول", it.city) }
+        u("أرخص غسالة في مرسين").let { assertEquals("93", it.cat?.id); assertEquals("مرسين", it.city); assertEquals("cheap", it.sort?.first) }
+        u("وظيفة في دبي").let { assertEquals("134", it.cat?.id); assertEquals("دبي", it.city) }
+        u("آيفون 15 برو ماكس بغازي عنتاب").let { assertEquals("73", it.cat?.id); assertEquals("غازي عنتاب", it.city); assertEquals("15 برو ماكس", it.q) }
+        u("iphone 15 pro max").let { assertEquals("74", it.cat?.id) }
+        u("شقة بأنقرة ٣٠٠٠٠ ليرة او اقل من ٤٠٠٠٠").let { assertEquals("أنقرة", it.city); assertEquals(40000L, it.max) }
+        u("طاولة خشب").let { assertNull(it.city); assertTrue(it.q.contains("خشب")) }
+    }
+    @Test fun draft() { val d = Smart.draft("هيونداي توسان 2019 فل كامل 🔥\nالسعر 920.000 ليرة\nالمكان بورصة\nللتواصل 0555 111 22 33", ix)
+        assertEquals("920000", d.price); assertEquals("0555 111 22 33", d.phone); assertEquals("بورصة", d.city); assertEquals("3", d.cat?.id); assertTrue(d.title.startsWith("هيونداي توسان 2019")) }
+}

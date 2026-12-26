@@ -1,0 +1,112 @@
+package site.kazzaz.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.net.Uri
+import android.webkit.CookieManager
+import android.webkit.WebSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.*
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+
+class HostCheck(val url: String) : IOException("host check")
+class Page(val url: String, val doc: Document, val offline: Boolean = false)
+
+object Net {
+    const val BASE = BuildConfig.BASE
+    private lateinit var ctx: Context
+    lateinit var client: OkHttpClient; private set
+    lateinit var ua: String; private set
+    private lateinit var jar: Jar
+
+    /** ملفات الجلسة محفوظة داخل التطبيق ليبقى العضو مسجَّلاً */
+    class Jar(ctx: Context) : CookieJar {
+        private val sp = ctx.getSharedPreferences("cookies", 0)
+        private val map = LinkedHashMap<String, Cookie>()
+        init { sp.all.values.forEach { v -> Cookie.parse(BASE.toHttpUrl(), v.toString())?.let { map[it.name] = it } } }
+        @Synchronized override fun loadForRequest(url: HttpUrl): List<Cookie> =
+            if (url.host != BASE.toHttpUrl().host) emptyList() else map.values.filter { !it.persistent || it.expiresAt > System.currentTimeMillis() }
+        @Synchronized override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+            if (url.host != BASE.toHttpUrl().host) return
+            cookies.forEach { if (it.persistent && it.expiresAt < System.currentTimeMillis()) map.remove(it.name) else map[it.name] = it }; save()
+        }
+        @Synchronized fun put(name: String, value: String) { Cookie.parse(BASE.toHttpUrl(), "$name=$value; path=/")?.let { map[name] = it }; save() }
+        @Synchronized fun clear() { map.clear(); save() }
+        private fun save() { val e = sp.edit().clear(); map.values.forEach { e.putString(it.name, it.toString()) }; e.apply() }
+    }
+
+    fun init(c: Context) {
+        if (::ctx.isInitialized) return
+        ctx = c.applicationContext; jar = Jar(ctx)
+        ua = runCatching { WebSettings.getDefaultUserAgent(ctx) }.getOrDefault("Mozilla/5.0 (Linux; Android) Mobile") + " BaladnaApp/" + BuildConfig.VERSION_NAME
+        client = OkHttpClient.Builder().cookieJar(jar).connectTimeout(20, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).writeTimeout(90, TimeUnit.SECONDS)
+            .addInterceptor { ch -> ch.proceed(ch.request().newBuilder().header("User-Agent", ua).header("Accept-Language", "ar,tr;q=0.8,en;q=0.5").build()) }.build()
+    }
+    fun abs(h: String): String = when { h.startsWith("http") -> h; h.startsWith("//") -> "https:$h"; h.startsWith("?") -> BASE + "index.php" + h; h.startsWith("tel:") || h.startsWith("mailto:") -> h; else -> BASE + h.removePrefix("./").removePrefix("/") }
+    fun internal(h: String): Boolean = runCatching { val u = abs(h).toHttpUrl(); u.host.removePrefix("www.") == BASE.toHttpUrl().host && u.encodedPath in setOf("/", "/index.php", "") }.getOrDefault(false)
+
+    private fun cacheFile(u: String) = File(ctx.cacheDir, "pages").apply { mkdirs() }.let { File(it, MessageDigest.getInstance("MD5").digest(u.toByteArray()).joinToString("") { b -> "%02x".format(b) }) }
+    fun clearPages() { File(ctx.cacheDir, "pages").deleteRecursively() }
+    fun forget() { jar.clear(); clearPages() }
+    /** بعد فحص الاستضافة الذي يُجريه المستخدم بنفسه على الشاشة */
+    fun takeCookies(url: String) { CookieManager.getInstance().getCookie(url)?.split(";")?.forEach { val i = it.indexOf('='); if (i > 0) jar.put(it.substring(0, i).trim(), it.substring(i + 1).trim()) } }
+
+    private fun checked(url: String, body: String) { if (body.length < 60_000 && (body.contains("wsidchk") || body.contains("being verified"))) throw HostCheck(url) }
+
+    suspend fun get(href: String, cache: Boolean = true): Page = withContext(Dispatchers.IO) {
+        val url = abs(href); val f = cacheFile(url)
+        try {
+            client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                val s = r.body?.string().orEmpty(); checked(url, s)
+                if (r.code >= 500) throw IOException("HTTP ${r.code}")
+                if (cache && r.isSuccessful) runCatching { f.writeText(s) }
+                Page(r.request.url.toString(), Jsoup.parse(s, BASE))
+            }
+        } catch (e: HostCheck) { throw e } catch (e: IOException) {
+            if (cache && f.exists()) Page(url, Jsoup.parse(f.readText(), BASE), true) else throw e
+        }
+    }
+    suspend fun raw(url: String): String = withContext(Dispatchers.IO) { client.newCall(Request.Builder().url(abs(url)).build()).execute().use { it.body?.string().orEmpty() } }
+
+    suspend fun post(href: String, fields: List<Pair<String, String>>, files: List<Pair<String, Uri>> = emptyList()): Page = withContext(Dispatchers.IO) {
+        val url = abs(href)
+        val body: RequestBody = if (files.isEmpty()) FormBody.Builder().apply { fields.forEach { add(it.first, it.second) } }.build()
+        else MultipartBody.Builder().setType(MultipartBody.FORM).apply {
+            fields.forEach { addFormDataPart(it.first, it.second) }
+            files.forEachIndexed { i, (n, u) -> jpeg(u)?.let { addFormDataPart(n, "photo$i.jpg", it.toRequestBody("image/jpeg".toMediaType())) } }
+        }.build()
+        client.newCall(Request.Builder().url(url).header("Referer", url).header("Origin", BASE.trimEnd('/')).post(body).build()).execute().use { r ->
+            val s = r.body?.string().orEmpty(); checked(url, s)
+            Page(r.request.url.toString(), Jsoup.parse(s, BASE))
+        }
+    }
+
+    suspend fun postRaw(href: String, fields: List<Pair<String, String>>): String = withContext(Dispatchers.IO) {
+        val url = abs(href)
+        client.newCall(Request.Builder().url(url).header("Referer", BASE).post(FormBody.Builder().apply { fields.forEach { add(it.first, it.second) } }.build()).build()).execute().use { r -> r.body?.string().orEmpty().also { checked(url, it) } }
+    }
+
+    /** تصغير الصورة وتدويرها حسب الكاميرا قبل الرفع */
+    private fun jpeg(u: Uri): ByteArray? = runCatching {
+        val cr = ctx.contentResolver; val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cr.openInputStream(u)!!.use { BitmapFactory.decodeStream(it, null, o) }
+        var s = 1; while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 1600) s *= 2
+        var b = cr.openInputStream(u)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s }) } ?: return null
+        val rot = if (android.os.Build.VERSION.SDK_INT >= 24) cr.openInputStream(u)!!.use { when (android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f } } else 0f
+        val k = minOf(1f, 1600f / maxOf(b.width, b.height))
+        if (k < 1f || rot != 0f) b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postScale(k, k); postRotate(rot) }, true)
+        ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 86, it) }.toByteArray()
+    }.getOrNull()
+}
