@@ -101,7 +101,7 @@ object Hub {
     val p = pal; val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val h = maxOf(maxWidth * .341f, bar + 118.dp)
-        Box(Modifier.fillMaxWidth().height(h).brandBg()) { if (p === Green) Image(painterResource(R.drawable.st_head), null, Modifier.fillMaxSize(), alignment = androidx.compose.ui.BiasAbsoluteAlignment(-1f, 1f), contentScale = ContentScale.Crop) }
+        Box(Modifier.fillMaxWidth().height(h).then(if (p === Green) Modifier.background(Brush.horizontalGradient(listOf(Color(0xFF09472D), Color(0xFF0E4D32), Color(0xFF1C5F40), Color(0xFF176140), Color(0xFF15613B), Color(0xFF0E5A38)))) else Modifier.brandBg())) { if (p === Green) Image(painterResource(R.drawable.st_head), null, Modifier.align(Alignment.BottomCenter).fillMaxWidth(), contentScale = ContentScale.FillWidth) }
         Box(Modifier.fillMaxWidth().padding(top = bar + 3.dp, start = 12.dp, end = 12.dp)) {
             Logo(Modifier.align(Alignment.TopStart))
             Row(Modifier.align(Alignment.TopEnd).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -138,7 +138,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
         else { Pict(Modifier.align(Alignment.TopCenter).padding(top = 5.dp).height(72.dp).fillMaxWidth())
             Icon(Icons.Filled.ChevronRight, null, Modifier.align(Alignment.BottomStart).padding(bottom = 12.dp).size(27.dp), tint = deep)
             Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(36.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color(0xFFFDFCF9)), Alignment.Center) { Icon(a.icon, null, Modifier.size(23.dp), tint = deep) }
-            Column(Modifier.align(Alignment.BottomCenter).padding(start = 24.dp, end = 42.dp, bottom = 5.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { T(c.name, size = if (c.name.length > 15) 13 else 15, w = FontWeight.ExtraBold, c = ink, max = 1, align = TextAlign.Center); T(short(c.sub), size = 12, c = ink, max = 1) } }
+            Column(Modifier.align(Alignment.BottomCenter).padding(start = 24.dp, end = 42.dp, bottom = 5.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { T(c.name, size = if (c.name.length > 18) 11 else if (c.name.length > 15) 13 else 15, w = FontWeight.ExtraBold, c = ink, max = 1, align = TextAlign.Center); T(short(c.sub), size = 12, c = ink, max = 1) } }
     }
 }
 @Composable private fun HomeScreen(s: Screen, p: Page, nav: Nav) {
