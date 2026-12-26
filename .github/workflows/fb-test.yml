@@ -17,6 +17,6 @@ jobs:
         with: { api-level: 30, target: google_apis, arch: x86_64, profile: pixel_c, script: bash .github/fb-emu.sh }
       - if: always()
         run: |
-          cd out && for f in *.png; do ffmpeg -v error -i $f -vf scale=900:-2 ${f%.png}.jpg; done; rm *.png
+          cd out && sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true; for f in *.png; do convert $f -resize 900x ${f%.png}.jpg || true; done; rm *.png
           git init -q && git checkout -qb fb-shots && git add . && git -c user.name=ci -c user.email=ci@x commit -qm shots
           git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} fb-shots
