@@ -80,7 +80,7 @@ object Smart {
             hit.filter { it.second == n }.forEach { s += 8 + it.first.length; used += it.first }
             if (s == 0.0) continue
             for (p in c.path.dropLast(1)) { val pn = norm(p); if (hasWord(t, pn) || hit.any { it.second == pn }) { s += 6; used += hit.filter { it.second == pn }.map { it.first } } }
-            val path = c.path.map { norm(it) }
+            val path = c.path.dropLast(1).map { norm(it) }
             if (rent && path.any { it.contains("للايجار") }) s += 5
             if ((sell || !rent) && path.any { it == "للبيع" }) s += if (sell) 5.0 else 1.0
             s -= c.depth * 0.1

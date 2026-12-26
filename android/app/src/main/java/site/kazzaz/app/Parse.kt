@@ -62,7 +62,7 @@ object Parse {
         val c = e.clone()
         c.select("script,style,svg").remove()
         c.select("br").forEach { it.after(TextNode("\n")); it.remove() }
-        c.select("p,li,div").forEach { it.appendChild(TextNode("\n")) }
+        c.select("p,li,div,h2,h3").forEach { if (it !== c) { it.prependChild(TextNode("\n")); it.appendChild(TextNode("\n")) } }
         return c.wholeText().replace('\u00a0', ' ').lines().joinToString("\n") { it.trim().replace(Regex("[ \t]+"), " ") }
             .replace(Regex("\n{3,}"), "\n\n").trim()
     }
