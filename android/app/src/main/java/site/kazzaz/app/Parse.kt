@@ -114,7 +114,7 @@ object Parse {
     fun countries(d: Document): List<Tile> = main(d).select("a[href]").only { page(it.attr("href")) in COUNTRY || param(it.attr("href"), "site") != null }
         .map { tile(it) }.distinctBy { it.url }
     fun categories(d: Document): List<Tile> = main(d).select("a[href]").only { page(it.attr("href")) == "cats" && param(it.attr("href"), "id") != null }
-        .only { it.closest(".crumbs") == null }.map { tile(it) }.distinctBy { it.url }
+        .filter { it.closest(".crumbs") == null }.map { tile(it) }.distinctBy { it.url }
     fun banners(d: Document): List<Pair<String, String>> = main(d).select(".banners a, .banner a").mapNotNull { a -> imgOf(a.selectFirst("img"))?.let { it to a.attr("href") } }
 
     fun sections(d: Document): List<Section> {
