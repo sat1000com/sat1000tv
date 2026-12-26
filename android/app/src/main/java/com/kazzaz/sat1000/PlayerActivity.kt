@@ -27,7 +27,19 @@ import org.json.JSONArray
 import java.net.URL
 import kotlin.math.abs
 
-class PlayerActivity : AppCompatActivity() {
+class PlayerActivity : AppCompatActivity(), FbHub.Screen {
+    companion object { fun vol(c: android.content.Context, up: Boolean) { try { (c.getSystemService(AUDIO_SERVICE) as android.media.AudioManager)
+        .adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, if (up) android.media.AudioManager.ADJUST_RAISE else android.media.AudioManager.ADJUST_LOWER, android.media.AudioManager.FLAG_SHOW_UI) } catch (_: Exception) {} } }
+    // ---------- phone remote for videos sent to this screen (FbHub) ----------
+    override fun fbCmd(c: String) = runOnUiThread { val p = player ?: return@runOnUiThread
+        when (c) { "toggle" -> if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_IDLE) p.prepare(); p.play() }
+            "back" -> seekBy(-10); "fwd" -> seekBy(10); "volup", "voldown" -> vol(this, c == "volup"); "stop" -> finish() } }
+    @Volatile private var fbSt = Triple(false, 0L, 0L)
+    override fun fbState(): org.json.JSONObject = org.json.JSONObject().put("t", list.getOrNull(idx)?.name ?: "").put("play", fbSt.first).put("pos", fbSt.second).put("dur", fbSt.third)
+    override fun fbClose() = finish()
+    private var fbTry = ""
+    /** Facebook gave no direct file: open its own official player instead */
+    private fun fbWeb(c: Ch, page: String) { startActivity(android.content.Intent(this, FbWebActivity::class.java).putExtra("url", page).putExtra("title", c.name)); finish() }
     private var player: ExoPlayer? = null
     private var lock: LockControls? = null
     private var dmT = 0
@@ -134,7 +146,7 @@ class PlayerActivity : AppCompatActivity() {
         val trimmed = org.json.JSONArray(); val start = maxOf(0, log.length() - 100); for (i in start until log.length()) trimmed.put(log.get(i))
         sp.edit().putString("diagLog", trimmed.toString()).apply()
     }
-    private val recTick = object : Runnable { override fun run() { updateRec(); updSkip(); updMarquee(); DataMeter.sample(this@PlayerActivity); if (++dmT % 3 == 0) lock?.update(); h.postDelayed(this, 1000) } }
+    private val recTick = object : Runnable { override fun run() { player?.let { fbSt = Triple(it.isPlaying, it.currentPosition, it.duration.coerceAtLeast(0L)) }; updateRec(); updSkip(); updMarquee(); DataMeter.sample(this@PlayerActivity); if (++dmT % 3 == 0) lock?.update(); h.postDelayed(this, 1000) } }
     private fun updateRec() {
         if (!::recBtn.isInitialized) return
         // main screen: no record button; only a small REC badge while recording
@@ -288,6 +300,8 @@ class PlayerActivity : AppCompatActivity() {
                 override fun onIsPlayingChanged(isPlaying: Boolean) { lock?.update(isPlaying = isPlaying || p.playWhenReady) }
                 override fun onPlayerError(error: PlaybackException) {
                     if (radio) { radio = false; playCurrent(); lowData(true, true); return }
+                    val fbC = list.getOrNull(idx)   // Facebook file links expire: fetch a new one once, then use the official player
+                    if (fbC != null && Facebook.isFb(fbC.url)) { if (fbTry != fbC.url) { fbTry = fbC.url; savePos(); Facebook.forget(fbC.url); playCurrent() } else fbWeb(fbC, fbC.url); return }
                     if (!retried) { retried = true; p.prepare(); p.play(); return }
                     // http <-> https automatically, once per channel
                     val cu = list.getOrNull(idx)?.url ?: ""
@@ -366,6 +380,16 @@ class PlayerActivity : AppCompatActivity() {
                         if (idx != my || isFinishing) return@runOnUiThread
                         r.onSuccess { u -> ytSkip = 0; player?.apply { setMediaItem(MediaItem.fromUri(u)); prepare(); playWhenReady = true } }
                          .onFailure { Toast.makeText(this@PlayerActivity, "⏭ فيديو غير متاح — تم الانتقال للتالي", Toast.LENGTH_SHORT).show(); if (ytSkip++ < 5) change(1) }
+                    }
+                }.start()
+                return@apply
+            } else if (Facebook.isFb(c.url)) {
+                val my = idx; stop()
+                Thread {
+                    val i = Facebook.info(c.url)
+                    runOnUiThread {
+                        if (idx != my || isFinishing || isDestroyed) return@runOnUiThread
+                        if (i.direct.isEmpty()) fbWeb(c, i.page) else player?.apply { setMediaItem(MediaItem.fromUri(i.direct)); prepare(); playWhenReady = true }
                     }
                 }.start()
                 return@apply
@@ -600,8 +624,8 @@ class PlayerActivity : AppCompatActivity() {
         osdName.text = String.format(java.util.Locale.US, "%02d | %s", idx + 1, c.name)
         osdTags.removeAllViews()
         if (c.q.isNotEmpty()) osdTags.addView(tag(c.q, 0x33000000, 0xFFD9B44A.toInt(), 0xFFD9B44A.toInt()))
-        val vod = c.url.contains("/movie/") || c.url.contains("/series/")   // film / episode, not a live channel
-        osdTags.addView(if (vod) tag(if (c.url.contains("/series/")) "🎞 حلقة" else "🎬 فيلم", 0x553B82F6, 0, Color.WHITE) else tag("● بث مباشر", 0xFFD32F2F.toInt(), 0, Color.WHITE))
+        val vod = c.url.contains("/movie/") || c.url.contains("/series/") || Facebook.isFb(c.url)   // film / episode, not a live channel
+        osdTags.addView(if (vod) tag(if (Facebook.isFb(c.url)) "فيسبوك" else if (c.url.contains("/series/")) "🎞 حلقة" else "🎬 فيلم", 0x553B82F6, 0, Color.WHITE) else tag("● بث مباشر", 0xFFD32F2F.toInt(), 0, Color.WHITE))
         if (c.g.isNotEmpty()) osdTags.addView(tag(c.g, 0x33000000, 0x66FFFFFF, Color.WHITE))
         osdTags.addView(tag("📶 " + DataMeter.fmt(DataMeter.lastHour(this)) + " /ساعة", 0x33000000, 0xFFD9B44A.toInt(), 0xFFF0CF74.toInt()))   // data used in the last hour
         val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
@@ -708,11 +732,11 @@ class PlayerActivity : AppCompatActivity() {
                 .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, audio).build() }
         else fgParams?.let { p.trackSelectionParameters = it; fgParams = null }
     }
-    override fun onStop() { super.onStop(); AutoSync.paused = false; savePos()
+    override fun onStop() { super.onStop(); if (FbHub.screen === this) FbHub.screen = null; AutoSync.paused = false; savePos()
         if (isFinishing || (!bgEnabled() && !inPip())) player?.pause()
         else if (player?.playWhenReady == true) { lowData(true, !inPip()); if (!inPip()) radioOn(); KeepAlive.start(this, list.getOrNull(idx)?.name ?: "") }  // keep the stream alive in the background (lowest quality)
     }
-    override fun onStart() { super.onStart(); AutoSync.paused = true; LinkCheck.cancelAll(); KeepAlive.stop(this); if (!inPip()) lowData(false); if (radio) { radio = false; playCurrent() } else player?.play() }
+    override fun onStart() { super.onStart(); FbHub.screen = this; AutoSync.paused = true; LinkCheck.cancelAll(); KeepAlive.stop(this); if (!inPip()) lowData(false); if (radio) { radio = false; playCurrent() } else player?.play() }
 
     // ---------- radio via own server (panel: radioUrl + radioKey): the server strips the video, phone gets ~24 kbps audio ----------
     private var radio = false
