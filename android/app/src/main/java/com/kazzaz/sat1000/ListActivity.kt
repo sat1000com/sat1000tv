@@ -297,11 +297,39 @@ class ListActivity : AppCompatActivity() {
         val i = keys.indexOf(key); if (i < 0) return keys; keys.removeAt(i)
         keys.add(if (dir == 0) 0 else (i + dir).coerceIn(0, keys.size), key); return keys
     }
+
+    // ---------- 🩺 فحص روابط مجموعة (تجربة على هذا الجهاز فقط) ----------
+    private fun linkTest(g: String) {
+        val list = all.filter { !it.virt && it.group == g && it.url.startsWith("http") && !it.url.contains("youtu") }
+        if (list.isEmpty()) { Toast.makeText(this, "لا توجد روابط تُفحص هنا", Toast.LENGTH_SHORT).show(); return }
+        val pd = android.app.ProgressDialog(this).apply { setMessage("🩺 جارٍ فحص ${list.size} رابط..."); setCancelable(false); show() }
+        Thread {
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+            val res = list.map { c -> c to pool.submit<Boolean> {
+                try { val cn = java.net.URL(c.url).openConnection() as java.net.HttpURLConnection
+                    cn.connectTimeout = 5000; cn.readTimeout = 6000; cn.instanceFollowRedirects = true
+                    cn.setRequestProperty("Range", "bytes=0-1023"); cn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12)")
+                    val ok = cn.responseCode in 200..399; cn.disconnect(); ok
+                } catch (_: Throwable) { false } } }
+            val bad = res.filter { !it.second.get() }.map { it.first }
+            pool.shutdown()
+            runOnUiThread {
+                pd.dismiss()
+                AlertDialog.Builder(this).setTitle("🩺 نتيجة الفحص")
+                    .setMessage("✅ عاملة: ${list.size - bad.size}\n❌ معطلة: ${bad.size}\n\nالإخفاء هنا يحدث على هذا الجهاز فقط ولا يُنشر لأحد.")
+                    .setPositiveButton(if (bad.isEmpty()) "حسناً" else "إخفاء المعطلة على جهازي") { _, _ ->
+                        if (bad.isNotEmpty()) { val o = localCustom(); val h = o.optJSONArray("hidden") ?: JSONArray()
+                            bad.forEach { h.put("c:" + it.url) }; o.put("hidden", h); saveCustom(o); load() }
+                    }.setNegativeButton("إغلاق", null).show()
+            }
+        }.start()
+    }
     private fun groupMenu(g: String) = editGate {
-        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", "🗑 حذف (إخفاء)", "🔗 دمج في مجموعة أخرى")
+        val items = arrayOf("✏️ تغيير الاسم", "⬆ نقل للأعلى", "⬇ نقل للأسفل", "⏫ نقل للبداية", "🗑 حذف (إخفاء)", "🔗 دمج في مجموعة أخرى", "🩺 فحص روابط هذه المجموعة (تجربة)")
         AlertDialog.Builder(this).setTitle("📁 " + Repo.groupLabel(this, g)).setItems(items) { _, w ->
             val o = localCustom()
             when (w) {
+                6 -> { linkTest(g); return@setItems }
                 0 -> { prompt("الاسم الجديد", Repo.groupLabel(this, g)) { v -> val r = o.optJSONObject("ren") ?: JSONObject(); if (v.isBlank()) r.remove("g:$g") else r.put("g:$g", v); o.put("ren", r); saveCustom(o); load() }; return@setItems }
                 4 -> { val h = o.optJSONArray("hidden") ?: JSONArray(); h.put("g:$g"); o.put("hidden", h) }
                 5 -> { pickGroup("دمج «${Repo.groupLabel(this, g)}» في:", g) { t -> val m = o.optJSONObject("gmap") ?: JSONObject(); m.put(g, t); o.put("gmap", m); saveCustom(o); load() }; return@setItems }
