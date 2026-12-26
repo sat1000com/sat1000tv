@@ -21,5 +21,10 @@ curl -s -d "k=$K&c=stop" $B/cmd; sleep 4; s 6list
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://www.facebook.com/cnn/videos/10155529876156509/" -n $P/.FbShareActivity; sleep 5; s 7share
 adb shell input keyevent 4; adb shell input keyevent 3; sleep 3
 curl -s -m5 -d "k=$K&u=https://fb.watch/abc" $B/play; echo
+adb shell am force-stop $P; X=/data/data/$P/shared_prefs/sat.xml
+adb shell "sed -i 's/<string name=\"fbCode\">\(.*\)<\/string>/&<string name=\"fbTvCode\">\1<\/string>/' $X"; adb shell grep fbTv $X
+adb shell wm size 1080x2340; adb shell wm density 420; adb shell am start -n $P/.HomeActivity; sleep 12; s 8phone
+adb shell am start -n $P/.FbActivity; sleep 5; s 9phonefb
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://www.facebook.com/cnn/videos/10155529876156509/" -n $P/.FbShareActivity; sleep 7; s a_share; sleep 12; s b_played; curl -s -d "k=$K" $B/state; echo
 adb logcat -d -b crash | tail -40; adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -20
 true

@@ -98,8 +98,9 @@ class FbActivity : AppCompatActivity() {
                     startActivity(Intent(this, PlayerActivity::class.java).putExtra("list", a.toString()).putExtra("idx", 0)) } } }.start()
     } }
 
-    override fun onResume() { super.onResume(); FbHub.front = true; FbHub.onVideo = { play(it) }
+    override fun onStart() { super.onStart(); FbHub.front = true }
+    override fun onResume() { super.onResume(); FbHub.onVideo = { play(it) }
         if (box.childCount == 0 || shownIp != FbHub.ip()) fillBox() else FbHub.start(this); fillList() }
-    override fun onPause() { super.onPause(); FbHub.front = false }
+    override fun onStop() { super.onStop(); FbHub.front = false }
     override fun onDestroy() { super.onDestroy(); ticket++; FbHub.stop() }
 }
