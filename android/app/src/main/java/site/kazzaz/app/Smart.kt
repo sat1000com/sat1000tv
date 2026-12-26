@@ -112,7 +112,7 @@ object Smart {
         val phone = Regex("(\\+?\\d[\\d\\s\\-()]{8,17}\\d)").findAll(digits).map { it.value.trim() }.firstOrNull { p -> p.count { it.isDigit() } in 9..15 && (p.startsWith("+") || p.startsWith("0")) }.orEmpty()
         val noPhone = if (phone.isEmpty()) t else t.replace(norm(phone), " ")
         val price = (Regex("(?:السعر|سعره|سعرها|سعر|بسعر|مطلوب|fiyat)\\s*$NUM").find(noPhone) ?: Regex("$NUM\\s*(?:tl|₺|ليره|دولار|\\$|يورو|€|usd|ريال|درهم|دينار)").find(noPhone))?.let { number(it.groupValues[1], it.groupValues[2]) }
-        val first = text.lines().map { it.trim(' ', '*', '•', '-', '📢', '🔥') }.firstOrNull { it.length >= 5 }.orEmpty()
+        val first = text.lines().map { it.dropWhile { c -> !c.isLetterOrDigit() }.trim() }.firstOrNull { it.length >= 5 }.orEmpty()
         return AdDraft(first.take(100), price?.toString().orEmpty(), phone, city(t, ix), category(t, ix)?.first, text.trim())
     }
 

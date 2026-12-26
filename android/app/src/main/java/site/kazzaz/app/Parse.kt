@@ -4,6 +4,7 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
+import org.jsoup.select.Elements
 import java.net.URLDecoder
 
 /* نماذج البيانات التي تُستخرج من صفحات الموقع وتُعرض بشاشات أصلية */
@@ -47,6 +48,8 @@ sealed interface Block {
     data class Box(val blocks: List<Block>) : Block
 }
 
+private inline fun Elements.only(p: (Element) -> Boolean): List<Element> = this.toList().filter(p)
+
 object Parse {
     fun param(url: String, k: String): String? = Regex("[?&]" + Regex.escape(k) + "=([^&#]*)").find(url)?.groupValues?.get(1)
         ?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
@@ -82,7 +85,7 @@ object Parse {
             a.select(".ribbon").joinToString(" ") { it.text() })
     }
     fun cards(e: Element): List<AdCard> = e.select("a.card, .cards a[href]").mapNotNull { card(it) }.distinctBy { it.id }
-        .ifEmpty { e.select("a[href*='p=ad']").filter { it.selectFirst(".ct") != null }.mapNotNull { card(it) }.distinctBy { it.id } }
+        .ifEmpty { e.select("a[href*='p=ad']").only { it.selectFirst(".ct") != null }.mapNotNull { card(it) }.distinctBy { it.id } }
 
     fun loggedIn(d: Document): Boolean? {
         if (d.selectFirst("a[href*='p=logout'], form[action*='p=logout']") != null) return true
@@ -108,10 +111,10 @@ object Parse {
         val name = nm ?: own.removeSuffix(num).trim()
         return Tile(name, sub?.takeIf { it != name } ?: num, imgOf(a.selectFirst("img")), a.selectFirst(".em")?.text().orEmpty(), a.attr("href"))
     }
-    fun countries(d: Document): List<Tile> = main(d).select("a[href]").filter { page(it.attr("href")) in COUNTRY || param(it.attr("href"), "site") != null }
+    fun countries(d: Document): List<Tile> = main(d).select("a[href]").only { page(it.attr("href")) in COUNTRY || param(it.attr("href"), "site") != null }
         .map { tile(it) }.distinctBy { it.url }
-    fun categories(d: Document): List<Tile> = main(d).select("a[href]").filter { page(it.attr("href")) == "cats" && param(it.attr("href"), "id") != null }
-        .filter { it.closest(".crumbs") == null }.map { tile(it) }.distinctBy { it.url }
+    fun categories(d: Document): List<Tile> = main(d).select("a[href]").only { page(it.attr("href")) == "cats" && param(it.attr("href"), "id") != null }
+        .only { it.closest(".crumbs") == null }.map { tile(it) }.distinctBy { it.url }
     fun banners(d: Document): List<Pair<String, String>> = main(d).select(".banners a, .banner a").mapNotNull { a -> imgOf(a.selectFirst("img"))?.let { it to a.attr("href") } }
 
     fun sections(d: Document): List<Section> {
@@ -156,7 +159,7 @@ object Parse {
             when (type) {
                 "checkbox", "radio" -> {
                     if (!seen.add("$type:$name")) continue
-                    val group = controls.filter { it.attr("name") == name && it.attr("type").lowercase() == type }
+                    val group = controls.only { it.attr("name") == name && it.attr("type").lowercase() == type }
                     val opts = group.map { o -> Opt(o.attr("value").ifEmpty { "on" }, labelOf(f, o).first.ifBlank { o.parent()?.text().orEmpty() }, o.hasAttr("checked"), imgOf(o.closest("label")?.selectFirst("img"))) }
                     val title = if (group.size > 1) (i.closest(".checks, .radios, .group, fieldset")?.let { g -> g.selectFirst("legend, b")?.text() ?: g.previousElementSibling()?.takeIf { it.tagName() in setOf("b", "span", "label", "div", "p") && it.select("input,select").isEmpty() }?.text() } ?: "") else ""
                     fields += Field(name, name, if (type == "radio") "radio" else if (group.size > 1 || name.endsWith("[]")) "checks" else "check", title.ifBlank { if (group.size == 1) label else "" }, hint,
@@ -175,7 +178,7 @@ object Parse {
                 }
             }
         }
-        val subs = f.select("button, input[type=submit]").filter { it.attr("type").lowercase() !in setOf("button", "reset") }
+        val subs = f.select("button, input[type=submit]").only { it.attr("type").lowercase() !in setOf("button", "reset") }
             .map { Submit(it.attr("name"), it.attr("value"), strip(it.text().ifBlank { it.attr("value") }), it.hasClass("red") || it.hasClass("danger")) }
         return FormSpec(f.attr("action"), f.attr("method").equals("post", true), hidden, fields, subs, f.attr("data-confirm").ifEmpty { null })
     }
@@ -212,8 +215,8 @@ object Parse {
     }
 
     // ---------------- المحادثات ----------------
-    fun convos(d: Document): List<Convo> = main(d).select("a[href]").filter { page(it.attr("href")) == "chat" && param(it.attr("href"), "id") != null }.map { a ->
-        val sm = a.select(".small").filter { it.closest(".r") == null }
+    fun convos(d: Document): List<Convo> = main(d).select("a[href]").only { page(it.attr("href")) == "chat" && param(it.attr("href"), "id") != null }.map { a ->
+        val sm = a.select(".small").only { it.closest(".r") == null }
         Convo(a.attr("href"), a.selectFirst("b")?.text().orEmpty(), sm.getOrNull(0)?.text().orEmpty(), sm.getOrNull(1)?.text().orEmpty(),
             a.selectFirst(".r .muted")?.text().orEmpty(), a.selectFirst(".pill")?.text()?.toIntOrNull() ?: 0, imgOf(a.selectFirst("img")))
     }
