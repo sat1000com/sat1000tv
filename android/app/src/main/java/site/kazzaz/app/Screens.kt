@@ -275,7 +275,7 @@ object Hub {
     val home = s.url == Nav.ACCOUNT
     Column(Modifier.imePadding()) { TitleBar(title.ifBlank { "بلدنا" }, nav); Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         if (kind == "login") item { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(86.dp).clip(RoundedCornerShape(24.dp)).brandBg(), Alignment.Center) { T("🛒", size = 38) }; T("أهلاً بك في بلدنا", size = 20, w = FontWeight.ExtraBold); T("سجّل الدخول لتنشر وتراسل وتحفظ مفضلتك", size = 14, c = pal.muted) } }
-        if (kind == "login") item { Note("إن كنت تدخل الموقع بحساب Google، فاضبط كلمة مرور من ملفك الشخصي في الموقع ثم ادخل بها هنا.") }
+        if (kind == "login") item { Note("الدخول بحساب Google غير متاح داخل التطبيق حالياً. استخدم البريد وكلمة المرور.") }
         if (kind == "near") item { NearMe(p, nav) }
         if (kind == "post") item { SmartFill(s, nav) }
         items(bl) { BlockView(it, s, p, nav) }

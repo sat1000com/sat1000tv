@@ -18,7 +18,7 @@ tapt "حسابي"; tapt "دخول"; shot 08-login
 tapt "البريد"; sleep 1; adb shell input text a@b.co; adb shell input keyevent 61; adb shell input text test1234; adb shell input keyevent 4; sleep 1; shot 09-login2 1; tapt "دخول" 0; sleep 1
 adb shell uiautomator dump /sdcard/u.xml; shot 10-after 3
 go "index.php?p=account"; shot 11-account; go "index.php?p=messages"; shot 12-messages; go "index.php?p=chat&id=1"; shot 13-chat
-tapt "اكتب رسالتك"; sleep 1; adb shell input text Hello; tapt "إرسال"; shot 13b-sent; adb shell input keyevent 4; go "index.php?p=post&cat=3"; shot 14-post; adb shell input swipe 500 1700 500 500 300; shot 15-post2 2
+tapt "اكتب رسالتك"; shot 13c-tap 2; grep -o "<node [^>]*اكتب[^>]*>" /tmp/u.xml; adb shell input text Hello; shot 13d-typed 2; tapt "إرسال"; shot 13b-sent; adb shell input keyevent 4; go "index.php?p=post&cat=3"; shot 14-post; adb shell input swipe 500 1700 500 500 300; shot 15-post2 2
 adb shell input swipe 500 500 500 1700 300; sleep 1; tapt "عنوان الإعلان"; sleep 1; adb shell input text Hyundai_Tucson; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; tapt "الوصف"; sleep 1; adb shell input text Very_good_car_2019; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; tapt "نشر الإعلان"; shot 15c-published
 go "index.php?p=feed"; shot 16-feed; go "index.php?p=cats&id=1"; shot 17-cats; go "index.php?p=page"; shot 18-page
 go "index.php?p=theme&to=gold"; sleep 1; go "index.php"; shot 19-gold
