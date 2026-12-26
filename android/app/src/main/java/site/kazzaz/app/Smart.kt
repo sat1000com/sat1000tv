@@ -89,8 +89,10 @@ object Smart {
         return best
     }
 
+    private fun words(t: String) = t.replace("نصف مليون", "500 الف").replace("نص مليون", "500 الف").replace("مليونين", "2 مليون").replace(Regex("(?<!\\d)(?<!\\d )مليون"), "1 مليون")
+
     fun understand(text: String, ix: SmartIndex): Understood {
-        var t = norm(text); var min: Long? = null; var max: Long? = null
+        var t = words(norm(text)); var min: Long? = null; var max: Long? = null
         Regex("(?:من|بين)\\s*$NUM\\s*(?:الي|ل|و|-)\\s*$NUM").find(t)?.let { m ->
             val u2 = m.groupValues[4]; min = number(m.groupValues[1], m.groupValues[2].ifEmpty { u2 }); max = number(m.groupValues[3], u2); t = t.replace(m.value, " ")
         }
