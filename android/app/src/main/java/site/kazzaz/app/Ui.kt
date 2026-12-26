@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -76,7 +77,7 @@ fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
 
 @Composable fun Pic(url: String?, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
     val p = pal
-    if (url == null) Box(modifier.background(p.soft).drawBehind { stars(p.gold.copy(alpha = .35f), 46.dp) }, Alignment.Center) { Icon(Icons.Outlined.Image, null, tint = p.gold, modifier = Modifier.size(30.dp)) }
+    if (url == null) Box(modifier.clipToBounds().background(p.soft).drawBehind { stars(p.gold.copy(alpha = .35f), 46.dp) }, Alignment.Center) { Icon(Icons.Outlined.Image, null, tint = p.gold, modifier = Modifier.size(30.dp)) }
     else AsyncImage(Net.abs(url), null, modifier.background(p.soft), contentScale = scale)
 }
 @Composable fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {

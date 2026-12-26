@@ -190,7 +190,7 @@ object Hub {
             if (a.alert.isNotBlank()) item { Box(m) { Note(a.alert) } }
             item { Panel(m) { T(a.trail.drop(1).joinToString(" ‹ ") { it.label }, size = 13, c = pal.muted); T(a.title, size = 21, w = FontWeight.ExtraBold); T(a.price, size = 24, w = FontWeight.ExtraBold, c = pal.accent)
                 hint?.let { (t, k) -> Pill((if (k < 0) "👍 " else if (k > 0) "⚠️ " else "✓ ") + t, if (k < 0) Color(0xFF1E8E4E) else if (k > 0) Color(0xFFB7791F) else pal.gold) }
-                Spacer(Modifier.height(6.dp)); T(a.meta.mapIndexed { i, x -> if (x.matches(Regex("\\d+"))) "$x مشاهدة" else x }.joinToString("  ·  "), size = 13, c = pal.muted) } }
+                Spacer(Modifier.height(6.dp)); T(a.meta.mapIndexed { i, x -> if (x.matches(Regex("\\d+"))) "$x مشاهدة" else if (x.startsWith("#")) "رقم " + x.drop(1) else x }.joinToString("  ·  "), size = 13, c = pal.muted) } }
             if (scam) item { Box(m) { Note("في نص هذا الإعلان عبارة عن تحويل أو دفع مسبق. لا تدفع شيئاً قبل أن ترى السلعة بنفسك.", "err") } }
             if (a.specs.isNotEmpty() || a.feats.isNotEmpty()) item { Panel(m) { Head("المواصفات"); SpecRows(a.specs); a.feats.forEach { (h, l) -> Spacer(Modifier.height(8.dp)); T(h, size = 14, w = FontWeight.Bold); FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { l.forEach { Pill("✓ $it", pal.gold) } } } } }
             if (a.desc.isNotBlank()) item { Panel(m) { Head("الوصف"); SelectionContainer { T(a.desc, size = 16) } } }
@@ -268,11 +268,14 @@ object Hub {
 
 // ======================== كل الصفحات الأخرى بعناصر أصلية ========================
 @Composable private fun PageScreen(s: Screen, p: Page, kind: String, nav: Nav) {
-    val raw = remember(p) { Parse.blocks(Parse.main(p.doc)) }; val title = (raw.firstOrNull { it is Block.Head } as? Block.Head)?.text ?: p.doc.title().substringBefore("—").trim()
-    val bl = raw.filterIndexed { i, b -> !(b is Block.Head && b.text == title && raw.indexOfFirst { it is Block.Head } == i) }.filter { b -> !(b is Block.Row && Parse.page(b.url) == "google") && !(b is Block.Btn && Parse.page(b.url) == "google") }
+    val raw = remember(p) { Parse.blocks(Parse.main(p.doc)) }; val h1 = remember(p) { Parse.main(p.doc).selectFirst("h1")?.text()?.trim() }
+    val title = mapOf("login" to "تسجيل الدخول", "register" to "حساب جديد", "account" to "حسابي")[kind] ?: h1 ?: p.doc.title().substringBefore("—").trim()
+    fun List<Block>.clean(): List<Block> = filter { !(it is Block.Head && it.text == (h1 ?: title)) }.map { if (it is Block.Box) Block.Box(it.blocks.clean()) else it }
+    val bl = remember(p) { raw.clean() }
     val home = s.url == Nav.ACCOUNT
     Column(Modifier.imePadding()) { TitleBar(title.ifBlank { "بلدنا" }, nav); Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         if (kind == "login") item { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(86.dp).clip(RoundedCornerShape(24.dp)).brandBg(), Alignment.Center) { T("🛒", size = 38) }; T("أهلاً بك في بلدنا", size = 20, w = FontWeight.ExtraBold); T("سجّل الدخول لتنشر وتراسل وتحفظ مفضلتك", size = 14, c = pal.muted) } }
+        if (kind == "login") item { Note("إن كنت تدخل الموقع بحساب Google، فاضبط كلمة مرور من ملفك الشخصي في الموقع ثم ادخل بها هنا.") }
         if (kind == "near") item { NearMe(p, nav) }
         if (kind == "post") item { SmartFill(s, nav) }
         items(bl) { BlockView(it, s, p, nav) }

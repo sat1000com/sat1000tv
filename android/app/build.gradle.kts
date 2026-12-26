@@ -23,7 +23,7 @@ android {
             signingConfig = if (ks.exists()) signingConfigs.getByName("rel") else signingConfigs.getByName("debug")
         }
         // نسخة الاختبار تتصل بخادم تجريبي داخل بيئة البناء، لا بالموقع الحقيقي
-        debug { applicationIdSuffix = ".test"; buildConfigField("String", "BASE", "\"http://10.0.2.2:8080/\"") }
+        debug { isMinifyEnabled = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"); applicationIdSuffix = ".test"; buildConfigField("String", "BASE", "\"http://10.0.2.2:8080/\"") }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions {

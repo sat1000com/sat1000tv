@@ -61,9 +61,9 @@ object Parse {
     fun lines(e: Element): String {
         val c = e.clone()
         c.select("script,style,svg").remove()
-        c.select("br").forEach { it.after(TextNode("\n")); it.remove() }
+        c.select("br").forEach { it.after(TextNode("\u0001")); it.remove() }
         c.select("p,li,div,h2,h3").forEach { if (it !== c) { it.prependChild(TextNode("\n")); it.appendChild(TextNode("\n")) } }
-        return c.wholeText().replace('\u00a0', ' ').lines().joinToString("\n") { it.trim().replace(Regex("[ \t]+"), " ") }
+        return c.wholeText().replace('\u00a0', ' ').replace(Regex("[ \t\r]*\n?[ \t\r]*\u0001[ \t\r]*\n?"), "\n").lines().joinToString("\n") { it.trim().replace(Regex("[ \t]+"), " ") }
             .replace(Regex("\n{3,}"), "\n\n").trim()
     }
 
@@ -86,6 +86,7 @@ object Parse {
     }
     fun cards(e: Element): List<AdCard> = e.select("a.card, .cards a[href]").mapNotNull { card(it) }.distinctBy { it.id }
         .ifEmpty { e.select("a[href*='p=ad']").only { it.selectFirst(".ct") != null }.mapNotNull { card(it) }.distinctBy { it.id } }
+        .ifEmpty { e.select("a[href*='p=ad']").only { it.text().length > 5 && it.closest(".crumbs") == null }.mapNotNull { card(it) }.distinctBy { it.id } }
 
     fun loggedIn(d: Document): Boolean? {
         if (d.selectFirst("a[href*='p=logout'], form[action*='p=logout']") != null) return true
@@ -106,10 +107,10 @@ object Parse {
     private fun tile(a: Element): Tile {
         val nm = a.selectFirst(".nm, h2, h3, b, .cn")?.text()?.trim()
         val sub = a.selectFirst(".ct, small, .cs, .muted")?.text()?.trim()
-        val own = strip(a.text())
+        val own = strip(a.clone().also { it.select(".pill, .r, .em, .chev, svg").remove() }.text())
         val num = Regex("(\\d+\\s*\\S+\\s*·\\s*)?\\d+\\s*(إعلان|ilan).*$").find(own)?.value ?: ""
         val name = nm ?: own.removeSuffix(num).trim()
-        return Tile(name, sub?.takeIf { it != name } ?: num, imgOf(a.selectFirst("img")), a.selectFirst(".em")?.text().orEmpty(), a.attr("href"))
+        return Tile(name, sub?.takeIf { it != name } ?: num.ifBlank { a.selectFirst(".pill")?.text().orEmpty() }, imgOf(a.selectFirst("img")), a.selectFirst(".em")?.text().orEmpty(), a.attr("href"))
     }
     fun countries(d: Document): List<Tile> = main(d).select("a[href]").only { page(it.attr("href")) in COUNTRY || param(it.attr("href"), "site") != null }
         .map { tile(it) }.distinctBy { it.url }
@@ -211,7 +212,7 @@ object Parse {
             box("الموقع", "Konum")?.let { b -> b.select("p").firstOrNull { p -> p.selectFirst("a") == null }?.text() }.orEmpty(),
             fav?.let { form(it) }, fav?.selectFirst("button")?.hasClass("gold") == true, report,
             m.select(".cards").lastOrNull()?.let { cards(it) } ?: emptyList(),
-            m.selectFirst(".alert:not(.err):not(.ok)")?.takeIf { it.closest(".box") == null }?.text().orEmpty())
+            m.selectFirst(".alert:not(.err):not(.ok)")?.takeIf { it.closest(".box") == null && !it.text().contains("🛡") }?.text().orEmpty())
     }
 
     // ---------------- المحادثات ----------------
@@ -285,7 +286,7 @@ object Parse {
                 t == "dl" -> out += Block.Specs(n.select("dt").map { it.text() to (it.nextElementSibling()?.text() ?: "") })
                 t == "table" -> out += Block.Specs(n.select("tr").map { r -> val c = r.select("th,td").map { it.text() }; (c.firstOrNull() ?: "") to c.drop(1).joinToString(" · ") })
                 t == "a" -> {
-                    val h = n.attr("href"); if (h.isBlank() || h.startsWith("#") || h.startsWith("javascript")) continue
+                    val h = n.attr("href"); if (h.isBlank() || page(h) == "google" || h.startsWith("#") || h.startsWith("javascript")) continue
                     val c = if (n.selectFirst(".ct") != null || "card" in cls) card(n) else null
                     when { c != null -> out += Block.Cards(listOf(c)); "btn" in cls -> out += Block.Btn(h, strip(n.text())); strip(n.text()).length < 2 && n.selectFirst("img") == null -> {}; else -> out += row(n) }
                 }

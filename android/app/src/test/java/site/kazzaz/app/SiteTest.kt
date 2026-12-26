@@ -21,11 +21,11 @@ class SiteTest {
         assertEquals(false, Parse.loggedIn(d)); assertEquals("🌍 كل الدول", Parse.country(d)) }
     @Test fun ad() { val a = Parse.ad(get("?p=ad&id=3"))!!
         assertEquals("هيونداي توسان 2019 فل كامل", a.title); assertEquals(2, a.images.size); assertEquals("سنة الصنع" to "2019", a.specs[0]); assertEquals(listOf("فتحة سقف", "كاميرا خلفية"), a.feats[0].second)
-        assertTrue(a.desc, a.desc.startsWith("السيارة بحالة ممتازة وفحص كامل.\n")); assertEquals("زكريا", a.seller); assertTrue(a.sellerInfo.contains("1 إعلان")); assertEquals("tel:+905551112233", a.tel); assertNotNull(a.wa); assertEquals(40.21, a.lat!!, .001)
+        assertTrue(a.desc, a.desc.startsWith("السيارة بحالة ممتازة وفحص كامل.\nالسعر")); assertEquals("زكريا", a.seller); assertTrue(a.sellerInfo.contains("1 إعلان")); assertEquals("tel:+905551112233", a.tel); assertNotNull(a.wa); assertEquals(40.21, a.lat!!, .001)
         assertEquals("نيلوفر — بورصة", a.place); assertEquals(3, a.similar.size); assertNotNull(a.report); assertNull(a.favForm); assertEquals("هيونداي", a.trail.last().label)
         assertEquals(-1, Smart.priceHint(a.price, a.similar.map { it.price })!!.second) }
     @Test fun pager() { assertEquals("index.php?page=2&p=search", Parse.nextPage(get("?p=search"))) }
-    @Test fun catsList() { val l = Parse.categories(get("?p=cats&id=1")); assertEquals(1, l.size); assertTrue(l[0].name, l[0].name.contains("سيارات كورية")) }
+    @Test fun catsList() { val l = Parse.categories(get("?p=cats&id=1")); assertEquals(1, l.size); assertEquals("سيارات كورية", l[0].name); assertEquals("2", l[0].sub) }
     @Test fun member() { login(); val d = get(""); assertEquals(true, Parse.loggedIn(d)); assertEquals(2, Parse.unread(d))
         val m = Parse.convos(get("?p=messages")); assertEquals("زكريا", m[0].name); assertEquals("هيونداي توسان 2019", m[0].ad); assertEquals("أهلاً، نعم ما زالت موجودة", m[0].last); assertEquals(2, m[0].unread)
         val c = Parse.bubbles(get("?p=chat&id=1")); assertTrue(c[0].mine); assertFalse(c[1].mine); assertTrue(Smart.scam(c[1].text)); assertFalse(Smart.scam(c[0].text))
