@@ -15,7 +15,8 @@ import org.json.JSONObject
 
 class App : Application(), ImageLoaderFactory {
     override fun onCreate() { super.onCreate(); Net.init(this); Store.init(this); Watcher.start(this) }
-    override fun newImageLoader() = ImageLoader.Builder(this).okHttpClient { Net.client }.components { add(SvgDecoder.Factory()) }.crossfade(true).build()
+    override fun newImageLoader() = ImageLoader.Builder(this).okHttpClient { Net.client }.components { add(SvgDecoder.Factory()) }.crossfade(120).allowRgb565(true).respectCacheHeaders(false)
+        .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(.25).build() }.diskCache { coil.disk.DiskCache.Builder().directory(cacheDir.resolve("img")).maxSizeBytes(150L * 1024 * 1024).build() }.build()
 }
 
 data class Alarm(val name: String, val url: String, val seen: Int, val country: String = "")

@@ -65,10 +65,11 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
 
 @Composable fun SearchScreen(s: Screen, p: Page, nav: Nav) {
     val any = Parse.param(p.url, "country") != null; val first = remember(p) { Parse.cards(Parse.main(p.doc)).let { if (any) it else Store.here(it) } }; val title = remember(p) { Parse.main(p.doc).selectFirst("h1")?.text() ?: L("نتائج البحث") }
-    val form = remember(p) { Parse.main(p.doc).select("form").map { Parse.form(it) }.firstOrNull { it.fields.size > 2 } }; val scope = rememberCoroutineScope(); var filt by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope(); var filt by remember { mutableStateOf(false) }; val hasForm = remember(p) { Parse.main(p.doc).select("form").any { it.select("select, input[type=number]").size > 2 } }
+    val form = remember(p, filt) { if (!filt) null else Parse.main(p.doc).select("form").map { Parse.form(it) }.firstOrNull { it.fields.size > 2 } }
     val url = p.url.removePrefix(Net.BASE); val alarm = Store.alarms.firstOrNull { it.url == url }; val q = Parse.param(p.url, "q").orEmpty(); var paging by remember { mutableStateOf(false) }
     val hrs = Parse.param(p.url, "hrs")?.toIntOrNull()?.takeIf { it > 0 } ?: 0; val byNew = Parse.param(p.url, "sort").isNullOrBlank(); var budget by remember(p) { mutableIntStateOf(10) }
-    val ix = remember(form) { form?.let { Smart.index(it) } }
+    val ix by produceState<SmartIndex?>(null) { value = Hub.index() }
     val list = rememberLazyListState(); val end by remember { derivedStateOf { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= list.layoutInfo.totalItemsCount - 3 } }
     LaunchedEffect(p) { if (hrs > 0 && byNew && past(first, hrs)) s.next = null }
     LaunchedEffect(end, s.next, budget) { val n = s.next; if (end && n != null && !paging && (hrs == 0 || budget > 0)) { paging = true
@@ -78,7 +79,7 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
         hrs.takeIf { it > 0 }?.let { "hrs" to L("آخر %s ساعة").format(it) }, Parse.param(url, "sort")?.takeIf { it.isNotBlank() }?.let { k -> when (k) { Smart.sortKey(ix, "low") -> L("الأدنى سعراً"); Smart.sortKey(ix, "high") -> L("الأعلى سعراً"); Smart.sortKey(ix, "pop") -> L("الأكثر شيوعاً"); else -> null }?.let { "sort" to it } })
     Column { TitleBar(if (q.isNotBlank()) "«$q»" else title, nav) {
             BarIcon(if (alarm != null) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationAdd, L("نبّهني عند إعلان جديد"), if (alarm != null) Color(0xFFE2BD63) else pal.onBrand) { if (alarm != null) { Store.delAlarm(alarm); nav.say(L("أُوقف التنبيه")) } else { Store.setAlarm(Alarm(listOf(title, q, Parse.param(p.url, "city").orEmpty()).filter { it.isNotBlank() }.distinct().joinToString(" · "), url, first.maxOfOrNull { it.id } ?: 0, Store.countryName())); nav.say(L("سننبهك عند نشر إعلان مطابق 🔔")) } }
-            BarIcon(Icons.Filled.Search, L("بحث")) { nav.open("app:smart") }; if (form != null) BarIcon(Icons.Filled.Tune, L("تصفية")) { filt = true } }
+            BarIcon(Icons.Filled.Search, L("بحث")) { nav.open("app:smart") }; if (hasForm) BarIcon(Icons.Filled.Tune, L("تصفية")) { filt = true } }
         Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (on.isNotEmpty()) item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { on.forEach { (k, t) -> OptChip(t) { nav.replace(Net.abs(without(url, k))) } } } }
             if (cards.isNotEmpty()) item { T(L("%s إعلان").format("${cards.size}" + if (s.next != null) "+" else ""), size = 14, c = pal.muted) }
@@ -139,7 +140,7 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
 // ======================== المحافظات كصفوف الأقسام ========================
 /** اختيار محافظة لصفحة البحث، من محافظات بلد المستخدم */
 @Composable fun PickRegion(s: Screen, nav: Nav) { val land = Geo.lock ?: Geo.byName(Store.countryName()); var l by remember { mutableStateOf<List<Region>?>(null) }
-    LaunchedEffect(Unit) { l = land?.let { runCatching { Parse.regions(Net.get("index.php?p=region&c=" + it.iso.lowercase()).doc) }.getOrNull() }?.takeIf { it.isNotEmpty() } ?: Hub.index()?.let { x -> x.cities.map { Region(it, x.labels[it] ?: it, -1) } }.orEmpty() }
+    LaunchedEffect(Unit) { l = land?.let { runCatching { val u = "index.php?p=region&c=" + it.iso.lowercase(); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Net.saved(u)?.let { x -> l = Parse.regions(x.first.doc).takeIf { r -> r.isNotEmpty() } }; Parse.regions(Net.get(u).doc) } }.getOrNull() }?.takeIf { it.isNotEmpty() } ?: l?.takeIf { it.isNotEmpty() } ?: Hub.index()?.let { x -> x.cities.map { Region(it, x.labels[it] ?: it, -1) } }.orEmpty() }
     fun pick(c: String?) { nav.stack.getOrNull(nav.stack.size - 2)?.opt?.city = c; nav.back() }
     Column { TitleBar(L("المحافظات"), nav); Regions(l, land?.name, { pick(null) }) { pick(it.value) } } }
 /** صفحة محافظات الدولة عند فتحها من رابط */

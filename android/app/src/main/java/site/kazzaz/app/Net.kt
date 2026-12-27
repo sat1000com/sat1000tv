@@ -52,7 +52,7 @@ object Net {
         // الموقع يربط الجلسة بهوية المتصفح، فنثبّتها حتى لا يخرج العضو بعد كل تحديث
         val sp = ctx.getSharedPreferences("ua", 0)
         ua = sp.getString("ua", null) ?: (runCatching { WebSettings.getDefaultUserAgent(ctx) }.getOrDefault("Mozilla/5.0 (Linux; Android) Mobile") + " BaladnaApp/2").also { sp.edit().putString("ua", it).apply() }
-        client = OkHttpClient.Builder().cookieJar(jar).connectTimeout(20, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).writeTimeout(90, TimeUnit.SECONDS)
+        client = OkHttpClient.Builder().cookieJar(jar).dispatcher(Dispatcher().apply { maxRequestsPerHost = 10 }).connectionPool(ConnectionPool(6, 5, TimeUnit.MINUTES)).connectTimeout(20, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).writeTimeout(90, TimeUnit.SECONDS)
             .addInterceptor { ch -> ch.proceed(ch.request().newBuilder().header("User-Agent", ua).header("Accept-Language", "ar,tr;q=0.8,en;q=0.5").build()) }.build()
     }
     fun abs(h: String): String = when { h.startsWith("http") -> h; h.startsWith("//") -> "https:$h"; h.startsWith("?") -> BASE + "index.php" + h; h.startsWith("tel:") || h.startsWith("mailto:") -> h; else -> BASE + h.removePrefix("./").removePrefix("/") }
@@ -60,6 +60,11 @@ object Net {
 
     private fun cacheFile(u: String) = File(ctx.cacheDir, "pages").apply { mkdirs() }.let { File(it, MessageDigest.getInstance("MD5").digest(u.toByteArray()).joinToString("") { b -> "%02x".format(b) }) }
     fun clearPages() { File(ctx.cacheDir, "pages").deleteRecursively() }
+    private val KEEP = setOf("", "cats", "search", "ad", "seller", "region", "feed", "page")
+    /** نسخة محفوظة من صفحة عامة تظهر فوراً ريثما تصل الجديدة. الصفحات الخاصة (الحساب والرسائل والنشر) لا تُعرض هكذا أبداً */
+    suspend fun saved(href: String, maxMs: Long = 24 * 3600_000L): Pair<Page, Long>? = withContext(Dispatchers.IO) { runCatching { val url = abs(href); if (!internal(url) || Parse.page(url) !in KEEP) return@runCatching null
+        val f = cacheFile(url); val age = System.currentTimeMillis() - f.lastModified(); if (!f.exists() || age !in 0..maxMs) null else Page(url, Parse.html(f.readText(), BASE), age > FRESH) to age }.getOrNull() }
+    const val FRESH = 45_000L
     fun forget() { jar.clear(); clearPages() }
     /** بعد فحص الاستضافة الذي يُجريه المستخدم بنفسه على الشاشة */
     fun takeCookies(url: String) { CookieManager.getInstance().getCookie(url)?.split(";")?.forEach { val i = it.indexOf('='); if (i > 0) jar.put(it.substring(0, i).trim(), it.substring(i + 1).trim()) } }

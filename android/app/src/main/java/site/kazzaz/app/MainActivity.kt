@@ -134,11 +134,14 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
             googleBusy = false } }
 
     fun load(s: Screen, silent: Boolean = false) { scope.launch {
-        if (s.loading) return@launch; s.loading = !silent; if (!silent) s.error = null
-        try { val p0 = Net.get(s.url); Store.session(p0); val p = Geo.align(p0, s.url); arrive(s, p, false); if (p.offline && !silent) say(L("أنت بلا إنترنت — نعرض آخر نسخة محفوظة"), true) }
-        catch (e: HostCheck) { if (!silent) { s.error = L("تطلب الاستضافة تأكيداً سريعاً."); ask(e.url) { s.loading = false; load(s) } } } catch (e: IOException) { if (!silent) s.error = L("تعذّر الاتصال بالموقع. تحقق من الإنترنت ثم أعد المحاولة.") }
+        if (s.loading) return@launch; s.loading = !silent; if (!silent) s.error = null; val t0 = System.currentTimeMillis(); var quick = false
+        // ما فُتح من قبل يظهر فوراً من الجهاز، ثم يتحدّث بهدوء
+        if (s.page == null && !silent) Net.saved(s.url)?.let { (p, age) -> if (s.page == null && !Geo.wrong()) { quick = true; s.next = Parse.nextPage(p.doc); s.page = p; s.loading = false; speed(s.url, "saved", t0); if (age <= Net.FRESH) return@launch } }
+        try { val p0 = Net.get(s.url); Store.session(p0); val p = Geo.align(p0, s.url); arrive(s, p, false); speed(s.url, "net", t0); if (p.offline && !silent) say(L("أنت بلا إنترنت — نعرض آخر نسخة محفوظة"), true) }
+        catch (e: HostCheck) { if (quick) ask(e.url) { load(s, true) } else if (!silent) { s.error = L("تطلب الاستضافة تأكيداً سريعاً."); ask(e.url) { s.loading = false; load(s) } } } catch (e: IOException) { if (!silent) s.error = L("تعذّر الاتصال بالموقع. تحقق من الإنترنت ثم أعد المحاولة.") }
         s.loading = false } }
 
+    private fun speed(u: String, how: String, t0: Long) { if (BuildConfig.DEBUG) android.util.Log.i("SPEED", "$how ${System.currentTimeMillis() - t0}ms ${u.removePrefix(Net.BASE)}") }
     /** وصول صفحة: إن حوّلنا الموقع إلى صفحة أخرى نفتح شاشتها الصحيحة */
     private fun arrive(s: Screen, p: Page, posted: Boolean) {
         val from = Parse.page(s.url); val to = Parse.page(p.url)

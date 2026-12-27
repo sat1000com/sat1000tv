@@ -32,3 +32,7 @@ object Favs {
         val was = id in ids; if (was) ids.remove(id) else ids.add(id)
         nav.scope.launch { try { val r = Net.post("index.php?p=fav", listOf("_csrf" to Store.csrf, "ad" to "$id")); Store.session(r); if (r.code >= 400) throw IOException() } catch (e: IOException) { if (was) ids.add(id) else ids.remove(id); nav.say(L("تعذّر الحفظ في المفضلة"), true) } } }
 }
+/** ما نعرفه عن الإعلان من بطاقته، ليظهر عنوانه وصورته لحظة الضغط */
+object Known { private val m = java.util.concurrent.ConcurrentHashMap<Int, AdCard>()
+    fun add(l: List<AdCard>) { if (m.size > 600) m.clear(); l.forEach { m[it.id] = it } }
+    fun of(id: String?): AdCard? = id?.toIntOrNull()?.let { m[it] } }

@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "site.kazzaz.app"
         minSdk = 23; targetSdk = 36
-        versionCode = 37 + ((findProperty("bump") as String?)?.toInt() ?: 0); versionName = "3.7"
+        versionCode = 38 + ((findProperty("bump") as String?)?.toInt() ?: 0); versionName = "3.8"
         resourceConfigurations += listOf("ar", "tr", "en")
     }
     // مفتاح بلدنا المستقل، وإلى أن يُضاف إلى أسرار المستودع نوقّع بالمفتاح القديم حتى تبقى التحديثات تعمل

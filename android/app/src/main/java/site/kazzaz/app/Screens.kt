@@ -57,12 +57,14 @@ import org.json.JSONObject
 import org.jsoup.Jsoup
 
 object Hub {
-    fun reset() { ix = null }
-    private var ix: SmartIndex? = null; private var alive = false
+    fun reset() { ix = null; warmed = false }
+    private var ix: SmartIndex? = null; private var alive = false; private var warmed = false
     suspend fun index(): SmartIndex? { ix?.let { return it }
-        val d = runCatching { Net.get("index.php?p=search").doc }.getOrNull() ?: return null
-        val f = Parse.main(d).select("form").map { Parse.form(it) }.firstOrNull { f -> f.fields.any { it.name in setOf("cat", "category", "category_id") } } ?: return null
-        return Smart.index(f).takeIf { it.cats.isNotEmpty() }?.also { ix = it } }
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { val d = (Net.saved("index.php?p=search")?.first ?: runCatching { Net.get("index.php?p=search") }.getOrNull())?.doc ?: return@withContext null
+        val f = Parse.main(d).select("form").map { Parse.form(it) }.firstOrNull { f -> f.fields.any { it.name in setOf("cat", "category", "category_id") } } ?: return@withContext null
+        Smart.index(f).takeIf { it.cats.isNotEmpty() }?.also { ix = it } } }
+    /** نجهّز الأقسام وقوائم البحث بعد ظهور الرئيسية، فتفتح دون انتظار */
+    suspend fun warm() { if (warmed) return; warmed = true; kotlinx.coroutines.delay(700); if (Net.saved(Nav.CATS) == null) runCatching { Net.get(Nav.CATS) }; index() }
     fun link(u: Understood, ix: SmartIndex, hrs: Int = 0): String {
         val q = ArrayList<Pair<String, String>>(); q += "p" to "search"
         if (u.q.isNotBlank()) q += "q" to u.q; u.cat?.let { q += ix.names["cat"]!! to it.id }; u.country?.takeIf { Geo.lock == null }?.let { q += ix.names["country"]!! to it.first }; u.city?.let { q += "city" to it }
@@ -76,6 +78,7 @@ object Hub {
 @Composable fun ScreenView(s: Screen, nav: Nav) {
     if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:regions" -> PickRegion(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
     val p = s.page; val kind = Parse.page(p?.url ?: s.url)
+    if (p == null && s.error == null && kind == "ad") Known.of(Parse.param(s.url, "id"))?.let { return AdPeek(it, nav) }
     if (p == null) { Column { if (s.url != Nav.HOME) TitleBar("", nav) else HomeTop(nav)
         Box(Modifier.fillMaxSize(), Alignment.Center) { if (s.error != null) EmptyBox(s.error!!, Icons.Filled.CloudOff, L("إعادة المحاولة")) { nav.load(s) } else Skeleton() } }; return }
     when (kind) { "" -> HomeScreen(s, p, nav); "cats" -> CatsScreen(s, p, nav); "search" -> SearchScreen(s, p, nav); "region" -> RegionScreen(s, p, nav); "seller" -> SellerScreen(s, p, nav); "ad" -> AdScreen(s, p, nav); "chat" -> ChatScreen(s, p, nav); "messages" -> MessagesScreen(s, p, nav); "feed" -> FeedScreen(s, p, nav); "account" -> AccountScreen(s, p, nav); else -> PageScreen(s, p, kind, nav) }
@@ -174,7 +177,7 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
 @Composable private fun HomeScreen(s: Screen, p: Page, nav: Nav) {
     val d = p.doc; val cats = remember(p) { Parse.categories(d) }; val countries = remember(p, Geo.lock) { if (Geo.lock != null) emptyList() else Parse.countries(d) }; val secs = remember(p, Store.country) { Parse.sections(d).map { it.copy(cards = Store.here(it.cards)) }.filter { it.cards.isNotEmpty() } }; val seen = Store.here(Store.recent); val ban = remember(p) { Parse.banners(d) }
     var pick by remember { mutableStateOf<List<AdCard>>(emptyList()) }; val top = remember(p) { Store.topCat() }
-    LaunchedEffect(p) { Store.flags(countries); Store.learnCur(secs.flatMap { it.cards }); Hub.alive(p); top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
+    LaunchedEffect(p) { Store.flags(countries); Store.learnCur(secs.flatMap { it.cards }); Hub.alive(p); if (!p.offline) launch { Hub.warm() }; if (!p.offline) top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
     LaunchedEffect(p, Store.tick) { if (!p.offline) Store.verify(Store.here(Store.recent).take(8), secs.flatMap { it.cards }.map { it.id }.toSet()) }
     var sel by rememberSaveable { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf<List<AdCard>?>(null) }; val at = 3 + catRows(cats).size
     LaunchedEffect(sel, p, Store.tick) { val u = sel ?: return@LaunchedEffect; more = null; more = runCatching { Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=" + catId(u)).doc))) }.getOrDefault(emptyList()) }
