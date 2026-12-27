@@ -141,10 +141,10 @@ private fun placeOf(s: String): String { val l = Geo.startOf(s) ?: return s; val
             T(a.title, Modifier.heightIn(min = 44.dp), 15, FontWeight.Bold, max = 2)
             val specs = a.spec.split("·", "•", "|").map { it.trim() }.filter { it.isNotBlank() }
             if (specs.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState(), false), horizontalArrangement = Arrangement.spacedBy(5.dp)) { specs.take(4).forEach { Tag(it, p.soft) } }
-            if (a.price.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) { T(a.price, Modifier.weight(1f, false), 18, FontWeight.ExtraBold, p.accent, 1); if (a.nego) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f)) }
+            if (a.price.isNotBlank()) FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) { T(a.price, size = 18, w = FontWeight.ExtraBold, c = p.accent, max = 1); if (a.nego) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f), Modifier.align(Alignment.CenterVertically)) }
             Row(verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Icon(Icons.Filled.LocationOn, null, Modifier.size(16.dp), tint = p.muted); Spacer(Modifier.width(3.dp)) }; T(listOf(placeOf(a.city), a.date).filter { it.isNotBlank() }.joinToString(" • "), size = 12, c = p.muted, max = 1) }
             if (x != null) { HorizontalDivider(color = p.line); Row(verticalAlignment = Alignment.CenterVertically) {
-                if (x.n > 0) { Icon(Icons.Filled.Star, null, Modifier.size(17.dp), tint = Color(0xFFF2A52B)); Spacer(Modifier.width(3.dp)); T("${x.avg}", size = 13, w = FontWeight.Bold); Spacer(Modifier.width(3.dp)); T(L("(%s تقييم)").format(x.n), Modifier.weight(1f), 12, c = p.muted, max = 1) } else Spacer(Modifier.weight(1f))
+                if (x.n > 0) { Icon(Icons.Filled.Star, null, Modifier.size(17.dp), tint = Color(0xFFF2A52B)); Spacer(Modifier.width(3.dp)); T("${x.avg}", size = 13, w = FontWeight.Bold); Spacer(Modifier.width(3.dp)); T(if (Lang.tr) "(${x.n})" else L("(%s تقييم)").format(x.n), Modifier.weight(1f), 12, c = p.muted, max = 1) } else Spacer(Modifier.weight(1f))
                 T("%,d".format(java.util.Locale.US, x.views), size = 12, c = p.muted); Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.Visibility, L("المشاهدات"), Modifier.size(17.dp), tint = p.muted) } }
         }
     }
