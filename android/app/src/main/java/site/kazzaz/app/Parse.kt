@@ -245,7 +245,7 @@ object Parse {
         Bubble(lines(c), t, b.hasClass("me"))
     }
 
-    fun myAds(d: Document): List<MyAd> = main(d).select("a.chat-ad[href], .box > a[href]").filter { page(it.attr("href")) == "ad" }.map { a ->
+    fun myAds(d: Document): List<MyAd> = main(d).select("a.chat-ad[href], .box > a[href]").toList().filter { page(it.attr("href")) == "ad" }.map { a ->
         val m = a.selectFirst(".muted")?.text().orEmpty().split("·").map { it.trim() }; val pill = a.selectFirst(".pill")
         MyAd(a.attr("href"), a.selectFirst("b")?.text().orEmpty(), m.firstOrNull().orEmpty(), m.getOrNull(1)?.filter { it.isDigit() }?.toIntOrNull() ?: 0, pill?.text().orEmpty(), pill?.hasClass("ok") == true, imgOf(a.selectFirst("img")))
     }.distinctBy { it.url }
