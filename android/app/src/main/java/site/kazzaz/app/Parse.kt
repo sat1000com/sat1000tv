@@ -32,6 +32,7 @@ data class AdFull(val id: Int, val title: String, val price: String, val meta: L
                   val wa: String?, val chat: String?, val lat: Double?, val lng: Double?, val place: String, val favForm: FormSpec?,
                   val isFav: Boolean, val report: FormSpec?, val similar: List<AdCard>, val alert: String)
 
+data class MyAd(val url: String, val title: String, val price: String, val views: Int, val status: String, val live: Boolean, val img: String?)
 data class MRow(val label: String, val value: String, val icon: String?)
 
 sealed interface Block {
@@ -41,7 +42,7 @@ sealed interface Block {
     data class Row(val url: String, val lines: List<String>, val badge: String, val img: String?, val emoji: String) : Block
     data class Btn(val url: String, val label: String) : Block
     data class Img(val url: String, val small: Boolean = false) : Block
-    data class Member(val name: String, val role: String, val img: String?, val rows: List<MRow>) : Block
+    data class Member(val name: String, val role: String, val img: String?, val rows: List<MRow>, val verified: Boolean = false) : Block
     data class Chips(val links: List<Link>) : Block
     data class Cards(val cards: List<AdCard>) : Block
     data class Specs(val rows: List<Pair<String, String>>) : Block
@@ -244,6 +245,12 @@ object Parse {
         Bubble(lines(c), t, b.hasClass("me"))
     }
 
+    fun myAds(d: Document): List<MyAd> = main(d).select("a.chat-ad[href], .box > a[href]").filter { page(it.attr("href")) == "ad" }.map { a ->
+        val m = a.selectFirst(".muted")?.text().orEmpty().split("·").map { it.trim() }; val pill = a.selectFirst(".pill")
+        MyAd(a.attr("href"), a.selectFirst("b")?.text().orEmpty(), m.firstOrNull().orEmpty(), m.getOrNull(1)?.filter { it.isDigit() }?.toIntOrNull() ?: 0, pill?.text().orEmpty(), pill?.hasClass("ok") == true, imgOf(a.selectFirst("img")))
+    }.distinctBy { it.url }
+    fun flat(l: List<Block>): List<Block> = l.flatMap { if (it is Block.Box) flat(it.blocks) else listOf(it) }
+
     // ---------------- المنشورات ----------------
     fun post(a: Element): PostItem? {
         val id = (a.attr("data-post").ifEmpty { a.selectFirst("[data-like]")?.attr("data-like") ?: "" }).toIntOrNull() ?: return null
@@ -284,7 +291,7 @@ object Parse {
             v.text().trim().takeIf { it.isNotEmpty() && l.isNotBlank() }?.let { MRow(l, it, v.selectFirst("img")?.attr("src")) } }
         val c = n.clone(); c.select(".pc-name, img, svg, form, a, button, .av").remove(); c.select(".pi-v").forEach { v -> v.previousElementSibling()?.remove(); v.remove() }
         val role = lines(c).lines().map { it.trim() }.firstOrNull { l -> l.length > 1 && l.any { it.isLetter() } }.orEmpty()
-        out += Block.Member(n.selectFirst(".pc-name")!!.text().replace("✔", "").trim(), role, n.select("img").firstOrNull { !isFlag(it) }?.let { imgOf(it) }, rows)
+        out += Block.Member(n.selectFirst(".pc-name")!!.text().replace("✔", "").trim(), role, n.select("img").firstOrNull { !isFlag(it) }?.let { imgOf(it) }, rows, n.selectFirst(".pc-name")!!.text().contains("✔"))
         n.select("a.btn[href]").forEach { out += Block.Btn(it.attr("href"), it.text()) }
         n.select("form").forEach { form(it).let { f -> if (f.fields.isNotEmpty() || f.submits.any { s -> s.label.any { c2 -> c2.isLetter() } }) out += Block.Form(f) } }
     }

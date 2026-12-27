@@ -78,7 +78,7 @@ object Hub {
     val p = s.page; val kind = Parse.page(p?.url ?: s.url)
     if (p == null) { Column { if (s.url != Nav.HOME) TitleBar("", nav) else HomeTop(nav)
         Box(Modifier.fillMaxSize(), Alignment.Center) { if (s.error != null) EmptyBox(s.error!!, Icons.Filled.CloudOff, "إعادة المحاولة") { nav.load(s) } else Skeleton() } }; return }
-    when (kind) { "" -> HomeScreen(s, p, nav); "cats" -> CatsScreen(s, p, nav); "search" -> SearchScreen(s, p, nav); "ad" -> AdScreen(s, p, nav); "chat" -> ChatScreen(s, p, nav); "messages" -> MessagesScreen(s, p, nav); "feed" -> FeedScreen(s, p, nav); else -> PageScreen(s, p, kind, nav) }
+    when (kind) { "" -> HomeScreen(s, p, nav); "cats" -> CatsScreen(s, p, nav); "search" -> SearchScreen(s, p, nav); "ad" -> AdScreen(s, p, nav); "chat" -> ChatScreen(s, p, nav); "messages" -> MessagesScreen(s, p, nav); "feed" -> FeedScreen(s, p, nav); "account" -> AccountScreen(s, p, nav); else -> PageScreen(s, p, kind, nav) }
 }
 
 /** هياكل بنفس أبعاد البطاقات أثناء التحميل بدل الشاشة البيضاء */
@@ -328,7 +328,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
 }
 
 // ======================== كل الصفحات الأخرى بعناصر أصلية ========================
-@Composable private fun PageScreen(s: Screen, p: Page, kind: String, nav: Nav) {
+@Composable fun PageScreen(s: Screen, p: Page, kind: String, nav: Nav) {
     val raw = remember(p) { Parse.blocks(Parse.main(p.doc)) }; val h1 = remember(p) { Parse.main(p.doc).selectFirst("h1")?.text()?.trim() }
     val title = mapOf("login" to "تسجيل الدخول", "register" to "حساب جديد", "account" to "حسابي")[kind] ?: h1 ?: p.doc.title().substringBefore("—").trim()
     fun List<Block>.clean(): List<Block> = filter { !(it is Block.Head && it.text == (h1 ?: title)) }.map { if (it is Block.Box) Block.Box(it.blocks.clean()) else it }
