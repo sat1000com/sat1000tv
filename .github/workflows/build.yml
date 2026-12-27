@@ -9,25 +9,31 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v5
-        with: { gradle-version: '8.7' }
+        with: { gradle-version: '8.11.1' }
       - name: Restore signing key
-        env: { KEYSTORE: "${{ secrets.KEYSTORE }}" }
-        run: if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > android/app/release.jks; fi
+        env: { KEYSTORE: "${{ secrets.KEYSTORE }}", OWN: "${{ secrets.BALADNA_KEYSTORE }}" }
+        run: |
+          if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > android/app/release.jks; fi
+          if [ -n "$OWN" ]; then echo "$OWN" | tr -d '[:space:]' | base64 -d > android/app/baladna.jks; fi
       - name: Start local test server
         run: PHP_CLI_SERVER_WORKERS=4 nohup php -S 0.0.0.0:8080 fixture/router.php > /tmp/php.log 2>&1 &
       - name: Unit tests
         run: gradle testDebugUnitTest || { python3 ../fixture/fails.py; exit 1; }
         working-directory: android
-      - run: gradle assembleRelease assembleDebug
-        env: { KEY_PASS: "${{ secrets.KEY_PASS }}" }
+      - run: gradle assembleRelease assembleDebug bundleRelease
+        env: { KEY_PASS: "${{ secrets.KEY_PASS }}", BALADNA_KEY_PASS: "${{ secrets.BALADNA_KEY_PASS }}" }
         working-directory: android
-      - run: cp android/app/build/outputs/apk/release/*.apk Baladna.apk && ls -la Baladna.apk
+      - name: Collect packages
+        run: |
+          cp android/app/build/outputs/apk/release/*.apk Baladna.apk; ls -la Baladna.apk
+          if [ -f android/app/baladna.jks ]; then cp android/app/build/outputs/bundle/release/*.aab Baladna.aab; ls -la Baladna.aab; fi
+          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs Baladna.apk | head -3; unzip -l Baladna.apk | grep -c DebugProbes || true
       - name: Run on emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 30, arch: x86_64, target: google_apis, profile: pixel_5, disable-animations: true, script: bash fixture/shots.sh }
+        with: { api-level: 35, arch: x86_64, target: google_apis, profile: pixel_5, disable-animations: true, script: bash fixture/shots.sh }
       - name: Save screenshots
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
@@ -38,4 +44,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete baladna-native -y --cleanup-tag -R ${{ github.repository }} || true
-          gh release create baladna-native Baladna.apk --prerelease --target ${{ github.sha }} -t "بلدنا 2.0 — تطبيق أصلي" -n "تطبيق أندرويد أصلي لموقع kazzaz.site" -R ${{ github.repository }}
+          gh release create baladna-native Baladna.apk $(ls Baladna.aab 2>/dev/null) --prerelease --target ${{ github.sha }} -t "بلدنا — تطبيق أصلي" -n "تطبيق أندرويد أصلي لموقع kazzaz.site" -R ${{ github.repository }}

@@ -36,9 +36,9 @@ private class Entry(val icon: ImageVector, val label: String, val n: String, val
     val out = remember(p) { all.filterIsInstance<Block.Form>().firstOrNull { it.form.action.contains("p=logout") }?.form }
     fun row(pg: String, t: String? = null) = rows.firstOrNull { Parse.page(it.url) == pg && Parse.param(it.url, "t") == t }
     fun num(pg: String) = row(pg)?.badge?.filter { it.isDigit() }?.ifBlank { null }
-    var ads by remember { mutableStateOf<List<MyAd>?>(null) }; var open by rememberSaveable { mutableStateOf(true) }; var ask by remember { mutableStateOf(false) }
-    LaunchedEffect(p, Store.tick) { runCatching { ads = Parse.myAds(Net.get("index.php?p=my-ads").doc) } }
-    val bell = num("notifications"); val nMsg = num("messages") ?: "0"; val nFav = num("favorites") ?: "0"; val nAds = num("my-ads") ?: "${ads?.size ?: 0}"
+    var ads by remember { mutableStateOf<List<MyAd>?>(null) }; var whole by remember { mutableStateOf(false) }; var open by rememberSaveable { mutableStateOf(true) }; var ask by remember { mutableStateOf(false) }
+    LaunchedEffect(p, Store.tick) { runCatching { val d = Net.get("index.php?p=my-ads").doc; whole = Parse.nextPage(d) == null; ads = Parse.myAds(d) } }
+    val bell = num("notifications"); val nMsg = num("messages") ?: "0"; val nFav = num("favorites") ?: "0"; val nAds = if (whole && ads != null) "${ads!!.size}" else num("my-ads") ?: "${ads?.size ?: 0}"
     val admin = rows.filter { it.url.contains("admin.php") }.distinctBy { it.url }
     val used = setOf("my-ads", "post", "favorites", "messages", "notifications", "seller", "contact", "account", "logout", "lang", "theme")
     val rest = rows.filter { r -> !r.url.contains("admin.php") && r.lines.firstOrNull()?.any { it.isLetter() } == true && !(Parse.page(r.url) in used) && !(Parse.page(r.url) == "profile" && Parse.param(r.url, "t") == null) && !(Parse.page(r.url) == "page") && Net.internal(r.url) && Parse.page(r.url).isNotBlank() }.distinctBy { it.url }
@@ -88,7 +88,9 @@ private class Entry(val icon: ImageVector, val label: String, val n: String, val
                 Row(verticalAlignment = Alignment.CenterVertically) { repeat(5) { i -> Icon(if (rate != null && i < Math.round(rate)) Icons.Filled.Star else Icons.Filled.StarBorder, null, Modifier.size(19.dp), tint = G) }; Spacer(Modifier.width(6.dp)); T(if (rate == null) "لا تقييمات بعد" else "$rate", size = 12, c = p.muted) }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { if (m.verified) Pill("✔ عضو موثّق", p.gold); if (m.role.isNotBlank() && m.role != "عضو") Pill(m.role, p.accent) }
                 listOf(v("رقم العضو", "Üye no").let { if (it.isBlank()) "" else "رقم العضوية: $it" }, v("تاريخ التسجيل", "Kayıt").let { if (it.isBlank()) "" else "منذ " + it.substringBefore("،").substringBefore(",").trim() }).filter { it.isNotBlank() }.joinToString(" · ").let { if (it.isNotBlank()) T(it, size = 13, c = p.muted) }
-                listOf(v("البلد", "Ülke"), v("المحافظة", "İl")).filter { it.isNotBlank() }.joinToString(" · ").let { if (it.isNotBlank()) T("📍 $it", size = 13, c = p.muted) }
+                val clash = Geo.clash(v("البلد", "Ülke"), v("المحافظة", "İl"))
+                listOf(clash?.ar ?: v("البلد", "Ülke"), v("المحافظة", "İl")).filter { it.isNotBlank() }.joinToString(" · ").let { if (it.isNotBlank()) T("📍 $it", size = 13, c = p.muted) }
+                if (clash != null) T("البلد المسجّل في ملفك «${v("البلد", "Ülke")}» لا يطابق مدينتك. اضغط لتصحيحه", Modifier.clickable { nav.open("index.php?p=profile") }, 12, FontWeight.Medium, Color(0xFFB3261E))
                 v("اسم الدخول", "Kullanıcı").let { if (it.isNotBlank()) T(it, size = 12, c = p.muted, max = 1) } } }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { @Composable fun RowScope.B(i: ImageVector, t: String, u: String) { val b = RoundedCornerShape(12.dp); Row(Modifier.weight(1f).height(44.dp).clip(b).background(p.card).border(1.2.dp, G, b).clickable { nav.open(u) }, Arrangement.Center, Alignment.CenterVertically) { Icon(i, null, Modifier.size(20.dp), tint = G); Spacer(Modifier.width(8.dp)); T(t, size = 14, w = FontWeight.Bold, max = 1) } }
             if (page != null) B(Icons.Outlined.Visibility, "عرض صفحتي", page); B(Icons.Outlined.Edit, "تعديل بياناتي", "index.php?p=profile") } }

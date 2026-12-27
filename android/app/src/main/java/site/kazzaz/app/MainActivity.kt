@@ -199,7 +199,7 @@ class MainActivity : ComponentActivity() {
         Box(Modifier.weight(1f)) {
             if (cfg?.optBoolean("maintenance") == true) EmptyBox(cfg?.optString("maintenanceText") ?: "", Icons.Filled.Build)
             else holder.SaveableStateProvider(s.id) { ScreenView(s, nav) }
-            nav.toast?.let { (t, e) -> Box(Modifier.align(Alignment.BottomCenter).padding(16.dp).clip(CircleShape).background(if (e) Color(0xFFB3261E) else Color(0xFF1E7A46)).clickable { nav.toast = null }.padding(horizontal = 20.dp, vertical = 11.dp)) { T(t, c = Color.White, w = FontWeight.Medium) } }
+            nav.toast?.let { (t, e) -> Box(Modifier.align(Alignment.BottomCenter).padding(start = 20.dp, end = 20.dp, bottom = 34.dp).shadow(6.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(if (e) Color(0xFFB3261E) else Color(0xFF1E7A46)).clickable { nav.toast = null }.padding(horizontal = 20.dp, vertical = 11.dp)) { T(t, c = Color.White, w = FontWeight.Medium) } }
         }
         if (!chat && !typing) BottomBar(nav)
     }

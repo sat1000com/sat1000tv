@@ -1,18 +1,20 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "site.kazzaz.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "site.kazzaz.app"
-        minSdk = 23; targetSdk = 34
-        versionCode = 29; versionName = "2.9"
+        minSdk = 23; targetSdk = 36
+        versionCode = 30; versionName = "3.0"
         resourceConfigurations += listOf("ar", "tr", "en")
     }
-    val ks = file("release.jks")
+    // مفتاح بلدنا المستقل، وإلى أن يُضاف إلى أسرار المستودع نوقّع بالمفتاح القديم حتى تبقى التحديثات تعمل
+    val own = file("baladna.jks"); val ks = if (own.exists()) own else file("release.jks")
+    val pass = System.getenv(if (own.exists()) "BALADNA_KEY_PASS" else "KEY_PASS")
     signingConfigs {
         create("rel") {
-            storeFile = ks; storePassword = System.getenv("KEY_PASS")
-            keyAlias = "sat1000"; keyPassword = System.getenv("KEY_PASS")
+            storeFile = ks; storePassword = pass
+            keyAlias = if (own.exists()) "baladna" else "sat1000"; keyPassword = pass
         }
     }
     buildTypes {
@@ -34,6 +36,7 @@ android {
             "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
             "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi")
     }
+    packaging { resources.excludes += setOf("DebugProbesKt.bin", "META-INF/*.version", "META-INF/README.md", "META-INF/**/LICENSE*", "kotlin-tooling-metadata.json") }
     buildFeatures { buildConfig = true; compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     lint { checkReleaseBuilds = false; abortOnError = false }

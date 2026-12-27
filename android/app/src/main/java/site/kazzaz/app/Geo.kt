@@ -19,6 +19,12 @@ object Geo {
     val lock: Land? get() = if (Store.admin) null else land
 
     fun byName(n: String): Land? { val x = Smart.norm(n); return ALL.firstOrNull { Smart.norm(it.ar) == x || Smart.norm(it.tr) == x } }
+    private val CITIES = mapOf(
+        "TR" to "أنقرة,إسطنبول,اسطنبول,إزمير,ازمير,بورصة,أنطاليا,أضنة,قونية,غازي عنتاب,شانلي أورفا,أورفا,مرسين,هاتاي,أنطاكيا,قيصري,ديار بكر,إسكي شهير,سامسون,طرابزون,صكاريا,كوجالي,ماردين,كيليس,كلس,ملاطية,كهرمان مرعش,مرعش,عثمانية,أديامان,أدي يمان,دنيزلي,موغلا,أيدن,مانيسا,تكيرداغ,باليكسير,وان,أرضروم,إلازيغ,يالوا,بولو,أفيون,كوتاهيا,سيواس,نيفشهير,Ankara,İstanbul,İzmir,Bursa,Antalya,Adana,Konya,Gaziantep,Şanlıurfa,Mersin,Hatay,Kayseri,Diyarbakır,Eskişehir,Samsun,Trabzon,Sakarya,Kocaeli,Mardin,Kilis,Malatya,Kahramanmaraş",
+        "SY" to "دمشق,ريف دمشق,حلب,حمص,حماة,حماه,اللاذقية,طرطوس,إدلب,ادلب,دير الزور,الرقة,الحسكة,درعا,السويداء,القنيطرة,Şam,Halep,Humus,Hama,Lazkiye,İdlib")
+        .flatMap { (k, v) -> v.split(",").map { Smart.norm(it) to k } }.toMap()
+    /** هل المدينة في بلد غير المكتوب؟ نعيد بلدها الصحيح */
+    fun clash(country: String, city: String): Land? { val c = byName(country) ?: return null; val iso = CITIES[Smart.norm(city)] ?: return null; return if (iso != c.iso) ALL.first { it.iso == iso } else null }
     fun restore() { land = ALL.firstOrNull { it.iso == Store.sp.getString("geo", "") } }
     /** من عنوان الإنترنت أولاً (بدون إذن الموقع)، ثم من شبكة الهاتف إن تعذّر */
     suspend fun detect(c: Context) {

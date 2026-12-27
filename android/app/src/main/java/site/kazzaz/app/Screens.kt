@@ -330,7 +330,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
 
 // ======================== كل الصفحات الأخرى بعناصر أصلية ========================
 @Composable fun PageScreen(s: Screen, p: Page, kind: String, nav: Nav) {
-    val raw = remember(p) { Parse.blocks(Parse.main(p.doc)) }; val h1 = remember(p) { Parse.main(p.doc).selectFirst("h1")?.text()?.trim() }
+    val raw = remember(p, Store.admin) { Parse.blocks(Parse.main(if (!Store.admin && kind in setOf("profile", "account", "security", "sessions")) Parse.noIp(p.doc) else p.doc)) }; val h1 = remember(p) { Parse.main(p.doc).selectFirst("h1")?.text()?.trim() }
     val title = mapOf("login" to "تسجيل الدخول", "register" to "حساب جديد", "account" to "حسابي")[kind] ?: h1 ?: p.doc.title().substringBefore("—").trim()
     fun List<Block>.clean(): List<Block> = filter { !(it is Block.Head && it.text == (h1 ?: title)) }.map { if (it is Block.Box) Block.Box(it.blocks.clean()) else it }
     val bl = remember(p) { raw.clean() }
@@ -430,9 +430,9 @@ object Draft {
     if (Store.alarms.isEmpty()) item { EmptyBox("ابحث عن أي شيء ثم اضغط الجرس 🔔 أعلى النتائج", Icons.Outlined.NotificationAdd, "ابحث الآن") { nav.open("app:smart") } } } }
 @Composable private fun RecentScreen(nav: Nav) = Column { LaunchedEffect(Unit) { Store.verify(Store.here(Store.recent), force = true) }; TitleBar("شاهدتها مؤخراً", nav); LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { items(Store.here(Store.recent).chunked(2)) { CardGrid(it, nav) }; if (Store.here(Store.recent).isEmpty()) item { EmptyBox("لم تفتح أي إعلان بعد") } } }
 @Composable private fun SettingsScreen(nav: Nav) = Column { TitleBar("الإعدادات", nav); LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    item { Head("المظهر") }; item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chip("أخضر ملكي", Store.theme == "green") { Store.setTheme2("green") }; Chip("قرمزي", Store.theme == "crimson") { Store.setTheme2("crimson") }; Chip("أسود وذهبي", Store.theme == "gold") { Store.setTheme2("gold") } } }
+    item { Head("المظهر") }; item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("أخضر ملكي", Store.theme == "green") { Store.setTheme2("green") }; Chip("قرمزي", Store.theme == "crimson") { Store.setTheme2("crimson") }; Chip("أسود وذهبي", Store.theme == "gold") { Store.setTheme2("gold") } } }
     item { Head("الدولة واللغة") }; item { RowItem(Block.Row("index.php?p=country", listOf("الدولة", Store.country), "", null, "🌍"), nav) }
-    item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chip("إعلانات بالعربية") { nav.open("index.php?p=lang&to=ar") }; Chip("Türkçe") { nav.open("index.php?p=lang&to=tr") } } }
+    item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("إعلانات بالعربية") { nav.open("index.php?p=lang&to=ar") }; Chip("Türkçe") { nav.open("index.php?p=lang&to=tr") } } }
     item { Head("ذكاء التطبيق") }; item { RowItem(Block.Row("app:alarms", listOf("تنبيهات البحث"), "", null, "🔔"), nav) }
     item { Panel(Modifier.fillMaxWidth(), { Store.forgetMe(); nav.say("مُسح ما يعرفه التطبيق عن اهتماماتك") }) { T("مسح سجل المشاهدة والاهتمامات", w = FontWeight.Medium); T("اقتراحاتك تُحسب داخل هاتفك فقط ولا تُرسل لأحد", size = 13, c = pal.muted) } }
     item { Head("عن بلدنا") }; items(listOf("about" to "من نحن", "safety" to "نصائح الأمان", "terms" to "شروط الاستخدام", "privacy" to "سياسة الخصوصية")) { (k, v) -> RowItem(Block.Row("index.php?p=page&slug=$k", listOf(v), "", null, ""), nav) }

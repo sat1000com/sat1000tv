@@ -252,6 +252,9 @@ object Parse {
     /** صفحة إعلان حُذف من الموقع */
     fun dead(d: Document, code: Int = 200): Boolean { val m = main(d); val head = m.selectFirst(".ad-head")
         return if (head == null) code == 404 || code == 410 || m.text().let { it.contains("الإعلان غير موجود") || it.contains("تم حذفه") } else m.select(".pill").any { it.text().trim().let { t -> t == "محذوف" || t == "Silindi" } } }
+    private val ipRx = Regex("(?<![\\d.])(?:\\d{1,3}\\.){3}\\d{1,3}(?![\\d.])|(?<![\\w:])(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F:]*[0-9a-fA-F](?![\\w:])")
+    /** عناوين الإنترنت لا تظهر للعضو العادي */
+    fun noIp(d: Document): Document = d.clone().also { c -> org.jsoup.select.NodeTraversor.traverse({ n, _ -> if (n is TextNode && ipRx.containsMatchIn(n.wholeText)) n.text(ipRx.replace(n.wholeText, "").replace(Regex("(\\s*·\\s*)+$"), "").replace(Regex("^\\s*·\\s*"), "").replace(Regex("·\\s*·"), "·")) }, c) }
     fun flat(l: List<Block>): List<Block> = l.flatMap { if (it is Block.Box) flat(it.blocks) else listOf(it) }
 
     // ---------------- المنشورات ----------------
