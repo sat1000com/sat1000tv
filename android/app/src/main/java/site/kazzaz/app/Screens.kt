@@ -163,8 +163,8 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.
         else { val big = w > 150.dp; val n = c.name.length
             Column(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 5.dp)) { Pict(Modifier.fillMaxWidth().height(w * .4f).padding(horizontal = 5.dp))
                 Row(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = if (big) 8.dp else 4.dp).height(if (big) 44.dp else 38.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FitT(c.name, Modifier.weight(1f).padding(end = 2.dp), if (big) (if (n > 15) 14 else if (n > 12) 16 else 18) else 13, FontWeight.ExtraBold, ink, if (c.name.trim().contains(' ')) 2 else 1, TextAlign.Center)
-                    Box(Modifier.size(if (big) 36.dp else 26.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White), Alignment.Center) { Icon(a.icon, null, Modifier.size(if (big) 23.dp else 17.dp), tint = deep) } } } }
+                    FitT(c.name, Modifier.weight(1f).padding(end = 2.dp), if (big) (if (n > 15) 14 else if (n > 12) 16 else 18) else 14, FontWeight.ExtraBold, ink, if (c.name.trim().contains(' ')) 2 else 1, TextAlign.Center)
+                    if (big) Box(Modifier.size(36.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White), Alignment.Center) { Icon(a.icon, null, Modifier.size(23.dp), tint = deep) } } } }
     }
 }
 private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orEmpty()
