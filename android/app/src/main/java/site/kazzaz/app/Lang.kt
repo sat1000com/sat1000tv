@@ -160,7 +160,7 @@ internal val TR: Map<String, String> = mapOf(
     "لاحقاً" to "Sonra",
     "إعادة المحاولة" to "Tekrar dene",
     "بلدنا" to "Baladna",
-    "للبيع والشراء" to "Al-Sat Platformu",
+    "وسيطك الخدمي" to "Aracılık Hizmetiniz",
     "الدولة" to "Ülke",
     "بحث" to "Ara",
     "ابحث عن شقق، سيارات، وظائف…" to "Daire, araba, iş ilanı ara…",

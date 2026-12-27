@@ -105,9 +105,9 @@ object Hub {
     }) {
     Column(Modifier.align(Alignment.CenterEnd).padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(L("بلدنا"), style = TextStyle(brush = GoldText, fontFamily = Tajawal, fontWeight = FontWeight.ExtraBold, fontSize = 29.sp, lineHeight = 31.sp))
-        Text(L("للبيع والشراء"), style = TextStyle(brush = GoldText, fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 14.sp)) }
+        Text(L("وسيطك الخدمي"), style = TextStyle(brush = GoldText, fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 14.sp)) }
 }
-/** رأس الرئيسية: الشعار يميناً، «للبيع والشراء» في الوسط، والدولة يساراً، والبحث على الحافة */
+/** رأس الرئيسية: الشعار يميناً، «وسيطك الخدمي» في الوسط، والدولة يساراً، والبحث على الحافة */
 @Composable fun HomeTop(nav: Nav) { if (pal === Green && !Lang.tr) return GreenTop(nav)
     val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     BoxWithConstraints(Modifier.fillMaxWidth()) { val lh = (maxWidth * .108f).coerceIn(44.dp, 72.dp); val sch = (maxWidth * .08f).coerceIn(46.dp, 56.dp); val h = bar + lh + 24.dp; val big = maxWidth > 520.dp
@@ -115,7 +115,7 @@ object Hub {
         Row(Modifier.fillMaxWidth().padding(top = bar + 4.dp, start = 12.dp, end = 12.dp).height(lh), verticalAlignment = Alignment.CenterVertically) {
             if (Lang.tr) { Image(painterResource(R.drawable.st_mark), "Baladna", Modifier.fillMaxHeight(), contentScale = ContentScale.FillHeight); Spacer(Modifier.width(6.dp)); Text("Baladna", style = TextStyle(brush = GoldText, fontFamily = Tajawal, fontWeight = FontWeight.ExtraBold, fontSize = if (big) 27.sp else 19.sp), maxLines = 1) }
             else Image(painterResource(R.drawable.st_logo), L("بلدنا"), Modifier.fillMaxHeight(), contentScale = ContentScale.FillHeight)
-            FitT(L("للبيع والشراء"), Modifier.weight(1f).padding(horizontal = 6.dp), if (Lang.tr) (if (big) 17 else 11) else if (big) 22 else 14, FontWeight.Bold, align = TextAlign.Center, brush = GoldText)
+            FitT(L("وسيطك الخدمي"), Modifier.weight(1f).padding(horizontal = 6.dp), if (Lang.tr) (if (big) 17 else 11) else if (big) 22 else 14, FontWeight.Bold, align = TextAlign.Center, brush = GoldText)
             Row(Modifier.height(if (big) 38.dp else 32.dp).clip(CircleShape).background(Color(0xE6EFEDEB)).clickable { nav.open("index.php?p=country") }.padding(horizontal = if (big) 11.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (Store.flag != null) coil.compose.AsyncImage(Net.abs(Store.flag!!), null, Modifier.size(if (big) 26.dp else 21.dp, if (big) 18.dp else 14.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop) else T("🌍", size = 13)
                 FitT(Store.countryName().ifBlank { L("الدولة") }, Modifier.widthIn(max = 84.dp), if (big) 16 else 13, FontWeight.Bold, Color(0xFF1A1414)); Icon(Icons.Filled.LocationOn, null, Modifier.size(17.dp), tint = Color(0xFF0B4A2B)) } }
