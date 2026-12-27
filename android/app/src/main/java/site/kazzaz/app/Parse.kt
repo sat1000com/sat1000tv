@@ -33,6 +33,7 @@ data class AdFull(val id: Int, val title: String, val price: String, val meta: L
                   val isFav: Boolean, val report: FormSpec?, val similar: List<AdCard>, val alert: String)
 
 data class MyAd(val url: String, val title: String, val price: String, val views: Int, val status: String, val live: Boolean, val img: String?)
+data class Region(val value: String, val name: String, val n: Int)
 data class MRow(val label: String, val value: String, val icon: String?)
 
 sealed interface Block {
@@ -87,6 +88,16 @@ object Parse {
     private fun isAd(h: String) = page(h) == "ad" && param(h, "id")?.toIntOrNull() != null
     private val dateRx = Regex("\\d{4}-\\d{2}-\\d{2}")
     private val digitsRx = Regex("\\d+")
+    private val agoRx = Regex("(^|\\s)(قبل|منذ|الآن|önce|şimdi)(\\s|$)")
+    fun isDate(s: String) = dateRx.containsMatchIn(s) || agoRx.containsMatchIn(s)
+    /** عمر الإعلان بالساعات من نص تاريخه («قبل 5 ساعة»، «22 dk önce»)، أو null إن لم يُعرف */
+    fun hours(s: String): Int? { if (s.isBlank()) return null; if (dateRx.containsMatchIn(s)) return Int.MAX_VALUE; if (!isDate(s)) return null; val t = Smart.norm(s); fun h(vararg k: String) = k.any { t.contains(it) }
+        val n = digitsRx.find(t)?.value?.toIntOrNull() ?: 1
+        return when { h("ثاني", "ثوان", "saniye", "sn", "دقيق", "دقايق", "dakika", "dk") -> 0; h("ساع", "saat", "sa ") -> n; h("يوم", "ايام", "gun") -> n * 24; h("اسبوع", "اسابيع", "hafta") -> n * 168; h("شهر", "اشهر", "ay ", "سن", "yil") -> Int.MAX_VALUE; h("الان", "simdi", "az once") -> 0; else -> null } }
+    /** محافظات الدولة مع عدد إعلاناتها، الأكثر أولاً */
+    fun regions(d: Document): List<Region> = main(d).select("a[href]").toList().mapNotNull { a -> val h = a.attr("href"); val v = param(h, "city"); if (page(h) != "search" || v.isNullOrBlank() || param(h, "cat") != null) return@mapNotNull null
+            val t = strip(a.text()); val n = Regex("(\\d+)\\s*$").find(t)?.value?.trim()?.toIntOrNull() ?: 0; Region(v, if (Lang.tr) strip(t.removeSuffix("$n").replace(v, "")).ifBlank { v } else v, n) }
+        .distinctBy { it.value }.sortedByDescending { it.n }
 
     /** السعر وحده، وهل هو قابل للتفاوض */
     fun priceOf(e: Element?): Pair<String, Boolean> { if (e == null) return "" to false; val c = e.clone(); val n = c.select(".nego"); val has = n.isNotEmpty(); n.remove(); return strip(c.text()) to has }
@@ -96,7 +107,7 @@ object Parse {
         val title = (a.selectFirst(".ct") ?: a.selectFirst("b") ?: a.selectFirst("h3"))?.text()?.trim() ?: a.text().trim()
         if (title.isEmpty()) return null
         val meta = a.select(".meta > span").map { s -> (s.select("img").eachAttr("alt").filter { it.isNotBlank() } + s.text()).joinToString(" ").trim() }.filter { it.isNotEmpty() }
-        val date = meta.lastOrNull { dateRx.containsMatchIn(it) || it.contains("منذ") || it.contains("الآن") || it.contains("önce") } ?: ""
+        val date = meta.lastOrNull { isDate(it) } ?: ""
         val (price, nego) = priceOf(a.selectFirst(".pr"))
         return AdCard(id, title, price, a.selectFirst(".spec-line")?.text().orEmpty(),
             meta.firstOrNull { it != date } ?: "", date, imgOf(a.selectFirst(".thumb img") ?: a.selectFirst("img:not(.flag)")),

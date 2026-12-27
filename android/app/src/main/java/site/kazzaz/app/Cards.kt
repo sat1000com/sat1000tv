@@ -15,6 +15,14 @@ object Extra {
     suspend fun ask(ids: List<Int>) { if (off) return; val now = System.currentTimeMillis(); val l = ids.filter { now - (asked[it] ?: 0) > 5 * 60_000 }.take(60); if (l.isEmpty()) return; l.forEach { asked[it] = now }
         try { val m = parse(Net.raw("app-cards.php?ids=" + l.joinToString(","))); if (m == null) off = true else map.putAll(m) } catch (e: IOException) { l.forEach { asked.remove(it) } } }
 }
+/** ما باعه البائع. null إن لم يكن ملف الموقع محدّثاً بعد، فلا نعرض رقماً لا نعرفه */
+object Sales {
+    class Info(val total: Int, val items: List<AdCard>)
+    fun parse(s: String): Info? = runCatching { val j = JSONObject(s); if (!j.has("sold")) return null; val a = j.optJSONArray("items")
+        Info(j.getInt("sold"), (0 until (a?.length() ?: 0)).map { i -> val o = a!!.getJSONObject(i); val land = Geo.ALL.firstOrNull { it.iso.equals(o.optString("cc"), true) }
+            AdCard(o.getInt("id"), o.optString("t"), o.optString("p"), "", listOf(land?.name.orEmpty(), o.optString("c")).filter { it.isNotBlank() }.joinToString(" "), "", o.optString("i").ifBlank { null }) }) }.getOrNull()
+    suspend fun of(seller: String): Info? = try { parse(Net.raw("app-cards.php?seller=$seller")) } catch (e: IOException) { null }
+}
 /** المفضلة محفوظة في حساب العضو على الموقع */
 object Favs {
     val ids = mutableStateListOf<Int>(); private var done = false

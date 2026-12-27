@@ -136,7 +136,7 @@ val Back: ImageVector get() = if (Lang.tr) Icons.Filled.ChevronLeft else Icons.F
 }
 
 /** «سوريا حلب» ← «حلب، سوريا» */
-private fun placeOf(s: String): String { val l = Geo.startOf(s) ?: return s; val c = listOf(l.ar, l.tr).firstOrNull { s.startsWith(it) }?.let { s.removePrefix(it).trim() } ?: return s; return if (c.isBlank()) l.name else c + (if (Lang.tr) ", " else "، ") + l.name }
+fun placeOf(s: String): String { val l = Geo.startOf(s) ?: return s; val c = listOf(l.ar, l.tr).firstOrNull { s.startsWith(it) }?.let { s.removePrefix(it).trim() } ?: return s; return if (c.isBlank()) l.name else c + (if (Lang.tr) ", " else "، ") + l.name }
 @Composable private fun Round(i: ImageVector, d: String, tint: Color, m: Modifier, big: Boolean, onClick: () -> Unit) = Box(m.padding(if (big) 8.dp else 6.dp).size(if (big) 38.dp else 32.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color(0xF2FFFFFF)).clickable(onClick = onClick), Alignment.Center) { Icon(i, d, Modifier.size(if (big) 23.dp else 19.dp), tint = tint) }
 @Composable private fun Tag(s: String, bg: Color, m: Modifier = Modifier, fg: Color = pal.ink) = T(s, m.clip(RoundedCornerShape(7.dp)).background(bg).padding(horizontal = 7.dp, vertical = 2.dp), 12, FontWeight.Medium, fg, 1)
 

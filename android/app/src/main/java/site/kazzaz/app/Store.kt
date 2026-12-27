@@ -34,7 +34,7 @@ object Store {
     fun init(c: Context) {
         if (::sp.isInitialized) return
         sp = c.getSharedPreferences("app", 0); if (!sp.contains("home31")) sp.edit().putString("theme", "crimson").putBoolean("home31", true).apply(); theme = sp.getString("theme", "crimson")!!; logged = sp.getBoolean("logged", false)
-        country = sp.getString("country", "")!!; flag = sp.getString("flag", null); admin = sp.getBoolean("admin", false); Geo.restore(); Lang.init()
+        country = sp.getString("country", "")!!; flag = sp.getString("flag", null); admin = sp.getBoolean("admin", false); cur = sp.getString("cur", "")!!; Geo.restore(); Lang.init()
         arr("recent").forEach { recent += AdCard(it.getInt("id"), it.optString("t"), it.optString("p"), it.optString("s"), it.optString("c"), it.optString("d"), it.optString("i").ifEmpty { null }) }
         arr("alarms").forEach { alarms += Alarm(it.optString("n"), it.optString("u"), it.optInt("s"), it.optString("c")) }
         arr("history").forEach { history += it.optString("q") }
@@ -56,6 +56,9 @@ object Store {
     /** كل دولة منفصلة: نخفي أي إعلان من دولة غير المختارة */
     fun here(all: List<AdCard>): List<AdCard> { val l = all.filter { it.id !in gone }; val n = Geo.byName(countryName()) ?: return l
         return l.filter { c -> Geo.startOf(c.city).let { it == null || it === n } } }
+    /** رمز العملة كما يكتبه الموقع في إعلانات هذه الدولة */
+    var cur = ""; private set
+    fun learnCur(l: List<AdCard>) { l.mapNotNull { a -> a.price.takeIf { p -> p.any { it.isDigit() } }?.filter { !it.isDigit() && it !in " .,٬\u00a0" }?.takeIf { it.length in 1..5 } }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.let { if (it.key != cur) { cur = it.key; sp.edit().putString("cur", cur).apply() } } }
     fun countryName() = country.dropWhile { !it.isLetter() }.trim()
     private val gone = mutableStateListOf<Int>(); private val checked = HashMap<Int, Long>()
     /** يتغيّر بعد كل إضافة أو تعديل أو حذف حتى تتحدّث القوائم */

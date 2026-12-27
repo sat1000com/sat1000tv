@@ -1,11 +1,22 @@
 package site.kazzaz.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 /* المحرك الذكي: يعمل كله داخل الجهاز بدون إنترنت ولا مفاتيح */
 data class CatNode(val id: String, val name: String, val depth: Int, val path: List<String>)
 data class SmartIndex(val cats: List<CatNode>, val cities: List<String>, val countries: List<Pair<String, String>>, val names: Map<String, String>, val sorts: List<Pair<String, String>>, val labels: Map<String, String> = emptyMap())
 data class Understood(val q: String, val cat: CatNode?, val city: String?, val country: Pair<String, String>?, val min: Long?, val max: Long?, val sort: Pair<String, String>?) {
     val empty get() = cat == null && city == null && country == null && min == null && max == null && sort == null
 }
+/** خيارات صفحة البحث */
+class SearchOpt { var city by mutableStateOf<String?>(null); var min by mutableStateOf(""); var max by mutableStateOf(""); var sort by mutableStateOf(""); var hrs by mutableStateOf(0)
+    val any get() = city != null || min.isNotBlank() || max.isNotBlank() || sort.isNotBlank() || hrs > 0
+    fun clear() { city = null; min = ""; max = ""; sort = ""; hrs = 0 }
+    /** ما اختاره المستخدم بيده يتقدّم على ما فُهم من كلامه */
+    fun over(u: Understood?): Understood { var a = min.toLongOrNull() ?: u?.min; var b = max.toLongOrNull() ?: u?.max; if (a != null && b != null && a > b) { val x = a; a = b; b = x }
+        return Understood(u?.q.orEmpty(), u?.cat, city ?: u?.city, u?.country.takeIf { city == null }, a, b, if (sort.isNotBlank()) sort to "" else u?.sort) } }
 data class AdDraft(val title: String, val price: String, val phone: String, val city: String?, val cat: CatNode?, val desc: String)
 
 object Smart {
@@ -40,6 +51,11 @@ object Smart {
                 "min" to (nums.getOrNull(0) ?: "min"), "max" to (nums.getOrNull(1) ?: "max"), "sort" to (sel("sort", "order")?.name ?: "sort")),
             sel("sort", "order")?.options.orEmpty().map { it.value to it.label }, sel("city")?.options.orEmpty().associate { it.value to it.label })
     }
+
+    val PLAIN = SmartIndex(emptyList(), emptyList(), emptyList(), mapOf("cat" to "cat", "country" to "country", "min" to "min", "max" to "max", "sort" to "sort"), emptyList())
+    /** قيم الترتيب في الموقع: الأدنى سعراً، الأعلى سعراً، الأكثر شيوعاً */
+    fun sortKey(ix: SmartIndex?, kind: String): String? { fun f(vararg k: String) = ix?.sorts?.firstOrNull { s -> val n = norm(s.second); k.any { n.contains(it) } }?.first?.takeIf { it.isNotBlank() }
+        return when (kind) { "low" -> f("ارخص", "الاقل سعر", "ucuz", "en dusuk"); "high" -> f("اغلي", "الاعلي سعر", "pahali", "en yuksek"); "pop" -> f("مشاهد", "شيوع", "goruntulen", "izlen", "populer") ?: "views"; else -> null } }
 
     // كلمات الناس اليومية ← أسماء أقسام الموقع
     private val SYN = mapOf(

@@ -63,10 +63,10 @@ object Hub {
         val d = runCatching { Net.get("index.php?p=search").doc }.getOrNull() ?: return null
         val f = Parse.main(d).select("form").map { Parse.form(it) }.firstOrNull { f -> f.fields.any { it.name in setOf("cat", "category", "category_id") } } ?: return null
         return Smart.index(f).takeIf { it.cats.isNotEmpty() }?.also { ix = it } }
-    fun link(u: Understood, ix: SmartIndex): String {
+    fun link(u: Understood, ix: SmartIndex, hrs: Int = 0): String {
         val q = ArrayList<Pair<String, String>>(); q += "p" to "search"
         if (u.q.isNotBlank()) q += "q" to u.q; u.cat?.let { q += ix.names["cat"]!! to it.id }; u.country?.takeIf { Geo.lock == null }?.let { q += ix.names["country"]!! to it.first }; u.city?.let { q += "city" to it }
-        u.min?.let { q += ix.names["min"]!! to "$it" }; u.max?.let { q += ix.names["max"]!! to "$it" }; u.sort?.let { q += ix.names["sort"]!! to it.first }
+        u.min?.let { q += ix.names["min"]!! to "$it" }; u.max?.let { q += ix.names["max"]!! to "$it" }; u.sort?.let { q += ix.names["sort"]!! to it.first }; if (hrs > 0) q += "hrs" to "$hrs"
         return "index.php?" + q.joinToString("&") { it.first + "=" + Uri.encode(it.second) }
     }
     /** نبضة وجود واحدة ليُحسب مستخدم التطبيق زائراً حقيقياً في إحصاءات الموقع */
@@ -74,11 +74,11 @@ object Hub {
 }
 
 @Composable fun ScreenView(s: Screen, nav: Nav) {
-    if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
+    if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:regions" -> PickRegion(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
     val p = s.page; val kind = Parse.page(p?.url ?: s.url)
     if (p == null) { Column { if (s.url != Nav.HOME) TitleBar("", nav) else HomeTop(nav)
         Box(Modifier.fillMaxSize(), Alignment.Center) { if (s.error != null) EmptyBox(s.error!!, Icons.Filled.CloudOff, L("إعادة المحاولة")) { nav.load(s) } else Skeleton() } }; return }
-    when (kind) { "" -> HomeScreen(s, p, nav); "cats" -> CatsScreen(s, p, nav); "search" -> SearchScreen(s, p, nav); "ad" -> AdScreen(s, p, nav); "chat" -> ChatScreen(s, p, nav); "messages" -> MessagesScreen(s, p, nav); "feed" -> FeedScreen(s, p, nav); "account" -> AccountScreen(s, p, nav); else -> PageScreen(s, p, kind, nav) }
+    when (kind) { "" -> HomeScreen(s, p, nav); "cats" -> CatsScreen(s, p, nav); "search" -> SearchScreen(s, p, nav); "region" -> RegionScreen(s, p, nav); "seller" -> SellerScreen(s, p, nav); "ad" -> AdScreen(s, p, nav); "chat" -> ChatScreen(s, p, nav); "messages" -> MessagesScreen(s, p, nav); "feed" -> FeedScreen(s, p, nav); "account" -> AccountScreen(s, p, nav); else -> PageScreen(s, p, kind, nav) }
 }
 
 /** هياكل بنفس أبعاد البطاقات أثناء التحميل بدل الشاشة البيضاء */
@@ -174,7 +174,7 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
 @Composable private fun HomeScreen(s: Screen, p: Page, nav: Nav) {
     val d = p.doc; val cats = remember(p) { Parse.categories(d) }; val countries = remember(p, Geo.lock) { if (Geo.lock != null) emptyList() else Parse.countries(d) }; val secs = remember(p, Store.country) { Parse.sections(d).map { it.copy(cards = Store.here(it.cards)) }.filter { it.cards.isNotEmpty() } }; val seen = Store.here(Store.recent); val ban = remember(p) { Parse.banners(d) }
     var pick by remember { mutableStateOf<List<AdCard>>(emptyList()) }; val top = remember(p) { Store.topCat() }
-    LaunchedEffect(p) { Store.flags(countries); Hub.alive(p); top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
+    LaunchedEffect(p) { Store.flags(countries); Store.learnCur(secs.flatMap { it.cards }); Hub.alive(p); top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
     LaunchedEffect(p, Store.tick) { if (!p.offline) Store.verify(Store.here(Store.recent).take(8), secs.flatMap { it.cards }.map { it.id }.toSet()) }
     var sel by rememberSaveable { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf<List<AdCard>?>(null) }; val at = 3 + catRows(cats).size
     LaunchedEffect(sel, p, Store.tick) { val u = sel ?: return@LaunchedEffect; more = null; more = runCatching { Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=" + catId(u)).doc))) }.getOrDefault(emptyList()) }
@@ -217,88 +217,10 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
         } } }
 }
 
-// ======================== البحث ========================
-@Composable private fun SearchScreen(s: Screen, p: Page, nav: Nav) {
-    val any = Parse.param(p.url, "country") != null; val first = remember(p) { Parse.cards(Parse.main(p.doc)).let { if (any) it else Store.here(it) } }; val title = remember(p) { Parse.main(p.doc).selectFirst("h1")?.text() ?: L("نتائج البحث") }
-    val form = remember(p) { Parse.main(p.doc).select("form").map { Parse.form(it) }.firstOrNull { it.fields.size > 2 } }; val scope = rememberCoroutineScope(); var filt by remember { mutableStateOf(false) }
-    val url = p.url.removePrefix(Net.BASE); val alarm = Store.alarms.firstOrNull { it.url == url }; val q = Parse.param(p.url, "q").orEmpty(); var paging by remember { mutableStateOf(false) }
-    val list = rememberLazyListState(); val end by remember { derivedStateOf { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= list.layoutInfo.totalItemsCount - 3 } }
-    LaunchedEffect(end, s.next) { val n = s.next; if (end && n != null && !paging) { paging = true; runCatching { val x = Net.get(n); s.more += Parse.cards(Parse.main(x.doc)).let { if (any) it else Store.here(it) }.filter { a -> (first + s.more).none { it.id == a.id } }; s.next = Parse.nextPage(x.doc) }.onFailure { s.next = null }; paging = false } }
-    val cards = first + s.more
-    Column { TitleBar(if (q.isNotBlank()) "«$q»" else title, nav) {
-            BarIcon(if (alarm != null) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationAdd, L("نبّهني عند إعلان جديد"), if (alarm != null) Color(0xFFE2BD63) else pal.onBrand) { if (alarm != null) { Store.delAlarm(alarm); nav.say(L("أُوقف التنبيه")) } else { Store.setAlarm(Alarm(listOf(title, q, Parse.param(p.url, "city").orEmpty()).filter { it.isNotBlank() }.distinct().joinToString(" · "), url, first.maxOfOrNull { it.id } ?: 0, Store.countryName())); nav.say(L("سننبهك عند نشر إعلان مطابق 🔔")) } }
-            BarIcon(Icons.Filled.AutoAwesome, L("بحث ذكي")) { nav.open("app:smart") }; if (form != null) BarIcon(Icons.Filled.Tune, L("تصفية")) { filt = true } }
-        Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (cards.isNotEmpty()) item { T(L("%s إعلان").format("${cards.size}" + if (s.next != null) "+" else ""), size = 14, c = pal.muted) }
-            items(cards.chunked(2)) { CardGrid(it, nav) }
-            if (cards.isEmpty() && nav.cat != null && q.isBlank()) item { EmptyBox(L("لا توجد إعلانات هنا بعد"), Icons.Outlined.SearchOff, L("＋ انشر أول إعلان في «%s»").format(title)) { nav.post() } }
-            else if (cards.isEmpty()) item { EmptyBox(L("لا توجد إعلانات مطابقة الآن. فعّل الجرس في الأعلى وسننبهك عند نشر إعلان مناسب."), Icons.Outlined.SearchOff, L("كل الإعلانات")) { nav.open("index.php?p=search") } }
-            if (paging) item { Box(Modifier.fillMaxWidth().padding(12.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp), color = pal.accent) } }
-        } } }
-    if (filt && form != null) { val st = remember(form) { FormState(form.copy(fields = form.fields.filter { Geo.lock == null || it.name !in setOf("country", "cc") }, submits = listOf(Submit("", "", L("عرض النتائج"), false)))) }; val sh = rememberModalBottomSheetState(true)
-        ModalBottomSheet({ filt = false }, sheetState = sh, containerColor = pal.bg) { Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { T(L("تصفية النتائج"), size = 19, w = FontWeight.ExtraBold, c = pal.accent)
-            FormView(st, s.busy) { nav.send(s, st.spec, st.pairs(it)) { scope.launch { sh.hide(); filt = false } } }; Spacer(Modifier.height(24.dp)) } } }
-}
-
-// ======================== المساعد الذكي ========================
-@Composable private fun SmartScreen(s: Screen, nav: Nav) {
-    var t by rememberSaveable { mutableStateOf(Parse.param(s.url.replace("app:smart", "x"), "t").orEmpty()) }; var ix by remember { mutableStateOf<SmartIndex?>(null) }; var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { ix = Hub.index(); failed = ix == null }
-    val u = remember(t, ix) { ix?.takeIf { t.isNotBlank() }?.let { Smart.understand(t, it) } }
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == Activity.RESULT_OK) r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { t = it } }
-    fun speak() { runCatching { voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (Lang.tr) "tr-TR" else "ar-SY").putExtra(RecognizerIntent.EXTRA_PROMPT, L("ماذا تريد؟"))) }.onFailure { nav.say(L("البحث الصوتي غير متاح على هذا الجهاز"), true) } }
-    var asked by rememberSaveable { mutableStateOf(false) }; LaunchedEffect(Unit) { if (s.url.contains("voice=1") && !asked) { asked = true; speak() } }
-    fun go() { if (t.isBlank()) return; Store.addHistory(t.trim()); nav.open(if (u != null && ix != null) Hub.link(u, ix!!) else "index.php?p=search&q=" + Uri.encode(t.trim())) }
-    Column { TitleBar(L("البحث الذكي"), nav)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { OutlinedTextField(t, { t = it }, Modifier.fillMaxWidth(), placeholder = { T(L("اكتب أو قل ما تبحث عنه بكلامك العادي"), size = 15, c = pal.muted) }, shape = RoundedCornerShape(18.dp), textStyle = TextStyle(fontFamily = Tajawal, fontSize = 17.sp, color = pal.ink), minLines = 2, maxLines = 4,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { go() }), leadingIcon = { Icon(Icons.Filled.AutoAwesome, null, tint = pal.gold) },
-                trailingIcon = { IconButton({ speak() }) { Icon(Icons.Filled.Mic, L("تحدث"), tint = pal.accent) } },
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = pal.card, unfocusedContainerColor = pal.card, focusedBorderColor = pal.accent, unfocusedBorderColor = pal.line, cursorColor = pal.accent)) }
-            if (u != null) item { Panel(Modifier.fillMaxWidth()) { T(L("فهمت طلبك هكذا"), size = 14, c = pal.muted); Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    u.cat?.let { Pill("📂 " + it.path.takeLast(2).joinToString(if (Lang.tr) " › " else " ‹ ")) }; u.city?.let { Pill("📍 " + (ix?.labels?.get(it) ?: it)) }; u.country?.takeIf { Geo.lock == null }?.let { Pill("🌍 " + it.second) }; u.min?.let { Pill(L("من %,d").format(it)) }; u.max?.let { Pill(L("حتى %,d").format(it)) }; u.sort?.let { Pill("↕ " + it.second) }; if (u.q.isNotBlank()) Pill("🔎 " + u.q, pal.gold); if (u.empty && u.q.isBlank()) Pill(L("كل الإعلانات")) } } }
-            item { MainBtn(L("ابحث"), Modifier.fillMaxWidth(), Icons.Filled.Search) { go() } }
-            if (failed) item { Note(L("تعذّر تحميل الأقسام والمدن، سيعمل البحث بالكلمات فقط."), "warn") }
-            if (Store.history.isNotEmpty()) { item { Head(L("بحثت سابقاً"), L("مسح")) { Store.clearHistory() } }; item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Store.history.forEach { h -> Chip(h, icon = Icons.Filled.History) { t = h } } } } }
-            item { Head(L("جرّب مثلاً")) }
-            items(listOf(L("شقة للإيجار في إسطنبول أقل من 20 ألف"), L("سيارة هيونداي من 500 ألف إلى مليون"), L("آيفون 15 برو ماكس بغازي عنتاب"), L("وظيفة في دبي"), L("أرخص غسالة في مرسين"))) { e -> Panel(Modifier.fillMaxWidth(), { t = e }, 12.dp) { T(e, size = 15) } }
-        } }
-}
-
 // ======================== الإعلان ========================
-@Composable private fun AdScreen(s: Screen, p: Page, nav: Nav) {
-    val a = remember(p) { Parse.ad(p.doc)?.let { it.copy(similar = Store.here(it.similar)) } } ?: return PageScreen(s, p, "ad", nav)
-    var full by remember { mutableStateOf<Int?>(null) }; var rep by remember { mutableStateOf(false) }; val url = "index.php?p=ad&id=" + (Parse.param(p.url, "id") ?: a.id)
-    LaunchedEffect(a.id) { Store.seen(AdCard(Parse.param(p.url, "id")?.toIntOrNull() ?: a.id, a.title, Parse.priceOf(Parse.main(p.doc).selectFirst(".ad-head .pr")).first.ifBlank { a.price }, "", a.meta.firstOrNull().orEmpty(), "", a.images.firstOrNull()), a.trail) }
-    val hint = remember(p) { Smart.priceHint(a.price, a.similar.map { it.price }) }; val scam = remember(p) { Smart.scam(a.desc) }
-    Column { TitleBar(a.title, nav) { BarIcon(Icons.Filled.Share, L("مشاركة")) { nav.share(a.title + " — " + a.price, url) }
-            if (Store.logged && a.favForm != null) BarIcon(if (a.isFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, L("المفضلة"), if (a.isFav) Color(0xFFFF6B6B) else pal.onBrand) { val f = a.favForm; nav.scope.launch { runCatching { val r = Net.post(f.action, f.hidden); nav.say(Parse.flash(r.doc)?.first ?: L("تم")) }.onFailure { nav.say(L("تعذّر الاتصال"), true) }; nav.load(s, true) } } }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { if (a.images.isEmpty()) Pic(null, Modifier.fillMaxWidth().aspectRatio(1.9f)) else { val ps = rememberPagerState { a.images.size }; Box { HorizontalPager(ps) { i -> Pic(a.images[i], Modifier.fillMaxWidth().aspectRatio(1.2f).clickable { full = i }) }; T("${ps.currentPage + 1} / ${a.images.size}", Modifier.align(Alignment.BottomCenter).padding(10.dp).clip(CircleShape).background(Color(0x99000000)).padding(horizontal = 12.dp, vertical = 2.dp), 13, c = Color.White) } } }
-            val m = Modifier.padding(horizontal = 14.dp).fillMaxWidth()
-            if (a.alert.isNotBlank()) item { Box(m) { Note(a.alert) } }
-            item { Panel(m) { T(a.trail.drop(1).joinToString(if (Lang.tr) " › " else " ‹ ") { it.label }, size = 13, c = pal.muted); T(a.title, size = 21, w = FontWeight.ExtraBold); T(a.price, size = 24, w = FontWeight.ExtraBold, c = pal.accent)
-                hint?.let { (t, k) -> Pill((if (k < 0) "👍 " else if (k > 0) "⚠️ " else "✓ ") + t, if (k < 0) Color(0xFF1E8E4E) else if (k > 0) Color(0xFFB7791F) else pal.gold) }
-                Spacer(Modifier.height(6.dp)); T(a.meta.mapIndexed { i, x -> if (x.matches(Regex("\\d+"))) L("%s مشاهدة").format(x) else if (x.startsWith("#")) L("رقم ") + x.drop(1) else x }.joinToString("  ·  "), size = 13, c = pal.muted) } }
-            if (scam) item { Box(m) { Note(L("في نص هذا الإعلان عبارة عن تحويل أو دفع مسبق. لا تدفع شيئاً قبل أن ترى السلعة بنفسك."), "err") } }
-            if (a.specs.isNotEmpty() || a.feats.isNotEmpty()) item { Panel(m) { Head(L("المواصفات")); SpecRows(a.specs); a.feats.forEach { (h, l) -> Spacer(Modifier.height(8.dp)); T(h, size = 14, w = FontWeight.Bold); FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { l.forEach { Pill("✓ $it", pal.gold) } } } } }
-            if (a.desc.isNotBlank()) item { Panel(m) { Head(L("الوصف")); SelectionContainer { T(a.desc, size = 16) } } }
-            if (a.place.isNotBlank() || a.lat != null) item { Panel(m) { Head(L("الموقع")); T(a.place.ifBlank { a.meta.firstOrNull().orEmpty() }); if (a.lat != null) { Spacer(Modifier.height(8.dp)); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MainBtn(L("الخريطة"), Modifier.weight(1f), Icons.Filled.Map, true) { nav.external("geo:${a.lat},${a.lng}?q=${a.lat},${a.lng}") }; MainBtn(L("إعلانات قريبة"), Modifier.weight(1f), Icons.Filled.NearMe, true) { nav.open("index.php?p=near&lat=${a.lat}&lng=${a.lng}") } } } } }
-            if (a.sellerUrl != null) item { Panel(m, { nav.open(a.sellerUrl) }) { Row(verticalAlignment = Alignment.CenterVertically) { Avatar(a.seller); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(a.seller.ifBlank { L("المعلن") }, size = 17, w = FontWeight.Bold); T(a.sellerInfo, size = 13, c = pal.muted) }; T(L("كل إعلاناته"), size = 14, c = pal.accent, w = FontWeight.Bold) } } }
-            item { Box(m) { Note(L("لا تحوّل أي مبلغ قبل معاينة السلعة، وقابل البائع في مكان عام."), "warn") } }
-            if (a.report != null) item { TextButton({ rep = true }, m) { T(L("🚩 إبلاغ عن هذا الإعلان"), size = 14, c = pal.muted) } }
-            if (a.similar.isNotEmpty()) item { Column(m) { Head(L("إعلانات مشابهة")); CardStrip(a.similar, nav) } }
-        }
-        if (a.tel != null || a.wa != null || a.chat != null) Row(Modifier.fillMaxWidth().background(pal.card).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            a.chat?.let { c -> MainBtn(L("راسله"), Modifier.weight(1f), Icons.Filled.Chat, a.tel != null) { nav.open(c) } }; a.wa?.let { w -> MainBtn(L("واتساب"), Modifier.weight(1f), Icons.Filled.Whatsapp, true) { nav.open(w) } }; a.tel?.let { t -> MainBtn(L("اتصال"), Modifier.weight(1f), Icons.Filled.Call) { nav.open(t) } } }
-    }
-    full?.let { Gallery(a.images, it) { full = null } }
-    if (rep && a.report != null) { val st = remember { FormState(a.report) }; Dialog({ rep = false }) { Column(Modifier.clip(RoundedCornerShape(22.dp)).background(pal.bg).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { T(L("إبلاغ عن الإعلان"), size = 18, w = FontWeight.ExtraBold); FormView(st, s.busy) { nav.send(s, st.spec, st.pairs(it)) { rep = false } } } } }
-}
 @Composable fun SpecRows(l: List<Pair<String, String>>) = Column { l.forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { T(k, Modifier.weight(1f), 14, c = pal.muted); T(v, Modifier.weight(1.3f), 15, FontWeight.Bold, align = TextAlign.End) }; HorizontalDivider(color = pal.line) } }
 @Composable fun Avatar(n: String, img: String? = null, size: Int = 48) = if (img != null) Pic(img, Modifier.size(size.dp).clip(CircleShape)) else Box(Modifier.size(size.dp).clip(CircleShape).background(pal.soft), Alignment.Center) { T(n.trim().take(1).ifBlank { "؟" }, size = size / 2 - 3, w = FontWeight.ExtraBold, c = pal.accent) }
-@Composable private fun Gallery(l: List<String>, at: Int, close: () -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) { val ps = rememberPagerState(at) { l.size }
+@Composable fun Gallery(l: List<String>, at: Int, close: () -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) { val ps = rememberPagerState(at) { l.size }
     Box(Modifier.fillMaxSize().background(Color.Black)) { HorizontalPager(ps, Modifier.fillMaxSize()) { i -> var z by remember { mutableFloatStateOf(1f) }
             coil.compose.AsyncImage(Net.abs(l[i]), null, Modifier.fillMaxSize().graphicsLayer { scaleX = z; scaleY = z }.combinedClickable(onDoubleClick = { z = if (z > 1f) 1f else 2.5f }, onClick = {}), contentScale = ContentScale.Fit) }
         IconButton(close, Modifier.padding(10.dp).background(Color(0x66000000), CircleShape)) { Icon(Icons.Filled.Close, L("إغلاق"), tint = Color.White) } } }
@@ -390,12 +312,12 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
             Column(Modifier.weight(1f)) { b.lines.forEachIndexed { i, l -> T(l, size = if (i == 0) 16 else 13, w = if (i == 0) FontWeight.Bold else FontWeight.Normal, c = if (i == 0) p.ink else p.muted) } }
             if (b.badge.isNotBlank()) { T(b.badge, Modifier.clip(CircleShape).background(p.soft).padding(horizontal = 11.dp, vertical = 1.dp), 13, FontWeight.Bold, p.accent, 1); Spacer(Modifier.width(9.dp)) }
             Box(Modifier.size(30.dp).clip(CircleShape).background(p.accent), Alignment.Center) { Icon(Fwd, null, Modifier.size(20.dp), tint = if (p === Gold) Color.Black else Color.White) } } } }
-@Composable private fun AllRow(t: String, n: String, onClick: () -> Unit) { val sh = RoundedCornerShape(18.dp)
+@Composable fun AllRow(t: String, n: String, onClick: () -> Unit) { val sh = RoundedCornerShape(18.dp)
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(sh).brandBg().border(1.5.dp, GoldLine, sh).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { T(t, Modifier.weight(1f), 17, FontWeight.ExtraBold, pal.onBrand)
         if (n.isNotBlank() && n != "0") { T(n, Modifier.clip(CircleShape).background(Color(0xFFE2BD63)).padding(horizontal = 11.dp, vertical = 1.dp), 13, FontWeight.Bold, Color.Black, 1); Spacer(Modifier.width(9.dp)) }
         Box(Modifier.size(30.dp).clip(CircleShape).background(Color(0xFFE2BD63)), Alignment.Center) { Icon(Fwd, null, Modifier.size(20.dp), tint = Color.Black) } } }
 
-@Composable private fun BlockView(b: Block, s: Screen, p: Page, nav: Nav) { when (b) {
+@Composable fun BlockView(b: Block, s: Screen, p: Page, nav: Nav) { when (b) {
     is Block.Head -> Head(b.text, b.link?.label) { b.link?.let { nav.open(it.url) } }
     is Block.Txt -> SelectionContainer { T(b.text, size = if (b.muted) 14 else 16, c = if (b.muted) pal.muted else pal.ink) }
     is Block.Alert -> Note(b.text, b.kind)
