@@ -66,12 +66,13 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
     val frame = when (on) { true -> listOf(Color(0xFFE9FFDF), Color(0xFF58CF62), Color(0xFF1D7A35)); false -> listOf(Color.White, Color(0xFFBDB7B3), Color(0xFF77706D)); null -> listOf(Color(0xFFFFF3D0), Color(0xFFDDB45C), Color(0xFF9C7626)) }
     val av = if (small) 50.dp else 78.dp
     Row(Modifier.fillMaxWidth().shadow(5.dp, sh).clip(sh).drawBehind {
-            drawRect(Brush.verticalGradient(0f to g[0], .52f to g[1], .521f to g[2], 1f to g[3])); drawRect(Brush.radialGradient(listOf(shine.copy(alpha = .85f), Color.Transparent), androidx.compose.ui.geometry.Offset(size.width * .7f, 0f), size.width * .5f)); stars(Color.White.copy(alpha = .10f), 84.dp) }
+            val h = size.height * .52f; drawRect(Brush.verticalGradient(listOf(g[0], g[1]), 0f, h), size = androidx.compose.ui.geometry.Size(size.width, h)); drawRect(Brush.verticalGradient(listOf(g[2], g[3]), h, size.height), androidx.compose.ui.geometry.Offset(0f, h), androidx.compose.ui.geometry.Size(size.width, size.height - h)); drawRect(Brush.radialGradient(listOf(shine.copy(alpha = .85f), Color.Transparent), androidx.compose.ui.geometry.Offset(size.width * .7f, 0f), size.width * .5f)); stars(Color.White.copy(alpha = .10f), 84.dp) }
         .border(1.5.dp, GoldLine, sh).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(if (small) 10.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
         val fs = RoundedCornerShape(if (small) 13.dp else 18.dp); val fi = RoundedCornerShape(if (small) 10.dp else 14.dp)
         Box(Modifier.size(av).shadow(4.dp, fs).clip(fs).background(Brush.linearGradient(frame)).padding(if (small) 3.dp else 4.dp).clip(fi).background(Brush.verticalGradient(listOf(Color(0xFF9A1A2D), Color(0xFF5C0915)))), Alignment.Center) {
-            if (img != null) coil.compose.AsyncImage(Net.abs(img), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = if (on == false) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(.2f) }) else null)
-            else T(name.trim().take(1).ifBlank { "؟" }, size = if (small) 22 else 34, w = FontWeight.ExtraBold, c = Color(0xFFF3CF7E)) }
+            if (img != null) coil.compose.AsyncImage(Net.abs(img), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else T(name.trim().take(1).ifBlank { "؟" }, size = if (small) 22 else 34, w = FontWeight.ExtraBold, c = Color(0xFFF3CF7E))
+            if (on == false) Box(Modifier.fillMaxSize().background(Color(0x73807A77))) }
         Spacer(Modifier.width(if (small) 11.dp else 15.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (small) 2.dp else 5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) { T(name.ifBlank { L("المعلن") }, Modifier.weight(1f, false), if (small) 16 else 20, FontWeight.ExtraBold, Color.White, 1); if (ok) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.Verified, L("موثّق"), Modifier.size(19.dp), tint = Color(0xFFF3CF7E)) } }
