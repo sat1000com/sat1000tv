@@ -127,6 +127,10 @@ object Parse {
     }
     fun countries(d: Document): List<Tile> = main(d).select("a[href]").only { page(it.attr("href")) in COUNTRY || param(it.attr("href"), "site") != null }
         .map { tile(it) }.distinctBy { it.url }
+    /** أقسام صفحة فرعية: ما له فروع يفتح صفحة أقسام، والأخير يفتح إعلاناته مباشرة */
+    fun subs(d: Document, id: String): List<Tile> = main(d).select("a[href]").filter { a -> val h = a.attr("href"); a.closest(".crumbs, .pager, .chips") == null &&
+            (page(h) == "cats" && param(h, "id") != null || page(h) == "search" && param(h, "cat").let { it != null && it != id }) }
+        .map { tile(it) }.map { it.copy(name = it.name.trim('‹', '›', ' ').replace(Regex("\\s+\\d+$"), "").trim()) }.filter { t -> t.name.any { it.isLetterOrDigit() } }.distinctBy { it.url }
     fun categories(d: Document): List<Tile> = main(d).select("a[href]").only { page(it.attr("href")) == "cats" && param(it.attr("href"), "id") != null }
         .filter { it.closest(".crumbs") == null }.map { tile(it) }.distinctBy { it.url }
     fun banners(d: Document): List<Pair<String, String>> = main(d).select(".banners a, .banner a").mapNotNull { a -> imgOf(a.selectFirst("img"))?.let { it to a.attr("href") } }

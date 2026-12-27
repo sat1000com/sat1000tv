@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
-val Tajawal = FontFamily(Font(R.font.tajawal_regular), Font(R.font.tajawal_medium, FontWeight.Medium), Font(R.font.tajawal_bold, FontWeight.Bold), Font(R.font.tajawal_black, FontWeight.ExtraBold))
+val Tajawal = FontFamily(Font(R.font.readex_regular), Font(R.font.readex_medium, FontWeight.Medium), Font(R.font.readex_bold, FontWeight.Bold), Font(R.font.readex_black, FontWeight.ExtraBold))
 
 class Pal(val bg: Color, val card: Color, val ink: Color, val muted: Color, val line: Color, val brand: Color, val brandDark: Color, val onBrand: Color, val accent: Color, val gold: Color, val soft: Color)
 val Crimson = Pal(Color(0xFFF4F1EF), Color.White, Color(0xFF241313), Color(0xFF776868), Color(0xFFE6DEDB), Color(0xFF8E0B12), Color(0xFF2A0304), Color.White, Color(0xFF8E0B12), Color(0xFFB98A2C), Color(0xFFFBEDED))

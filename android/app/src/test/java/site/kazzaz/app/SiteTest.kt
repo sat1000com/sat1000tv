@@ -25,7 +25,7 @@ class SiteTest {
         assertEquals("نيلوفر — بورصة", a.place); assertEquals(3, a.similar.size); assertNotNull(a.report); assertNull(a.favForm); assertEquals("هيونداي", a.trail.last().label)
         assertEquals(-1, Smart.priceHint(a.price, a.similar.map { it.price })!!.second) }
     @Test fun pager() { assertEquals("index.php?page=2&p=search", Parse.nextPage(get("?p=search"))) }
-    @Test fun catsList() { val l = Parse.categories(get("?p=cats&id=1")); assertEquals(1, l.size); assertEquals("سيارات كورية", l[0].name); assertEquals("2", l[0].sub) }
+    @Test fun catsList() { val k = Parse.subs(get("?p=cats&id=2"), "2"); assertEquals(listOf("هيونداي", "كيا"), k.map { it.name }); assertEquals("index.php?p=search&cat=3", k[0].url); val l = Parse.subs(get("?p=cats&id=1"), "1"); assertEquals(1, l.size); assertEquals("سيارات كورية", l[0].name); assertEquals("2", l[0].sub) }
     @Test fun member() { login(); val d = get(""); assertEquals(true, Parse.loggedIn(d)); assertEquals(2, Parse.unread(d))
         val m = Parse.convos(get("?p=messages")); assertEquals("زكريا", m[0].name); assertEquals("هيونداي توسان 2019", m[0].ad); assertEquals("أهلاً، نعم ما زالت موجودة", m[0].last); assertEquals(2, m[0].unread)
         val c = Parse.bubbles(get("?p=chat&id=1")); assertTrue(c[0].mine); assertFalse(c[1].mine); assertTrue(Smart.scam(c[1].text)); assertFalse(Smart.scam(c[0].text))

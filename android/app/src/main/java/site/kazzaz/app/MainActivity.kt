@@ -85,7 +85,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
             else -> stack += new(u)
         }
     }
-    private fun go(u: String, msg: String?) { scope.launch { try { Store.session(Net.get(u, false)); Net.clearPages(); fresh(); msg?.let { say(it) } } catch (e: HostCheck) { ask(u) { go(u, msg) } } catch (e: IOException) { say("لا يوجد اتصال بالإنترنت", true) } } }
+    private fun go(u: String, msg: String?) { scope.launch { try { Store.session(Net.get(u, false)); Net.clearPages(); Hub.reset(); fresh(); msg?.let { say(it) } } catch (e: HostCheck) { ask(u) { go(u, msg) } } catch (e: IOException) { say("لا يوجد اتصال بالإنترنت", true) } } }
     fun tab(u: String) { val cur = stack.firstOrNull { it.url == u }; val h = home ?: new(HOME).also { home = it }; stack.clear(); stack += h; if (u != HOME) stack += cur ?: new(u) }
     fun back(): Boolean { if (stack.size < 2) return false; stack.removeAt(stack.size - 1); return true }
     fun replace(u: String) { stack[stack.size - 1] = new(u) }

@@ -18,7 +18,7 @@ class App : Application(), ImageLoaderFactory {
     override fun newImageLoader() = ImageLoader.Builder(this).okHttpClient { Net.client }.components { add(SvgDecoder.Factory()) }.crossfade(true).build()
 }
 
-data class Alarm(val name: String, val url: String, val seen: Int)
+data class Alarm(val name: String, val url: String, val seen: Int, val country: String = "")
 
 object Store {
     lateinit var sp: SharedPreferences; private set
@@ -34,7 +34,7 @@ object Store {
         sp = c.getSharedPreferences("app", 0); theme = sp.getString("theme", "green")!!; logged = sp.getBoolean("logged", false)
         country = sp.getString("country", "")!!; flag = sp.getString("flag", null)
         arr("recent").forEach { recent += AdCard(it.getInt("id"), it.optString("t"), it.optString("p"), it.optString("s"), it.optString("c"), it.optString("d"), it.optString("i").ifEmpty { null }) }
-        arr("alarms").forEach { alarms += Alarm(it.optString("n"), it.optString("u"), it.optInt("s")) }
+        arr("alarms").forEach { alarms += Alarm(it.optString("n"), it.optString("u"), it.optInt("s"), it.optString("c")) }
         arr("history").forEach { history += it.optString("q") }
     }
     private fun arr(k: String): List<JSONObject> = runCatching { val a = JSONArray(sp.getString(k, "[]")); (0 until a.length()).map { a.getJSONObject(it) } }.getOrDefault(emptyList())
@@ -52,6 +52,9 @@ object Store {
     // ملفات الأعلام الموجودة في الموقع، لأن الصفحة الرئيسية لا تعرض الدول بعد اختيار واحدة
     private val FLAGS = mapOf("تركيا" to "tr.png", "سوريا" to "sy.png", "ألمانيا" to "de.svg", "الأردن" to "jo.png", "السعودية" to "sa.png", "الإمارات" to "ae.png", "الكويت" to "kw.png", "قطر" to "qa.png", "مصر" to "eg.png",
         "المغرب" to "ma.png", "الجزائر" to "dz.png", "تونس" to "tn.png", "لبنان" to "lb.png", "العراق" to "iq.png", "ليبيا" to "ly.png").mapKeys { Smart.norm(it.key) }
+    /** كل دولة منفصلة: نخفي أي إعلان من دولة غير المختارة */
+    fun here(l: List<AdCard>): List<AdCard> { val n = Smart.norm(countryName()); if (n !in FLAGS) return l
+        return l.filter { c -> val t = Smart.norm(c.city); FLAGS.keys.firstOrNull { t.startsWith(it) }.let { it == null || it == n } } }
     fun countryName() = country.dropWhile { !it.isLetter() }.trim()
     fun seen(a: AdCard, trail: List<Link>) {
         recent.removeAll { it.id == a.id }; recent.add(0, a); while (recent.size > 20) recent.removeAt(recent.size - 1)
@@ -67,6 +70,6 @@ object Store {
     fun clearHistory() { history.clear(); save("history", emptyList()) }
     fun setAlarm(a: Alarm) { alarms.removeAll { it.url == a.url }; alarms.add(0, a); saveAlarms() }
     fun delAlarm(a: Alarm) { alarms.removeAll { it.url == a.url }; saveAlarms() }
-    private fun saveAlarms() = save("alarms", alarms.map { JSONObject().put("n", it.name).put("u", it.url).put("s", it.seen) })
+    private fun saveAlarms() = save("alarms", alarms.map { JSONObject().put("n", it.name).put("u", it.url).put("s", it.seen).put("c", it.country) })
     fun forgetMe() { recent.clear(); clearHistory(); sp.edit().remove("likes").remove("recent").apply() }
 }
