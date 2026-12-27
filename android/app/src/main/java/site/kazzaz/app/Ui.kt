@@ -163,7 +163,7 @@ private val COND = listOf("مستعمل", "جديد", "كالجديد", "مجد�
                 if (sold) T(L("✓ تم البيع"), Modifier.clip(CircleShape).background(Color(0xFF2F7D4A)).padding(horizontal = 10.dp, vertical = 3.dp), 12, FontWeight.Bold, Color.White, 1)
                 else if (a.badge.isNotBlank()) T(a.badge, Modifier.clip(CircleShape).background(p.gold).padding(horizontal = 10.dp, vertical = 3.dp), 12, FontWeight.Bold, Color(0xFF1C1606), 1)
                 else if (x?.ok == true) Row(Modifier.clip(CircleShape).background(white).padding(horizontal = 9.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Verified, null, Modifier.size(16.dp), tint = Color(0xFF1E9E4F)); Spacer(Modifier.width(4.dp)); T(L("موثّق"), size = 12, w = FontWeight.Medium, c = Color(0xFF1C1214), max = 1) }
-                else if (cond != null) T(cond, Modifier.clip(CircleShape).background(white).padding(horizontal = 9.dp, vertical = 3.dp), 12, FontWeight.Medium, Color(0xFF1C1214), 1) } }
+                else if (cond != null) FitT(cond, Modifier.clip(CircleShape).background(white).padding(horizontal = 9.dp, vertical = 3.dp), 12, FontWeight.Medium, Color(0xFF1C1214)) } }
     }
 }
 /** سطر مختصر: العنوان والمكان، والسعر، والصورة */
