@@ -38,5 +38,7 @@ ok "no email" "$(c $F "$B/oauth-facebook.php?code=nomail&state=$Q"|grep -c 'بل
 Q=$(go "$F"|S); ok "cancel" "$(c $F "$B/oauth-facebook.php?error=access_denied&state=$Q"|grep -c 'ألغيت')" 1
 Q=$(go "$ADM" "&link=1"|S); ok "link taken fb refused" "$(c $ADM "$B/oauth-facebook.php?code=new&state=$Q"|grep -c 'بعضو آخر')" 1
 ok "delete page" "$(c "$B/oauth-facebook.php?delete=1"|grep -c 'Data deletion')" 2
+php -r '$d=new PDO("sqlite:/tmp/stub.db");$d->exec("CREATE TABLE IF NOT EXISTS ads(id,views,user_id,status);CREATE TABLE IF NOT EXISTS ratings(user_id,seller_id,stars,created_at);DELETE FROM ads;DELETE FROM ratings;INSERT INTO ads VALUES(5,120,1,\"active\"),(6,9,1,\"pending\");INSERT INTO ratings VALUES(2,1,5,0),(3,1,4,0)");try{$d->exec("ALTER TABLE users ADD COLUMN verified INT DEFAULT 0");}catch(Throwable $e){}$d->exec("UPDATE users SET verified=1 WHERE id=1");'
+ok "cards data, hidden ads excluded" "$(c "$B/app-cards.php?ids=5,6,x,7')")" '{"5":{"v":120,"a":4.5,"n":2,"ok":true}}'; ok "cards empty" "$(c "$B/app-cards.php")" "{}"
 pkill -f 127.0.0.1:8098
 grep -iE "warning|fatal|notice" $T/err | head || true; pkill -f 127.0.0.1:8097

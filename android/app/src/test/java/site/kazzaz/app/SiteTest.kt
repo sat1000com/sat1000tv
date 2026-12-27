@@ -41,6 +41,8 @@ class SiteTest {
         Smart.understand("Mersin'de en ucuz çamaşır", ix).let { assertEquals("cheap", it.sort!!.first); assertEquals("çamaşır", it.q) } }
     /** كل نص في الشاشات له ترجمة تركية */
     @Test fun allTranslated() { java.io.File("src/main/java/site/kazzaz/app").listFiles()!!.filter { it.name != "Lang.kt" }.forEach { f -> Regex("(?<![A-Za-z])L\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)").findAll(f.readText()).forEach { m -> val k = m.groupValues[1].replace("\\n", "\n").replace("\\\"", "\""); assertTrue(f.name + ": " + k, k in TR) } } }
+    @Test fun cardExtras() { val c = Parse.cards(Parse.main(get("?p=search&cat=1"))); assertTrue(c.any { it.nego }); assertTrue(c.none { it.price.contains("تفاوض") })
+        Extra.parse("""{"3":{"v":120,"a":4.8,"n":7,"ok":true}}""")!![3]!!.let { assertEquals(120, it.views); assertEquals(7, it.n); assertTrue(it.ok) }; assertTrue(Extra.parse("{}")!!.isEmpty()); assertNull(Extra.parse("<html>")) }
     @Test fun pager() { assertEquals("index.php?page=2&p=search", Parse.nextPage(get("?p=search"))) }
     @Test fun catsList() { val k = Parse.subs(get("?p=cats&id=2"), "2"); assertEquals(listOf("هيونداي", "كيا"), k.map { it.name }); assertEquals("index.php?p=search&cat=3", k[0].url); val l = Parse.subs(get("?p=cats&id=1"), "1"); assertEquals(1, l.size); assertEquals("سيارات كورية", l[0].name); assertEquals("2", l[0].sub) }
     @Test fun member() { login(); val d = get(""); assertEquals(true, Parse.loggedIn(d)); assertEquals(2, Parse.unread(d))

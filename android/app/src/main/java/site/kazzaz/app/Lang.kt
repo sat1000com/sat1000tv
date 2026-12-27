@@ -273,4 +273,8 @@ internal val TR: Map<String, String> = mapOf(
     "أعلى من الإعلانات المشابهة بـ %s" to "Benzer ilanlardan %s daha pahalı",
     "قريب من سعر الإعلانات المشابهة" to "Benzer ilanların fiyatına yakın",
     "إعلان" to "ilan",
+    "قابل للتفاوض" to "Pazarlıklı",
+    "(%s تقييم)" to "(%s değerlendirme)",
+    "سجّل الدخول لتحفظ مفضلتك" to "Favorilere eklemek için giriş yapın",
+    "تعذّر الحفظ في المفضلة" to "Favorilere eklenemedi",
     "أحدث الإعلانات" to "En yeni ilanlar")

@@ -10,7 +10,7 @@ import java.net.URLDecoder
 
 /* نماذج البيانات التي تُستخرج من صفحات الموقع وتُعرض بشاشات أصلية */
 data class AdCard(val id: Int, val title: String, val price: String, val spec: String, val city: String, val date: String,
-                  val img: String?, val badge: String = "", val url: String = "index.php?p=ad&id=$id")
+                  val img: String?, val badge: String = "", val url: String = "index.php?p=ad&id=$id", val nego: Boolean = false)
 data class Tile(val name: String, val sub: String, val img: String?, val emoji: String, val url: String)
 data class Section(val title: String, val cards: List<AdCard>)
 data class Opt(val value: String, val label: String, val selected: Boolean = false, val img: String? = null, val group: String = "")
@@ -88,6 +88,8 @@ object Parse {
     private val dateRx = Regex("\\d{4}-\\d{2}-\\d{2}")
     private val digitsRx = Regex("\\d+")
 
+    /** السعر وحده، وهل هو قابل للتفاوض */
+    fun priceOf(e: Element?): Pair<String, Boolean> { if (e == null) return "" to false; val c = e.clone(); val n = c.select(".nego"); val has = n.isNotEmpty(); n.remove(); return strip(c.text()) to has }
     fun card(a: Element): AdCard? {
         val h = a.attr("href"); if (!isAd(h)) return null
         val id = param(h, "id")!!.toInt()
@@ -95,9 +97,10 @@ object Parse {
         if (title.isEmpty()) return null
         val meta = a.select(".meta > span").map { s -> (s.select("img").eachAttr("alt").filter { it.isNotBlank() } + s.text()).joinToString(" ").trim() }.filter { it.isNotEmpty() }
         val date = meta.lastOrNull { dateRx.containsMatchIn(it) || it.contains("منذ") || it.contains("الآن") || it.contains("önce") } ?: ""
-        return AdCard(id, title, a.selectFirst(".pr")?.text().orEmpty(), a.selectFirst(".spec-line")?.text().orEmpty(),
+        val (price, nego) = priceOf(a.selectFirst(".pr"))
+        return AdCard(id, title, price, a.selectFirst(".spec-line")?.text().orEmpty(),
             meta.firstOrNull { it != date } ?: "", date, imgOf(a.selectFirst(".thumb img") ?: a.selectFirst("img:not(.flag)")),
-            a.select(".ribbon").joinToString(" ") { it.text() })
+            a.select(".ribbon").joinToString(" ") { it.text() }, nego = nego)
     }
     fun cards(e: Element): List<AdCard> = e.select("a.card, .cards a[href]").mapNotNull { card(it) }.distinctBy { it.id }
         .ifEmpty { e.select("a[href*='p=ad']").only { it.selectFirst(".ct") != null }.mapNotNull { card(it) }.distinctBy { it.id } }

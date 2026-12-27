@@ -27,6 +27,7 @@ object Store {
     var logged by mutableStateOf(false); private set
     var unread by mutableStateOf(0)
     var country by mutableStateOf("")
+    var csrf = ""
     var admin by mutableStateOf(false); private set
     var flag by mutableStateOf<String?>(null)
 
@@ -46,6 +47,7 @@ object Store {
         if (p.offline) return
         Parse.loggedIn(p.doc)?.let { if (it != logged) { logged = it; sp.edit().putBoolean("logged", it).apply() } }
         val a = logged && (admin || p.doc.selectFirst("a[href^='admin.php'], a[href*='/admin.php']") != null); if (a != admin) { admin = a; sp.edit().putBoolean("admin", a).apply() }
+        Parse.csrf(p.doc).let { if (it.isNotBlank()) csrf = it }
         unread = if (logged) Parse.unread(p.doc) else 0
         Parse.country(p.doc).takeIf { it.isNotBlank() && it.length < 40 }?.let { if (it != country) { country = it; sp.edit().putString("country", it).apply() } }
     }

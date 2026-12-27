@@ -167,12 +167,18 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.
                     Box(Modifier.size(if (big) 36.dp else 28.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White), Alignment.Center) { Icon(a.icon, null, Modifier.size(if (big) 23.dp else 18.dp), tint = deep) } } } }
     }
 }
+private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orEmpty()
+@Composable private fun CatChips(cats: List<Tile>, sel: String?, on: (String?) -> Unit) = Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    @Composable fun One(t: String, i: ImageVector, me: Boolean, go: () -> Unit) = Row(Modifier.clip(CircleShape).background(if (me) pal.gold.copy(alpha = .2f) else pal.card).border(1.2.dp, if (me) pal.gold else pal.line, CircleShape).clickable(onClick = go).padding(horizontal = 13.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(i, null, Modifier.size(21.dp), tint = pal.accent); Spacer(Modifier.width(7.dp)); T(t, size = 14, w = if (me) FontWeight.Bold else FontWeight.Medium, max = 1) }
+    One(L("الكل"), Icons.Filled.LocationOn, sel == null) { on(null) }; cats.sortedBy { art(it.name).rank }.forEach { c -> One(c.name, art(c.name).icon, sel == c.url) { on(c.url) } } }
 @Composable private fun HomeScreen(s: Screen, p: Page, nav: Nav) {
     val d = p.doc; val cats = remember(p) { Parse.categories(d) }; val countries = remember(p, Geo.lock) { if (Geo.lock != null) emptyList() else Parse.countries(d) }; val secs = remember(p, Store.country) { Parse.sections(d).map { it.copy(cards = Store.here(it.cards)) }.filter { it.cards.isNotEmpty() } }; val seen = Store.here(Store.recent); val ban = remember(p) { Parse.banners(d) }
     var pick by remember { mutableStateOf<List<AdCard>>(emptyList()) }; val top = remember(p) { Store.topCat() }
     LaunchedEffect(p) { Store.flags(countries); Hub.alive(p); top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
     LaunchedEffect(p, Store.tick) { if (!p.offline) Store.verify(Store.here(Store.recent).take(8), secs.flatMap { it.cards }.map { it.id }.toSet()) }
-    val list = rememberLazyListState(); val down by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 260 } }
+    var sel by rememberSaveable { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf<List<AdCard>?>(null) }; val at = 3 + catRows(cats).size
+    LaunchedEffect(sel, p, Store.tick) { val u = sel ?: return@LaunchedEffect; more = null; more = runCatching { Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=" + catId(u)).doc))) }.getOrDefault(emptyList()) }
+    val list = rememberLazyListState(); val stuck by remember(at) { derivedStateOf { list.firstVisibleItemIndex > at || list.firstVisibleItemIndex == at && list.firstVisibleItemScrollOffset > 0 } }; val hs = rememberCoroutineScope(); val down by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 260 } }
     Box { Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { HomeTop(nav) }
         val side = Modifier.padding(horizontal = 14.dp)
@@ -181,13 +187,18 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.
             else Pic(ban[i - 1].first, m.clickable { if (ban[i - 1].second != "#") nav.open(ban[i - 1].second) }) } }
         item { Column(side) { Head(L("الأقسام الرئيسية"), L("عرض الكل")) { nav.tab(Nav.CATS) } } }
         items(catRows(cats)) { r -> CatRow(r, Modifier.padding(horizontal = 10.dp), nav) }
-        if (pick.isNotEmpty()) item { Column(side) { Head(L("مختارات لك") + (top?.second?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), L("المزيد")) { nav.open("index.php?p=search&cat=${top?.first}") }; CardStrip(pick, nav) } }
-        secs.forEach { x -> item { Column(side) { Head(x.title.ifBlank { L("إعلانات") }, L("الكل")) { nav.open("index.php?p=search") }; Spacer(Modifier.height(4.dp)); CardGrid(x.cards, nav) } } }
-        if (secs.isEmpty()) item { EmptyBox(L("لا توجد إعلانات هنا بعد. كن أول من ينشر!"), Icons.Outlined.Campaign, L("أضف إعلانك")) { nav.tab(Nav.POST) } }
+        item(key = "chips") { CatChips(cats, sel) { sel = it } }
+        val shown = if (sel == null) secs else more?.let { l -> if (l.isEmpty()) emptyList() else listOf(Section(cats.firstOrNull { it.url == sel }?.name.orEmpty(), l)) }
+        if (shown == null) item { Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { CircularProgressIndicator(color = pal.accent) } }
+        shown?.forEach { x -> item { Column(side) { Head(x.title.ifBlank { L("أحدث الإعلانات") }, L("عرض الكل")) { nav.open(if (sel == null) "index.php?p=search" else "index.php?p=search&cat=" + catId(sel!!)) }; Spacer(Modifier.height(6.dp)); CardGrid(x.cards, nav) } } }
+        if (shown?.isEmpty() == true) item { EmptyBox(L("لا توجد إعلانات هنا بعد. كن أول من ينشر!"), Icons.Outlined.Campaign, L("أضف إعلانك")) { if (sel == null) nav.tab(Nav.POST) else nav.open(Nav.POST + "&cat=" + catId(sel!!)) } }
         if (seen.isNotEmpty()) item { Column(side) { Head(L("شاهدتها مؤخراً"), L("الكل")) { nav.open("app:recent") }; CardStrip(seen.take(8), nav) } }
+        if (pick.isNotEmpty()) item { Column(side) { Head(L("مختارات لك") + (top?.second?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), L("المزيد")) { nav.open("index.php?p=search&cat=${top?.first}") }; CardStrip(pick, nav) } }
         if (countries.isNotEmpty()) { item { Column(side) { Head(L("تصفّح حسب الدولة")) } }; items(countries.chunked(2)) { r -> Row(side, horizontalArrangement = Arrangement.spacedBy(9.dp)) { r.forEach { c -> CountryTile(c, Modifier.weight(1f), nav) }; if (r.size == 1) Spacer(Modifier.weight(1f)) } } }
     } }
-    if (down) Box(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) }
+    // عند التمرير يبقى شريط الأقسام ظاهراً تحت الرأس
+    if (stuck) Column(Modifier.fillMaxWidth().brandBg().statusBarsPadding().padding(top = 8.dp)) { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(pal.bg)) { CatChips(cats, sel) { sel = it; hs.launch { list.scrollToItem(at) } }; HorizontalDivider(color = pal.line) } }
+    else if (down) Box(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) }
 }
 @Composable private fun CountryTile(c: Tile, m: Modifier, nav: Nav) = Panel(m, { nav.open(c.url) }, 10.dp) { Row(verticalAlignment = Alignment.CenterVertically) {
     if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, Modifier.size(42.dp, 28.dp).clip(RoundedCornerShape(5.dp)), contentScale = ContentScale.Crop) else T(c.emoji.ifBlank { "🌍" }, size = 24)
@@ -259,7 +270,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.
 @Composable private fun AdScreen(s: Screen, p: Page, nav: Nav) {
     val a = remember(p) { Parse.ad(p.doc)?.let { it.copy(similar = Store.here(it.similar)) } } ?: return PageScreen(s, p, "ad", nav)
     var full by remember { mutableStateOf<Int?>(null) }; var rep by remember { mutableStateOf(false) }; val url = "index.php?p=ad&id=" + (Parse.param(p.url, "id") ?: a.id)
-    LaunchedEffect(a.id) { Store.seen(AdCard(Parse.param(p.url, "id")?.toIntOrNull() ?: a.id, a.title, a.price, "", a.meta.firstOrNull().orEmpty(), "", a.images.firstOrNull()), a.trail) }
+    LaunchedEffect(a.id) { Store.seen(AdCard(Parse.param(p.url, "id")?.toIntOrNull() ?: a.id, a.title, Parse.priceOf(Parse.main(p.doc).selectFirst(".ad-head .pr")).first.ifBlank { a.price }, "", a.meta.firstOrNull().orEmpty(), "", a.images.firstOrNull()), a.trail) }
     val hint = remember(p) { Smart.priceHint(a.price, a.similar.map { it.price }) }; val scam = remember(p) { Smart.scam(a.desc) }
     Column { TitleBar(a.title, nav) { BarIcon(Icons.Filled.Share, L("مشاركة")) { nav.share(a.title + " — " + a.price, url) }
             if (Store.logged && a.favForm != null) BarIcon(if (a.isFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, L("المفضلة"), if (a.isFav) Color(0xFFFF6B6B) else pal.onBrand) { val f = a.favForm; nav.scope.launch { runCatching { val r = Net.post(f.action, f.hidden); nav.say(Parse.flash(r.doc)?.first ?: L("تم")) }.onFailure { nav.say(L("تعذّر الاتصال"), true) }; nav.load(s, true) } } }
@@ -450,13 +461,12 @@ object Draft {
     fun locate() { val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager; st.place = L("جارٍ تحديد موقعك…")
         val on = runCatching { lm.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER } }.getOrDefault(emptyList())
         val last = on.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-        val pr = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in on }
         if (last != null && System.currentTimeMillis() - last.time < 30 * 60_000) return fill(last)
-        if (pr == null) { st.place = L("شغّل الموقع في هاتفك ثم أعد المحاولة"); return }
+        if (on.isEmpty()) { st.place = L("شغّل الموقع في هاتفك ثم أعد المحاولة"); return }
         sc.launch { val now = kotlinx.coroutines.withTimeoutOrNull(15_000) { kotlinx.coroutines.suspendCancellableCoroutine<android.location.Location?> { k ->
                 val li = object : android.location.LocationListener { override fun onLocationChanged(l: android.location.Location) { lm.removeUpdates(this); if (k.isActive) k.resumeWith(Result.success(l)) }
                     override fun onProviderEnabled(p: String) {}; override fun onProviderDisabled(p: String) {}; @Deprecated("") override fun onStatusChanged(p: String?, s: Int, b: android.os.Bundle?) {} }
-                k.invokeOnCancellation { lm.removeUpdates(li) }; runCatching { lm.requestLocationUpdates(pr, 0L, 0f, li, android.os.Looper.getMainLooper()) }.onFailure { if (k.isActive) k.resumeWith(Result.success(null)) } } }
+                k.invokeOnCancellation { lm.removeUpdates(li) }; if (on.count { runCatching { lm.requestLocationUpdates(it, 0L, 0f, li, android.os.Looper.getMainLooper()) }.isSuccess } == 0 && k.isActive) k.resumeWith(Result.success(null)) } }
             (now ?: last)?.let { fill(it) } ?: run { st.place = L("تعذّر تحديد موقعك، اختر المحافظة بنفسك.") } } }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) locate() else st.place = L("لم يُسمح بمعرفة موقعك، اختر المحافظة بنفسك.") }
     return { if (androidx.core.content.ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) == 0) locate() else ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }

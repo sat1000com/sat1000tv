@@ -90,7 +90,7 @@ object Net {
         }.build()
         client.newCall(Request.Builder().url(url).header("Referer", url).header("Origin", BASE.trimEnd('/')).post(body).build()).execute().use { r ->
             val s = r.body?.string().orEmpty(); checked(url, s)
-            Page(r.request.url.toString(), Parse.html(s, BASE))
+            Page(r.request.url.toString(), Parse.html(s, BASE), code = r.code)
         }
     }
 

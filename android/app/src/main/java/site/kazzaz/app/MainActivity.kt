@@ -219,22 +219,22 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun BottomBar(nav: Nav) {
-    val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME; val p = pal; val sh = RoundedCornerShape(32.dp); val g = Color(0xFFE5BF63)
+    val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME; val p = pal; val sh = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp); val g = Color(0xFFF3CF7E); val off = Color(0xFFE3C3C0)
     @Composable fun RowScope.Item(i: ImageVector, on: ImageVector, t: String, sel: Boolean, badge: Int = 0, click: () -> Unit) = Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = click), Alignment.Center) {
-        if (sel) { Box(Modifier.align(Alignment.TopCenter).size(46.dp, 5.dp).background(GoldLine)); Box(Modifier.align(Alignment.BottomCenter).size(46.dp, 5.dp).background(GoldLine)) }
+        if (sel) Box(Modifier.align(Alignment.TopCenter).size(48.dp, 3.dp).background(g))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BadgedBox({ if (badge > 0) Badge(containerColor = Color(0xFFD8202A), contentColor = Color.White) { Text("$badge") } }) { Icon(if (sel) on else i, t, Modifier.size(27.dp), tint = if (sel) Color(0xFFFFDF8A) else g) }
-            T(t, size = if (Lang.tr) 10 else 12, w = if (sel) FontWeight.ExtraBold else FontWeight.Medium, c = if (sel) Color(0xFFFFDF8A) else g, max = 1) }
+            BadgedBox({ if (badge > 0) Badge(containerColor = Color(0xFFD9A63C), contentColor = Color(0xFF2A0A0D)) { Text("$badge") } }) { Icon(if (sel) on else i, t, Modifier.size(27.dp), tint = if (sel) g else off) }
+            T(t, size = if (Lang.tr) 10 else 12, w = if (sel) FontWeight.ExtraBold else FontWeight.Medium, c = if (sel) g else off, max = 1) }
     }
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 4.dp)) {
-        Row(Modifier.padding(top = 13.dp).fillMaxWidth().height(66.dp).clip(sh).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(2.dp, GoldLine, sh).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(top = 16.dp).fillMaxWidth().clip(sh).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(1.dp, g.copy(alpha = .35f), sh).navigationBarsPadding()) { Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Item(Icons.Outlined.Home, Icons.Filled.Home, L("الرئيسية"), !nav.canBack) { nav.tab(Nav.HOME) }
             Item(Icons.Outlined.GridView, Icons.Filled.GridView, L("الأقسام"), u == Nav.CATS) { nav.tab(Nav.CATS) }
-            Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { T(L("إضافة إعلان"), Modifier.padding(bottom = 5.dp), 12, FontWeight.Medium, g, 1) }
+            Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { T(L("إضافة إعلان"), Modifier.padding(bottom = 6.dp), if (Lang.tr) 10 else 12, FontWeight.Medium, off, 1) }
             Item(Icons.Outlined.Sms, Icons.Filled.Sms, L("المحادثات"), u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
             Item(Icons.Outlined.Person, Icons.Filled.Person, if (Store.logged) L("حسابي") else L("دخول"), u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) }
-        }
-        Box(Modifier.align(Alignment.TopCenter).size(52.dp).shadow(8.dp, CircleShape, ambientColor = g, spotColor = g).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFF0303A), Color(0xFFA80F18)))).border(3.dp, GoldLine, CircleShape).clickable { nav.post() }, Alignment.Center) { Icon(Icons.Filled.Add, L("أضف إعلان"), Modifier.size(34.dp), tint = Color(0xFFF6DC93)) }
+        } }
+        Box(Modifier.align(Alignment.TopCenter).size(54.dp).shadow(8.dp, CircleShape, ambientColor = g, spotColor = g).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFBE6A9), Color(0xFFDDAF52)))).border(2.dp, Color(0xFFF7DE9C), CircleShape).clickable { nav.post() }, Alignment.Center) { Icon(Icons.Filled.Add, L("أضف إعلان"), Modifier.size(34.dp), tint = Color(0xFF6B0D1A)) }
     }
 }
 
