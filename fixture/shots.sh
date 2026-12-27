@@ -10,7 +10,7 @@ if not l: print('NOTFOUND',sys.argv[1]); sys.exit()
 b=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',l[int(sys.argv[2])][0])[1]))); subprocess.run(['adb','shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2+int(sys.argv[3]))])
 P
 }
-adb shell am start -n $A; sleep 10; adb shell wm size 1200x1920; adb shell wm density 320; adb shell settings put system font_scale 1.15; sleep 5; go "index.php"; shot 23-tablet-crimson 6; adb shell input swipe 500 1500 500 500 300; shot 24-tablet-2 2; go "index.php?p=cats"; shot 24-tablet-cats 4
+adb shell am start -n $A; sleep 10; adb shell wm size 1200x1920; adb shell wm density 320; adb shell settings put system font_scale 1.15; sleep 5; go "index.php"; shot 23-tablet-crimson 6; adb shell input swipe 500 1500 500 500 300; shot 24-tablet-2 2; for i in 1 2; do adb shell input swipe 500 1500 500 600 250; done; shot 24-tablet-ads 3; go "index.php?p=cats"; shot 24-tablet-cats 4
 adb shell am force-stop $P; adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0; sleep 4
 adb shell am start -n $A; shot 01-home 12; go "index.php?p=turkey"; shot 01b-locked 2
 adb shell input swipe 500 1700 500 500 300; shot 02-home2 2

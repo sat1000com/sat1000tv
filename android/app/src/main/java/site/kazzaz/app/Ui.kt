@@ -131,17 +131,18 @@ private fun placeOf(s: String): String { val l = Geo.startOf(s) ?: return s; val
 
 /** بطاقة الإعلان في كل القوائم. الأرقام حقيقية من الموقع، وما لا يصلنا لا نعرضه */
 @Composable fun AdGridCard(a: AdCard, modifier: Modifier, nav: Nav, onClick: () -> Unit) {
-    val sh = RoundedCornerShape(18.dp); val p = pal; val x = Extra.of(a.id); val fav = a.id in Favs.ids
+    val sh = RoundedCornerShape(18.dp); val p = pal; val x = Extra.of(a.id); val fav = a.id in Favs.ids; val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 520
     Column(modifier.shadow(3.dp, sh).clip(sh).background(p.card).clickable(onClick = onClick)) {
         Box(Modifier.padding(4.dp).clip(RoundedCornerShape(topStart = 15.dp, topEnd = 15.dp))) { Pic(a.img, Modifier.fillMaxWidth().aspectRatio(1.16f))
             Round(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, L("المفضلة"), if (fav) Color(0xFFB4141F) else Color(0xFF6B5C5C), Modifier.align(Alignment.TopStart), true) { Favs.toggle(a.id, nav) }
             Row(Modifier.align(Alignment.TopEnd).padding(9.dp)) { if (a.badge.isNotBlank()) T(a.badge, Modifier.clip(CircleShape).background(p.gold).padding(horizontal = 10.dp, vertical = 3.dp), 12, FontWeight.Bold, Color(0xFF1C1606), 1)
                 else if (x?.ok == true) Row(Modifier.clip(CircleShape).background(Color(0xF2FFFFFF)).padding(horizontal = 9.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Verified, null, Modifier.size(16.dp), tint = Color(0xFF1E9E4F)); Spacer(Modifier.width(4.dp)); T(L("موثّق"), size = 12, w = FontWeight.Medium, c = Color(0xFF1C1214), max = 1) } } }
-        Column(Modifier.weight(1f, false).padding(start = 11.dp, end = 11.dp, top = 5.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.padding(start = 11.dp, end = 11.dp, top = 5.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             T(a.title, Modifier.heightIn(min = 44.dp), 15, FontWeight.Bold, max = 2)
             val specs = a.spec.split("·", "•", "|").map { it.trim() }.filter { it.isNotBlank() }
-            if (specs.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState(), false), horizontalArrangement = Arrangement.spacedBy(5.dp)) { specs.take(4).forEach { Tag(it, p.soft) } }
-            if (a.price.isNotBlank()) FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) { T(a.price, size = 18, w = FontWeight.ExtraBold, c = p.accent, max = 1); if (a.nego) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f), Modifier.align(Alignment.CenterVertically)) }
+            // على الشاشة الضيقة تنتقل عبارة التفاوض إلى سطر المواصفات حتى لا يُقصّ السعر
+            if (specs.isNotEmpty() || a.nego && !wide) Row(Modifier.horizontalScroll(rememberScrollState(), false), horizontalArrangement = Arrangement.spacedBy(5.dp)) { if (a.nego && !wide) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f)); specs.take(4).forEach { Tag(it, p.soft) } }
+            if (a.price.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) { T(a.price, size = 18, w = FontWeight.ExtraBold, c = p.accent, max = 1); if (a.nego && wide) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f)) }
             Row(verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Icon(Icons.Filled.LocationOn, null, Modifier.size(16.dp), tint = p.muted); Spacer(Modifier.width(3.dp)) }; T(listOf(placeOf(a.city), a.date).filter { it.isNotBlank() }.joinToString(" • "), size = 12, c = p.muted, max = 1) }
             if (x != null) { HorizontalDivider(color = p.line); Row(verticalAlignment = Alignment.CenterVertically) {
                 if (x.n > 0) { Icon(Icons.Filled.Star, null, Modifier.size(17.dp), tint = Color(0xFFF2A52B)); Spacer(Modifier.width(3.dp)); T("${x.avg}", size = 13, w = FontWeight.Bold); Spacer(Modifier.width(3.dp)); T(if (Lang.tr) "(${x.n})" else L("(%s تقييم)").format(x.n), Modifier.weight(1f), 12, c = p.muted, max = 1) } else Spacer(Modifier.weight(1f))
