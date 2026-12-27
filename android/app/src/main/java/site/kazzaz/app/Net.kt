@@ -13,7 +13,6 @@ import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -74,10 +73,10 @@ object Net {
                 val s = r.body?.string().orEmpty(); checked(url, s)
                 if (r.code >= 500) throw IOException("HTTP ${r.code}")
                 if (cache && r.isSuccessful) runCatching { f.writeText(s) }
-                Page(r.request.url.toString(), Jsoup.parse(s, BASE))
+                Page(r.request.url.toString(), Parse.html(s, BASE))
             }
         } catch (e: HostCheck) { throw e } catch (e: IOException) {
-            if (cache && f.exists()) Page(url, Jsoup.parse(f.readText(), BASE), true) else throw e
+            if (cache && f.exists()) Page(url, Parse.html(f.readText(), BASE), true) else throw e
         }
     }
     suspend fun raw(url: String): String = withContext(Dispatchers.IO) { client.newCall(Request.Builder().url(abs(url)).build()).execute().use { it.body?.string().orEmpty() } }
@@ -91,7 +90,7 @@ object Net {
         }.build()
         client.newCall(Request.Builder().url(url).header("Referer", url).header("Origin", BASE.trimEnd('/')).post(body).build()).execute().use { r ->
             val s = r.body?.string().orEmpty(); checked(url, s)
-            Page(r.request.url.toString(), Jsoup.parse(s, BASE))
+            Page(r.request.url.toString(), Parse.html(s, BASE))
         }
     }
 

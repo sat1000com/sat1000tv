@@ -1,5 +1,6 @@
 package site.kazzaz.app
 
+import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -31,13 +32,16 @@ data class AdFull(val id: Int, val title: String, val price: String, val meta: L
                   val wa: String?, val chat: String?, val lat: Double?, val lng: Double?, val place: String, val favForm: FormSpec?,
                   val isFav: Boolean, val report: FormSpec?, val similar: List<AdCard>, val alert: String)
 
+data class MRow(val label: String, val value: String, val icon: String?)
+
 sealed interface Block {
     data class Head(val text: String, val link: Link?) : Block
     data class Txt(val text: String, val muted: Boolean = false) : Block
     data class Alert(val text: String, val kind: String) : Block
     data class Row(val url: String, val lines: List<String>, val badge: String, val img: String?, val emoji: String) : Block
     data class Btn(val url: String, val label: String) : Block
-    data class Img(val url: String) : Block
+    data class Img(val url: String, val small: Boolean = false) : Block
+    data class Member(val name: String, val role: String, val img: String?, val rows: List<MRow>) : Block
     data class Chips(val links: List<Link>) : Block
     data class Cards(val cards: List<AdCard>) : Block
     data class Specs(val rows: List<Pair<String, String>>) : Block
@@ -54,6 +58,15 @@ object Parse {
     fun param(url: String, k: String): String? = Regex("[?&]" + Regex.escape(k) + "=([^&#]*)").find(url)?.groupValues?.get(1)
         ?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
     fun page(url: String): String = param(url, "p") ?: ""
+
+    /** تحليل الصفحة مع إظهار البريد الذي تخفيه الحماية خلف [email protected] */
+    fun html(s: String, base: String): Document { val d = Jsoup.parse(s, base)
+        d.select("[data-cfemail]").forEach { e -> val h = e.attr("data-cfemail"); val t = runCatching { val k = h.substring(0, 2).toInt(16); h.substring(2).chunked(2).map { (it.toInt(16) xor k).toByte() }.toByteArray().toString(Charsets.UTF_8) }.getOrDefault("")
+            if (t.contains("@")) e.replaceWith(TextNode(t)) }
+        return d }
+    private fun isFlag(e: Element) = e.tagName() == "img" && (e.classNames().any { it.startsWith("flag") } || e.attr("src").contains("/flags/"))
+    private fun isSmall(e: Element): Boolean { val w = (e.attr("width").toIntOrNull() ?: 999)
+        return w <= 96 || e.attr("src").contains("avatar") || generateSequence(e) { it.parent() }.take(3).any { p -> p.classNames().any { it == "av" || it.startsWith("av-") || it.endsWith("-av") || it.contains("avatar") || it.contains("logo") || it == "ic" || it == "icon" } } }
 
     fun main(d: Document): Element = d.selectFirst("main") ?: d.body()
 
@@ -241,14 +254,14 @@ object Parse {
 
     // ---------------- أي صفحة أخرى: تتحول إلى عناصر أصلية ----------------
     private val INLINE = setOf("b", "strong", "i", "em", "span", "small", "br", "u", "code", "time", "bdi", "mark", "sup", "sub", "font")
-    private fun textOnly(e: Element): Boolean = e.children().all { it.tagName() in INLINE && textOnly(it) }
+    private fun textOnly(e: Element): Boolean = e.children().all { isFlag(it) || it.tagName() in INLINE && textOnly(it) }
 
     fun blocks(root: Element): List<Block> { val o = ArrayList<Block>(); walk(root, o); return merge(o) }
     private fun merge(l: List<Block>): List<Block> {
         val o = ArrayList<Block>()
         for (b in l) {
             val p = o.lastOrNull()
-            if (b is Block.Cards && p is Block.Cards) o[o.size - 1] = Block.Cards((p.cards + b.cards).distinctBy { it.id }) else o += b
+            if (b is Block.Cards && p is Block.Cards) o[o.size - 1] = Block.Cards((p.cards + b.cards).distinctBy { it.id }) else if (b is Block.Specs && p is Block.Specs) o[o.size - 1] = Block.Specs(p.rows + b.rows) else o += b
         }
         return o
     }
@@ -259,6 +272,16 @@ object Parse {
         c.select("[style*=block]").forEach { it.before(TextNode("\n")) }
         val ls = lines(c).lines().map { it.trim(' ', '‹', '›') }.filter { it.isNotBlank() }
         return Block.Row(a.attr("href"), ls.ifEmpty { listOf(a.attr("title").ifBlank { a.select("img").attr("alt") }) }, badge, imgOf(a.selectFirst("img")), em)
+    }
+    /** بطاقة العضو: صورة مصغرة واسم وجدول مرتب */
+    private fun member(n: Element, out: MutableList<Block>) {
+        val rows = n.select(".pi-v").mapNotNull { v -> val l = v.previousElementSibling()?.text().orEmpty()
+            v.text().trim().takeIf { it.isNotEmpty() && l.isNotBlank() }?.let { MRow(l, it, v.selectFirst("img")?.attr("src")) } }
+        val c = n.clone(); c.select(".pc-name, img, svg, form, a, button, .av").remove(); c.select(".pi-v").forEach { v -> v.previousElementSibling()?.remove(); v.remove() }
+        val role = lines(c).lines().map { it.trim() }.firstOrNull { l -> l.length > 1 && l.any { it.isLetter() } }.orEmpty()
+        out += Block.Member(n.selectFirst(".pc-name")!!.text().replace("✔", "").trim(), role, n.select("img").firstOrNull { !isFlag(it) }?.let { imgOf(it) }, rows)
+        n.select("a.btn[href]").forEach { out += Block.Btn(it.attr("href"), it.text()) }
+        n.select("form").forEach { form(it).let { f -> if (f.fields.isNotEmpty() || f.submits.any { s -> s.label.any { c2 -> c2.isLetter() } }) out += Block.Form(f) } }
     }
     private fun walk(e: Element, out: MutableList<Block>) {
         val buf = StringBuilder()
@@ -271,6 +294,7 @@ object Parse {
             if (t == "br") { buf.append(' '); continue }
             if (t in INLINE && textOnly(n) && "sec-title" !in cls && "alert" !in cls) { buf.append(n.text()).append(' '); continue }
             flush()
+            if (n.selectFirst(".pc-name") != null && n.selectFirst(".pi-v") != null && n.children().none { it.selectFirst(".pc-name") != null && it.selectFirst(".pi-v") != null }) { member(n, out); continue }
             when {
                 "alert" in cls -> { val c = n.clone(); c.select("a").remove(); out += Block.Alert(lines(c), if ("err" in cls) "err" else if ("ok" in cls) "ok" else "info"); n.select("a[href]").forEach { out += Block.Btn(it.attr("href"), it.text()) } }
                 t in setOf("h1", "h2", "h3", "h4") || "sec-title" in cls || "page-title" in cls -> {
@@ -290,10 +314,13 @@ object Parse {
                     val c = if (n.selectFirst(".ct") != null || "card" in cls) card(n) else null
                     when { c != null -> out += Block.Cards(listOf(c)); "btn" in cls -> out += Block.Btn(h, strip(n.text())); strip(n.text()).length < 2 && n.selectFirst("img") == null -> {}; else -> out += row(n) }
                 }
-                t == "img" -> imgOf(n)?.let { out += Block.Img(it) }
+                isFlag(n) -> {}
+                t == "img" -> imgOf(n)?.let { out += Block.Img(it, isSmall(n)) }
                 t == "button" -> {}
                 t in setOf("p", "li", "blockquote", "pre") -> { val c = n.clone(); val ls = n.select("a[href]"); lines(c).let { if (it.isNotBlank()) out += Block.Txt((if (t == "li") "• " else "") + it, "muted" in cls) }; ls.forEach { out += Block.Btn(it.attr("href"), it.text()) } }
                 "box" in cls || "deal" in cls -> { val o = ArrayList<Block>(); walk(n, o); if (o.isNotEmpty()) out += Block.Box(merge(o)) }
+                n.children().size == 2 && n.ownText().isBlank() && textOnly(n) && n.children().all { it.text().isNotBlank() && it.tagName() != "br" } && n.child(0).text().length < 40 -> { val a = n.child(0).text(); val b = n.child(1).text()
+                    out += Block.Specs(listOf(if (a.any { it.isLetter() }) a to b else b to a)) }
                 textOnly(n) -> lines(n).let { if (it.length > 1) out += Block.Txt(it, "muted" in cls || "hint" in cls) }
                 else -> walk(n, out)
             }

@@ -117,7 +117,7 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
                 f.options.forEach { o ->
                     val cur = st.sets[f.key].orEmpty(); val on = if (f.type == "radio") st.text[f.key] == o.value else o.value in cur
                     val tap: () -> Unit = { if (f.type == "radio") st.text[f.key] = o.value else st.sets[f.key] = if (on) cur - o.value else cur + o.value }
-                    if (o.img != null) Box(Modifier.size(92.dp).clip(RoundedCornerShape(12.dp)).clickable { tap() }) { Pic(o.img, Modifier.fillMaxSize()); if (on) Box(Modifier.fillMaxSize().background(Color(0xAAB3261E)), Alignment.Center) { Icon(Icons.Filled.Delete, "حذف", tint = Color.White) } }
+                    if (o.img != null) Box(Modifier.size(if (f.type == "radio") 62.dp else 92.dp).clip(RoundedCornerShape(12.dp)).clickable { tap() }) { Pic(o.img, Modifier.fillMaxSize()); if (on && f.type == "radio") Box(Modifier.fillMaxSize().border(3.dp, pal.accent, RoundedCornerShape(12.dp)), Alignment.BottomEnd) { Icon(Icons.Filled.CheckCircle, "مختارة", Modifier.size(22.dp), tint = pal.accent) } else if (on) Box(Modifier.fillMaxSize().background(Color(0xAAB3261E)), Alignment.Center) { Icon(Icons.Filled.Delete, "حذف", tint = Color.White) } }
                     else Chip(o.label, on) { tap() }
                 }
             }

@@ -349,7 +349,14 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
     is Block.Alert -> Note(b.text, b.kind)
     is Block.Row -> RowItem(b, nav)
     is Block.Btn -> MainBtn(b.label.ifBlank { "فتح" }, Modifier.fillMaxWidth(), ghost = true) { nav.open(b.url) }
-    is Block.Img -> Pic(b.url, Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)), ContentScale.FillWidth)
+    is Block.Img -> if (b.small) Pic(b.url, Modifier.size(84.dp).clip(RoundedCornerShape(18.dp))) else Pic(b.url, Modifier.fillMaxWidth().heightIn(max = 340.dp).clip(RoundedCornerShape(16.dp)), ContentScale.Fit)
+    is Block.Member -> Panel(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.border(2.dp, GoldLine, CircleShape).padding(3.dp)) { Avatar(b.name, b.img, 76) }; Spacer(Modifier.width(14.dp))
+            Column { T(b.name, size = 20, w = FontWeight.ExtraBold, max = 2); if (b.role.isNotBlank()) { Spacer(Modifier.height(3.dp)); Pill(b.role, pal.gold) } } }
+        Spacer(Modifier.height(8.dp))
+        b.rows.forEach { r -> HorizontalDivider(color = pal.line); Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) { T(r.label, Modifier.weight(1f), 14, c = pal.muted)
+            if (r.icon != null) { coil.compose.AsyncImage(Net.abs(r.icon), null, Modifier.size(26.dp, 18.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop); Spacer(Modifier.width(7.dp)) }
+            T(r.value, Modifier.weight(1.6f, false), 15, FontWeight.Bold, align = TextAlign.End) } } }
     is Block.Chips -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { b.links.forEach { l -> Chip(l.label, l.on) { nav.replace(Net.abs(l.url)) } } }
     is Block.Cards -> CardGrid(b.cards, nav)
     is Block.Specs -> Panel(Modifier.fillMaxWidth()) { SpecRows(b.rows) }
