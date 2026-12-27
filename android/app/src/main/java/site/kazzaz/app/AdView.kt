@@ -148,15 +148,9 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
         items(rest) { BlockView(it, s, p, nav) }
         item { if (nSold != null) Tabs(listOf(L("معروض الآن (%s)").format(nNow), L("مبيعاته (%s)").format(nSold)), tab) { tab = it } else Head(L("معروض الآن (%s)").format(nNow)) }
         val list = if (tab == 1 && nSold != null) sold else now
-        items(list, key = { "${tab}_${it.id}" }) { WideCard(it, tab == 1 && nSold != null, nav) }
+        items(list, key = { "${tab}_${it.id}" }) { AdWide(it, nav, tab == 1 && nSold != null) }
         if (list.isEmpty()) item { EmptyBox(if (tab == 1 && nSold != null) L("لم يبع شيئاً بعد") else L("لا إعلانات معروضة الآن"), Icons.Outlined.Sell) }
     } } }
 }
 @Composable private fun RowScope.Num(n: String, t: String) = Column(Modifier.weight(1f).padding(vertical = 5.dp, horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) { FitT(n, size = 21, w = FontWeight.ExtraBold, c = pal.accent); FitT(t, size = 13, c = pal.muted) }
 @Composable private fun Bar() = Box(Modifier.width(1.dp).fillMaxHeight().background(pal.line))
-/** بطاقة عريضة: واحدة في كل سطر */
-@Composable fun WideCard(a: AdCard, sold: Boolean, nav: Nav) { val sh = RoundedCornerShape(18.dp); val p = pal
-    Row(Modifier.fillMaxWidth().shadow(3.dp, sh).clip(sh).background(p.card).border(1.dp, p.line, sh).clickable { nav.open(a.url) }.height(IntrinsicSize.Min).heightIn(min = 112.dp).padding(5.dp)) {
-        Pic(a.img, Modifier.width(122.dp).fillMaxHeight().clip(RoundedCornerShape(14.dp))); Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f).fillMaxHeight().padding(top = 5.dp, bottom = 5.dp, end = 7.dp), Arrangement.SpaceBetween) { T(a.title, size = 16, w = FontWeight.Bold, max = 2); FitT(a.price, size = 19, w = FontWeight.ExtraBold, c = p.accent)
-            Row(verticalAlignment = Alignment.CenterVertically) { T(listOf(placeOf(a.city).let { if (a.date.isBlank() || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 520) it else it.substringBefore("،").substringBefore(",") }, a.date).filter { it.isNotBlank() }.joinToString(" • "), Modifier.weight(1f), 12, c = p.muted, max = 1); if (sold) { Spacer(Modifier.width(6.dp)); T(L("✓ تم البيع"), Modifier.clip(RoundedCornerShape(9.dp)).background(Color(0xFF2F7D4A)).padding(horizontal = 9.dp, vertical = 2.dp), 12, FontWeight.Bold, Color.White, 1) } else if (a.nego) { Spacer(Modifier.width(6.dp)); T(L("قابل للتفاوض"), Modifier.clip(RoundedCornerShape(9.dp)).background(p.gold.copy(alpha = .2f)).padding(horizontal = 8.dp, vertical = 2.dp), 12, FontWeight.Medium, max = 1) } } } } }

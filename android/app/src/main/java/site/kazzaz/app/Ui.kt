@@ -140,36 +140,44 @@ fun placeOf(s: String): String { val l = Geo.startOf(s) ?: return s; val c = lis
 @Composable private fun Round(i: ImageVector, d: String, tint: Color, m: Modifier, big: Boolean, onClick: () -> Unit) = Box(m.padding(if (big) 8.dp else 6.dp).size(if (big) 38.dp else 32.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color(0xF2FFFFFF)).clickable(onClick = onClick), Alignment.Center) { Icon(i, d, Modifier.size(if (big) 23.dp else 19.dp), tint = tint) }
 @Composable private fun Tag(s: String, bg: Color, m: Modifier = Modifier, fg: Color = pal.ink) = T(s, m.clip(RoundedCornerShape(7.dp)).background(bg).padding(horizontal = 7.dp, vertical = 2.dp), 12, FontWeight.Medium, fg, 1)
 
-/** بطاقة الإعلان في كل القوائم. الأرقام حقيقية من الموقع، وما لا يصلنا لا نعرضه */
-@Composable fun AdGridCard(a: AdCard, modifier: Modifier, nav: Nav, onClick: () -> Unit) {
-    val sh = RoundedCornerShape(18.dp); val p = pal; val x = Extra.of(a.id); val fav = a.id in Favs.ids; val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 520
-    Column(modifier.shadow(3.dp, sh).clip(sh).background(p.card).clickable(onClick = onClick)) {
-        Box(Modifier.padding(4.dp).clip(RoundedCornerShape(topStart = 15.dp, topEnd = 15.dp))) { Pic(a.img, Modifier.fillMaxWidth().aspectRatio(1.16f))
-            Round(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, L("المفضلة"), if (fav) Color(0xFFB4141F) else Color(0xFF6B5C5C), Modifier.align(Alignment.TopStart), true) { Favs.toggle(a.id, nav) }
-            Row(Modifier.align(Alignment.TopEnd).padding(9.dp)) { if (a.badge.isNotBlank()) T(a.badge, Modifier.clip(CircleShape).background(p.gold).padding(horizontal = 10.dp, vertical = 3.dp), 12, FontWeight.Bold, Color(0xFF1C1606), 1)
-                else if (x?.ok == true) Row(Modifier.clip(CircleShape).background(Color(0xF2FFFFFF)).padding(horizontal = 9.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Verified, null, Modifier.size(16.dp), tint = Color(0xFF1E9E4F)); Spacer(Modifier.width(4.dp)); T(L("موثّق"), size = 12, w = FontWeight.Medium, c = Color(0xFF1C1214), max = 1) } } }
-        Column(Modifier.padding(start = 11.dp, end = 11.dp, top = 5.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            T(a.title, Modifier.heightIn(min = 44.dp), 15, FontWeight.Bold, max = 2)
-            val specs = a.spec.split("·", "•", "|").map { it.trim() }.filter { it.isNotBlank() }
-            // على الشاشة الضيقة تنتقل عبارة التفاوض إلى سطر المواصفات حتى لا يُقصّ السعر
-            if (specs.isNotEmpty() || a.nego && !wide) Row(Modifier.horizontalScroll(rememberScrollState(), false), horizontalArrangement = Arrangement.spacedBy(5.dp)) { if (a.nego && !wide) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f)); specs.take(4).forEach { Tag(it, p.soft) } }
-            if (a.price.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) { FitT(a.price, size = 18, w = FontWeight.ExtraBold, c = p.accent); if (a.nego && wide) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f)) }
-            Row(verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Icon(Icons.Filled.LocationOn, null, Modifier.size(16.dp), tint = p.muted); Spacer(Modifier.width(3.dp)) }; T(listOf(placeOf(a.city).let { if (wide || a.date.isBlank()) it else it.substringBefore("،").substringBefore(",") }, a.date).filter { it.isNotBlank() }.joinToString(" • "), size = 12, c = p.muted, max = 1) }
-            if (x != null) { HorizontalDivider(color = p.line); Row(verticalAlignment = Alignment.CenterVertically) {
+private val COND = listOf("مستعمل", "جديد", "كالجديد", "مجدد", "kullanilmis", "ikinci el", "sifir", "yeni", "yenilenmis")
+/** بطاقة الإعلان في كل القوائم: النص أولاً والصورة في الطرف الآخر. الأرقام حقيقية من الموقع، وما لا يصلنا لا نعرضه */
+@Composable fun AdWide(a: AdCard, nav: Nav, sold: Boolean = false) {
+    val sh = RoundedCornerShape(18.dp); val p = pal; val x = Extra.of(a.id); val fav = a.id in Favs.ids; val sw = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp; val wide = sw >= 520
+    val all = a.spec.split("·", "•", "|").map { it.trim() }.filter { it.isNotBlank() }; val cond = all.firstOrNull { s -> val n = Smart.norm(s); n.length < 24 && COND.any { n.contains(it) } }
+    val white = Color(0xF2FFFFFF); val specs = all.filter { it != cond || a.badge.isNotBlank() || x?.ok == true || sold }
+    Row(Modifier.fillMaxWidth().shadow(3.dp, sh).clip(sh).background(p.card).border(1.dp, p.line, sh).clickable { nav.open(a.url) }.height(IntrinsicSize.Min).heightIn(min = if (wide) 186.dp else 158.dp).padding(if (wide) 10.dp else 7.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 4.dp, end = if (wide) 14.dp else 10.dp, top = 3.dp, bottom = 1.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            T(a.title, size = if (wide) 18 else 15, w = FontWeight.Bold, max = 2)
+            Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (specs.isNotEmpty()) @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { specs.take(if (wide) 4 else 3).forEach { Tag(it, p.soft) } }
+                if (a.nego) Tag(L("قابل للتفاوض"), Color(0xFFFBE6CF), fg = Color(0xFF4A2F10)) }
+            if (a.price.isNotBlank()) FitT(a.price, size = if (wide) 22 else 18, w = FontWeight.ExtraBold, c = p.accent)
+            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Icon(Icons.Filled.LocationOn, null, Modifier.size(16.dp), tint = p.muted); Spacer(Modifier.width(3.dp)) }; T(listOf(placeOf(a.city).let { if (wide || a.date.isBlank()) it else it.substringBefore("،").substringBefore(",") }, a.date).filter { it.isNotBlank() }.joinToString(" • "), size = if (wide) 13 else 12, c = p.muted, max = 1) }
+            if (x != null && !sold) Column { HorizontalDivider(Modifier.padding(vertical = 5.dp), color = p.line); Row(verticalAlignment = Alignment.CenterVertically) {
                 if (x.n > 0) { Icon(Icons.Filled.Star, null, Modifier.size(17.dp), tint = Color(0xFFF2A52B)); Spacer(Modifier.width(3.dp)); T("${x.avg}", size = 13, w = FontWeight.Bold); Spacer(Modifier.width(3.dp)); T(if (Lang.tr) "(${x.n})" else L("(%s تقييم)").format(x.n), Modifier.weight(1f), 12, c = p.muted, max = 1) } else Spacer(Modifier.weight(1f))
-                T("%,d".format(java.util.Locale.US, x.views), size = 12, c = p.muted); Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.Visibility, L("المشاهدات"), Modifier.size(17.dp), tint = p.muted) } }
-        }
+                T("%,d".format(java.util.Locale.US, x.views), size = 12, c = p.muted); Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.Visibility, L("المشاهدات"), Modifier.size(17.dp), tint = p.muted) } } }
+        Box(Modifier.width((sw * .345f).dp.coerceIn(118.dp, 250.dp)).fillMaxHeight().clip(RoundedCornerShape(13.dp))) { Pic(a.img, Modifier.fillMaxSize())
+            if (!sold) Round(if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, L("المفضلة"), if (fav) Color(0xFFB4141F) else Color(0xFF6B5C5C), Modifier.align(Alignment.TopStart), wide) { Favs.toggle(a.id, nav) }
+            Row(Modifier.align(if (wide || sold) Alignment.TopEnd else Alignment.BottomEnd).padding(if (wide) 9.dp else 6.dp)) {
+                if (sold) T(L("✓ تم البيع"), Modifier.clip(CircleShape).background(Color(0xFF2F7D4A)).padding(horizontal = 10.dp, vertical = 3.dp), 12, FontWeight.Bold, Color.White, 1)
+                else if (a.badge.isNotBlank()) T(a.badge, Modifier.clip(CircleShape).background(p.gold).padding(horizontal = 10.dp, vertical = 3.dp), 12, FontWeight.Bold, Color(0xFF1C1606), 1)
+                else if (x?.ok == true) Row(Modifier.clip(CircleShape).background(white).padding(horizontal = 9.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Verified, null, Modifier.size(16.dp), tint = Color(0xFF1E9E4F)); Spacer(Modifier.width(4.dp)); T(L("موثّق"), size = 12, w = FontWeight.Medium, c = Color(0xFF1C1214), max = 1) }
+                else if (cond != null) T(cond, Modifier.clip(CircleShape).background(white).padding(horizontal = 9.dp, vertical = 3.dp), 12, FontWeight.Medium, Color(0xFF1C1214), 1) } }
     }
 }
-@Composable private fun MiniCard(a: AdCard, m: Modifier, nav: Nav) { val sh = RoundedCornerShape(16.dp); val p = pal; val fav = a.id in Favs.ids
-    Column(m.shadow(2.dp, sh).clip(sh).background(p.card).clickable { nav.open(a.url) }) {
-        Box(Modifier.padding(3.dp).clip(RoundedCornerShape(topStart = 13.dp, topEnd = 13.dp))) { Pic(a.img, Modifier.fillMaxWidth().aspectRatio(1.35f)); Round(if (fav) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, L("المفضلة"), if (fav) p.accent else Color(0xFF7A5C4A), Modifier.align(Alignment.TopStart), false) { Favs.toggle(a.id, nav) } }
-        Column(Modifier.padding(start = 9.dp, end = 9.dp, top = 3.dp, bottom = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { T(a.title, size = 14, w = FontWeight.Bold, max = 1); FitT(a.price, size = 14, w = FontWeight.ExtraBold, c = p.accent)
-            Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.LocationOn, null, Modifier.size(14.dp), tint = p.muted); Spacer(Modifier.width(2.dp)); T(placeOf(a.city).substringBefore("،").substringBefore(","), size = 12, c = p.muted, max = 1) } } } }
+/** سطر مختصر: العنوان والمكان، والسعر، والصورة */
+@Composable private fun AdLine(a: AdCard, nav: Nav) { val sh = RoundedCornerShape(16.dp); val p = pal; val fav = a.id in Favs.ids; val sw = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp; val wide = sw >= 520
+    Row(Modifier.fillMaxWidth().shadow(2.dp, sh).clip(sh).background(p.card).border(1.dp, p.line, sh).clickable { nav.open(a.url) }.height(if (wide) 118.dp else 96.dp).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        @Composable fun Place() = Row(verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Icon(Icons.Filled.LocationOn, null, Modifier.size(15.dp), tint = p.muted); Spacer(Modifier.width(3.dp)); T(placeOf(a.city).substringBefore("،").substringBefore(","), size = 13, c = p.muted, max = 1) } }
+        Column(Modifier.weight(1f).padding(horizontal = 9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { T(a.title, size = if (wide) 17 else 15, w = FontWeight.Bold, max = if (wide) 2 else 1); if (!wide) FitT(a.price, size = 16, w = FontWeight.ExtraBold, c = p.accent); Place() }
+        if (wide) FitT(a.price, Modifier.widthIn(max = 150.dp).padding(horizontal = 10.dp), 18, FontWeight.ExtraBold, p.accent)
+        Box(Modifier.width((sw * .3f).dp.coerceIn(108.dp, 210.dp)).fillMaxHeight().clip(RoundedCornerShape(12.dp))) { Pic(a.img, Modifier.fillMaxSize()); Round(if (fav) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, L("المفضلة"), if (fav) p.accent else Color(0xFF7A5C4A), Modifier.align(Alignment.TopStart), false) { Favs.toggle(a.id, nav) } } } }
 @Composable fun CardGrid(cards: List<AdCard>, nav: Nav) { SideEffect { Known.add(cards) }; LaunchedEffect(cards.map { it.id }) { Extra.ask(cards.map { it.id }); Favs.load() }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { cards.chunked(2).forEach { r -> Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(11.dp)) { r.forEach { c -> AdGridCard(c, Modifier.weight(1f).fillMaxHeight(), nav) { nav.open(c.url) } }; if (r.size == 1) Spacer(Modifier.weight(1f)) } } } }
-@Composable fun CardStrip(cards: List<AdCard>, nav: Nav) = BoxWithConstraints(Modifier.fillMaxWidth()) { SideEffect { Known.add(cards) }; LaunchedEffect(Unit) { Favs.load() }; val w = ((maxWidth - 20.dp) / 3).coerceAtLeast(136.dp)
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { cards.forEach { c -> MiniCard(c, Modifier.width(w), nav) } } }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { cards.forEach { AdWide(it, nav) } } }
+/** أول أربعة، والبقية خلف «الكل» */
+@Composable fun CardStrip(cards: List<AdCard>, nav: Nav) { SideEffect { Known.add(cards) }; LaunchedEffect(Unit) { Favs.load() }
+    Column(Modifier.padding(top = 5.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { cards.take(4).forEach { AdLine(it, nav) } } }
 
 @Composable fun TitleBar(title: String, nav: Nav, actions: @Composable RowScope.() -> Unit = {}) = Column(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) { Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
     if (nav.canBack) IconButton({ nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("رجوع"), tint = pal.onBrand) } else Spacer(Modifier.width(12.dp))
