@@ -21,7 +21,7 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 class HostCheck(val url: String) : IOException("host check")
-class Page(val url: String, val doc: Document, val offline: Boolean = false)
+class Page(val url: String, val doc: Document, val offline: Boolean = false, val code: Int = 200)
 
 object Net {
     const val BASE = BuildConfig.BASE
@@ -73,7 +73,7 @@ object Net {
                 val s = r.body?.string().orEmpty(); checked(url, s)
                 if (r.code >= 500) throw IOException("HTTP ${r.code}")
                 if (cache && r.isSuccessful) runCatching { f.writeText(s) }
-                Page(r.request.url.toString(), Parse.html(s, BASE))
+                Page(r.request.url.toString(), Parse.html(s, BASE), code = r.code)
             }
         } catch (e: HostCheck) { throw e } catch (e: IOException) {
             if (cache && f.exists()) Page(url, Parse.html(f.readText(), BASE), true) else throw e

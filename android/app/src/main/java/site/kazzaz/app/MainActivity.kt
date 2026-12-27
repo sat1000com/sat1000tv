@@ -131,6 +131,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
     /** وصول صفحة: إن حوّلنا الموقع إلى صفحة أخرى نفتح شاشتها الصحيحة */
     private fun arrive(s: Screen, p: Page, posted: Boolean) {
         val from = Parse.page(s.url); val to = Parse.page(p.url)
+        if (from == "ad" && !p.offline && Parse.dead(p.doc, p.code)) Parse.param(s.url, "id")?.toIntOrNull()?.let { Store.drop(it) }
         Parse.flash(p.doc)?.let { (t, e) -> if (posted || from != to) say(t, e) }
         if (from == to || !Net.internal(p.url)) { s.more.clear(); s.next = Parse.nextPage(p.doc); if (posted || from == "chat") s.url = p.url; s.page = p; return }
         val i = stack.indexOf(s); if (i < 0) return
@@ -147,11 +148,21 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
             val was = Store.logged; Store.session(p)
             if (was != Store.logged) { Net.clearPages(); val pg = Parse.page(p.url); fresh()
                 if (pg !in setOf("", "login", "register") ) stack += new(p.url).also { it.page = p }; say(Parse.flash(p.doc)?.first ?: if (Store.logged) "أهلاً بك 👋" else "تم تسجيل الخروج") }
-            else arrive(s, p, true); done()
+            else { arrive(s, p, true); if (f.post && Parse.page(target) !in QUIET) changed(s, target, pairs, p) }; done()
         } catch (e: HostCheck) { ask(e.url) { send(s, f, pairs, files, done) } } catch (e: IOException) { say("لم يصل الطلب. تحقق من الإنترنت ثم أعد المحاولة.", true) }
         s.busy = false } }
 
-    companion object { const val HOME = "index.php"; const val ACCOUNT = "index.php?p=account"; const val MESSAGES = "index.php?p=messages"; const val CATS = "index.php?p=cats"; const val POST = "index.php?p=post" }
+    /** بعد حذف إعلان أو تعديله: نزيل النسخ المحفوظة ونحدّث الرئيسية وحسابي فوراً */
+    private suspend fun changed(s: Screen, target: String, pairs: List<Pair<String, String>>, p: Page) {
+        Net.clearPages()
+        val ids = (pairs.filter { it.first in setOf("id", "ad", "ad_id") }.map { it.second } + listOf(Parse.param(target, "id"), Parse.param(target, "ad"), Parse.param(s.url, "id"))).mapNotNull { it?.toIntOrNull() }.toSet()
+        val msg = Parse.flash(p.doc)?.takeIf { !it.second }?.first.orEmpty()
+        if (msg.contains("حذف") && msg.contains("إعلان") || msg.contains("lan silindi")) ids.singleOrNull()?.let { Store.drop(it) }
+        Store.tick++; (stack + listOfNotNull(home)).distinct().filter { it !== s && it.page != null && Parse.page(it.url) in setOf("", "account", "my-ads", "search", "favorites") }.forEach { load(it, true) }
+        Store.verify(Store.recent.filter { it.id in ids }, force = true)
+    }
+
+    companion object { val QUIET = setOf("chat", "fav", "messages", "login", "register", "logout", "lang", "theme"); const val HOME = "index.php"; const val ACCOUNT = "index.php?p=account"; const val MESSAGES = "index.php?p=messages"; const val CATS = "index.php?p=cats"; const val POST = "index.php?p=post" }
 }
 
 class MainActivity : ComponentActivity() {

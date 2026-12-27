@@ -27,6 +27,7 @@ class SiteTest {
     @Test fun geo() { assertEquals("SY", Geo.parse(Jsoup.connect("http://127.0.0.1:8080/cdn-cgi/trace").ignoreContentType(true).execute().body())); assertNull(Geo.parse("loc=XX")); assertNull(Geo.parse("<html>404"))
         assertEquals("syria", Geo.byName("سوريا")!!.slug); assertEquals("turkey", Geo.byName("Türkiye")!!.slug); assertNull(Geo.byName("كل الدول")); assertEquals(Parse.COUNTRY, Geo.ALL.map { it.slug }.toSet()) }
     @Test fun gluedText() { assertEquals("Android · Chrome 2026-12-27 09:30 · 1.1.1.1", Parse.lines(Jsoup.parse("<div>Android · Chrome<small>2026-12-27 09:30 · 1.1.1.1</small></div>").selectFirst("div")!!)) }
+    @Test fun deadAd() { val r = Jsoup.connect("http://127.0.0.1:8080/index.php?p=ad&id=999").ignoreHttpErrors(true).execute(); assertEquals(404, r.statusCode()); assertTrue(Parse.dead(r.parse())); assertFalse(Parse.dead(get("?p=ad&id=3"))) }
     @Test fun pager() { assertEquals("index.php?page=2&p=search", Parse.nextPage(get("?p=search"))) }
     @Test fun catsList() { val k = Parse.subs(get("?p=cats&id=2"), "2"); assertEquals(listOf("هيونداي", "كيا"), k.map { it.name }); assertEquals("index.php?p=search&cat=3", k[0].url); val l = Parse.subs(get("?p=cats&id=1"), "1"); assertEquals(1, l.size); assertEquals("سيارات كورية", l[0].name); assertEquals("2", l[0].sub) }
     @Test fun member() { login(); val d = get(""); assertEquals(true, Parse.loggedIn(d)); assertEquals(2, Parse.unread(d))

@@ -37,7 +37,7 @@ private class Entry(val icon: ImageVector, val label: String, val n: String, val
     fun row(pg: String, t: String? = null) = rows.firstOrNull { Parse.page(it.url) == pg && Parse.param(it.url, "t") == t }
     fun num(pg: String) = row(pg)?.badge?.filter { it.isDigit() }?.ifBlank { null }
     var ads by remember { mutableStateOf<List<MyAd>?>(null) }; var open by rememberSaveable { mutableStateOf(true) }; var ask by remember { mutableStateOf(false) }
-    LaunchedEffect(p) { runCatching { ads = Parse.myAds(Net.get("index.php?p=my-ads").doc) } }
+    LaunchedEffect(p, Store.tick) { runCatching { ads = Parse.myAds(Net.get("index.php?p=my-ads").doc) } }
     val bell = num("notifications"); val nMsg = num("messages") ?: "0"; val nFav = num("favorites") ?: "0"; val nAds = num("my-ads") ?: "${ads?.size ?: 0}"
     val admin = rows.filter { it.url.contains("admin.php") }.distinctBy { it.url }
     val used = setOf("my-ads", "post", "favorites", "messages", "notifications", "seller", "contact", "account", "logout", "lang", "theme")

@@ -55,12 +55,22 @@ object Store {
     private val FLAGS = mapOf("تركيا" to "tr.png", "سوريا" to "sy.png", "ألمانيا" to "de.svg", "الأردن" to "jo.png", "السعودية" to "sa.png", "الإمارات" to "ae.png", "الكويت" to "kw.png", "قطر" to "qa.png", "مصر" to "eg.png",
         "المغرب" to "ma.png", "الجزائر" to "dz.png", "تونس" to "tn.png", "لبنان" to "lb.png", "العراق" to "iq.png", "ليبيا" to "ly.png").mapKeys { Smart.norm(it.key) }
     /** كل دولة منفصلة: نخفي أي إعلان من دولة غير المختارة */
-    fun here(l: List<AdCard>): List<AdCard> { val n = Smart.norm(countryName()); if (n !in FLAGS) return l
+    fun here(all: List<AdCard>): List<AdCard> { val l = all.filter { it.id !in gone }; val n = Smart.norm(countryName()); if (n !in FLAGS) return l
         return l.filter { c -> val t = Smart.norm(c.city); FLAGS.keys.firstOrNull { t.startsWith(it) }.let { it == null || it == n } } }
     fun countryName() = country.dropWhile { !it.isLetter() }.trim()
+    private val gone = mutableStateListOf<Int>(); private val checked = HashMap<Int, Long>()
+    /** يتغيّر بعد كل إضافة أو تعديل أو حذف حتى تتحدّث القوائم */
+    var tick by mutableStateOf(0)
+    private fun saveRecent() = save("recent", recent.map { JSONObject().put("id", it.id).put("t", it.title).put("p", it.price).put("s", it.spec).put("c", it.city).put("d", it.date).put("i", it.img ?: "") })
+    fun drop(id: Int) { if (id > 0 && id !in gone) gone += id; if (recent.removeAll { it.id == id }) saveRecent() }
+    /** نتأكد من الموقع أن الإعلانات المحفوظة في الجهاز ما زالت موجودة. ما ظهر في الرئيسية لا يحتاج فحصاً */
+    suspend fun verify(l: List<AdCard>, alive: Set<Int> = emptySet(), force: Boolean = false) { val now = System.currentTimeMillis()
+        l.toList().filter { it.id !in alive && (force || now - (checked[it.id] ?: 0) > 15 * 60_000) }.forEach { a ->
+            try { val p = Net.get("index.php?p=ad&id=${a.id}", false); checked[a.id] = now; if (Parse.dead(p.doc, p.code)) drop(a.id) } catch (e: java.io.IOException) { return } } }
     fun seen(a: AdCard, trail: List<Link>) {
+        gone.remove(a.id); checked[a.id] = System.currentTimeMillis()
         recent.removeAll { it.id == a.id }; recent.add(0, a); while (recent.size > 20) recent.removeAt(recent.size - 1)
-        save("recent", recent.map { JSONObject().put("id", it.id).put("t", it.title).put("p", it.price).put("s", it.spec).put("c", it.city).put("d", it.date).put("i", it.img ?: "") })
+        saveRecent()
         trail.lastOrNull { Parse.param(it.url, "cat") != null }?.let { l ->
             val o = JSONObject(sp.getString("likes", "{}")!!); val k = Parse.param(l.url, "cat")!!
             val e = sp.edit().putString("likes", o.put(k, o.optInt(k) + 1).toString()); e.putString("catname_$k", l.label).apply()

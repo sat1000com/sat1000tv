@@ -249,6 +249,9 @@ object Parse {
         val m = a.selectFirst(".muted")?.text().orEmpty().split("·").map { it.trim() }; val pill = a.selectFirst(".pill")
         MyAd(a.attr("href"), a.selectFirst("b")?.text().orEmpty(), m.firstOrNull().orEmpty(), m.getOrNull(1)?.filter { it.isDigit() }?.toIntOrNull() ?: 0, pill?.text().orEmpty(), pill?.hasClass("ok") == true, imgOf(a.selectFirst("img")))
     }.distinctBy { it.url }
+    /** صفحة إعلان حُذف من الموقع */
+    fun dead(d: Document, code: Int = 200): Boolean { val m = main(d); val head = m.selectFirst(".ad-head")
+        return if (head == null) code == 404 || code == 410 || m.text().let { it.contains("الإعلان غير موجود") || it.contains("تم حذفه") } else m.select(".pill").any { it.text().trim().let { t -> t == "محذوف" || t == "Silindi" } } }
     fun flat(l: List<Block>): List<Block> = l.flatMap { if (it is Block.Box) flat(it.blocks) else listOf(it) }
 
     // ---------------- المنشورات ----------------
