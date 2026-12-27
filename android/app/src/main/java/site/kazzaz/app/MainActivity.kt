@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable fun Root(link: String?, used: () -> Unit) {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val nav = remember { Nav(ctx, scope) }; val holder = rememberSaveableStateHolder()
-    var cfg by remember { mutableStateOf<JSONObject?>(null) }; var hideUpdate by remember { mutableStateOf(false) }
+    var cfg by remember { mutableStateOf<JSONObject?>(null) }
     var ready by remember { mutableStateOf(Geo.land != null) }
     LaunchedEffect(Unit) { val was = Geo.land; Geo.detect(ctx); val first = !ready; ready = true; if (!first && was !== Geo.land && nav.stack.size == 1) nav.load(nav.top) }
     LaunchedEffect(Unit) { runCatching { cfg = JSONObject(Net.raw("tatbiq/config.json")) } }
@@ -204,9 +204,10 @@ class MainActivity : ComponentActivity() {
         if (!chat && !typing) BottomBar(nav)
     }
     nav.check?.let { HostCheckDialog(it, nav) }
-    cfg?.optJSONObject("update")?.let { u -> if (u.optInt("versionCode") > BuildConfig.VERSION_CODE && u.optString("apk").startsWith("https://") && !hideUpdate) AlertDialog({ if (!u.optBoolean("force")) hideUpdate = true }, containerColor = pal.card,
-        title = { T("تحديث جديد ${u.optString("versionName")}", size = 18, w = FontWeight.Bold) }, text = { T(u.optString("changelog").ifBlank { "تتوفر نسخة أحدث من التطبيق." }) },
-        confirmButton = { TextButton({ nav.external(u.optString("apk")) }) { T("تحديث الآن", c = pal.accent, w = FontWeight.Bold) } }, dismissButton = { if (!u.optBoolean("force")) TextButton({ hideUpdate = true }) { T("لاحقاً", c = pal.muted) } }) }
+    // التحديث متوقف ما لم يُطلب من اللوحة (رقم أعلى من المثبّت) أو من الإعدادات، ويتوقف من نفسه بعد التثبيت
+    val want = cfg?.optJSONObject("update"); val force = want?.optBoolean("force") == true
+    LaunchedEffect(cfg) { if (want != null && want.optInt("versionCode") > BuildConfig.VERSION_CODE) Updater.start(ctx, scope, true) { t, e -> nav.say(t, e) } else if (Updater.phase == Updater.Phase.OFF) Updater.stop(ctx) }
+    UpdateDialog(nav, scope, force && (want?.optInt("versionCode") ?: 0) > BuildConfig.VERSION_CODE)
 }
 
 @Composable private fun BottomBar(nav: Nav) {
@@ -240,3 +241,14 @@ class MainActivity : ComponentActivity() {
         MainBtn("متابعة", Modifier.fillMaxWidth(), ghost = true) { Net.takeCookies(Net.BASE); nav.checked() }
     }
 }
+
+@Composable private fun UpdateDialog(nav: Nav, scope: kotlinx.coroutines.CoroutineScope, force: Boolean) { val ctx = LocalContext.current; val ph = Updater.phase; val say = { t: String, e: Boolean -> nav.say(t, e) }
+    if (ph == Updater.Phase.OFF || ph == Updater.Phase.CHECK) return
+    AlertDialog({ if (!force && ph != Updater.Phase.LOAD) Updater.stop(ctx) }, containerColor = pal.card,
+        title = { T(when (ph) { Updater.Phase.LOAD -> "جارٍ تنزيل التحديث…"; Updater.Phase.READY -> "التحديث جاهز ✅"; else -> "تحديث جديد ${Updater.name}" }, size = 18, w = FontWeight.Bold) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (ph == Updater.Phase.LOAD) { LinearProgressIndicator({ Updater.progress }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp)), color = pal.accent, trackColor = pal.soft); T("${(Updater.progress * 100).toInt()}٪", c = pal.muted) }
+            else if (ph == Updater.Phase.READY) T("اضغط «تثبيت» ثم وافق في نافذة النظام. يبقى حسابك وإعداداتك كما هي.")
+            else T(Updater.notes.ifBlank { "تتوفر نسخة أحدث من التطبيق." }) } },
+        confirmButton = { if (ph != Updater.Phase.LOAD) TextButton({ if (ph == Updater.Phase.ASK) Updater.load(ctx, scope, say) else Updater.install(ctx, say) }) { T(if (ph == Updater.Phase.ASK) "تحديث الآن" else "تثبيت", c = pal.accent, w = FontWeight.Bold) } },
+        dismissButton = { if (!force) TextButton({ Updater.stop(ctx) }) { T(if (ph == Updater.Phase.LOAD) "إيقاف" else "لاحقاً", c = pal.muted) } }) }

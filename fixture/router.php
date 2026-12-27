@@ -1,6 +1,8 @@
 <?php /* خادم تجريبي يحاكي قوالب موقع بلدنا لاختبار التطبيق داخل بيئة البناء فقط */
 session_start(); $p=$_GET['p']??''; $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
 if($path==='/oauth-facebook.php'){header('Content-Type: text/plain');echo 'baladna-fb-1';exit;}
+if($path==='/upd/version.json'){header('Content-Type: application/json');readfile('/tmp/upd.json');exit;}
+if($path==='/upd/a.apk'){header('Content-Length: '.filesize('/tmp/upd.apk'));readfile('/tmp/upd.apk');exit;}
 if($path==='/__del'){file_put_contents('/tmp/gone',$_GET['id']);exit;}
 if($path==='/cdn-cgi/trace'){header('Content-Type: text/plain');echo "fl=1\nip=1.1.1.1\nloc=SY\ntls=x\n";exit;}
 if($path==='/tatbiq/config.json'){header('Content-Type: application/json');echo '{"notice":{"id":""},"update":{"versionCode":1,"apk":""},"maintenance":false}';exit;}

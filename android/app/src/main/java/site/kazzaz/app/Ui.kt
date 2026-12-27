@@ -81,7 +81,7 @@ fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
 @Composable fun Pic(url: String?, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
     val p = pal
     var bad by remember(url) { mutableStateOf(false) }
-    if (url == null || bad) Box(modifier.clipToBounds().background(p.soft).drawBehind { stars(p.gold.copy(alpha = .35f), 46.dp) }, Alignment.Center) { Box(Modifier.size(64.dp).clip(CircleShape).background(p.brand), Alignment.Center) { Image(androidx.compose.ui.res.painterResource(R.drawable.ic_fg), null, Modifier.size(78.dp)) } }
+    if (url == null || bad) Box(modifier.clipToBounds().background(p.soft).drawBehind { stars(p.gold.copy(alpha = .35f), 46.dp) }, Alignment.Center) { Image(androidx.compose.ui.res.painterResource(R.drawable.st_icon), null, Modifier.fillMaxSize(.55f).sizeIn(maxWidth = 92.dp, maxHeight = 92.dp)) }
     else AsyncImage(Net.abs(url), null, modifier.background(p.soft), contentScale = scale, onError = { bad = true })
 }
 @Composable fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {

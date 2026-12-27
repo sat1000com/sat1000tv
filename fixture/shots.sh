@@ -1,5 +1,5 @@
 set -x; P=site.kazzaz.app.test; A=$P/site.kazzaz.app.MainActivity; mkdir -p shots
-adb install -r android/app/build/outputs/apk/debug/*.apk; adb logcat -c
+adb install -r android/app/build/outputs/apk/site/debug/*.apk; adb logcat -c
 shot(){ sleep "${2:-4}"; adb exec-out screencap -p > shots/$1.png; }
 go(){ adb shell "am start -n $A --es go '$1'"; }
 tapt(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null; python3 - "$1" "${2:-0}" <<'P'
@@ -25,7 +25,7 @@ go "index.php?p=account"; shot 11-account; go "index.php?p=messages"; shot 12-me
 adb shell input tap 650 2105; shot 13c-tap 2; adb shell input text Hello; adb shell input keyevent 4; shot 13d-typed 2; adb shell input tap 95 2110; shot 13b-sent; go "index.php?p=post&cat=3"; shot 14-post; adb shell input swipe 500 1700 500 500 300; shot 15-post2 2
 adb shell input swipe 500 500 500 1700 300; sleep 1; tapt "عنوان الإعلان"; sleep 1; adb shell input text Hyundai_Tucson; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; tapt "الوصف"; sleep 1; adb shell input text Very_good_car_2019; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; tapt "نشر الإعلان"; shot 15c-published
 go "index.php?p=feed"; shot 16-feed; go "index.php?p=cats&id=2"; shot 17-cats; go "index.php?p=page"; shot 18-page
-go "index.php?p=theme&to=gold"; sleep 1; go "index.php"; shot 19-gold; go "index.php?p=theme&to=crimson"; shot 20-crimson; go "index.php?p=theme&to=green"; go "index.php?p=cats"; shot 21-allcats; go "app:settings"; shot 22-settings
+go "index.php?p=theme&to=gold"; sleep 1; go "index.php"; shot 19-gold; go "index.php?p=theme&to=crimson"; shot 20-crimson; go "index.php?p=theme&to=green"; go "index.php?p=cats"; shot 21-allcats; go "app:settings"; shot 22-settings; tapt "تحديث التطبيق"; shot 28-upd-ask 3; tapt "تحديث الآن"; shot 29-upd-load 5; adb shell input keyevent 4; sleep 1; go "app:settings"; shot 30-upd-after 2; adb shell input keyevent 3; shot 31-launcher 2; adb shell input swipe 500 1900 500 500 200; shot 32-drawer 3
 go "index.php?p=theme&to=crimson"; adb shell wm size 1200x1920; adb shell wm density 320; adb shell settings put system font_scale 1.15; sleep 3; go "index.php"; shot 23-tablet-crimson 6; go "index.php?p=theme&to=green"; go "index.php"; shot 24-tablet-green 5
 adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.3; sleep 2; go "app:settings"; shot 25-bigfont-settings 4; go "index.php?p=account"; sleep 3; shot 26-bigfont-account 3; adb shell input swipe 500 1800 500 100 200; adb shell input swipe 500 1800 500 100 200; shot 27-bigfont-account2 2; adb shell settings put system font_scale 1.0
 adb logcat -d -b crash > shots/crash.txt; adb logcat -d | grep -iE "AndroidRuntime|FATAL" | tail -40 >> shots/crash.txt; cat shots/crash.txt; tail -30 /tmp/php.log

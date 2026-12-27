@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "site.kazzaz.app"
         minSdk = 23; targetSdk = 36
-        versionCode = 31; versionName = "3.1"
+        versionCode = 32; versionName = "3.2"
         resourceConfigurations += listOf("ar", "tr", "en")
     }
     // مفتاح بلدنا المستقل، وإلى أن يُضاف إلى أسرار المستودع نوقّع بالمفتاح القديم حتى تبقى التحديثات تعمل
@@ -17,15 +17,18 @@ android {
             keyAlias = if (own.exists()) "baladna" else "sat1000"; keyPassword = pass
         }
     }
+    // site: من الموقع مع تحديث داخلي. play: لمتجر Google Play بدون تحديث داخلي
+    flavorDimensions += "shop"
+    productFlavors { create("site") { dimension = "shop"; buildConfigField("boolean", "SELF_UPDATE", "true") }; create("play") { dimension = "shop"; buildConfigField("boolean", "SELF_UPDATE", "false") } }
     buildTypes {
         release {
             isMinifyEnabled = true; isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            buildConfigField("String", "BASE", "\"https://kazzaz.site/\"")
+            buildConfigField("String", "BASE", "\"https://kazzaz.site/\""); buildConfigField("String", "UPDATE_URL", "\"https://github.com/sat1000com/sat1000tv/releases/download/baladna-native/version.json\"")
             signingConfig = if (ks.exists()) signingConfigs.getByName("rel") else signingConfigs.getByName("debug")
         }
         // نسخة الاختبار تتصل بخادم تجريبي داخل بيئة البناء، لا بالموقع الحقيقي
-        debug { isMinifyEnabled = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"); applicationIdSuffix = ".test"; buildConfigField("String", "BASE", "\"http://10.0.2.2:8080/\"") }
+        debug { isMinifyEnabled = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"); applicationIdSuffix = ".test"; buildConfigField("String", "BASE", "\"http://10.0.2.2:8080/\""); buildConfigField("String", "UPDATE_URL", "\"http://10.0.2.2:8080/upd/version.json\"") }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions {

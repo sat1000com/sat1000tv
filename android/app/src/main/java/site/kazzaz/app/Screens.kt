@@ -180,9 +180,6 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.
             else Pic(ban[i - 1].first, m.clickable { if (ban[i - 1].second != "#") nav.open(ban[i - 1].second) }) } }
         item { Column(side) { Head("الأقسام الرئيسية", "عرض الكل") { nav.tab(Nav.CATS) } } }
         items(catRows(cats)) { r -> CatRow(r, Modifier.padding(horizontal = 10.dp), nav) }
-        item { Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("إعلانات حولي", icon = Icons.Outlined.NearMe) { nav.open("index.php?p=near") }; Chip("المنشورات", icon = Icons.Outlined.Newspaper) { nav.open("index.php?p=feed") }; Chip("كوبونات", icon = Icons.Outlined.LocalOffer) { nav.open("index.php?p=deals") }
-            Chip("الروم", icon = Icons.Outlined.Mic) { nav.open("room") }; Chip("الأخبار", icon = Icons.Outlined.Public) { nav.open("akhbar") } } }
         if (pick.isNotEmpty()) item { Column(side) { Head("مختارات لك" + (top?.second?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), "المزيد") { nav.open("index.php?p=search&cat=${top?.first}") }; CardStrip(pick, nav) } }
         secs.forEach { x -> item { Column(side) { Head(x.title.ifBlank { "إعلانات" }, "الكل") { nav.open("index.php?p=search") }; Spacer(Modifier.height(4.dp)); CardGrid(x.cards, nav) } } }
         if (secs.isEmpty()) item { EmptyBox("لا توجد إعلانات هنا بعد. كن أول من ينشر!", Icons.Outlined.Campaign, "أضف إعلانك") { nav.tab(Nav.POST) } }
@@ -357,7 +354,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.
     var hasFb by remember { mutableStateOf(Store.sp.getBoolean("fb", false)) }
     if (kind == "login" || kind == "register") LaunchedEffect(Unit) { runCatching { hasFb = Net.raw("oauth-facebook.php?ping=1").trim() == "baladna-fb-1"; Store.sp.edit().putBoolean("fb", hasFb).apply() } }
     Column(Modifier.imePadding()) { TitleBar(title.ifBlank { "بلدنا" }, nav); Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        if (kind == "login") item { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(86.dp).clip(RoundedCornerShape(24.dp)).brandBg(), Alignment.Center) { T("🛒", size = 38) }; T("أهلاً بك في بلدنا", size = 20, w = FontWeight.ExtraBold); T("سجّل الدخول لتنشر وتراسل وتحفظ مفضلتك", size = 14, c = pal.muted) } }
+        if (kind == "login") item { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Image(painterResource(R.drawable.st_icon), null, Modifier.size(104.dp)); T("أهلاً بك في بلدنا", size = 20, w = FontWeight.ExtraBold); T("سجّل الدخول لتنشر وتراسل وتحفظ مفضلتك", size = 14, c = pal.muted) } }
         if (hasGoogle) item { GoogleBtn(kind, nav) }
         if (hasFb && kind in setOf("login", "register")) item { FacebookBtn(kind, nav) }
         if (kind == "near") item { NearMe(p, nav) }
@@ -452,6 +449,9 @@ object Draft {
     item { Head("المظهر") }; item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("أخضر ملكي", Store.theme == "green") { Store.setTheme2("green") }; Chip("قرمزي", Store.theme == "crimson") { Store.setTheme2("crimson") }; Chip("أسود وذهبي", Store.theme == "gold") { Store.setTheme2("gold") } } }
     item { Head("الدولة واللغة") }; item { RowItem(Block.Row("index.php?p=country", listOf("الدولة", Store.country), "", null, "🌍"), nav) }
     item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("إعلانات بالعربية") { nav.open("index.php?p=lang&to=ar") }; Chip("Türkçe") { nav.open("index.php?p=lang&to=tr") } } }
+    if (BuildConfig.SELF_UPDATE) { item { Head("التحديث") }; item { val ctx = LocalContext.current; val sc = rememberCoroutineScope(); val on = Updater.phase != Updater.Phase.OFF; val flip = { if (on) Updater.stop(ctx) else Updater.start(ctx, sc) { t, e -> nav.say(t, e) } }
+        Panel(Modifier.fillMaxWidth(), flip) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("تحديث التطبيق", w = FontWeight.Bold); T(if (on) "يبحث عن نسخة جديدة…" else "متوقف · الإصدار ${BuildConfig.VERSION_NAME}", size = 13, c = pal.muted) }
+            Switch(on, { flip() }, colors = SwitchDefaults.colors(checkedTrackColor = pal.accent)) } } } }
     item { Head("ذكاء التطبيق") }; item { RowItem(Block.Row("app:alarms", listOf("تنبيهات البحث"), "", null, "🔔"), nav) }
     item { Panel(Modifier.fillMaxWidth(), { Store.forgetMe(); nav.say("مُسح ما يعرفه التطبيق عن اهتماماتك") }) { T("مسح سجل المشاهدة والاهتمامات", w = FontWeight.Medium); T("اقتراحاتك تُحسب داخل هاتفك فقط ولا تُرسل لأحد", size = 13, c = pal.muted) } }
     item { Head("عن بلدنا") }; items(listOf("about" to "من نحن", "safety" to "نصائح الأمان", "terms" to "شروط الاستخدام", "privacy" to "سياسة الخصوصية")) { (k, v) -> RowItem(Block.Row("index.php?p=page&slug=$k", listOf(v), "", null, ""), nav) }

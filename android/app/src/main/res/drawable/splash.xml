@@ -1,4 +1,4 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/crimson"/>
-    <item android:gravity="center" android:width="150dp" android:height="150dp" android:drawable="@drawable/ic_fg"/>
+    <item><bitmap android:gravity="center" android:src="@drawable/st_icon"/></item>
 </layer-list>

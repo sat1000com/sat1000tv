@@ -1,8 +1,8 @@
 <resources>
-    <color name="crimson">#0B4A2B</color>
+    <color name="crimson">#4A060D</color>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#04301B</item>
-        <item name="android:navigationBarColor">#04301B</item>
+        <item name="android:statusBarColor">#2A0304</item>
+        <item name="android:navigationBarColor">#2A0304</item>
         <item name="android:windowBackground">@drawable/splash</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>

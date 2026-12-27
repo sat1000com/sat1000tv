@@ -31,6 +31,8 @@ class SiteTest {
     @Test fun privacyAndPlace() { fun t(h: String) = Parse.noIp(Jsoup.parse(h)).body().text().trim()
         assertEquals("Chrome 2026-12-27 09:30", t("<p>Chrome 2026-12-27 09:30 · 1.2.3.4</p>")); assertEquals("Chrome", t("<p>Chrome <small>2a02:4e0:2d1:a::5</small></p>")); assertEquals("09:30:15 الإصدار 2.9.1", t("<p>09:30:15 الإصدار 2.9.1</p>"))
         assertEquals("TR", Geo.clash("سوريا", "أنقرة")!!.iso); assertNull(Geo.clash("سوريا", "دمشق")); assertNull(Geo.clash("تركيا", "مدينة غير معروفة")) }
+    @Test fun updateInfo() { val h = "a".repeat(64); val b = BuildConfig.UPDATE_URL.substringBeforeLast("/")
+        assertEquals(40, Updater.parse("""{"code":40,"name":"4","url":"$b/x.apk","sha256":"$h"}""")!!.code); assertNull(Updater.parse("""{"code":40,"name":"4","url":"https://evil.example/x.apk","sha256":"$h"}""")); assertNull(Updater.parse("<html>")) }
     @Test fun pager() { assertEquals("index.php?page=2&p=search", Parse.nextPage(get("?p=search"))) }
     @Test fun catsList() { val k = Parse.subs(get("?p=cats&id=2"), "2"); assertEquals(listOf("هيونداي", "كيا"), k.map { it.name }); assertEquals("index.php?p=search&cat=3", k[0].url); val l = Parse.subs(get("?p=cats&id=1"), "1"); assertEquals(1, l.size); assertEquals("سيارات كورية", l[0].name); assertEquals("2", l[0].sub) }
     @Test fun member() { login(); val d = get(""); assertEquals(true, Parse.loggedIn(d)); assertEquals(2, Parse.unread(d))
