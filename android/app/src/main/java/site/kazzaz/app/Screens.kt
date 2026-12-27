@@ -10,6 +10,7 @@ import android.net.Uri
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -64,7 +65,7 @@ object Hub {
         return Smart.index(f).takeIf { it.cats.isNotEmpty() }?.also { ix = it } }
     fun link(u: Understood, ix: SmartIndex): String {
         val q = ArrayList<Pair<String, String>>(); q += "p" to "search"
-        if (u.q.isNotBlank()) q += "q" to u.q; u.cat?.let { q += ix.names["cat"]!! to it.id }; u.country?.let { q += ix.names["country"]!! to it.first }; u.city?.let { q += "city" to it }
+        if (u.q.isNotBlank()) q += "q" to u.q; u.cat?.let { q += ix.names["cat"]!! to it.id }; u.country?.takeIf { Geo.lock == null }?.let { q += ix.names["country"]!! to it.first }; u.city?.let { q += "city" to it }
         u.min?.let { q += ix.names["min"]!! to "$it" }; u.max?.let { q += ix.names["max"]!! to "$it" }; u.sort?.let { q += ix.names["sort"]!! to it.first }
         return "index.php?" + q.joinToString("&") { it.first + "=" + Uri.encode(it.second) }
     }
@@ -76,9 +77,14 @@ object Hub {
     if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
     val p = s.page; val kind = Parse.page(p?.url ?: s.url)
     if (p == null) { Column { if (s.url != Nav.HOME) TitleBar("", nav) else HomeTop(nav)
-        Box(Modifier.fillMaxSize(), Alignment.Center) { if (s.error != null) EmptyBox(s.error!!, Icons.Filled.CloudOff, "إعادة المحاولة") { nav.load(s) } else CircularProgressIndicator(color = pal.accent) } }; return }
+        Box(Modifier.fillMaxSize(), Alignment.Center) { if (s.error != null) EmptyBox(s.error!!, Icons.Filled.CloudOff, "إعادة المحاولة") { nav.load(s) } else Skeleton() } }; return }
     when (kind) { "" -> HomeScreen(s, p, nav); "cats" -> CatsScreen(s, p, nav); "search" -> SearchScreen(s, p, nav); "ad" -> AdScreen(s, p, nav); "chat" -> ChatScreen(s, p, nav); "messages" -> MessagesScreen(s, p, nav); "feed" -> FeedScreen(s, p, nav); else -> PageScreen(s, p, kind, nav) }
 }
+
+/** هياكل بنفس أبعاد البطاقات أثناء التحميل بدل الشاشة البيضاء */
+@Composable private fun Skeleton() { val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "s"); val a by t.animateFloat(.45f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(750), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
+    val c = pal.line; @Composable fun Bone(m: Modifier) = Box(m.graphicsLayer { alpha = a }.clip(RoundedCornerShape(18.dp)).background(c))
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) { Bone(Modifier.fillMaxWidth().height(76.dp)); repeat(5) { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Bone(Modifier.weight(1f).height(124.dp)); Bone(Modifier.weight(1f).height(124.dp)) } } } }
 
 @Composable fun Refresh(s: Screen, nav: Nav, content: @Composable () -> Unit) {
     val st = rememberPullRefreshState(s.loading, { nav.load(s) })
@@ -125,7 +131,7 @@ private fun art(name: String): CatArt { val n = Smart.norm(name); fun h(vararg k
     return when { h("مركبات", "arac", "vasita") -> CatArt(0, R.drawable.cat_cars, Icons.Filled.DirectionsCar); h("عقار", "emlak") -> CatArt(1, R.drawable.cat_estate, Icons.Filled.Home); h("اجهزه منزليه", "ev alet", "beyaz") -> CatArt(2, R.drawable.cat_appliances, Icons.Filled.Kitchen)
         h("موبايل", "telefon") -> CatArt(3, R.drawable.cat_phones, Icons.Filled.Smartphone); h("الكتروني", "elektronik") -> CatArt(4, R.drawable.cat_electronics, Icons.Filled.LaptopMac); h("اثاث", "mobilya") -> CatArt(5, R.drawable.cat_furniture, Icons.Filled.Weekend); h("ازياء", "moda", "giyim") -> CatArt(6, R.drawable.cat_fashion, Icons.Filled.Checkroom)
         h("غذاي", "gida") -> CatArt(7, null, Icons.Filled.ShoppingBasket); h("وظايف", "is ilan") -> CatArt(8, null, Icons.Filled.Work); h("خدمات", "hizmet") -> CatArt(9, null, Icons.Filled.Handyman); h("معدات", "ekipman", "makine") -> CatArt(10, null, Icons.Filled.Agriculture); else -> CatArt(20, null, Icons.Filled.Category) } }
-private fun short(s: String) = Regex("\\d+").replace(s) { m -> val v = m.value.toInt(); if (v >= 1000) "%.1fk".format(java.util.Locale.US, v / 1000f).replace(".0k", "k") else m.value }
+private fun short(s: String) = if (Regex("\\d+").find(s)?.value?.toInt() == 0) "تصفّح القسم" else Regex("\\d+").replace(s) { m -> val v = m.value.toInt(); if (v >= 1000) "%.1fk".format(java.util.Locale.US, v / 1000f).replace(".0k", "k") else m.value }
 /** صفوف الأقسام كما في التصميم: بطاقتان في الصف، والأزياء بعرض كامل */
 fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name).rank }; val r = ArrayList<List<Tile>>(); var i = 0
     while (i < o.size) { if (art(o[i].name).rank == 6 || i == o.size - 1) { r += listOf(o[i]); i++ } else { r += if (art(o[i + 1].name).rank == 6) listOf(o[i]) else listOf(o[i], o[i + 1]); i += r.last().size } }; return r }
@@ -143,7 +149,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
     }
 }
 @Composable private fun HomeScreen(s: Screen, p: Page, nav: Nav) {
-    val d = p.doc; val cats = remember(p) { Parse.categories(d) }; val countries = remember(p) { Parse.countries(d) }; val secs = remember(p, Store.country) { Parse.sections(d).map { it.copy(cards = Store.here(it.cards)) }.filter { it.cards.isNotEmpty() } }; val seen = Store.here(Store.recent); val ban = remember(p) { Parse.banners(d) }
+    val d = p.doc; val cats = remember(p) { Parse.categories(d) }; val countries = remember(p, Geo.lock) { if (Geo.lock != null) emptyList() else Parse.countries(d) }; val secs = remember(p, Store.country) { Parse.sections(d).map { it.copy(cards = Store.here(it.cards)) }.filter { it.cards.isNotEmpty() } }; val seen = Store.here(Store.recent); val ban = remember(p) { Parse.banners(d) }
     var pick by remember { mutableStateOf<List<AdCard>>(emptyList()) }; val top = remember(p) { Store.topCat() }
     LaunchedEffect(p) { Store.flags(countries); Hub.alive(p); top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
     val list = rememberLazyListState(); val down by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 260 } }
@@ -178,7 +184,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
         Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (all != null) item { AllRow("كل إعلانات $title", total) { nav.open(all) } }
             if (root) items(catRows(l)) { r -> CatRow(r, Modifier, nav) }
-            else items(l) { c -> RowItem(Block.Row(c.url, listOf(c.name), Regex("\\d+").find(c.sub)?.value ?: "", c.img, c.emoji), nav) }
+            else items(l) { c -> RowItem(Block.Row(c.url, listOf(c.name), Regex("\\d+").find(c.sub)?.value?.takeIf { it != "0" } ?: "", c.img, c.emoji), nav) }
             if (l.isEmpty()) item { EmptyBox("لا أقسام فرعية هنا", btn = "عرض الإعلانات") { nav.open(all ?: "index.php?p=search") } }
         } } }
 }
@@ -200,7 +206,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
             if (cards.isEmpty()) item { EmptyBox("لا توجد إعلانات مطابقة الآن. فعّل الجرس في الأعلى وسننبهك عند نشر إعلان مناسب.", Icons.Outlined.SearchOff, "كل الإعلانات") { nav.open("index.php?p=search") } }
             if (paging) item { Box(Modifier.fillMaxWidth().padding(12.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp), color = pal.accent) } }
         } } }
-    if (filt && form != null) { val st = remember(form) { FormState(form.copy(submits = listOf(Submit("", "", "عرض النتائج", false)))) }; val sh = rememberModalBottomSheetState(true)
+    if (filt && form != null) { val st = remember(form) { FormState(form.copy(fields = form.fields.filter { Geo.lock == null || it.name !in setOf("country", "cc") }, submits = listOf(Submit("", "", "عرض النتائج", false)))) }; val sh = rememberModalBottomSheetState(true)
         ModalBottomSheet({ filt = false }, sheetState = sh, containerColor = pal.bg) { Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { T("تصفية النتائج", size = 19, w = FontWeight.ExtraBold, c = pal.accent)
             FormView(st, s.busy) { nav.send(s, st.spec, st.pairs(it)) { scope.launch { sh.hide(); filt = false } } }; Spacer(Modifier.height(24.dp)) } } }
 }
@@ -222,7 +228,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
                 colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = pal.card, unfocusedContainerColor = pal.card, focusedBorderColor = pal.accent, unfocusedBorderColor = pal.line, cursorColor = pal.accent)) }
             if (u != null) item { Panel(Modifier.fillMaxWidth()) { T("فهمت طلبك هكذا", size = 14, c = pal.muted); Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    u.cat?.let { Pill("📂 " + it.path.takeLast(2).joinToString(" ‹ ")) }; u.city?.let { Pill("📍 $it") }; u.country?.let { Pill("🌍 " + it.second) }; u.min?.let { Pill("من %,d".format(it)) }; u.max?.let { Pill("حتى %,d".format(it)) }; u.sort?.let { Pill("↕ " + it.second) }; if (u.q.isNotBlank()) Pill("🔎 " + u.q, pal.gold); if (u.empty && u.q.isBlank()) Pill("كل الإعلانات") } } }
+                    u.cat?.let { Pill("📂 " + it.path.takeLast(2).joinToString(" ‹ ")) }; u.city?.let { Pill("📍 $it") }; u.country?.takeIf { Geo.lock == null }?.let { Pill("🌍 " + it.second) }; u.min?.let { Pill("من %,d".format(it)) }; u.max?.let { Pill("حتى %,d".format(it)) }; u.sort?.let { Pill("↕ " + it.second) }; if (u.q.isNotBlank()) Pill("🔎 " + u.q, pal.gold); if (u.empty && u.q.isBlank()) Pill("كل الإعلانات") } } }
             item { MainBtn("ابحث", Modifier.fillMaxWidth(), Icons.Filled.Search) { go() } }
             if (failed) item { Note("تعذّر تحميل الأقسام والمدن، سيعمل البحث بالكلمات فقط.", "warn") }
             if (Store.history.isNotEmpty()) { item { Head("بحثت سابقاً", "مسح") { Store.clearHistory() } }; item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Store.history.forEach { h -> Chip(h, icon = Icons.Filled.History) { t = h } } } } }
@@ -351,7 +357,7 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
             Box(Modifier.size(30.dp).clip(CircleShape).background(p.accent), Alignment.Center) { Icon(Icons.Filled.ChevronLeft, null, Modifier.size(20.dp), tint = if (p === Gold) Color.Black else Color.White) } } } }
 @Composable private fun AllRow(t: String, n: String, onClick: () -> Unit) { val sh = RoundedCornerShape(18.dp)
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(sh).brandBg().border(1.5.dp, GoldLine, sh).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { T(t, Modifier.weight(1f), 17, FontWeight.ExtraBold, pal.onBrand)
-        if (n.isNotBlank()) { T(n, Modifier.clip(CircleShape).background(Color(0xFFE2BD63)).padding(horizontal = 11.dp, vertical = 1.dp), 13, FontWeight.Bold, Color.Black, 1); Spacer(Modifier.width(9.dp)) }
+        if (n.isNotBlank() && n != "0") { T(n, Modifier.clip(CircleShape).background(Color(0xFFE2BD63)).padding(horizontal = 11.dp, vertical = 1.dp), 13, FontWeight.Bold, Color.Black, 1); Spacer(Modifier.width(9.dp)) }
         Box(Modifier.size(30.dp).clip(CircleShape).background(Color(0xFFE2BD63)), Alignment.Center) { Icon(Icons.Filled.ChevronLeft, null, Modifier.size(20.dp), tint = Color.Black) } } }
 
 @Composable private fun BlockView(b: Block, s: Screen, p: Page, nav: Nav) { when (b) {

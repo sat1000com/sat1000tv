@@ -1,5 +1,6 @@
 <?php /* خادم تجريبي يحاكي قوالب موقع بلدنا لاختبار التطبيق داخل بيئة البناء فقط */
 session_start(); $p=$_GET['p']??''; $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+if($path==='/cdn-cgi/trace'){header('Content-Type: text/plain');echo "fl=1\nip=1.1.1.1\nloc=SY\ntls=x\n";exit;}
 if($path==='/tatbiq/config.json'){header('Content-Type: application/json');echo '{"notice":{"id":""},"update":{"versionCode":1,"apk":""},"maintenance":false}';exit;}
 if(preg_match('~^/img/(\d+)\.svg~',$path,$m)||($path==='/assets/flags/sy.png'&&$m=[0,2])){header('Content-Type: image/svg+xml');$h=$m[1]*47%360;echo "<svg xmlns='http://www.w3.org/2000/svg' width='600' height='450' viewBox='0 0 600 450'><rect width='600' height='450' fill='hsl($h,45%,62%)'/><circle cx='300' cy='225' r='110' fill='hsl($h,45%,40%)'/></svg>";exit;}
 if($path==='/app-login.php'){ if(isset($_GET['ping']))exit('baladna-app-login-1'); if(($_POST['do']??'')==='exchange'){header('Content-Type: application/json');$ok=$_POST['code']==='good'&&strlen($_POST['v']??'')===64;if($ok)$_SESSION['u']=1;exit(json_encode(['ok'=>$ok,'msg'=>$ok?'أبو محمد':'انتهت صلاحية الطلب']));} exit('<h1>app-login opened</h1>'); }

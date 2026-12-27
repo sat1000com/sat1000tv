@@ -86,14 +86,15 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
 
 @Composable fun FormView(st: FormState, busy: Boolean, onReload: ((String) -> Unit)? = null, onSubmit: (Submit?) -> Unit) {
     var ask by remember { mutableStateOf<Submit?>(null) }
+    val conf = st.spec.confirm ?: if (st.spec.action.contains("p=logout")) "هل أنت متأكد من تسجيل الخروج من حسابك؟" else null
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         st.spec.fields.forEach { f -> FormField(f, st, onReload) }
         st.error?.let { Note(it, "err") }
-        fun go(s: Submit?) { val m = st.missing(); if (m != null) st.error = "أكمل الحقل: " + m.label.ifBlank { "المطلوب" } else { st.error = null; if (st.spec.confirm != null) ask = s ?: Submit("", "", "تأكيد", false) else onSubmit(s) } }
+        fun go(s: Submit?) { val m = st.missing(); if (m != null) st.error = "أكمل الحقل: " + m.label.ifBlank { "المطلوب" } else { st.error = null; if (conf != null) ask = s ?: Submit("", "", "تأكيد", false) else onSubmit(s) } }
         val subs = st.spec.submits.ifEmpty { listOf(Submit("", "", "إرسال", false)) }
         subs.forEachIndexed { i, s -> MainBtn(s.label.ifBlank { "إرسال" }, Modifier.fillMaxWidth(), ghost = i > 0, danger = s.danger, busy = busy) { go(s) } }
     }
-    ask?.let { s -> Confirm(st.spec.confirm ?: "تأكيد؟", { ask = null }) { ask = null; onSubmit(s) } }
+    ask?.let { s -> Confirm(conf ?: "تأكيد؟", { ask = null }) { ask = null; onSubmit(s) } }
 }
 @Composable fun Confirm(text: String, onNo: () -> Unit, onYes: () -> Unit) = AlertDialog(onNo, confirmButton = { TextButton(onYes) { T("نعم", w = FontWeight.Bold, c = pal.accent) } }, dismissButton = { TextButton(onNo) { T("إلغاء", c = pal.muted) } }, text = { T(text, size = 16) }, containerColor = pal.card)
 

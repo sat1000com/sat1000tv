@@ -24,6 +24,9 @@ class SiteTest {
         assertTrue(a.desc, a.desc.startsWith("السيارة بحالة ممتازة وفحص كامل.\nالسعر")); assertEquals("زكريا", a.seller); assertTrue(a.sellerInfo.contains("1 إعلان")); assertEquals("tel:+905551112233", a.tel); assertNotNull(a.wa); assertEquals(40.21, a.lat!!, .001)
         assertEquals("نيلوفر — بورصة", a.place); assertEquals(3, a.similar.size); assertNotNull(a.report); assertNull(a.favForm); assertEquals("هيونداي", a.trail.last().label)
         assertEquals(-1, Smart.priceHint(a.price, a.similar.map { it.price })!!.second) }
+    @Test fun geo() { assertEquals("SY", Geo.parse(Jsoup.connect("http://127.0.0.1:8080/cdn-cgi/trace").ignoreContentType(true).execute().body())); assertNull(Geo.parse("loc=XX")); assertNull(Geo.parse("<html>404"))
+        assertEquals("syria", Geo.byName("سوريا")!!.slug); assertEquals("turkey", Geo.byName("Türkiye")!!.slug); assertNull(Geo.byName("كل الدول")); assertEquals(Parse.COUNTRY, Geo.ALL.map { it.slug }.toSet()) }
+    @Test fun gluedText() { assertEquals("Android · Chrome 2026-12-27 09:30 · 1.1.1.1", Parse.lines(Jsoup.parse("<div>Android · Chrome<small>2026-12-27 09:30 · 1.1.1.1</small></div>").selectFirst("div")!!)) }
     @Test fun pager() { assertEquals("index.php?page=2&p=search", Parse.nextPage(get("?p=search"))) }
     @Test fun catsList() { val k = Parse.subs(get("?p=cats&id=2"), "2"); assertEquals(listOf("هيونداي", "كيا"), k.map { it.name }); assertEquals("index.php?p=search&cat=3", k[0].url); val l = Parse.subs(get("?p=cats&id=1"), "1"); assertEquals(1, l.size); assertEquals("سيارات كورية", l[0].name); assertEquals("2", l[0].sub) }
     @Test fun member() { login(); val d = get(""); assertEquals(true, Parse.loggedIn(d)); assertEquals(2, Parse.unread(d))

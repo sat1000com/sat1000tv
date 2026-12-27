@@ -77,6 +77,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
         when {
             p == "google" -> google()
             p == "logout" -> say("استخدم زر تسجيل الخروج من حسابي", true)
+            Geo.lock != null && (p == "country" || Parse.param(u, "site") != null || p in Parse.COUNTRY) -> say("تصفح إعلانات بلدك: " + Geo.lock!!.ar + " 📍")
             p in Parse.COUNTRY || Parse.param(u, "site") != null -> go(u, "تم تغيير الدولة")
             p == "lang" -> go(u, null)
             p == "theme" -> Store.setTheme2(Parse.param(u, "to") ?: "crimson")
@@ -123,7 +124,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
 
     fun load(s: Screen, silent: Boolean = false) { scope.launch {
         if (s.loading) return@launch; s.loading = !silent; if (!silent) s.error = null
-        try { val p = Net.get(s.url); Store.session(p); arrive(s, p, false); if (p.offline && !silent) say("أنت بلا إنترنت — نعرض آخر نسخة محفوظة", true) }
+        try { val p0 = Net.get(s.url); Store.session(p0); val p = Geo.align(p0, s.url); arrive(s, p, false); if (p.offline && !silent) say("أنت بلا إنترنت — نعرض آخر نسخة محفوظة", true) }
         catch (e: HostCheck) { if (!silent) { s.error = "تطلب الاستضافة تأكيداً سريعاً."; ask(e.url) { s.loading = false; load(s) } } } catch (e: IOException) { if (!silent) s.error = "تعذّر الاتصال بالموقع. تحقق من الإنترنت ثم أعد المحاولة." }
         s.loading = false } }
 
@@ -169,12 +170,14 @@ class MainActivity : ComponentActivity() {
 @Composable fun Root(link: String?, used: () -> Unit) {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val nav = remember { Nav(ctx, scope) }; val holder = rememberSaveableStateHolder()
     var cfg by remember { mutableStateOf<JSONObject?>(null) }; var hideUpdate by remember { mutableStateOf(false) }
+    var ready by remember { mutableStateOf(Geo.land != null) }
+    LaunchedEffect(Unit) { val was = Geo.land; Geo.detect(ctx); val first = !ready; ready = true; if (!first && was !== Geo.land && nav.stack.size == 1) nav.load(nav.top) }
     LaunchedEffect(Unit) { runCatching { cfg = JSONObject(Net.raw("tatbiq/config.json")) } }
     LaunchedEffect(link) { if (link != null) { nav.open(link); used() } }
     LaunchedEffect(nav.toast) { if (nav.toast != null) { delay(3200); nav.toast = null } }
     BackHandler(nav.canBack) { nav.back() }
     val s = nav.top
-    LaunchedEffect(s.id) { if (s.page == null && !s.url.startsWith("app:")) nav.load(s) }
+    LaunchedEffect(s.id, ready) { if (ready && s.page == null && !s.url.startsWith("app:")) nav.load(s) }
     val bg = pal.bg; val light = pal !== Gold; val act = ctx as? ComponentActivity
     SideEffect { act?.window?.let { w -> WindowCompat.getInsetsController(w, w.decorView).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = light }; w.navigationBarColor = if (Build.VERSION.SDK_INT >= 26) bg.toArgb() else 0xFF000000.toInt() } }
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0; val chat = Parse.page(s.url) == "chat"

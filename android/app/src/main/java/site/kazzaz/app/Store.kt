@@ -27,12 +27,13 @@ object Store {
     var logged by mutableStateOf(false); private set
     var unread by mutableStateOf(0)
     var country by mutableStateOf("")
+    var admin by mutableStateOf(false); private set
     var flag by mutableStateOf<String?>(null)
 
     fun init(c: Context) {
         if (::sp.isInitialized) return
         sp = c.getSharedPreferences("app", 0); theme = sp.getString("theme", "green")!!; logged = sp.getBoolean("logged", false)
-        country = sp.getString("country", "")!!; flag = sp.getString("flag", null)
+        country = sp.getString("country", "")!!; flag = sp.getString("flag", null); admin = sp.getBoolean("admin", false); Geo.restore()
         arr("recent").forEach { recent += AdCard(it.getInt("id"), it.optString("t"), it.optString("p"), it.optString("s"), it.optString("c"), it.optString("d"), it.optString("i").ifEmpty { null }) }
         arr("alarms").forEach { alarms += Alarm(it.optString("n"), it.optString("u"), it.optInt("s"), it.optString("c")) }
         arr("history").forEach { history += it.optString("q") }
@@ -44,6 +45,7 @@ object Store {
     fun session(p: Page) {
         if (p.offline) return
         Parse.loggedIn(p.doc)?.let { if (it != logged) { logged = it; sp.edit().putBoolean("logged", it).apply() } }
+        val a = logged && (admin || p.doc.selectFirst("a[href^='admin.php'], a[href*='/admin.php']") != null); if (a != admin) { admin = a; sp.edit().putBoolean("admin", a).apply() }
         unread = if (logged) Parse.unread(p.doc) else 0
         Parse.country(p.doc).takeIf { it.isNotBlank() && it.length < 40 }?.let { if (it != country) { country = it; sp.edit().putString("country", it).apply() } }
     }

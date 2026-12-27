@@ -74,6 +74,7 @@ object Parse {
     fun lines(e: Element): String {
         val c = e.clone()
         c.select("script,style,svg").remove()
+        c.select("small,time,code,.muted").forEach { if (it !== c) { it.before(TextNode(" ")); it.after(TextNode(" ")) } }
         c.select("br").forEach { it.after(TextNode("\u0001")); it.remove() }
         c.select("p,li,div,h2,h3").forEach { if (it !== c) { it.prependChild(TextNode("\n")); it.appendChild(TextNode("\n")) } }
         return c.wholeText().replace('\u00a0', ' ').replace(Regex("[ \t\r]*\n?[ \t\r]*\u0001[ \t\r]*\n?"), "\n").lines().joinToString("\n") { it.trim().replace(Regex("[ \t]+"), " ") }

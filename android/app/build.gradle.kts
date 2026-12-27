@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "site.kazzaz.app"
         minSdk = 23; targetSdk = 34
-        versionCode = 25; versionName = "2.5"
+        versionCode = 26; versionName = "2.6"
         resourceConfigurations += listOf("ar", "tr", "en")
     }
     val ks = file("release.jks")
