@@ -224,7 +224,7 @@ class MainActivity : ComponentActivity() {
         if (sel) { Box(Modifier.align(Alignment.TopCenter).size(46.dp, 5.dp).background(GoldLine)); Box(Modifier.align(Alignment.BottomCenter).size(46.dp, 5.dp).background(GoldLine)) }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             BadgedBox({ if (badge > 0) Badge(containerColor = Color(0xFFD8202A), contentColor = Color.White) { Text("$badge") } }) { Icon(if (sel) on else i, t, Modifier.size(27.dp), tint = if (sel) Color(0xFFFFDF8A) else g) }
-            T(t, size = 12, w = if (sel) FontWeight.ExtraBold else FontWeight.Medium, c = if (sel) Color(0xFFFFDF8A) else g, max = 1) }
+            T(t, size = if (Lang.tr) 10 else 12, w = if (sel) FontWeight.ExtraBold else FontWeight.Medium, c = if (sel) Color(0xFFFFDF8A) else g, max = 1) }
     }
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 4.dp)) {
         Row(Modifier.padding(top = 13.dp).fillMaxWidth().height(66.dp).clip(sh).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(2.dp, GoldLine, sh).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
