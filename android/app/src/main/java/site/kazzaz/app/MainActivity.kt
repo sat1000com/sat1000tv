@@ -184,7 +184,9 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false); window.statusBarColor = 0
         if (Build.VERSION.SDK_INT >= 29) { window.isStatusBarContrastEnforced = false; window.isNavigationBarContrastEnforced = false }
         setContent { val conf = androidx.compose.ui.platform.LocalConfiguration.current; LaunchedEffect(conf) { Lang.follow() }
-            CompositionLocalProvider(LocalLayoutDirection provides if (Lang.tr) LayoutDirection.Ltr else LayoutDirection.Rtl) { AppTheme { key(Lang.tr) { Root(link) { link = null } } } } }
+            // الخط الكبير في النظام يكبّر التطبيق أيضاً، لكن إلى حد يبقى فيه التصميم سليماً
+            val den = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(den.density, den.fontScale.coerceAtMost(1.2f)), LocalLayoutDirection provides if (Lang.tr) LayoutDirection.Ltr else LayoutDirection.Rtl) { AppTheme { key(Lang.tr) { Root(link) { link = null } } } } }
     }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); link = i.dataString ?: i.getStringExtra("go") }
 }
@@ -200,8 +202,8 @@ class MainActivity : ComponentActivity() {
     BackHandler(nav.canBack) { nav.back() }
     val s = nav.top
     LaunchedEffect(s.id, ready) { if (ready && s.page == null && !s.url.startsWith("app:")) nav.load(s) }
-    val bg = pal.bg; val light = pal !== Gold; val act = ctx as? ComponentActivity
-    SideEffect { act?.window?.let { w -> WindowCompat.getInsetsController(w, w.decorView).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = light }; w.navigationBarColor = if (Build.VERSION.SDK_INT >= 26) bg.toArgb() else 0xFF000000.toInt() } }
+    val barDark = pal.brandDark; val bg = pal.bg; val light = pal !== Gold; val act = ctx as? ComponentActivity
+    SideEffect { act?.window?.let { w -> WindowCompat.getInsetsController(w, w.decorView).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = light && Parse.page(s.url) == "chat" }; w.navigationBarColor = if (Build.VERSION.SDK_INT >= 26) (if (Parse.page(s.url) == "chat") bg else barDark).toArgb() else 0xFF000000.toInt() } }
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0; val chat = Parse.page(s.url) == "chat"
     Column(Modifier.fillMaxSize().background(bg).imePadding().then(if (chat) Modifier.navigationBarsPadding() else Modifier)) {
         Box(Modifier.weight(1f)) {
@@ -224,13 +226,13 @@ class MainActivity : ComponentActivity() {
         if (sel) Box(Modifier.align(Alignment.TopCenter).size(48.dp, 3.dp).background(g))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             BadgedBox({ if (badge > 0) Badge(containerColor = Color(0xFFD9A63C), contentColor = Color(0xFF2A0A0D)) { Text("$badge") } }) { Icon(if (sel) on else i, t, Modifier.size(27.dp), tint = if (sel) g else off) }
-            T(t, size = if (Lang.tr) 10 else 12, w = if (sel) FontWeight.ExtraBold else FontWeight.Medium, c = if (sel) g else off, max = 1) }
+            FitT(t, Modifier.padding(horizontal = 2.dp), 12, if (sel) FontWeight.ExtraBold else FontWeight.Medium, if (sel) g else off) }
     }
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(top = 16.dp).fillMaxWidth().clip(sh).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(1.dp, g.copy(alpha = .35f), sh).navigationBarsPadding()) { Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Item(Icons.Outlined.Home, Icons.Filled.Home, L("الرئيسية"), !nav.canBack) { nav.tab(Nav.HOME) }
             Item(Icons.Outlined.GridView, Icons.Filled.GridView, L("الأقسام"), u == Nav.CATS) { nav.tab(Nav.CATS) }
-            Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { T(L("إضافة إعلان"), Modifier.padding(bottom = 6.dp), if (Lang.tr) 10 else 12, FontWeight.Medium, off, 1) }
+            Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { FitT(L("إضافة إعلان"), Modifier.padding(start = 2.dp, end = 2.dp, bottom = 7.dp), 12, FontWeight.Medium, off) }
             Item(Icons.Outlined.Sms, Icons.Filled.Sms, L("المحادثات"), u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
             Item(Icons.Outlined.Person, Icons.Filled.Person, if (Store.logged) L("حسابي") else L("دخول"), u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) }
         } }

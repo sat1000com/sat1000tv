@@ -112,17 +112,17 @@ object Hub {
         Row(Modifier.fillMaxWidth().padding(top = bar + 4.dp, start = 12.dp, end = 12.dp).height(lh), verticalAlignment = Alignment.CenterVertically) {
             if (Lang.tr) { Image(painterResource(R.drawable.st_mark), "Baladna", Modifier.fillMaxHeight(), contentScale = ContentScale.FillHeight); Spacer(Modifier.width(6.dp)); Text("Baladna", style = TextStyle(brush = GoldText, fontFamily = Tajawal, fontWeight = FontWeight.ExtraBold, fontSize = if (big) 27.sp else 19.sp), maxLines = 1) }
             else Image(painterResource(R.drawable.st_logo), L("بلدنا"), Modifier.fillMaxHeight(), contentScale = ContentScale.FillHeight)
-            Text(L("للبيع والشراء"), Modifier.weight(1f), style = TextStyle(brush = GoldText, fontFamily = Tajawal, fontWeight = FontWeight.Bold, fontSize = if (Lang.tr) (if (big) 17.sp else 10.sp) else if (big) 22.sp else 14.sp, textAlign = TextAlign.Center), maxLines = 1)
+            FitT(L("للبيع والشراء"), Modifier.weight(1f).padding(horizontal = 6.dp), if (Lang.tr) (if (big) 17 else 11) else if (big) 22 else 14, FontWeight.Bold, align = TextAlign.Center, brush = GoldText)
             Row(Modifier.height(if (big) 38.dp else 32.dp).clip(CircleShape).background(Color(0xE6EFEDEB)).clickable { nav.open("index.php?p=country") }.padding(horizontal = if (big) 11.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (Store.flag != null) coil.compose.AsyncImage(Net.abs(Store.flag!!), null, Modifier.size(if (big) 26.dp else 21.dp, if (big) 18.dp else 14.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop) else T("🌍", size = 13)
-                T(Store.countryName().ifBlank { L("الدولة") }, Modifier.widthIn(max = 84.dp), if (big) 16 else 13, FontWeight.Bold, Color(0xFF1A1414), 1); Icon(Icons.Filled.LocationOn, null, Modifier.size(17.dp), tint = Color(0xFF0B4A2B)) } }
+                FitT(Store.countryName().ifBlank { L("الدولة") }, Modifier.widthIn(max = 84.dp), if (big) 16 else 13, FontWeight.Bold, Color(0xFF1A1414)); Icon(Icons.Filled.LocationOn, null, Modifier.size(17.dp), tint = Color(0xFF0B4A2B)) } }
         SearchBar(nav, Modifier.padding(top = h - 12.dp, start = 10.dp, end = 10.dp).height(sch), big) }
 }
 @Composable private fun SearchBar(nav: Nav, m: Modifier, big: Boolean) { val sh = CircleShape
     Row(m.fillMaxWidth().shadow(5.dp, sh).clip(sh).background(pal.brand).border(2.5.dp, GoldLine, sh).padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(54.dp).fillMaxHeight().clickable { nav.open("app:smart") }, Alignment.Center) { Icon(Icons.Filled.Search, L("بحث"), Modifier.size(28.dp), tint = Color(0xFFE9C876)) }
         Row(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)).background(Color.White).clickable { nav.open("app:smart") }, verticalAlignment = Alignment.CenterVertically) {
-            T(L("ابحث عن شقق، سيارات، وظائف…"), Modifier.weight(1f), if (big) 18 else 15, FontWeight.Medium, Color(0xFF3A3434), 1, TextAlign.Center)
+            FitT(L("ابحث عن شقق، سيارات، وظائف…"), Modifier.weight(1f).padding(start = 8.dp), if (big) 18 else 15, FontWeight.Medium, Color(0xFF3A3434), 1, TextAlign.Center)
             Box(Modifier.size(48.dp).clip(CircleShape).clickable { nav.open("app:smart?voice=1") }, Alignment.Center) { Icon(Icons.Filled.Mic, L("بحث صوتي"), tint = Color(0xFFC79A3C)) } } } }
 @Composable private fun GreenTop(nav: Nav) {
     val p = pal; val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -159,12 +159,12 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.
     @Composable fun Pict(x: Modifier) { if (a.pic != null) Image(painterResource(a.pic), null, x, contentScale = ContentScale.Fit) else if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, x, contentScale = ContentScale.Fit) else Box(x, Alignment.Center) { if (c.emoji.isNotBlank()) T(c.emoji, size = 38) else Icon(a.icon, null, Modifier.size(46.dp), tint = Color(0xFFC79A3C)) } }
     BoxWithConstraints(m.shadow(3.dp, sh).clip(sh).background(Brush.verticalGradient(listOf(Color(0xFFFDFCFA), Color(0xFFFCF9F1)))).border(1.5.dp, Color.White, sh).clickable(onClick = onClick)) { val w = maxWidth
         if (wide) Row(Modifier.fillMaxWidth().height((w * .174f).coerceIn(78.dp, 112.dp)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { if (!Lang.tr) Icon(Back, null, Modifier.size(30.dp), tint = deep)
-            T(c.name, Modifier.weight(1f), if (w > 480.dp) 21 else 17, FontWeight.ExtraBold, ink, 2, TextAlign.Center); Pict(Modifier.weight(1.25f).fillMaxHeight().padding(vertical = 5.dp)); if (Lang.tr) Icon(Fwd, null, Modifier.size(30.dp), tint = deep) }
+            FitT(c.name, Modifier.weight(1f).padding(horizontal = 4.dp), if (w > 480.dp) 21 else 17, FontWeight.ExtraBold, ink, 2, TextAlign.Center); Pict(Modifier.weight(1.25f).fillMaxHeight().padding(vertical = 5.dp)); if (Lang.tr) Icon(Fwd, null, Modifier.size(30.dp), tint = deep) }
         else { val big = w > 150.dp; val n = c.name.length
             Column(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 5.dp)) { Pict(Modifier.fillMaxWidth().height(w * .4f).padding(horizontal = 5.dp))
-                Row(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = if (big) 8.dp else 4.dp).heightIn(min = if (big) 38.dp else 32.dp), verticalAlignment = Alignment.CenterVertically) {
-                    T(c.name, Modifier.weight(1f), if (big) (if (n > 15) 14 else if (n > 12) 16 else 18) else if (n > 12) 11 else 13, FontWeight.ExtraBold, ink, 2, TextAlign.Center)
-                    Box(Modifier.size(if (big) 36.dp else 28.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White), Alignment.Center) { Icon(a.icon, null, Modifier.size(if (big) 23.dp else 18.dp), tint = deep) } } } }
+                Row(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = if (big) 8.dp else 4.dp).height(if (big) 44.dp else 38.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FitT(c.name, Modifier.weight(1f).padding(end = 2.dp), if (big) (if (n > 15) 14 else if (n > 12) 16 else 18) else 13, FontWeight.ExtraBold, ink, if (c.name.trim().contains(' ')) 2 else 1, TextAlign.Center)
+                    Box(Modifier.size(if (big) 36.dp else 26.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White), Alignment.Center) { Icon(a.icon, null, Modifier.size(if (big) 23.dp else 17.dp), tint = deep) } } } }
     }
 }
 private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orEmpty()

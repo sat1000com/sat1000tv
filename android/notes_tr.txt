@@ -1,3 +1,1 @@
-Yeni ilan kartları, favoriler ve kategori filtresi
-Uygulama artık tamamen Türkçe
-Kategori içinden doğrudan ilan verme
+Küçük ekranlar ve büyük yazı için düzgün görünüm

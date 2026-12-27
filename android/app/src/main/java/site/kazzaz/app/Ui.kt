@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -79,6 +80,16 @@ fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
 @Composable fun T(s: String, modifier: Modifier = Modifier, size: Int = 15, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified, max: Int = Int.MAX_VALUE, align: TextAlign? = null) =
     Text(s, modifier, fontSize = size.sp, fontWeight = w, color = if (c == Color.Unspecified) pal.ink else c, maxLines = max, overflow = TextOverflow.Ellipsis, textAlign = align, lineHeight = (size * 1.5).sp, fontFamily = Tajawal)
 
+/** نص في مساحة ثابتة: يصغر حتى يظهر كاملاً، ولا تنكسر الكلمة في وسطها ولا تُقصّ بنقاط */
+@Composable fun FitT(s: String, modifier: Modifier = Modifier, size: Int = 15, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified, max: Int = 1, align: TextAlign? = null, brush: Brush? = null) {
+    val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale; val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    var k by remember(s, size, fs, cfg.screenWidthDp) { mutableStateOf(1f) }; var ok by remember(s, size, fs, cfg.screenWidthDp) { mutableStateOf(false) }
+    val z = size * k * minOf(fs, 1.1f) / fs
+    Text(s, modifier.drawWithContent { if (ok) drawContent() }, style = TextStyle(brush = brush, fontFamily = Tajawal, fontSize = z.sp, fontWeight = w, lineHeight = (z * 1.4f).sp, textAlign = align ?: TextAlign.Unspecified).let { if (brush == null) it.copy(color = if (c == Color.Unspecified) pal.ink else c) else it },
+        maxLines = max, softWrap = max > 1, overflow = TextOverflow.Clip, onTextLayout = { r ->
+            val broken = (0 until r.lineCount - 1).any { i -> val e = r.getLineEnd(i); e in 1 until s.length && !s[e - 1].isWhitespace() && !s[e].isWhitespace() }
+            if ((r.hasVisualOverflow || r.didOverflowWidth || broken) && k > .55f) k *= .93f else ok = true })
+}
 @Composable fun Pic(url: String?, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
     val p = pal
     var bad by remember(url) { mutableStateOf(false) }
@@ -94,7 +105,7 @@ fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
     Button(onClick, modifier.heightIn(min = 46.dp), enabled = !busy, shape = RoundedCornerShape(14.dp), border = if (ghost) BorderStroke(1.dp, fg.copy(alpha = .5f)) else null, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = if (ghost) Color.Transparent else bg, contentColor = fg, disabledContainerColor = bg.copy(alpha = .5f), disabledContentColor = fg)) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = fg, strokeWidth = 2.dp)
-        else { if (icon != null) { Icon(icon, null, Modifier.size(19.dp)); Spacer(Modifier.width(7.dp)) }; T(label, size = 15, w = FontWeight.Bold, c = fg, max = 1) }
+        else { if (icon != null) { Icon(icon, null, Modifier.size(19.dp)); Spacer(Modifier.width(7.dp)) }; FitT(label, size = 15, w = FontWeight.Bold, c = fg) }
     }
 }
 /** سهم «التالي» يتبع اتجاه اللغة */
@@ -102,8 +113,8 @@ val Fwd: ImageVector get() = if (Lang.tr) Icons.Filled.ChevronRight else Icons.F
 val Back: ImageVector get() = if (Lang.tr) Icons.Filled.ChevronLeft else Icons.Filled.ChevronRight
 @Composable fun Head(s: String, action: String? = null, onAction: () -> Unit = {}) = Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.size(9.dp).drawBehind { rotate(45f) { drawRect(Color(0xFFB98A2C)) } }); Spacer(Modifier.width(9.dp))
-    T(s, Modifier.weight(1f), 18, FontWeight.ExtraBold, if (pal === Green) pal.ink else pal.accent)
-    if (action != null) Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp), verticalAlignment = Alignment.CenterVertically) { T(action, size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Fwd, null, tint = Color(0xFFC79A3C)) }
+    FitT(s, Modifier.weight(1f), 18, FontWeight.ExtraBold, if (pal === Green) pal.ink else pal.accent)
+    if (action != null) Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp), verticalAlignment = Alignment.CenterVertically) { FitT(action, size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Fwd, null, tint = Color(0xFFC79A3C)) }
 }
 @Composable fun Chip(s: String, on: Boolean = false, icon: ImageVector? = null, onClick: () -> Unit) {
     val p = pal; val fg = if (on) (if (p === Gold) Color.Black else Color.White) else p.ink
@@ -142,7 +153,7 @@ private fun placeOf(s: String): String { val l = Geo.startOf(s) ?: return s; val
             val specs = a.spec.split("·", "•", "|").map { it.trim() }.filter { it.isNotBlank() }
             // على الشاشة الضيقة تنتقل عبارة التفاوض إلى سطر المواصفات حتى لا يُقصّ السعر
             if (specs.isNotEmpty() || a.nego && !wide) Row(Modifier.horizontalScroll(rememberScrollState(), false), horizontalArrangement = Arrangement.spacedBy(5.dp)) { if (a.nego && !wide) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f)); specs.take(4).forEach { Tag(it, p.soft) } }
-            if (a.price.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) { T(a.price, size = 18, w = FontWeight.ExtraBold, c = p.accent, max = 1); if (a.nego && wide) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f)) }
+            if (a.price.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) { FitT(a.price, size = 18, w = FontWeight.ExtraBold, c = p.accent); if (a.nego && wide) Tag(L("قابل للتفاوض"), p.gold.copy(alpha = .2f)) }
             Row(verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Icon(Icons.Filled.LocationOn, null, Modifier.size(16.dp), tint = p.muted); Spacer(Modifier.width(3.dp)) }; T(listOf(placeOf(a.city), a.date).filter { it.isNotBlank() }.joinToString(" • "), size = 12, c = p.muted, max = 1) }
             if (x != null) { HorizontalDivider(color = p.line); Row(verticalAlignment = Alignment.CenterVertically) {
                 if (x.n > 0) { Icon(Icons.Filled.Star, null, Modifier.size(17.dp), tint = Color(0xFFF2A52B)); Spacer(Modifier.width(3.dp)); T("${x.avg}", size = 13, w = FontWeight.Bold); Spacer(Modifier.width(3.dp)); T(if (Lang.tr) "(${x.n})" else L("(%s تقييم)").format(x.n), Modifier.weight(1f), 12, c = p.muted, max = 1) } else Spacer(Modifier.weight(1f))
@@ -153,7 +164,7 @@ private fun placeOf(s: String): String { val l = Geo.startOf(s) ?: return s; val
 @Composable private fun MiniCard(a: AdCard, m: Modifier, nav: Nav) { val sh = RoundedCornerShape(16.dp); val p = pal; val fav = a.id in Favs.ids
     Column(m.shadow(2.dp, sh).clip(sh).background(p.card).clickable { nav.open(a.url) }) {
         Box(Modifier.padding(3.dp).clip(RoundedCornerShape(topStart = 13.dp, topEnd = 13.dp))) { Pic(a.img, Modifier.fillMaxWidth().aspectRatio(1.35f)); Round(if (fav) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, L("المفضلة"), if (fav) p.accent else Color(0xFF7A5C4A), Modifier.align(Alignment.TopStart), false) { Favs.toggle(a.id, nav) } }
-        Column(Modifier.padding(start = 9.dp, end = 9.dp, top = 3.dp, bottom = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { T(a.title, size = 14, w = FontWeight.Bold, max = 1); T(a.price, size = 14, w = FontWeight.ExtraBold, c = p.accent, max = 1)
+        Column(Modifier.padding(start = 9.dp, end = 9.dp, top = 3.dp, bottom = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { T(a.title, size = 14, w = FontWeight.Bold, max = 1); FitT(a.price, size = 14, w = FontWeight.ExtraBold, c = p.accent)
             Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.LocationOn, null, Modifier.size(14.dp), tint = p.muted); Spacer(Modifier.width(2.dp)); T(placeOf(a.city).substringBefore("،").substringBefore(","), size = 12, c = p.muted, max = 1) } } } }
 @Composable fun CardGrid(cards: List<AdCard>, nav: Nav) { LaunchedEffect(cards.map { it.id }) { Extra.ask(cards.map { it.id }); Favs.load() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { cards.chunked(2).forEach { r -> Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(11.dp)) { r.forEach { c -> AdGridCard(c, Modifier.weight(1f).fillMaxHeight(), nav) { nav.open(c.url) } }; if (r.size == 1) Spacer(Modifier.weight(1f)) } } } }
