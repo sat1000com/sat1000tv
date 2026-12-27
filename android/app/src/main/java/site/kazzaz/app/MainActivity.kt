@@ -99,15 +99,18 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
 
     // ---------- الدخول عبر Google: المتصفح ثم رمز لمرة واحدة مربوط بسر لا يغادر التطبيق ----------
     var googleBusy by mutableStateOf(false)
+    var fbBusy by mutableStateOf(false)
+    fun facebook() { if (fbBusy) return; fbBusy = true; scope.launch {
+        try { if (Net.raw("oauth-facebook.php?ping=1").trim() == "baladna-fb-1") external(Net.BASE + "app-login.php?c=" + challenge() + "&via=fb") else say("الدخول عبر فيسبوك غير مفعّل بعد", true) } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) }
+        fbBusy = false } }
+    /** سر عشوائي يبقى في التطبيق، ونرسل بصمته فقط */
+    private fun challenge(): String { val v = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        Store.sp.edit().putString("g_v", v).putLong("g_t", System.currentTimeMillis()).apply()
+        return java.security.MessageDigest.getInstance("SHA-256").digest(v.toByteArray()).joinToString("") { "%02x".format(it) } }
     fun google() { if (googleBusy) return; googleBusy = true; scope.launch {
         try {
             if (Net.raw("app-login.php?ping=1").trim() != "baladna-app-login-1") say("ثبّت تحديث الموقع أولاً ليعمل الدخول عبر Google", true)
-            else {
-                val v = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-                Store.sp.edit().putString("g_v", v).putLong("g_t", System.currentTimeMillis()).apply()
-                val c = java.security.MessageDigest.getInstance("SHA-256").digest(v.toByteArray()).joinToString("") { "%02x".format(it) }
-                external(Net.BASE + "app-login.php?c=" + c)
-            }
+            else external(Net.BASE + "app-login.php?c=" + challenge())
         } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) }
         googleBusy = false } }
     private fun googleBack(u: String) { val code = Uri.parse(u).getQueryParameter("code").orEmpty(); val v = Store.sp.getString("g_v", null); val fresh = System.currentTimeMillis() - Store.sp.getLong("g_t", 0) < 900_000

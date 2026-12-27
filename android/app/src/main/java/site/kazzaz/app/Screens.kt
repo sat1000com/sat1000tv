@@ -336,15 +336,20 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
     val bl = remember(p) { raw.clean() }
     val home = s.url == Nav.ACCOUNT && kind == "account"
     val hasGoogle = remember(p) { kind in setOf("login", "register") && Parse.main(p.doc).selectFirst("a[href*='p=google']") != null }
+    var hasFb by remember { mutableStateOf(Store.sp.getBoolean("fb", false)) }
+    if (kind == "login" || kind == "register") LaunchedEffect(Unit) { runCatching { hasFb = Net.raw("oauth-facebook.php?ping=1").trim() == "baladna-fb-1"; Store.sp.edit().putBoolean("fb", hasFb).apply() } }
     Column(Modifier.imePadding()) { TitleBar(title.ifBlank { "بلدنا" }, nav); Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         if (kind == "login") item { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(86.dp).clip(RoundedCornerShape(24.dp)).brandBg(), Alignment.Center) { T("🛒", size = 38) }; T("أهلاً بك في بلدنا", size = 20, w = FontWeight.ExtraBold); T("سجّل الدخول لتنشر وتراسل وتحفظ مفضلتك", size = 14, c = pal.muted) } }
         if (hasGoogle) item { GoogleBtn(kind, nav) }
+        if (hasFb && kind in setOf("login", "register")) item { FacebookBtn(kind, nav) }
         if (kind == "near") item { NearMe(p, nav) }
         if (kind == "post") item { SmartFill(s, nav) }
         items(bl) { BlockView(it, s, p, nav) }
         if (home) { item { Head("التطبيق") }; item { RowItem(Block.Row("app:alarms", listOf("تنبيهات البحث"), if (Store.alarms.isEmpty()) "" else "${Store.alarms.size}", null, "🔔"), nav) }; item { RowItem(Block.Row("app:recent", listOf("شاهدتها مؤخراً"), "", null, "🕘"), nav) }; item { RowItem(Block.Row("app:settings", listOf("إعدادات التطبيق"), "", null, "⚙️"), nav) } }
     } } }
 }
+@Composable private fun FacebookBtn(kind: String, nav: Nav) = Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1877F2)).clickable(enabled = !nav.fbBusy) { nav.facebook() }.padding(horizontal = 14.dp), Arrangement.Center, Alignment.CenterVertically) {
+    if (nav.fbBusy) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp) else { Icon(Icons.Filled.Facebook, null, Modifier.size(26.dp), tint = Color.White); Spacer(Modifier.width(9.dp)); T(if (kind == "login") "تسجيل الدخول باستخدام فيسبوك" else "التسجيل باستخدام فيسبوك", size = 16, w = FontWeight.Bold, c = Color.White, max = 1) } }
 @Composable private fun GoogleBtn(kind: String, nav: Nav) { val sh = RoundedCornerShape(14.dp)
     Row(Modifier.fillMaxWidth().height(52.dp).clip(sh).background(Color.White).border(1.dp, Color(0xFFC9CDD2), sh).clickable(enabled = !nav.googleBusy) { nav.google() }.padding(horizontal = 14.dp), Arrangement.Center, Alignment.CenterVertically) {
         if (nav.googleBusy) CircularProgressIndicator(Modifier.size(22.dp), color = pal.accent, strokeWidth = 2.dp) else { Image(painterResource(R.drawable.ic_google), null, Modifier.size(22.dp)); Spacer(Modifier.width(10.dp)); T(if (kind == "login") "تسجيل الدخول باستخدام Google" else "التسجيل باستخدام Google", size = 16, w = FontWeight.Bold, c = Color(0xFF1F2328), max = 1) } } }

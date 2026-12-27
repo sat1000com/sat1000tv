@@ -1,0 +1,4 @@
+<?php header('Content-Type: application/json'); $p=$_SERVER['PATH_INFO']??''; $no=function(){http_response_code(400);exit('{"error":{"message":"bad"}}');};
+if($p==='/v25.0/oauth/access_token'){ if(($_POST['client_secret']??'')!=='abcdef0123456789abcdef0123456789'||$_POST['redirect_uri']!=='http://127.0.0.1:8097/oauth-facebook.php'||$_POST['code']==='bad')$no(); exit(json_encode(['access_token'=>'T'.$_POST['code']])); }
+if($p==='/v25.0/me'){ $t=$_POST['access_token']; if($_POST['method']!=='get'||$_POST['appsecret_proof']!==hash_hmac('sha256',$t,'abcdef0123456789abcdef0123456789'))$no(); exit(json_encode(['Tnew'=>['id'=>'111','name'=>'<b>سامر</b>','email'=>'s@s.co'],'Town'=>['id'=>'222','name'=>'أيمن','email'=>'A@b.c'],'Tnomail'=>['id'=>'333','name'=>'x'],'Tother'=>['id'=>'444','name'=>'y','email'=>'q@q.co']][$t])); }
+$no();

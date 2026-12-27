@@ -1,6 +1,6 @@
 <?php
 /* =========================================================
-   ربط تطبيق بلدنا بالدخول عبر Google
+   ربط تطبيق بلدنا بالدخول عبر Google أو فيسبوك
    1) التطبيق يفتح app-login.php?c=بصمة_سر_عشوائي في المتصفح
    2) العضو يدخل بـ Google كالمعتاد
    3) نعطي التطبيق رمزاً لمرة واحدة (دقيقتان) لا ينفع بدون السر المحفوظ داخل التطبيق نفسه
@@ -33,22 +33,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'exchange'
     if (function_exists('log_login')) log_login((int)$u['id'], (string)$u['email'], true, 'app');
     $out(true, (string)$u['name']);
 }
+$start = fn(string $via): string => $via === 'fb' ? 'oauth-facebook.php?go=1' : 'index.php?p=google';
+$fbon = setting('fb_on', '0') === '1' && is_file(__DIR__ . '/oauth-facebook.php');
 // ---- حساب آخر ----
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check(); $keep = $_SESSION['app_auth'] ?? null;
     session_unset(); session_regenerate_id(true);
-    if ($keep) $_SESSION['app_auth'] = ['c' => $keep['c'], 't' => time(), 'go' => 1];
-    header('Location: index.php?p=google', true, 303); exit;
+    $via = $keep['via'] ?? 'google'; if ($keep) $_SESSION['app_auth'] = ['c' => $keep['c'], 't' => time(), 'go' => 1, 'via' => $via];
+    // انتقال من الصفحة لا من النموذج، لأن سياسة الحماية تمنع النماذج من التحويل إلى موقع خارجي
+    exit('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' . $start($via) . '"><a href="' . $start($via) . '">متابعة</a>');
 }
 // ---- المتصفح ----
 $c = $_GET['c'] ?? null;
 if ($c !== null) {
     if (!is_string($c) || !preg_match('/^[a-f0-9]{64}$/', $c)) { http_response_code(400); exit('طلب غير صالح'); }
-    $_SESSION['app_auth'] = ['c' => $c, 't' => time(), 'go' => 1];
-    if (!user() && function_exists('google_on') && google_on()) { header('Location: index.php?p=google', true, 302); exit; }
+    $via = ($_GET['via'] ?? '') === 'fb' ? 'fb' : 'google'; $_SESSION['app_auth'] = ['c' => $c, 't' => time(), 'go' => 1, 'via' => $via];
+    if (!user() && $via === 'fb' && $fbon) { header('Location: ' . $start('fb'), true, 302); exit; }
+    if (!user() && $via === 'google' && function_exists('google_on') && google_on()) { header('Location: index.php?p=google', true, 302); exit; }
     $_SESSION['app_auth']['go'] = 0; $back = false;
 } else { $back = !empty($_SESSION['app_auth']['go']); if (isset($_SESSION['app_auth'])) $_SESSION['app_auth']['go'] = 0; }
 $a = $_SESSION['app_auth'] ?? null; $live = $a && time() - (int)$a['t'] < 900; $u = user(); $link = '';
+$fb = ($a['via'] ?? '') === 'fb'; $brand = $fb ? 'فيسبوك' : 'Google'; $can = $fb ? $fbon : function_exists('google_on') && google_on();
+// دخل صاحب البريد بطريقته المعتادة: نُكمل ربط فيسبوك الذي بدأه قبل قليل
+$pend = $_SESSION['fb_pending'] ?? null;
+if ($u && $pend && $fbon && empty($_SESSION['imp'])) {
+    if (time() - (int)$pend['t'] < 900 && strtolower((string)$u['email']) === $pend['mail'] && !val('SELECT COUNT(*) FROM fb_accounts WHERE fb_id = ?', [$pend['fb']])) {
+        q('DELETE FROM fb_accounts WHERE user_id = ?', [(int)$u['id']]); insert('fb_accounts', ['fb_id' => $pend['fb'], 'user_id' => (int)$u['id'], 'created_at' => time()]); if (function_exists('audit')) audit('ربط حساب فيسبوك', $pend['mail']);
+    }
+    unset($_SESSION['fb_pending']);
+}
 if ($u && $live && empty($_SESSION['imp'])) {
     app_codes(); q('DELETE FROM app_login_codes WHERE created_at < ?', [time() - 600]);
     $code = bin2hex(random_bytes(32));
@@ -64,11 +77,11 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 <?php if ($link): ?>
 <h1><?= $back ? 'تم الدخول ✅' : 'الدخول إلى التطبيق' ?></h1><p>ستدخل تطبيق بلدنا باسم <b><?= $h($u['name']) ?></b><br><small><?= $h($u['email']) ?></small></p>
 <a class="b" href="<?= $h($link) ?>">المتابعة إلى التطبيق</a>
-<form method="post"><?= csrf_field() ?><button class="b g">استخدام حساب Google آخر</button></form>
+<form method="post"><?= csrf_field() ?><button class="b g">استخدام حساب <?= $brand ?> آخر</button></form>
 <?php elseif ($live && $back): ?>
-<h1>لم يكتمل الدخول</h1><p>أُلغي الدخول عبر Google أو تعذّر. يمكنك المحاولة مجدداً.</p><form method="post"><?= csrf_field() ?><button class="b">المحاولة مجدداً</button></form>
-<?php elseif (!function_exists('google_on') || !google_on()): ?>
-<h1>غير متاح الآن</h1><p>الدخول عبر Google غير مفعّل في الموقع. ارجع إلى التطبيق وادخل بالبريد وكلمة المرور.</p>
+<h1>لم يكتمل الدخول</h1><p>أُلغي الدخول عبر <?= $brand ?> أو تعذّر. يمكنك المحاولة مجدداً.</p><form method="post"><?= csrf_field() ?><button class="b">المحاولة مجدداً</button></form>
+<?php elseif (!$can): ?>
+<h1>غير متاح الآن</h1><p>الدخول عبر <?= $brand ?> غير مفعّل في الموقع. ارجع إلى التطبيق وادخل بالبريد وكلمة المرور.</p>
 <?php else: ?>
-<h1>انتهت صلاحية الطلب</h1><p>ارجع إلى تطبيق بلدنا واضغط «الدخول بحساب Google» من جديد.</p>
+<h1>انتهت صلاحية الطلب</h1><p>ارجع إلى تطبيق بلدنا واضغط زر الدخول من جديد.</p>
 <?php endif ?></main></body></html>
