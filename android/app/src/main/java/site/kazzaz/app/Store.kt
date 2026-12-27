@@ -23,7 +23,7 @@ data class Alarm(val name: String, val url: String, val seen: Int, val country: 
 object Store {
     lateinit var sp: SharedPreferences; private set
     val recent = mutableStateListOf<AdCard>(); val alarms = mutableStateListOf<Alarm>(); val history = mutableStateListOf<String>()
-    var theme by mutableStateOf("green"); private set
+    var theme by mutableStateOf("crimson"); private set
     var logged by mutableStateOf(false); private set
     var unread by mutableStateOf(0)
     var country by mutableStateOf("")
@@ -32,7 +32,7 @@ object Store {
 
     fun init(c: Context) {
         if (::sp.isInitialized) return
-        sp = c.getSharedPreferences("app", 0); theme = sp.getString("theme", "green")!!; logged = sp.getBoolean("logged", false)
+        sp = c.getSharedPreferences("app", 0); if (!sp.contains("home31")) sp.edit().putString("theme", "crimson").putBoolean("home31", true).apply(); theme = sp.getString("theme", "crimson")!!; logged = sp.getBoolean("logged", false)
         country = sp.getString("country", "")!!; flag = sp.getString("flag", null); admin = sp.getBoolean("admin", false); Geo.restore()
         arr("recent").forEach { recent += AdCard(it.getInt("id"), it.optString("t"), it.optString("p"), it.optString("s"), it.optString("c"), it.optString("d"), it.optString("i").ifEmpty { null }) }
         arr("alarms").forEach { alarms += Alarm(it.optString("n"), it.optString("u"), it.optInt("s"), it.optString("c")) }
