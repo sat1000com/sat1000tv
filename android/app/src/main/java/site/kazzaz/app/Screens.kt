@@ -325,16 +325,20 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val o = l.sortedBy { art(it.name)
     val title = mapOf("login" to "تسجيل الدخول", "register" to "حساب جديد", "account" to "حسابي")[kind] ?: h1 ?: p.doc.title().substringBefore("—").trim()
     fun List<Block>.clean(): List<Block> = filter { !(it is Block.Head && it.text == (h1 ?: title)) }.map { if (it is Block.Box) Block.Box(it.blocks.clean()) else it }
     val bl = remember(p) { raw.clean() }
-    val home = s.url == Nav.ACCOUNT
+    val home = s.url == Nav.ACCOUNT && kind == "account"
+    val hasGoogle = remember(p) { kind in setOf("login", "register") && Parse.main(p.doc).selectFirst("a[href*='p=google']") != null }
     Column(Modifier.imePadding()) { TitleBar(title.ifBlank { "بلدنا" }, nav); Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         if (kind == "login") item { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(86.dp).clip(RoundedCornerShape(24.dp)).brandBg(), Alignment.Center) { T("🛒", size = 38) }; T("أهلاً بك في بلدنا", size = 20, w = FontWeight.ExtraBold); T("سجّل الدخول لتنشر وتراسل وتحفظ مفضلتك", size = 14, c = pal.muted) } }
-        if (kind == "login") item { Note("الدخول بحساب Google غير متاح داخل التطبيق حالياً. استخدم البريد وكلمة المرور.") }
+        if (hasGoogle) item { GoogleBtn(kind, nav) }
         if (kind == "near") item { NearMe(p, nav) }
         if (kind == "post") item { SmartFill(s, nav) }
         items(bl) { BlockView(it, s, p, nav) }
         if (home) { item { Head("التطبيق") }; item { RowItem(Block.Row("app:alarms", listOf("تنبيهات البحث"), if (Store.alarms.isEmpty()) "" else "${Store.alarms.size}", null, "🔔"), nav) }; item { RowItem(Block.Row("app:recent", listOf("شاهدتها مؤخراً"), "", null, "🕘"), nav) }; item { RowItem(Block.Row("app:settings", listOf("إعدادات التطبيق"), "", null, "⚙️"), nav) } }
     } } }
 }
+@Composable private fun GoogleBtn(kind: String, nav: Nav) { val sh = RoundedCornerShape(14.dp)
+    Row(Modifier.fillMaxWidth().height(52.dp).clip(sh).background(Color.White).border(1.dp, Color(0xFFC9CDD2), sh).clickable(enabled = !nav.googleBusy) { nav.google() }.padding(horizontal = 14.dp), Arrangement.Center, Alignment.CenterVertically) {
+        if (nav.googleBusy) CircularProgressIndicator(Modifier.size(22.dp), color = pal.accent, strokeWidth = 2.dp) else { Image(painterResource(R.drawable.ic_google), null, Modifier.size(22.dp)); Spacer(Modifier.width(10.dp)); T(if (kind == "login") "تسجيل الدخول باستخدام Google" else "التسجيل باستخدام Google", size = 16, w = FontWeight.Bold, c = Color(0xFF1F2328), max = 1) } } }
 @Composable fun RowItem(b: Block.Row, nav: Nav) = Panel(Modifier.fillMaxWidth(), { nav.open(b.url) }, 12.dp) { Row(verticalAlignment = Alignment.CenterVertically) {
     if (b.img != null) Pic(b.img, Modifier.size(50.dp).clip(RoundedCornerShape(11.dp)), ContentScale.Fit) else if (b.emoji.isNotBlank()) T(b.emoji, size = 21); if (b.img != null || b.emoji.isNotBlank()) Spacer(Modifier.width(12.dp))
     Column(Modifier.weight(1f)) { b.lines.forEachIndexed { i, l -> T(l, size = if (i == 0) 16 else 13, w = if (i == 0) FontWeight.Medium else FontWeight.Normal, c = if (i == 0) pal.ink else pal.muted) } }; if (b.badge.isNotBlank()) Pill(b.badge); Icon(Icons.Filled.ChevronLeft, null, tint = pal.muted) } }

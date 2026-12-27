@@ -68,13 +68,15 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
 
     fun open(h: String) {
         if (h.startsWith("app:")) { stack += new(h); return }
+        if (h.startsWith("baladna://auth")) { googleBack(h); return }
         if (h.startsWith("tel:")) { act(Intent(Intent.ACTION_DIAL, Uri.parse(h))); return }
         if (h.startsWith("mailto:")) { act(Intent(Intent.ACTION_SENDTO, Uri.parse(h))); return }
         val u = Net.abs(h)
         if (!Net.internal(u)) { external(u); return }
         val p = Parse.page(u)
         when {
-            p == "google" || p == "logout" -> say("هذه الخطوة غير متاحة هنا", true)
+            p == "google" -> google()
+            p == "logout" -> say("استخدم زر تسجيل الخروج من حسابي", true)
             p in Parse.COUNTRY || Parse.param(u, "site") != null -> go(u, "تم تغيير الدولة")
             p == "lang" -> go(u, null)
             p == "theme" -> Store.setTheme2(Parse.param(u, "to") ?: "crimson")
@@ -93,6 +95,31 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
     private fun act(i: Intent) = runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { say("لا يوجد تطبيق يفتح هذا", true) }
     fun external(u: String) { if (u.contains("wa.me") || u.contains("whatsapp") || u.startsWith("geo:")) act(Intent(Intent.ACTION_VIEW, Uri.parse(u))) else runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(ctx, Uri.parse(u)) }.onFailure { act(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
     fun share(t: String, u: String) = act(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t + "\n" + Net.abs(u)), "مشاركة"))
+
+    // ---------- الدخول عبر Google: المتصفح ثم رمز لمرة واحدة مربوط بسر لا يغادر التطبيق ----------
+    var googleBusy by mutableStateOf(false)
+    fun google() { if (googleBusy) return; googleBusy = true; scope.launch {
+        try {
+            if (Net.raw("app-login.php?ping=1").trim() != "baladna-app-login-1") say("ثبّت تحديث الموقع أولاً ليعمل الدخول عبر Google", true)
+            else {
+                val v = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+                Store.sp.edit().putString("g_v", v).putLong("g_t", System.currentTimeMillis()).apply()
+                val c = java.security.MessageDigest.getInstance("SHA-256").digest(v.toByteArray()).joinToString("") { "%02x".format(it) }
+                external(Net.BASE + "app-login.php?c=" + c)
+            }
+        } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) }
+        googleBusy = false } }
+    private fun googleBack(u: String) { val code = Uri.parse(u).getQueryParameter("code").orEmpty(); val v = Store.sp.getString("g_v", null); val fresh = System.currentTimeMillis() - Store.sp.getLong("g_t", 0) < 900_000
+        if (v == null || !fresh || code.isBlank()) { say("انتهت صلاحية الطلب، حاول مجدداً", true); return }
+        scope.launch {
+            googleBusy = true
+            try {
+                val j = JSONObject(Net.postRaw("app-login.php", listOf("do" to "exchange", "code" to code, "v" to v)))
+                Store.sp.edit().remove("g_v").apply()
+                if (j.optBoolean("ok")) { Net.clearPages(); val p = Net.get(ACCOUNT, false); Store.session(p); fresh(); stack += new(ACCOUNT).also { it.page = p }; say("أهلاً بك " + j.optString("msg") + " 👋") }
+                else say(j.optString("msg").ifBlank { "تعذّر الدخول" }, true)
+            } catch (e: HostCheck) { ask(e.url) { googleBack(u) } } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) } catch (e: org.json.JSONException) { say("تعذّر الدخول، حاول مجدداً", true) }
+            googleBusy = false } }
 
     fun load(s: Screen, silent: Boolean = false) { scope.launch {
         if (s.loading) return@launch; s.loading = !silent; if (!silent) s.error = null

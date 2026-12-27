@@ -15,6 +15,9 @@ go "app:smart?t=%D8%B4%D9%82%D8%A9%20%D9%84%D9%84%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%
 tapt "ابحث"; shot 04-search; tapt "تصفية"; shot 05-filter 3; adb shell input keyevent 4
 go "index.php?p=ad&id=3"; shot 06-ad; adb shell input swipe 500 1700 500 400 300; shot 07-ad2 2
 tapt "حسابي"; tapt "دخول"; shot 08-login
+tapt "تسجيل الدخول باستخدام Google"; sleep 5; adb shell dumpsys activity activities | grep -m1 -i resumed; adb shell am start -a android.intent.action.VIEW -d "baladna://auth?code=bad" $P; shot 08b-bad 3
+adb shell am start -n $A --es go "index.php?p=login"; sleep 3; tapt "تسجيل الدخول باستخدام Google"; sleep 4; adb shell am start -a android.intent.action.VIEW -d "baladna://auth?code=good" $P; shot 08c-google 4
+adb shell input swipe 500 1800 500 300 200; sleep 1; tapt "تسجيل الخروج"; shot 08d-out 3; go "index.php?p=login"; sleep 3
 tapt "البريد"; sleep 1; adb shell input text a@b.co; adb shell input keyevent 61; adb shell input text test1234; adb shell input keyevent 4; sleep 1; shot 09-login2 1; tapt "دخول" 0; sleep 1
 adb shell uiautomator dump /sdcard/u.xml; shot 10-after 3
 go "index.php?p=account"; shot 11-account; go "index.php?p=messages"; shot 12-messages; go "index.php?p=chat&id=1"; shot 13-chat

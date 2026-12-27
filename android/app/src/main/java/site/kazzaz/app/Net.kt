@@ -50,7 +50,9 @@ object Net {
     fun init(c: Context) {
         if (::ctx.isInitialized) return
         ctx = c.applicationContext; jar = Jar(ctx)
-        ua = runCatching { WebSettings.getDefaultUserAgent(ctx) }.getOrDefault("Mozilla/5.0 (Linux; Android) Mobile") + " BaladnaApp/" + BuildConfig.VERSION_NAME
+        // الموقع يربط الجلسة بهوية المتصفح، فنثبّتها حتى لا يخرج العضو بعد كل تحديث
+        val sp = ctx.getSharedPreferences("ua", 0)
+        ua = sp.getString("ua", null) ?: (runCatching { WebSettings.getDefaultUserAgent(ctx) }.getOrDefault("Mozilla/5.0 (Linux; Android) Mobile") + " BaladnaApp/2").also { sp.edit().putString("ua", it).apply() }
         client = OkHttpClient.Builder().cookieJar(jar).connectTimeout(20, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).writeTimeout(90, TimeUnit.SECONDS)
             .addInterceptor { ch -> ch.proceed(ch.request().newBuilder().header("User-Agent", ua).header("Accept-Language", "ar,tr;q=0.8,en;q=0.5").build()) }.build()
     }

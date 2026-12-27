@@ -25,6 +25,12 @@
                 <data android:scheme="https" android:host="kazzaz.site" android:path="/index.php"/>
                 <data android:scheme="https" android:host="www.kazzaz.site" android:path="/index.php"/>
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="baladna" android:host="auth"/>
+            </intent-filter>
         </activity>
     </application>
 </manifest>
