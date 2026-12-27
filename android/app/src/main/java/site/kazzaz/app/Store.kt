@@ -33,7 +33,7 @@ object Store {
     fun init(c: Context) {
         if (::sp.isInitialized) return
         sp = c.getSharedPreferences("app", 0); if (!sp.contains("home31")) sp.edit().putString("theme", "crimson").putBoolean("home31", true).apply(); theme = sp.getString("theme", "crimson")!!; logged = sp.getBoolean("logged", false)
-        country = sp.getString("country", "")!!; flag = sp.getString("flag", null); admin = sp.getBoolean("admin", false); Geo.restore()
+        country = sp.getString("country", "")!!; flag = sp.getString("flag", null); admin = sp.getBoolean("admin", false); Geo.restore(); Lang.init()
         arr("recent").forEach { recent += AdCard(it.getInt("id"), it.optString("t"), it.optString("p"), it.optString("s"), it.optString("c"), it.optString("d"), it.optString("i").ifEmpty { null }) }
         arr("alarms").forEach { alarms += Alarm(it.optString("n"), it.optString("u"), it.optInt("s"), it.optString("c")) }
         arr("history").forEach { history += it.optString("q") }
@@ -50,13 +50,10 @@ object Store {
         Parse.country(p.doc).takeIf { it.isNotBlank() && it.length < 40 }?.let { if (it != country) { country = it; sp.edit().putString("country", it).apply() } }
     }
     /** علم الدولة المختارة من صور الموقع نفسه */
-    fun flags(l: List<Tile>) { val n = Smart.norm(countryName()); flag = l.firstOrNull { Smart.norm(it.name) == n }?.img ?: FLAGS[n]?.let { "assets/flags/$it" }; sp.edit().putString("flag", flag).apply() }
-    // ملفات الأعلام الموجودة في الموقع، لأن الصفحة الرئيسية لا تعرض الدول بعد اختيار واحدة
-    private val FLAGS = mapOf("تركيا" to "tr.png", "سوريا" to "sy.png", "ألمانيا" to "de.svg", "الأردن" to "jo.png", "السعودية" to "sa.png", "الإمارات" to "ae.png", "الكويت" to "kw.png", "قطر" to "qa.png", "مصر" to "eg.png",
-        "المغرب" to "ma.png", "الجزائر" to "dz.png", "تونس" to "tn.png", "لبنان" to "lb.png", "العراق" to "iq.png", "ليبيا" to "ly.png").mapKeys { Smart.norm(it.key) }
+    fun flags(l: List<Tile>) { val n = Smart.norm(countryName()); flag = l.firstOrNull { Smart.norm(it.name) == n }?.img ?: Geo.byName(n)?.flag; sp.edit().putString("flag", flag).apply() }
     /** كل دولة منفصلة: نخفي أي إعلان من دولة غير المختارة */
-    fun here(all: List<AdCard>): List<AdCard> { val l = all.filter { it.id !in gone }; val n = Smart.norm(countryName()); if (n !in FLAGS) return l
-        return l.filter { c -> val t = Smart.norm(c.city); FLAGS.keys.firstOrNull { t.startsWith(it) }.let { it == null || it == n } } }
+    fun here(all: List<AdCard>): List<AdCard> { val l = all.filter { it.id !in gone }; val n = Geo.byName(countryName()) ?: return l
+        return l.filter { c -> Geo.startOf(c.city).let { it == null || it === n } } }
     fun countryName() = country.dropWhile { !it.isLetter() }.trim()
     private val gone = mutableStateListOf<Int>(); private val checked = HashMap<Int, Long>()
     /** يتغيّر بعد كل إضافة أو تعديل أو حذف حتى تتحدّث القوائم */

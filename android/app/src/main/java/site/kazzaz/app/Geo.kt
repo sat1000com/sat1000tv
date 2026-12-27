@@ -7,7 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.withTimeoutOrNull
 
-class Land(val iso: String, val slug: String, val ar: String, val tr: String)
+class Land(val iso: String, val slug: String, val ar: String, val tr: String) { val name get() = if (Lang.tr) tr else ar
+    val flag get() = "assets/flags/" + iso.lowercase() + if (iso == "DE") ".svg" else ".png" }
 
 /** كل مستخدم يدخل سوق الدولة الموجود فيها. المدير العام وحده يتنقل بين الدول */
 object Geo {
@@ -18,7 +19,14 @@ object Geo {
     private var failed = false
     val lock: Land? get() = if (Store.admin) null else land
 
-    fun byName(n: String): Land? { val x = Smart.norm(n); return ALL.firstOrNull { Smart.norm(it.ar) == x || Smart.norm(it.tr) == x } }
+    private val ALIAS = mapOf("s. arabistan" to "SA", "birlesik arap emirlikleri" to "AE")
+    fun byName(n: String): Land? { val x = Smart.norm(n); if (x.isBlank()) return null; return ALL.firstOrNull { Smart.norm(it.ar) == x || Smart.norm(it.tr) == x || ALIAS[x] == it.iso } }
+    /** الدولة التي يبدأ بها نص مثل «سوريا حلب» أو «Suriye Halep» */
+    fun startOf(s: String): Land? { val x = Smart.norm(s) + " "; return ALL.firstOrNull { x.startsWith(Smart.norm(it.ar) + " ") || x.startsWith(Smart.norm(it.tr) + " ") } ?: ALIAS.entries.firstOrNull { x.startsWith(it.key + " ") }?.let { a -> ALL.first { it.iso == a.value } } }
+    private var langFailed = false
+    fun retry() { failed = false; langFailed = false }
+    /** لغة صفحة الموقع: رابط تبديل اللغة يشير دائماً إلى اللغة الأخرى */
+    fun siteLang(d: org.jsoup.nodes.Document): String? = d.select("a[href*='p=lang']").firstNotNullOfOrNull { Parse.param(it.attr("href"), "to") }?.let { if (it == "tr") "ar" else "tr" }
     private val CITIES = mapOf(
         "TR" to "أنقرة,إسطنبول,اسطنبول,إزمير,ازمير,بورصة,أنطاليا,أضنة,قونية,غازي عنتاب,شانلي أورفا,أورفا,مرسين,هاتاي,أنطاكيا,قيصري,ديار بكر,إسكي شهير,سامسون,طرابزون,صكاريا,كوجالي,ماردين,كيليس,كلس,ملاطية,كهرمان مرعش,مرعش,عثمانية,أديامان,أدي يمان,دنيزلي,موغلا,أيدن,مانيسا,تكيرداغ,باليكسير,وان,أرضروم,إلازيغ,يالوا,بولو,أفيون,كوتاهيا,سيواس,نيفشهير,Ankara,İstanbul,İzmir,Bursa,Antalya,Adana,Konya,Gaziantep,Şanlıurfa,Mersin,Hatay,Kayseri,Diyarbakır,Eskişehir,Samsun,Trabzon,Sakarya,Kocaeli,Mardin,Kilis,Malatya,Kahramanmaraş",
         "SY" to "دمشق,ريف دمشق,حلب,حمص,حماة,حماه,اللاذقية,طرطوس,إدلب,ادلب,دير الزور,الرقة,الحسكة,درعا,السويداء,القنيطرة,Şam,Halep,Humus,Hama,Lazkiye,İdlib")
@@ -37,9 +45,10 @@ object Geo {
     fun wrong(): Boolean { val l = lock ?: return false; if (failed || Store.country.isBlank()) return false; val now = byName(Store.countryName()); return now != null && now !== l || now == null && Store.country.contains("🌍") }
     /** إن كان الموقع على دولة أخرى نبدّلها ثم نعيد تحميل الصفحة نفسها */
     suspend fun align(p: Page, url: String): Page {
-        if (p.offline || !wrong()) return p
-        Net.get("index.php?p=" + lock!!.slug, false).let { Store.session(it) }
-        if (wrong()) failed = true
+        val other = siteLang(p.doc)?.let { it != Lang.code } == true && !langFailed
+        if (p.offline || !other && !wrong()) return p
+        if (other) Net.get("index.php?p=lang&to=" + Lang.code, false).let { Store.session(it); if (siteLang(it.doc)?.let { l -> l != Lang.code } == true) langFailed = true }
+        if (wrong()) { Net.get("index.php?p=" + lock!!.slug, false).let { Store.session(it) }; if (wrong()) failed = true }
         Net.clearPages(); Hub.reset()
         return Net.get(url).also { Store.session(it) }
     }

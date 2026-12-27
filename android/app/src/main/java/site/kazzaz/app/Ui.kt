@@ -96,10 +96,13 @@ fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
         else { if (icon != null) { Icon(icon, null, Modifier.size(19.dp)); Spacer(Modifier.width(7.dp)) }; T(label, size = 15, w = FontWeight.Bold, c = fg, max = 1) }
     }
 }
+/** سهم «التالي» يتبع اتجاه اللغة */
+val Fwd: ImageVector get() = if (Lang.tr) Icons.Filled.ChevronRight else Icons.Filled.ChevronLeft
+val Back: ImageVector get() = if (Lang.tr) Icons.Filled.ChevronLeft else Icons.Filled.ChevronRight
 @Composable fun Head(s: String, action: String? = null, onAction: () -> Unit = {}) = Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.size(9.dp).drawBehind { rotate(45f) { drawRect(Color(0xFFB98A2C)) } }); Spacer(Modifier.width(9.dp))
     T(s, Modifier.weight(1f), 18, FontWeight.ExtraBold, if (pal === Green) pal.ink else pal.accent)
-    if (action != null) Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp), verticalAlignment = Alignment.CenterVertically) { T(action, size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Icons.Filled.ChevronLeft, null, tint = Color(0xFFC79A3C)) }
+    if (action != null) Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp), verticalAlignment = Alignment.CenterVertically) { T(action, size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Fwd, null, tint = Color(0xFFC79A3C)) }
 }
 @Composable fun Chip(s: String, on: Boolean = false, icon: ImageVector? = null, onClick: () -> Unit) {
     val p = pal; val fg = if (on) (if (p === Gold) Color.Black else Color.White) else p.ink
@@ -137,7 +140,7 @@ fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
 @Composable fun CardStrip(cards: List<AdCard>, nav: Nav) = Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) { cards.forEach { c -> AdGridCard(c, Modifier.width(168.dp)) { nav.open(c.url) } } }
 
 @Composable fun TitleBar(title: String, nav: Nav, actions: @Composable RowScope.() -> Unit = {}) = Column(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) { Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-    if (nav.canBack) IconButton({ nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع", tint = pal.onBrand) } else Spacer(Modifier.width(12.dp))
+    if (nav.canBack) IconButton({ nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("رجوع"), tint = pal.onBrand) } else Spacer(Modifier.width(12.dp))
     T(title, Modifier.weight(1f), 19, FontWeight.ExtraBold, pal.onBrand, 1); actions()
 }; Box(Modifier.fillMaxWidth().height(2.dp).background(GoldLine)) }
 @Composable fun BarIcon(i: ImageVector, d: String, tint: Color = pal.onBrand, onClick: () -> Unit) = IconButton(onClick) { Icon(i, d, tint = tint) }

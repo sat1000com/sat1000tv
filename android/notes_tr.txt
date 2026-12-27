@@ -1,0 +1,3 @@
+Uygulama artık tamamen Türkçe
+Kategori içinden doğrudan ilan verme
+Konumu otomatik bulma

@@ -22,6 +22,8 @@ $cityo='';foreach($cities as $c)$cityo.="<option value=\"$c\">$c</option>";
 if($p==='my-ads'&&$post){file_put_contents('/tmp/gone',(string)@file_get_contents('/tmp/gone').','.(int)$_POST['id']);$_SESSION['flash']='تم حذف الإعلان';$go('index.php?p=my-ads');}
 if($p==='logout'&&$post){session_destroy();$go('index.php');}
 if($p==='geo'){header('Content-Type: application/json');exit(json_encode(['ok'=>true,'city'=>'حلب','address'=>'الجميلية، حلب','in_site'=>true]));}
+if($p==='lang'){$_SESSION['lg']=$_GET['to'];$go('index.php');}
+$tr=($_SESSION['lg']??'ar')==='tr'; if($tr){ob_start(fn($h)=>str_replace(['سوريا · AR','كل الدول · AR','تركيا · AR','مركبات','سيارات كورية','هيونداي','كيا','عقارات','موبايلات وتابلت','إلكترونيات','أجهزة منزلية','أثاث وديكور','أزياء وموضة','مواد غذائية','وظائف','خدمات','معدات صناعية وزراعية','القسم الفرعي','القسم','عنوان الإعلان','السعر','المحافظة / الولاية','أضف إعلان'],['Suriye · TR','Tüm ülkeler · TR','Türkiye · TR','Vasıta','Kore Otomobilleri','Hyundai','Kia','Emlak','Telefon ve Tablet','Elektronik','Beyaz Eşya','Mobilya ve Dekor','Moda','Gıda','İş İlanları','Hizmetler','Sanayi ve Tarım','Alt kategori','Kategori','İlan başlığı','Fiyat','İl','İlan Ver'],$h));}
 if($p==='alive'){http_response_code(204);exit;}
 if($p==='login'&&$post){ if($_POST['password']==='test1234'){$_SESSION['u']=1;$_SESSION['flash']='أهلاً بعودتك';$go($_GET['next']??'index.php');} $err='البريد أو كلمة المرور غير صحيحة'; }
 if($p==='feed'&&($_GET['do']??'')==='like'){header('Content-Type: application/json');$_SESSION['l']=!($_SESSION['l']??false);echo json_encode(['ok'=>true,'liked'=>$_SESSION['l'],'n'=>12+($_SESSION['l']?1:0)]);exit;}
@@ -33,7 +35,7 @@ if($p==='post'&&$post){ if(mb_strlen($_POST['title'])<5||empty($_POST['category_
 if($p==='syria'){ $_SESSION['c']='سوريا'; $go('index.php'); }
 if($p==='turkey'){ $_SESSION['c']='تركيا'; $go('index.php'); }
 ?><!doctype html><html lang="ar" dir="rtl"><head><title><?=['search'=>'كل الإعلانات','cats'=>'الأقسام','chat'=>'زكريا'][$p]??'الرئيسية'?> — بلدنا</title><meta name="csrf" content="tok"></head><body>
-<aside><?php if($in):?><a href="index.php?p=account">حسابي</a><form method="post" action="index.php?p=logout"><input type="hidden" name="_csrf" value="tok"><button>خروج</button></form><?php else:?><a href="index.php?p=login">تسجيل الدخول</a><a href="index.php?p=register">حساب جديد</a><?php endif?><nav><a href="index.php?p=turkey">موقع تركيا</a></nav></aside>
+<aside><a href="index.php?p=lang&amp;to=<?=$tr?'ar':'tr'?>">🌐</a><?php if($in):?><a href="index.php?p=account">حسابي</a><form method="post" action="index.php?p=logout"><input type="hidden" name="_csrf" value="tok"><button>خروج</button></form><?php else:?><a href="index.php?p=login">تسجيل الدخول</a><a href="index.php?p=register">حساب جديد</a><?php endif?><nav><a href="index.php?p=turkey">موقع تركيا</a></nav></aside>
 <header><details><summary>🌍 <?=$_SESSION['c']??'كل الدول'?> · AR ▾</summary></details></header>
 <form class="search" action="index.php"><input type="hidden" name="p" value="search"><input name="q" placeholder="ابحث"></form>
 <main>

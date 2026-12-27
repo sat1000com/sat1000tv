@@ -19,7 +19,7 @@ class Watcher(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
         runCatching {
             val n = JSONObject(Net.raw("tatbiq/config.json")).optJSONObject("notice")
             val id = n?.optString("id").orEmpty()
-            if (id.isNotEmpty() && id != sp.getString("notice", "")) { sp.edit().putString("notice", id).apply(); notify(c, 1, n!!.optString("title").ifBlank { "بلدنا" }, n.optString("text"), n.optString("url").ifBlank { Net.BASE }) }
+            if (id.isNotEmpty() && id != sp.getString("notice", "")) { sp.edit().putString("notice", id).apply(); notify(c, 1, n!!.optString("title").ifBlank { L("بلدنا") }, n.optString("text"), n.optString("url").ifBlank { Net.BASE }) }
         }
         if (Store.logged) runCatching {
             val pg = Net.get("index.php?p=messages", false)
@@ -32,7 +32,7 @@ class Watcher(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
             val l = Store.here(Parse.cards(Parse.main(Net.get(a.url, false).doc))); val fresh = l.filter { it.id > a.seen }
             if (fresh.isNotEmpty()) {
                 Store.setAlarm(a.copy(seen = fresh.maxOf { it.id }))
-                notify(c, a.url.hashCode(), "🔔 إعلان جديد: " + a.name, fresh.joinToString("\n") { it.title + " — " + it.price }, Net.abs(if (fresh.size == 1) fresh[0].url else a.url))
+                notify(c, a.url.hashCode(), L("🔔 إعلان جديد: ") + a.name, fresh.joinToString("\n") { it.title + " — " + it.price }, Net.abs(if (fresh.size == 1) fresh[0].url else a.url))
             }
         }
         return Result.success()
@@ -42,7 +42,7 @@ class Watcher(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
             PeriodicWorkRequestBuilder<Watcher>(15, TimeUnit.MINUTES).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build())
         fun notify(c: Context, id: Int, title: String, text: String, url: String) {
             val nm = c.getSystemService(NotificationManager::class.java)
-            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("main", "رسائل وتنبيهات بلدنا", NotificationManager.IMPORTANCE_HIGH))
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("main", L("رسائل وتنبيهات بلدنا"), NotificationManager.IMPORTANCE_HIGH))
             val pi = PendingIntent.getActivity(c, id, Intent(c, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse(url)), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             nm.notify(id, NotificationCompat.Builder(c, "main").setSmallIcon(R.drawable.ic_stat).setColor(0xFF8E0B12.toInt()).setContentTitle(title).setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(pi).build())

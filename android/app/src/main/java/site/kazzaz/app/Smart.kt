@@ -2,7 +2,7 @@ package site.kazzaz.app
 
 /* المحرك الذكي: يعمل كله داخل الجهاز بدون إنترنت ولا مفاتيح */
 data class CatNode(val id: String, val name: String, val depth: Int, val path: List<String>)
-data class SmartIndex(val cats: List<CatNode>, val cities: List<String>, val countries: List<Pair<String, String>>, val names: Map<String, String>, val sorts: List<Pair<String, String>>)
+data class SmartIndex(val cats: List<CatNode>, val cities: List<String>, val countries: List<Pair<String, String>>, val names: Map<String, String>, val sorts: List<Pair<String, String>>, val labels: Map<String, String> = emptyMap())
 data class Understood(val q: String, val cat: CatNode?, val city: String?, val country: Pair<String, String>?, val min: Long?, val max: Long?, val sort: Pair<String, String>?) {
     val empty get() = cat == null && city == null && country == null && min == null && max == null && sort == null
 }
@@ -12,7 +12,8 @@ object Smart {
     fun norm(s: String): String {
         val b = StringBuilder()
         for (c in s.lowercase()) when (c) {
-            in '\u064B'..'\u0652', '\u0640' -> {}
+            in '\u064B'..'\u0652', '\u0640', '\u0307' -> {}
+            'ı' -> b.append('i'); 'ş' -> b.append('s'); 'ç' -> b.append('c'); 'ğ' -> b.append('g'); 'ü' -> b.append('u'); 'ö' -> b.append('o'); 'â' -> b.append('a'); '’' -> b.append(' ')
             'أ', 'إ', 'آ', 'ٱ' -> b.append('ا'); 'ى' -> b.append('ي'); 'ة' -> b.append('ه'); 'ؤ' -> b.append('و'); 'ئ' -> b.append('ي')
             in '٠'..'٩' -> b.append('0' + (c - '٠')); in '۰'..'۹' -> b.append('0' + (c - '۰'))
             '،', '؛', '؟', '!', '?', '"', '\'', '(', ')', ':' -> b.append(' ')
@@ -37,7 +38,7 @@ object Smart {
             sel("country", "cc")?.options.orEmpty().filter { it.value.isNotBlank() && it.value != "all" }.map { it.value to it.label },
             mapOf("cat" to (sel("cat", "category_id", "category")?.name ?: "cat"), "country" to (sel("country", "cc")?.name ?: "country"),
                 "min" to (nums.getOrNull(0) ?: "min"), "max" to (nums.getOrNull(1) ?: "max"), "sort" to (sel("sort", "order")?.name ?: "sort")),
-            sel("sort", "order")?.options.orEmpty().map { it.value to it.label })
+            sel("sort", "order")?.options.orEmpty().map { it.value to it.label }, sel("city")?.options.orEmpty().associate { it.value to it.label })
     }
 
     // كلمات الناس اليومية ← أسماء أقسام الموقع
@@ -50,7 +51,10 @@ object Smart {
         "عمل" to "وظائف", "شغل" to "وظائف", "موظف" to "أبحث عن موظف", "دراجه" to "دراجات نارية", "موتور" to "دراجات نارية", "سكوتر" to "سكوتر", "شاحنه" to "شاحنات", "كيا" to "كيا", "مرسيدس" to "مرسيدس",
         "مولده" to "مولدات", "تنظيف" to "تنظيف", "نقل" to "نقل وشحن", "صيانه" to "صيانة", "عسل" to "تمور وعسل", "تمر" to "تمور وعسل", "زيت" to "زيوت", "عبايه" to "عبايات", "حقيبه" to "حقائب", "ساعه" to "ساعات",
         "بي ام" to "بي إم دبليو", "bmw" to "بي إم دبليو", "toyota" to "تويوتا", "hyundai" to "هيونداي", "ميكانيكي" to "ميكانيك", "ونش" to "سحب سيارات (ونش)").mapValues { norm(it.value) }
-    private val STOP = setOf("بدي", "اريد", "ابحث", "ابغي", "عاوز", "عايز", "محتاج", "عن", "في", "من", "علي", "الي", "او", "و", "ب", "لي", "عندك", "شي", "شيء", "هل", "يوجد", "سعر", "سعره", "سعرها", "ليره", "ليرا", "تركي", "تركيه",
+    private val SYN_TR = mapOf("araba" to "Vasıta", "arac" to "Vasıta", "otomobil" to "Vasıta", "ev" to "Daire", "konut" to "Daire", "arazi" to "Arsa", "tarla" to "Arsa", "magaza" to "Dükkan", "telefon" to "Cep Telefonu", "cep" to "Cep Telefonu",
+        "laptop" to "Dizüstü", "notebook" to "Dizüstü", "bilgisayar" to "Masaüstü", "televizyon" to "TV ve Monitör", "tv" to "TV ve Monitör", "monitor" to "TV ve Monitör", "playstation" to "Oyun Konsolu", "firin" to "Fırın ve Ocak", "ocak" to "Fırın ve Ocak",
+        "koltuk" to "Koltuk Takımı", "masa" to "Masa ve Sandalye", "sandalye" to "Masa ve Sandalye", "yatak" to "Yatak Odası", "motor" to "Motosiklet", "is" to "İş İlanları", "eleman" to "Eleman Arıyorum", "nakliyat" to "Nakliye", "tamirat" to "Tamir", "saat" to "Akıllı Saat").mapValues { norm(it.value) }
+    private val STOP = setOf("da", "de", "ta", "te", "icin", "var", "mi", "bir", "ve", "ile", "az", "fazla", "altinda", "alti", "ustu", "ustunde", "arasi", "arasinda", "lira", "liradan", "ucuz", "en", "pahali", "yeni", "satilik", "kiralik", "ilan", "ilani", "ilanlari", "ariyorum", "istiyorum", "بدي", "اريد", "ابحث", "ابغي", "عاوز", "عايز", "محتاج", "عن", "في", "من", "علي", "الي", "او", "و", "ب", "لي", "عندك", "شي", "شيء", "هل", "يوجد", "سعر", "سعره", "سعرها", "ليره", "ليرا", "تركي", "تركيه",
         "دولار", "يورو", "tl", "usd", "₺", "$", "€", "رخيص", "رخيصه", "ارخص", "اغلي", "احدث", "جديد", "الاكثر", "مشاهده", "للبيع", "للايجار", "ايجار", "اجار", "بيع", "شراء", "اعلان", "اعلانات", "مدينه", "قسم", "دوام", "مناسب", "مناسبه", "حدود", "بحدود", "تقريبا")
 
     private const val NUM = "(\\d[\\d.,]*)\\s*(الف|الاف|مليون|ملايين|k|bin|milyon|m)?(?![\\d])"
@@ -66,13 +70,13 @@ object Smart {
     private fun cut(t: String, w: String): String = t.replace(Regex("(^|\\s)(وب|بال|ب|ل|لل|و|ال|في)?" + Regex.escape(w) + "(?=\\s|$|[.,،/-])"), " ")
     private fun bare(c: String) = norm(c.substringBefore("(")).removePrefix("ال").trim()
 
-    fun city(t: String, ix: SmartIndex): String? = ix.cities.filter { hasWord(t, norm(it)) || hasWord(t, bare(it)) || (it == "إسطنبول" && (hasWord(t, "اسطنبول") || hasWord(t, "استنبول") || hasWord(t, "istanbul"))) }.maxByOrNull { it.length }
+    fun city(t: String, ix: SmartIndex): String? = ix.cities.filter { hasWord(t, norm(it)) || hasWord(t, bare(it)) || ix.labels[it]?.let { l -> hasWord(t, norm(l)) } == true || (it == "إسطنبول" && (hasWord(t, "اسطنبول") || hasWord(t, "استنبول") || hasWord(t, "istanbul"))) }.maxByOrNull { it.length }
 
     fun category(t: String, ix: SmartIndex): Pair<CatNode, List<String>>? {
         val words = t.split(' ').filter { it.isNotBlank() }
-        val rent = words.any { it.contains("ايجار") || it.contains("اجار") }; val sell = words.any { it.contains("للبيع") }
+        val rent = words.any { it.contains("ايجار") || it.contains("اجار") || it == "kiralik" }; val sell = words.any { it.contains("للبيع") || it == "satilik" }
         val hit = ArrayList<Pair<String, String>>() // (كلمة المستخدم، اسم القسم)
-        for ((k, v) in SYN) if (hasWord(t, k)) hit += k to v
+        for ((k, v) in SYN + SYN_TR) if (hasWord(t, k)) hit += k to v
         var best: Pair<CatNode, List<String>>? = null; var bs = 0.0
         for (c in ix.cats) {
             val n = norm(c.name); var s = 0.0; val used = ArrayList<String>()
@@ -81,8 +85,8 @@ object Smart {
             if (s == 0.0) continue
             for (p in c.path.dropLast(1)) { val pn = norm(p); if (hasWord(t, pn) || hit.any { it.second == pn }) { s += 6; used += hit.filter { it.second == pn }.map { it.first } } }
             val path = c.path.dropLast(1).map { norm(it) }
-            if (rent && path.any { it.contains("للايجار") }) s += 5
-            if ((sell || !rent) && path.any { it == "للبيع" }) s += if (sell) 5.0 else 1.0
+            if (rent && path.any { it.contains("للايجار") || it == "kiralik" }) s += 5
+            if ((sell || !rent) && path.any { it == "للبيع" || it == "satilik" }) s += if (sell) 5.0 else 1.0
             s -= c.depth * 0.1
             if (s > bs) { bs = s; best = c to used }
         }
@@ -98,13 +102,18 @@ object Smart {
         }
         Regex("(?:اقل من|تحت|حتي|لحد|لغايه|ما يتجاوز|لا يتجاوز|بحدود|حدود|en fazla|under|max)\\s*$NUM").find(t)?.let { m -> max = number(m.groupValues[1], m.groupValues[2]); t = t.replace(m.value, " ") }
         Regex("(?:اكثر من|فوق|اعلي من|ابتداء من|en az|over|min)\\s*$NUM").find(t)?.let { m -> min = number(m.groupValues[1], m.groupValues[2]); t = t.replace(m.value, " ") }
+        // صيغة تركية: الرقم أولاً ثم الشرط
+        Regex("$NUM\\s*(?:tl\\s*)?(?:ile|ve|-)\\s*$NUM\\s*(?:tl\\s*)?(?:arasi|arasinda)").find(t)?.let { m -> val u2 = m.groupValues[4]; min = number(m.groupValues[1], m.groupValues[2].ifEmpty { u2 }); max = number(m.groupValues[3], u2); t = t.replace(m.value, " ") }
+        Regex("$NUM\\s*(?:tl|lira)?\\s*(?:dan|den)?\\s*(?:az|altinda|alti|ucuz)(?!\\p{L})").find(t)?.let { m -> max = number(m.groupValues[1], m.groupValues[2]); t = t.replace(m.value, " ") }
+        Regex("$NUM\\s*(?:tl|lira)?\\s*(?:dan|den)?\\s*(?:fazla|ustunde|ustu)(?!\\p{L})").find(t)?.let { m -> min = number(m.groupValues[1], m.groupValues[2]); t = t.replace(m.value, " ") }
         fun sort(k: String) = ix.sorts.firstOrNull { norm(it.second).contains(k) }
-        val sort = when { t.contains("ارخص") || t.contains("رخيص") -> sort("ارخص"); t.contains("اغلي") -> sort("اغلي"); t.contains("الاكثر مشاهده") -> sort("مشاهده"); t.contains("احدث") -> sort("احدث"); else -> null }
-        val city = city(t, ix); city?.let { t = cut(cut(t, norm(it)), bare(it)); if (it == "إسطنبول") t = cut(cut(cut(t, "اسطنبول"), "استنبول"), "istanbul") }
+        val sort = if (hasWord(t, "en ucuz")) sort("ucuz") else if (hasWord(t, "en pahali")) sort("pahali") else if (hasWord(t, "en yeni")) sort("en yeni") else when { t.contains("ارخص") || t.contains("رخيص") -> sort("ارخص"); t.contains("اغلي") -> sort("اغلي"); t.contains("الاكثر مشاهده") -> sort("مشاهده"); t.contains("احدث") -> sort("احدث"); else -> null }
+        val city = city(t, ix); city?.let { t = cut(cut(t, norm(it)), bare(it)); ix.labels[it]?.let { l -> t = cut(t, norm(l)) }; if (it == "إسطنبول") t = cut(cut(cut(t, "اسطنبول"), "استنبول"), "istanbul") }
         val country = ix.countries.firstOrNull { hasWord(t, norm(it.second)) || hasWord(t, bare(it.second)) }?.takeIf { city == null || norm(it.second) != norm(city) }
         country?.let { t = cut(cut(t, norm(it.second)), bare(it.second)) }
         val cat = category(t, ix); cat?.second?.forEach { t = cut(t, it) }
-        val q = t.split(' ').filter { it.isNotBlank() && it !in STOP && it.removePrefix("ال") !in STOP }.joinToString(" ").trim('.', ',', '-', ' ')
+        val orig = text.split(Regex("[\\s'’]+")).associateBy { norm(it) } // نعيد الكلمة بحروفها الأصلية ليجدها الموقع
+        val q = t.split(' ').filter { it.isNotBlank() && it !in STOP && it.removePrefix("ال") !in STOP }.joinToString(" ") { orig[it] ?: it }.trim('.', ',', '-', ' ')
         return Understood(q, cat?.first, city, country, min, max, sort)
     }
 
@@ -118,7 +127,7 @@ object Smart {
         return AdDraft(first.take(100), price?.toString().orEmpty(), phone, city(t, ix), category(t, ix)?.first, text.trim())
     }
 
-    private val SCAM = listOf("حواله", "حول المبلغ", "تحويل مسبق", "عربون", "رمز التحقق", "كود التحقق", "الكود", "iban", "ايبان", "western union", "ويسترن", "رقم البطاقه", "cvv", "ادفع قبل", "الدفع قبل", "بيتكوين", "usdt", "رقم الحساب")
+    private val SCAM = listOf("حواله", "حول المبلغ", "تحويل مسبق", "عربون", "رمز التحقق", "كود التحقق", "الكود", "iban", "ايبان", "western union", "ويسترن", "رقم البطاقه", "cvv", "ادفع قبل", "الدفع قبل", "بيتكوين", "usdt", "رقم الحساب", "kapora", "havale", "on odeme", "onay kodu", "dogrulama kodu")
     fun scam(s: String): Boolean { val t = norm(s); return SCAM.any { t.contains(it) } }
 
     /** مقارنة السعر بالإعلانات المشابهة (بنفس العملة فقط) */
@@ -132,6 +141,6 @@ object Smart {
         val same = others.mapNotNull { priceOf(it) }.filter { it.second == cur }.map { it.first }.sorted()
         if (same.size < 3) return null
         val mid = same[same.size / 2]; val pct = Math.round((v - mid) / mid * 100).toInt()
-        return when { pct <= -10 -> "أقل من الإعلانات المشابهة بـ ${-pct}%" to -1; pct >= 10 -> "أعلى من الإعلانات المشابهة بـ $pct%" to 1; else -> "قريب من سعر الإعلانات المشابهة" to 0 }
+        return when { pct <= -10 -> L("أقل من الإعلانات المشابهة بـ %s").format("${-pct}%") to -1; pct >= 10 -> L("أعلى من الإعلانات المشابهة بـ %s").format("$pct%") to 1; else -> L("قريب من سعر الإعلانات المشابهة") to 0 }
     }
 }

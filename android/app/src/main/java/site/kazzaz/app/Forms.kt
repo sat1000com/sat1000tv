@@ -62,7 +62,7 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
     OutlinedTextField(v, on, modifier.fillMaxWidth(), label = if (label.isBlank()) null else ({ Text(label, fontFamily = Tajawal) }), placeholder = if (hint.isBlank()) null else ({ Text(hint, fontFamily = Tajawal, fontSize = 13.sp, color = pal.muted) }),
         shape = RoundedCornerShape(14.dp), singleLine = lines == 1, minLines = lines, textStyle = TextStyle(fontFamily = Tajawal, fontSize = 16.sp, color = pal.ink),
         visualTransformation = if (type == "password" && !show) PasswordVisualTransformation() else VisualTransformation.None,
-        trailingIcon = if (type == "password") ({ IconButton({ show = !show }) { Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, "إظهار", tint = pal.muted) } }) else trailing,
+        trailingIcon = if (type == "password") ({ IconButton({ show = !show }) { Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, L("إظهار"), tint = pal.muted) } }) else trailing,
         keyboardOptions = KeyboardOptions(keyboardType = when (type) { "number" -> KeyboardType.Decimal; "email" -> KeyboardType.Email; "tel" -> KeyboardType.Phone; "password" -> KeyboardType.Password; "url" -> KeyboardType.Uri; else -> KeyboardType.Text }),
         colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = pal.card, unfocusedContainerColor = pal.card, focusedBorderColor = pal.accent, unfocusedBorderColor = pal.line, focusedLabelColor = pal.accent, unfocusedLabelColor = pal.muted, cursorColor = pal.accent))
 }
@@ -70,7 +70,7 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
 @Composable fun PickBox(label: String, shown: String, onClick: () -> Unit) {
     val sh = RoundedCornerShape(14.dp)
     Row(Modifier.fillMaxWidth().clip(sh).background(pal.card).border(1.dp, pal.line, sh).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { if (label.isNotBlank()) T(label, size = 12, c = pal.muted, max = 2); T(shown.ifBlank { "— اختر —" }, size = 16, w = FontWeight.Medium, max = 1) }
+        Column(Modifier.weight(1f)) { if (label.isNotBlank()) T(label, size = 12, c = pal.muted, max = 2); T(shown.ifBlank { L("— اختر —") }, size = 16, w = FontWeight.Medium, max = 1) }
         Icon(Icons.Filled.KeyboardArrowDown, null, tint = pal.accent)
     }
 }
@@ -78,8 +78,8 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
     var q by remember { mutableStateOf("") }
     val l = remember(q, options) { val n = Smart.norm(q); if (n.isBlank()) options else options.filter { Smart.norm(it.label).contains(n) } }
     Column(Modifier.fillMaxWidth(.92f).fillMaxHeight(if (options.size > 8) .85f else .6f).clip(RoundedCornerShape(22.dp)).background(pal.bg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) { T(title.ifBlank { "اختر" }, Modifier.weight(1f), 18, FontWeight.ExtraBold, pal.accent); IconButton(onClose) { Icon(Icons.Filled.Close, "إغلاق", tint = pal.muted) } }
-        if (options.size > 8) Field2(q, { q = it }, "", hint = "ابحث في القائمة…", trailing = { Icon(Icons.Filled.Search, null, tint = pal.muted) })
+        Row(verticalAlignment = Alignment.CenterVertically) { T(title.ifBlank { L("اختر") }, Modifier.weight(1f), 18, FontWeight.ExtraBold, pal.accent); IconButton(onClose) { Icon(Icons.Filled.Close, L("إغلاق"), tint = pal.muted) } }
+        if (options.size > 8) Field2(q, { q = it }, "", hint = L("ابحث في القائمة…"), trailing = { Icon(Icons.Filled.Search, null, tint = pal.muted) })
         LazyColumn(Modifier.weight(1f)) {
             items(l) { o -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (o.value == selected) pal.soft else Color.Transparent).clickable { onPick(o) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 T(o.label.ifBlank { "—" }, Modifier.weight(1f), 16, if (o.value == selected) FontWeight.Bold else FontWeight.Normal); if (o.group.isNotBlank()) T(o.group, size = 12, c = pal.muted); if (o.value == selected) Icon(Icons.Filled.Check, null, tint = pal.accent) } }
@@ -89,25 +89,25 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
 
 @Composable fun FormView(st: FormState, busy: Boolean, onReload: ((String) -> Unit)? = null, onGps: (() -> Unit)? = null, onSubmit: (Submit?) -> Unit) {
     var ask by remember { mutableStateOf<Submit?>(null) }
-    val conf = st.spec.confirm ?: if (st.spec.action.contains("p=logout")) "هل أنت متأكد من تسجيل الخروج من حسابك؟" else null
+    val conf = st.spec.confirm ?: if (st.spec.action.contains("p=logout")) L("هل أنت متأكد من تسجيل الخروج من حسابك؟") else null
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val cats = st.spec.fields.filter { it.reload != null }
         st.spec.fields.forEach { f ->
-            if (f.gps && onGps != null) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) { MainBtn("📍 " + if (st.over["lat"].isNullOrBlank()) "حدّد موقعي تلقائياً (GPS)" else "تحديث موقعي", Modifier.fillMaxWidth(), ghost = true) { onGps() }
-                T(st.place.ifBlank { "يملأ المحافظة والعنوان، ويُظهر إعلانك لمن هم حولك" }, size = 13, c = if (st.place.startsWith("✅")) Color(0xFF1E8E4E) else pal.muted) }
+            if (f.gps && onGps != null) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) { MainBtn("📍 " + if (st.over["lat"].isNullOrBlank()) L("حدّد موقعي تلقائياً (GPS)") else L("تحديث موقعي"), Modifier.fillMaxWidth(), ghost = true) { onGps() }
+                T(st.place.ifBlank { L("يملأ المحافظة والعنوان، ويُظهر إعلانك لمن هم حولك") }, size = 13, c = if (st.place.startsWith("✅")) Color(0xFF1E8E4E) else pal.muted) }
             // الأقسام الفرعية متدرجة بشريط جانبي كما في الموقع
             if (cats.indexOf(f) > 0) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) { Box(Modifier.width(4.dp).fillMaxHeight().clip(CircleShape).background(pal.accent)); Spacer(Modifier.width(12.dp)); Box(Modifier.weight(1f)) { FormField(f, st, busy, onReload) } }
             else FormField(f, st, busy, onReload)
             if (busy && f === cats.lastOrNull()) LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape), color = pal.accent, trackColor = pal.soft)
         }
         st.error?.let { Note(it, "err") }
-        fun go(s: Submit?) { val m = st.missing(); if (m != null) st.error = "أكمل الحقل: " + m.label.ifBlank { "المطلوب" } else { st.error = null; if (conf != null) ask = s ?: Submit("", "", "تأكيد", false) else onSubmit(s) } }
-        val subs = st.spec.submits.ifEmpty { listOf(Submit("", "", "إرسال", false)) }
-        subs.forEachIndexed { i, s -> MainBtn(s.label.ifBlank { "إرسال" }, Modifier.fillMaxWidth(), ghost = i > 0, danger = s.danger, busy = busy) { go(s) } }
+        fun go(s: Submit?) { val m = st.missing(); if (m != null) st.error = L("أكمل الحقل: ") + m.label.ifBlank { L("المطلوب") } else { st.error = null; if (conf != null) ask = s ?: Submit("", "", L("تأكيد"), false) else onSubmit(s) } }
+        val subs = st.spec.submits.ifEmpty { listOf(Submit("", "", L("إرسال"), false)) }
+        subs.forEachIndexed { i, s -> MainBtn(s.label.ifBlank { L("إرسال") }, Modifier.fillMaxWidth(), ghost = i > 0, danger = s.danger, busy = busy) { go(s) } }
     }
-    ask?.let { s -> Confirm(conf ?: "تأكيد؟", { ask = null }) { ask = null; onSubmit(s) } }
+    ask?.let { s -> Confirm(conf ?: L("تأكيد؟"), { ask = null }) { ask = null; onSubmit(s) } }
 }
-@Composable fun Confirm(text: String, onNo: () -> Unit, onYes: () -> Unit) = AlertDialog(onNo, confirmButton = { TextButton(onYes) { T("نعم", w = FontWeight.Bold, c = pal.accent) } }, dismissButton = { TextButton(onNo) { T("إلغاء", c = pal.muted) } }, text = { T(text, size = 16) }, containerColor = pal.card)
+@Composable fun Confirm(text: String, onNo: () -> Unit, onYes: () -> Unit) = AlertDialog(onNo, confirmButton = { TextButton(onYes) { T(L("نعم"), w = FontWeight.Bold, c = pal.accent) } }, dismissButton = { TextButton(onNo) { T(L("إلغاء"), c = pal.muted) } }, text = { T(text, size = 16) }, containerColor = pal.card)
 
 /** عنوان الحقل فوقه كما في الموقع */
 @Composable private fun Labeled(lb: String, hint: String = "", content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { if (lb.isNotBlank()) T(lb, size = 15, w = FontWeight.Bold); if (hint.isNotBlank()) T(hint, size = 13, c = pal.muted); content() }
@@ -131,7 +131,7 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
                 f.options.forEach { o ->
                     val cur = st.sets[f.key].orEmpty(); val on = if (f.type == "radio") st.text[f.key] == o.value else o.value in cur
                     val tap: () -> Unit = { if (f.type == "radio") st.text[f.key] = o.value else st.sets[f.key] = if (on) cur - o.value else cur + o.value }
-                    if (o.img != null) Box(Modifier.size(if (f.type == "radio") 62.dp else 92.dp).clip(RoundedCornerShape(12.dp)).clickable { tap() }) { Pic(o.img, Modifier.fillMaxSize()); if (on && f.type == "radio") Box(Modifier.fillMaxSize().border(3.dp, pal.accent, RoundedCornerShape(12.dp)), Alignment.BottomEnd) { Icon(Icons.Filled.CheckCircle, "مختارة", Modifier.size(22.dp), tint = pal.accent) } else if (on) Box(Modifier.fillMaxSize().background(Color(0xAAB3261E)), Alignment.Center) { Icon(Icons.Filled.Delete, "حذف", tint = Color.White) } }
+                    if (o.img != null) Box(Modifier.size(if (f.type == "radio") 62.dp else 92.dp).clip(RoundedCornerShape(12.dp)).clickable { tap() }) { Pic(o.img, Modifier.fillMaxSize()); if (on && f.type == "radio") Box(Modifier.fillMaxSize().border(3.dp, pal.accent, RoundedCornerShape(12.dp)), Alignment.BottomEnd) { Icon(Icons.Filled.CheckCircle, L("مختارة"), Modifier.size(22.dp), tint = pal.accent) } else if (on) Box(Modifier.fillMaxSize().background(Color(0xAAB3261E)), Alignment.Center) { Icon(Icons.Filled.Delete, L("حذف"), tint = Color.White) } }
                     else Chip(o.label, on) { tap() }
                 }
             }
@@ -155,11 +155,11 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
     val one = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) st.files[f.key] = listOf(u) }
     val req = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        T(f.label.ifBlank { "الصور" }, size = 14, w = FontWeight.Bold)
+        T(f.label.ifBlank { L("الصور") }, size = 14, w = FontWeight.Bold)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (cur.size < max) Column(Modifier.size(96.dp).clip(RoundedCornerShape(14.dp)).background(pal.soft).border(1.dp, pal.accent.copy(alpha = .4f), RoundedCornerShape(14.dp)).clickable { if (max > 1) many.launch(req) else one.launch(req) }, Arrangement.Center, Alignment.CenterHorizontally) { Icon(Icons.Filled.AddAPhoto, null, tint = pal.accent); T("${cur.size}/$max", size = 13, c = pal.muted) }
             cur.forEach { u -> Box(Modifier.size(96.dp)) { AsyncImage(u, null, Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
-                Icon(Icons.Filled.Close, "إزالة", Modifier.padding(4.dp).size(26.dp).clip(CircleShape).background(Color(0xAA000000)).clickable { st.files[f.key] = cur - u }.padding(4.dp), tint = Color.White) } }
+                Icon(Icons.Filled.Close, L("إزالة"), Modifier.padding(4.dp).size(26.dp).clip(CircleShape).background(Color(0xAA000000)).clickable { st.files[f.key] = cur - u }.padding(4.dp), tint = Color.White) } }
         }
     }
 }

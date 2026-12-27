@@ -76,17 +76,17 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
         val p = Parse.page(u)
         when {
             p == "google" -> google()
-            p == "logout" -> say("استخدم زر تسجيل الخروج من حسابي", true)
-            Geo.lock != null && (p == "country" || Parse.param(u, "site") != null || p in Parse.COUNTRY) -> say("تصفح إعلانات بلدك: " + Geo.lock!!.ar + " 📍")
-            p in Parse.COUNTRY || Parse.param(u, "site") != null -> go(u, "تم تغيير الدولة")
-            p == "lang" -> go(u, null)
+            p == "logout" -> say(L("استخدم زر تسجيل الخروج من حسابي"), true)
+            Geo.lock != null && (p == "country" || Parse.param(u, "site") != null || p in Parse.COUNTRY) -> say(L("تصفح إعلانات بلدك: ") + Geo.lock!!.name + " 📍")
+            p in Parse.COUNTRY || Parse.param(u, "site") != null -> go(u, L("تم تغيير الدولة"))
+            p == "lang" -> Lang.choose(if (Parse.param(u, "to") == "tr") "tr" else "ar")
             p == "theme" -> Store.setTheme2(Parse.param(u, "to") ?: "crimson")
             p == "" && Parse.param(u, "q") == null -> tab(HOME)
             p in setOf("messages", "account", "cats") && Parse.param(u, "id") == null -> { if (stack.any { it.url == "index.php?p=$p" } && p != "cats") tab("index.php?p=$p") else stack += new("index.php?p=$p") }
             else -> stack += new(u)
         }
     }
-    private fun go(u: String, msg: String?) { scope.launch { try { Store.session(Net.get(u, false)); Net.clearPages(); Hub.reset(); fresh(); msg?.let { say(it) } } catch (e: HostCheck) { ask(u) { go(u, msg) } } catch (e: IOException) { say("لا يوجد اتصال بالإنترنت", true) } } }
+    private fun go(u: String, msg: String?) { scope.launch { try { Store.session(Net.get(u, false)); Net.clearPages(); Hub.reset(); fresh(); msg?.let { say(it) } } catch (e: HostCheck) { ask(u) { go(u, msg) } } catch (e: IOException) { say(L("لا يوجد اتصال بالإنترنت"), true) } } }
     fun tab(u: String) { val cur = stack.firstOrNull { it.url == u }; val h = home ?: new(HOME).also { home = it }; stack.clear(); stack += h; if (u != HOME) stack += cur ?: new(u) }
     fun back(): Boolean { if (stack.size < 2) return false; stack.removeAt(stack.size - 1); return true }
     /** القسم المفتوح الآن، ليبدأ الإعلان الجديد فيه مباشرة */
@@ -94,21 +94,21 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
     fun post() { val c = cat; if (Parse.page(top.url) == "post") return; if (c != null) open("$POST&cat=$c") else tab(POST) }
     /** تغيير القسم داخل نموذج النشر: نحدّث الحقول في مكانها ونُبقي ما كُتب */
     fun refill(s: Screen, u: String, keep: Map<String, String>, photos: List<Uri>) { scope.launch { if (s.busy) return@launch; s.busy = true
-        try { val p = Net.get(u, false); Store.session(p); s.keep = keep; s.photos = photos; s.url = p.url; s.page = p } catch (e: HostCheck) { ask(e.url) { refill(s, u, keep, photos) } } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) }
+        try { val p = Net.get(u, false); Store.session(p); s.keep = keep; s.photos = photos; s.url = p.url; s.page = p } catch (e: HostCheck) { ask(e.url) { refill(s, u, keep, photos) } } catch (e: IOException) { say(L("تعذّر الاتصال بالموقع"), true) }
         s.busy = false } }
     fun replace(u: String) { stack[stack.size - 1] = new(u) }
     fun say(s: String, err: Boolean = false) { toast = s to err }
     fun ask(u: String, r: () -> Unit) { retry = r; check = u }
     fun checked() { check = null; retry?.invoke(); retry = null }
-    private fun act(i: Intent) = runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { say("لا يوجد تطبيق يفتح هذا", true) }
+    private fun act(i: Intent) = runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { say(L("لا يوجد تطبيق يفتح هذا"), true) }
     fun external(u: String) { if (u.contains("wa.me") || u.contains("whatsapp") || u.startsWith("geo:")) act(Intent(Intent.ACTION_VIEW, Uri.parse(u))) else runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(ctx, Uri.parse(u)) }.onFailure { act(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
-    fun share(t: String, u: String) = act(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t + "\n" + Net.abs(u)), "مشاركة"))
+    fun share(t: String, u: String) = act(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t + "\n" + Net.abs(u)), L("مشاركة")))
 
     // ---------- الدخول عبر Google: المتصفح ثم رمز لمرة واحدة مربوط بسر لا يغادر التطبيق ----------
     var googleBusy by mutableStateOf(false)
     var fbBusy by mutableStateOf(false)
     fun facebook() { if (fbBusy) return; fbBusy = true; scope.launch {
-        try { if (Net.raw("oauth-facebook.php?ping=1").trim() == "baladna-fb-1") external(Net.BASE + "app-login.php?c=" + challenge() + "&via=fb") else say("الدخول عبر فيسبوك غير مفعّل بعد", true) } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) }
+        try { if (Net.raw("oauth-facebook.php?ping=1").trim() == "baladna-fb-1") external(Net.BASE + "app-login.php?c=" + challenge() + "&via=fb") else say(L("الدخول عبر فيسبوك غير مفعّل بعد"), true) } catch (e: IOException) { say(L("تعذّر الاتصال بالموقع"), true) }
         fbBusy = false } }
     /** سر عشوائي يبقى في التطبيق، ونرسل بصمته فقط */
     private fun challenge(): String { val v = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
@@ -116,26 +116,26 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
         return java.security.MessageDigest.getInstance("SHA-256").digest(v.toByteArray()).joinToString("") { "%02x".format(it) } }
     fun google() { if (googleBusy) return; googleBusy = true; scope.launch {
         try {
-            if (Net.raw("app-login.php?ping=1").trim() != "baladna-app-login-1") say("ثبّت تحديث الموقع أولاً ليعمل الدخول عبر Google", true)
+            if (Net.raw("app-login.php?ping=1").trim() != "baladna-app-login-1") say(L("ثبّت تحديث الموقع أولاً ليعمل الدخول عبر Google"), true)
             else external(Net.BASE + "app-login.php?c=" + challenge())
-        } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) }
+        } catch (e: IOException) { say(L("تعذّر الاتصال بالموقع"), true) }
         googleBusy = false } }
     private fun googleBack(u: String) { val code = Uri.parse(u).getQueryParameter("code").orEmpty(); val v = Store.sp.getString("g_v", null); val fresh = System.currentTimeMillis() - Store.sp.getLong("g_t", 0) < 900_000
-        if (v == null || !fresh || code.isBlank()) { say("انتهت صلاحية الطلب، حاول مجدداً", true); return }
+        if (v == null || !fresh || code.isBlank()) { say(L("انتهت صلاحية الطلب، حاول مجدداً"), true); return }
         scope.launch {
             googleBusy = true
             try {
                 val j = JSONObject(Net.postRaw("app-login.php", listOf("do" to "exchange", "code" to code, "v" to v)))
                 Store.sp.edit().remove("g_v").apply()
-                if (j.optBoolean("ok")) { Net.clearPages(); val nx = stack.mapNotNull { Parse.param(it.page?.url ?: it.url, "next") }.lastOrNull { Parse.page(it) == "post" }; val p = Net.get(ACCOUNT, false); Store.session(p); fresh(); if (nx != null) open(nx) else stack += new(ACCOUNT).also { it.page = p }; say("أهلاً بك " + j.optString("msg") + " 👋") }
-                else say(j.optString("msg").ifBlank { "تعذّر الدخول" }, true)
-            } catch (e: HostCheck) { ask(e.url) { googleBack(u) } } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) } catch (e: org.json.JSONException) { say("تعذّر الدخول، حاول مجدداً", true) }
+                if (j.optBoolean("ok")) { Net.clearPages(); val nx = stack.mapNotNull { Parse.param(it.page?.url ?: it.url, "next") }.lastOrNull { Parse.page(it) == "post" }; val p = Net.get(ACCOUNT, false).let { Store.session(it); Geo.align(it, ACCOUNT) }; fresh(); if (nx != null) open(nx) else stack += new(ACCOUNT).also { it.page = p }; say(L("أهلاً بك ") + j.optString("msg") + " 👋") }
+                else say(j.optString("msg").ifBlank { L("تعذّر الدخول") }, true)
+            } catch (e: HostCheck) { ask(e.url) { googleBack(u) } } catch (e: IOException) { say(L("تعذّر الاتصال بالموقع"), true) } catch (e: org.json.JSONException) { say(L("تعذّر الدخول، حاول مجدداً"), true) }
             googleBusy = false } }
 
     fun load(s: Screen, silent: Boolean = false) { scope.launch {
         if (s.loading) return@launch; s.loading = !silent; if (!silent) s.error = null
-        try { val p0 = Net.get(s.url); Store.session(p0); val p = Geo.align(p0, s.url); arrive(s, p, false); if (p.offline && !silent) say("أنت بلا إنترنت — نعرض آخر نسخة محفوظة", true) }
-        catch (e: HostCheck) { if (!silent) { s.error = "تطلب الاستضافة تأكيداً سريعاً."; ask(e.url) { s.loading = false; load(s) } } } catch (e: IOException) { if (!silent) s.error = "تعذّر الاتصال بالموقع. تحقق من الإنترنت ثم أعد المحاولة." }
+        try { val p0 = Net.get(s.url); Store.session(p0); val p = Geo.align(p0, s.url); arrive(s, p, false); if (p.offline && !silent) say(L("أنت بلا إنترنت — نعرض آخر نسخة محفوظة"), true) }
+        catch (e: HostCheck) { if (!silent) { s.error = L("تطلب الاستضافة تأكيداً سريعاً."); ask(e.url) { s.loading = false; load(s) } } } catch (e: IOException) { if (!silent) s.error = L("تعذّر الاتصال بالموقع. تحقق من الإنترنت ثم أعد المحاولة.") }
         s.loading = false } }
 
     /** وصول صفحة: إن حوّلنا الموقع إلى صفحة أخرى نفتح شاشتها الصحيحة */
@@ -156,10 +156,10 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
             val q = if (pairs.any { it.first == "p" }) pairs else listOf("p" to Parse.page(target)) + pairs
             val p = if (f.post) Net.post(target, pairs, files) else Net.get(target.substringBefore("?") + "?" + q.filter { it.second.isNotBlank() }.joinToString("&") { Uri.encode(it.first) + "=" + Uri.encode(it.second) })
             val was = Store.logged; Store.session(p)
-            if (was != Store.logged) { Net.clearPages(); val pg = Parse.page(p.url); fresh()
-                if (pg !in setOf("", "login", "register") ) stack += new(p.url).also { it.page = p }; say(Parse.flash(p.doc)?.first ?: if (Store.logged) "أهلاً بك 👋" else "تم تسجيل الخروج") }
+            if (was != Store.logged) { Net.clearPages(); val pg = Parse.page(p.url); val p = if (pg in setOf("account", "post", "messages")) Geo.align(p, p.url) else p; fresh()
+                if (pg !in setOf("", "login", "register") ) stack += new(p.url).also { it.page = p }; say(Parse.flash(p.doc)?.first ?: if (Store.logged) L("أهلاً بك 👋") else L("تم تسجيل الخروج")) }
             else { arrive(s, p, true); if (f.post && Parse.page(target) !in QUIET) changed(s, target, pairs, p) }; done()
-        } catch (e: HostCheck) { ask(e.url) { send(s, f, pairs, files, done) } } catch (e: IOException) { say("لم يصل الطلب. تحقق من الإنترنت ثم أعد المحاولة.", true) }
+        } catch (e: HostCheck) { ask(e.url) { send(s, f, pairs, files, done) } } catch (e: IOException) { say(L("لم يصل الطلب. تحقق من الإنترنت ثم أعد المحاولة."), true) }
         s.busy = false } }
 
     /** بعد حذف إعلان أو تعديله: نزيل النسخ المحفوظة ونحدّث الرئيسية وحسابي فوراً */
@@ -183,7 +183,8 @@ class MainActivity : ComponentActivity() {
         window.setBackgroundDrawableResource(R.color.crimson)
         WindowCompat.setDecorFitsSystemWindows(window, false); window.statusBarColor = 0
         if (Build.VERSION.SDK_INT >= 29) { window.isStatusBarContrastEnforced = false; window.isNavigationBarContrastEnforced = false }
-        setContent { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { AppTheme { Root(link) { link = null } } } }
+        setContent { val conf = androidx.compose.ui.platform.LocalConfiguration.current; LaunchedEffect(conf) { Lang.follow() }
+            CompositionLocalProvider(LocalLayoutDirection provides if (Lang.tr) LayoutDirection.Ltr else LayoutDirection.Rtl) { AppTheme { key(Lang.tr) { Root(link) { link = null } } } } }
     }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); link = i.dataString ?: i.getStringExtra("go") }
 }
@@ -227,13 +228,13 @@ class MainActivity : ComponentActivity() {
     }
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 4.dp)) {
         Row(Modifier.padding(top = 13.dp).fillMaxWidth().height(66.dp).clip(sh).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(2.dp, GoldLine, sh).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Item(Icons.Outlined.Home, Icons.Filled.Home, "الرئيسية", !nav.canBack) { nav.tab(Nav.HOME) }
-            Item(Icons.Outlined.GridView, Icons.Filled.GridView, "الأقسام", u == Nav.CATS) { nav.tab(Nav.CATS) }
-            Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { T("إضافة إعلان", Modifier.padding(bottom = 5.dp), 12, FontWeight.Medium, g, 1) }
-            Item(Icons.Outlined.Sms, Icons.Filled.Sms, "المحادثات", u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
-            Item(Icons.Outlined.Person, Icons.Filled.Person, if (Store.logged) "حسابي" else "دخول", u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) }
+            Item(Icons.Outlined.Home, Icons.Filled.Home, L("الرئيسية"), !nav.canBack) { nav.tab(Nav.HOME) }
+            Item(Icons.Outlined.GridView, Icons.Filled.GridView, L("الأقسام"), u == Nav.CATS) { nav.tab(Nav.CATS) }
+            Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { T(L("إضافة إعلان"), Modifier.padding(bottom = 5.dp), 12, FontWeight.Medium, g, 1) }
+            Item(Icons.Outlined.Sms, Icons.Filled.Sms, L("المحادثات"), u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
+            Item(Icons.Outlined.Person, Icons.Filled.Person, if (Store.logged) L("حسابي") else L("دخول"), u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) }
         }
-        Box(Modifier.align(Alignment.TopCenter).size(52.dp).shadow(8.dp, CircleShape, ambientColor = g, spotColor = g).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFF0303A), Color(0xFFA80F18)))).border(3.dp, GoldLine, CircleShape).clickable { nav.post() }, Alignment.Center) { Icon(Icons.Filled.Add, "أضف إعلان", Modifier.size(34.dp), tint = Color(0xFFF6DC93)) }
+        Box(Modifier.align(Alignment.TopCenter).size(52.dp).shadow(8.dp, CircleShape, ambientColor = g, spotColor = g).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFF0303A), Color(0xFFA80F18)))).border(3.dp, GoldLine, CircleShape).clickable { nav.post() }, Alignment.Center) { Icon(Icons.Filled.Add, L("أضف إعلان"), Modifier.size(34.dp), tint = Color(0xFFF6DC93)) }
     }
 }
 
@@ -241,21 +242,21 @@ class MainActivity : ComponentActivity() {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable private fun HostCheckDialog(url: String, nav: Nav) = Dialog({ nav.check = null }, DialogProperties(usePlatformDefaultWidth = false)) {
     Column(Modifier.fillMaxWidth(.94f).fillMaxHeight(.75f).background(pal.card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        T("تأكيد سريع من الاستضافة", size = 18, w = FontWeight.Bold); T("إذا ظهر لك طلب تأكيد أكمله، وسيتابع التطبيق وحده.", c = pal.muted, size = 14)
+        T(L("تأكيد سريع من الاستضافة"), size = 18, w = FontWeight.Bold); T(L("إذا ظهر لك طلب تأكيد أكمله، وسيتابع التطبيق وحده."), c = pal.muted, size = 14)
         AndroidView({ c -> WebView(c).apply { settings.javaScriptEnabled = true; settings.domStorageEnabled = true; settings.userAgentString = Net.ua
             webViewClient = object : WebViewClient() { override fun onPageFinished(v: WebView, u: String) { v.evaluateJavascript("(function(){var h=document.documentElement.innerHTML;return h.indexOf('wsidchk')<0&&h.indexOf('being verified')<0&&!!document.querySelector('main')})()") { if (it == "true") { Net.takeCookies(Net.BASE); nav.checked() } } } }
             loadUrl(url) } }, Modifier.weight(1f).fillMaxWidth())
-        MainBtn("متابعة", Modifier.fillMaxWidth(), ghost = true) { Net.takeCookies(Net.BASE); nav.checked() }
+        MainBtn(L("متابعة"), Modifier.fillMaxWidth(), ghost = true) { Net.takeCookies(Net.BASE); nav.checked() }
     }
 }
 
 @Composable private fun UpdateDialog(nav: Nav, scope: kotlinx.coroutines.CoroutineScope, force: Boolean) { val ctx = LocalContext.current; val ph = Updater.phase; val say = { t: String, e: Boolean -> nav.say(t, e) }
     if (ph == Updater.Phase.OFF || ph == Updater.Phase.CHECK) return
     AlertDialog({ if (!force && ph != Updater.Phase.LOAD) Updater.stop(ctx) }, containerColor = pal.card,
-        title = { T(when (ph) { Updater.Phase.LOAD -> "جارٍ تنزيل التحديث…"; Updater.Phase.READY -> "التحديث جاهز ✅"; else -> "تحديث جديد ${Updater.name}" }, size = 18, w = FontWeight.Bold) },
+        title = { T(when (ph) { Updater.Phase.LOAD -> L("جارٍ تنزيل التحديث…"); Updater.Phase.READY -> L("التحديث جاهز ✅"); else -> L("تحديث جديد %s").format(Updater.name) }, size = 18, w = FontWeight.Bold) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (ph == Updater.Phase.LOAD) { LinearProgressIndicator({ Updater.progress }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp)), color = pal.accent, trackColor = pal.soft); T("${(Updater.progress * 100).toInt()}٪", c = pal.muted) }
-            else if (ph == Updater.Phase.READY) T("اضغط «تثبيت» ثم وافق في نافذة النظام. يبقى حسابك وإعداداتك كما هي.")
-            else T(Updater.notes.ifBlank { "تتوفر نسخة أحدث من التطبيق." }) } },
-        confirmButton = { if (ph != Updater.Phase.LOAD) TextButton({ if (ph == Updater.Phase.ASK) Updater.load(ctx, scope, say) else Updater.install(ctx, say) }) { T(if (ph == Updater.Phase.ASK) "تحديث الآن" else "تثبيت", c = pal.accent, w = FontWeight.Bold) } },
-        dismissButton = { if (!force) TextButton({ Updater.stop(ctx) }) { T(if (ph == Updater.Phase.LOAD) "إيقاف" else "لاحقاً", c = pal.muted) } }) }
+            if (ph == Updater.Phase.LOAD) { LinearProgressIndicator({ Updater.progress }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp)), color = pal.accent, trackColor = pal.soft); T("${(Updater.progress * 100).toInt()}%", c = pal.muted) }
+            else if (ph == Updater.Phase.READY) T(L("اضغط «تثبيت» ثم وافق في نافذة النظام. يبقى حسابك وإعداداتك كما هي."))
+            else T(Updater.notes.ifBlank { L("تتوفر نسخة أحدث من التطبيق.") }) } },
+        confirmButton = { if (ph != Updater.Phase.LOAD) TextButton({ if (ph == Updater.Phase.ASK) Updater.load(ctx, scope, say) else Updater.install(ctx, say) }) { T(if (ph == Updater.Phase.ASK) L("تحديث الآن") else L("تثبيت"), c = pal.accent, w = FontWeight.Bold) } },
+        dismissButton = { if (!force) TextButton({ Updater.stop(ctx) }) { T(if (ph == Updater.Phase.LOAD) L("إيقاف") else L("لاحقاً"), c = pal.muted) } }) }
