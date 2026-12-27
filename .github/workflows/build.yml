@@ -28,14 +28,15 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/site/release/*.apk Baladna.apk; ls -la Baladna.apk
           if [ -f android/app/baladna.jks ]; then cp android/app/build/outputs/bundle/playRelease/*.aab Baladna.aab; ls -la Baladna.aab; fi
-          python3 fixture/version.py
+          D=android/app/build/outputs/apk/site/debug; cp $D/*.apk /tmp/cur.apk
+          (cd android && gradle -q assembleSiteDebug -Pbump=1); python3 fixture/version.py; cp /tmp/cur.apk $D/$(ls $D | grep apk$)
           "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --print-certs Baladna.apk | head -3; unzip -l Baladna.apk | grep -c DebugProbes || true
       - name: Run on emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 35, arch: x86_64, target: google_apis, profile: pixel_5, disable-animations: true, script: bash fixture/shots.sh }
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_5, disable-animations: true, script: bash fixture/shots.sh }
       - name: Save screenshots
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }

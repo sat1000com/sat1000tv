@@ -1,4 +1,5 @@
 set -x; P=site.kazzaz.app.test; A=$P/site.kazzaz.app.MainActivity; mkdir -p shots
+ADB=$(which adb); adb(){ timeout 60 "$ADB" "$@"; }
 adb install -r android/app/build/outputs/apk/site/debug/*.apk; adb logcat -c
 shot(){ sleep "${2:-4}"; adb exec-out screencap -p > shots/$1.png; }
 go(){ adb shell "am start -n $A --es go '$1'"; }
@@ -9,6 +10,8 @@ if not l: print('NOTFOUND',sys.argv[1]); sys.exit()
 b=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',l[int(sys.argv[2])][0])[1]))); subprocess.run(['adb','shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2)])
 P
 }
+adb shell am start -n $A; sleep 10; adb shell wm size 1200x1920; adb shell wm density 320; adb shell settings put system font_scale 1.15; sleep 5; go "index.php"; shot 23-tablet-crimson 6; adb shell input swipe 500 1500 500 500 300; shot 24-tablet-2 2; go "index.php?p=cats"; shot 24-tablet-cats 4
+adb shell am force-stop $P; adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0; sleep 4
 adb shell am start -n $A; shot 01-home 12; go "index.php?p=turkey"; shot 01b-locked 2
 adb shell input swipe 500 1700 500 500 300; shot 02-home2 2
 go "app:smart?t=%D8%B4%D9%82%D8%A9%20%D9%84%D9%84%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D9%81%D9%8A%20%D8%A5%D8%B3%D8%B7%D9%86%D8%A8%D9%88%D9%84%20%D8%A3%D9%82%D9%84%20%D9%85%D9%86%2020%20%D8%A3%D9%84%D9%81"; shot 03-smart
@@ -25,7 +28,6 @@ go "index.php?p=account"; shot 11-account; go "index.php?p=messages"; shot 12-me
 adb shell input tap 650 2105; shot 13c-tap 2; adb shell input text Hello; adb shell input keyevent 4; shot 13d-typed 2; adb shell input tap 95 2110; shot 13b-sent; go "index.php?p=post&cat=3"; shot 14-post; adb shell input swipe 500 1700 500 500 300; shot 15-post2 2
 adb shell input swipe 500 500 500 1700 300; sleep 1; tapt "عنوان الإعلان"; sleep 1; adb shell input text Hyundai_Tucson; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; tapt "الوصف"; sleep 1; adb shell input text Very_good_car_2019; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; tapt "نشر الإعلان"; shot 15c-published
 go "index.php?p=feed"; shot 16-feed; go "index.php?p=cats&id=2"; shot 17-cats; go "index.php?p=page"; shot 18-page
-go "index.php?p=theme&to=gold"; sleep 1; go "index.php"; shot 19-gold; go "index.php?p=theme&to=crimson"; shot 20-crimson; go "index.php?p=theme&to=green"; go "index.php?p=cats"; shot 21-allcats; go "app:settings"; shot 22-settings; tapt "تحديث التطبيق"; shot 28-upd-ask 3; tapt "تحديث الآن"; shot 29-upd-load 5; adb shell input keyevent 4; sleep 1; go "app:settings"; shot 30-upd-after 2; adb shell input keyevent 3; shot 31-launcher 2; adb shell input swipe 500 1900 500 500 200; shot 32-drawer 3
-go "index.php?p=theme&to=crimson"; adb shell wm size 1200x1920; adb shell wm density 320; adb shell settings put system font_scale 1.15; sleep 3; go "index.php"; shot 23-tablet-crimson 6; go "index.php?p=theme&to=green"; go "index.php"; shot 24-tablet-green 5
+go "index.php?p=theme&to=gold"; sleep 1; go "index.php"; shot 19-gold; go "index.php?p=theme&to=crimson"; shot 20-crimson; go "index.php?p=theme&to=green"; go "index.php?p=cats"; shot 21-allcats; go "app:settings"; shot 22-settings; tapt "تحديث التطبيق"; shot 28-upd-ask 3; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; tapt "تحديث الآن"; shot 29-upd-load 7; tapt "Update"; shot 29b-upd-done 9; adb shell dumpsys package $P | grep -m1 versionCode; go "app:settings"; shot 30-upd-after 2; adb shell input keyevent 3; shot 31-launcher 2; adb shell input swipe 500 1900 500 500 200; shot 32-drawer 3
 adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.3; sleep 2; go "app:settings"; shot 25-bigfont-settings 4; go "index.php?p=account"; sleep 3; shot 26-bigfont-account 3; adb shell input swipe 500 1800 500 100 200; adb shell input swipe 500 1800 500 100 200; shot 27-bigfont-account2 2; adb shell settings put system font_scale 1.0
-adb logcat -d -b crash > shots/crash.txt; adb logcat -d | grep -iE "AndroidRuntime|FATAL" | tail -40 >> shots/crash.txt; cat shots/crash.txt; tail -30 /tmp/php.log
+sleep 1; adb logcat -d -b crash > shots/crash.txt; adb logcat -d | grep -iE "AndroidRuntime|FATAL" | tail -40 >> shots/crash.txt; cat shots/crash.txt; tail -30 /tmp/php.log
