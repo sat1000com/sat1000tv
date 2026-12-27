@@ -35,18 +35,21 @@ import coil.compose.AsyncImage
 /** قيم النموذج: نص، أو مجموعة اختيارات، أو صور */
 class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
     val text: SnapshotStateMap<String, String> = mutableStateMapOf(); val sets: SnapshotStateMap<String, Set<String>> = mutableStateMapOf(); val files: SnapshotStateMap<String, List<Uri>> = mutableStateMapOf()
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<String?>(null); val over: SnapshotStateMap<String, String> = mutableStateMapOf(); var place by mutableStateOf("")
+    /** ما كتبه المستخدم، لنعيده بعد تغيير القسم */
+    fun kept(): Map<String, String> = text.toMap().filterKeys { !it.startsWith("@") } + sets.map { (k, v) -> "☑$k" to v.joinToString("\u0001") } + over + ("📍" to place)
     init {
         for (f in spec.fields) when (f.type) {
-            "check", "checks" -> sets[f.key] = f.options.filter { it.selected }.map { it.value }.toSet()
+            "check", "checks" -> sets[f.key] = keep["☑" + f.key]?.split("\u0001")?.filter { v -> f.options.any { it.value == v } }?.toSet() ?: f.options.filter { it.selected }.map { it.value }.toSet()
             "radio" -> text[f.key] = f.options.firstOrNull { it.selected }?.value.orEmpty()
             "file" -> files[f.key] = emptyList()
-            else -> text[f.key] = f.value.ifBlank { keep[f.key].takeIf { f.type != "select" || f.options.any { o -> o.value == it } }.orEmpty() }
+            else -> text[f.key] = (if (f.reload != null) null else keep[f.key]?.takeIf { it.isNotBlank() && (f.type != "select" || f.options.any { o -> o.value == it }) }) ?: f.value
         }
+        listOf("lat", "lng").forEach { k -> keep[k]?.let { over[k] = it } }; place = keep["📍"].orEmpty()
     }
     fun missing(): Field? = spec.fields.firstOrNull { f -> f.required && when (f.type) { "check", "checks" -> sets[f.key].isNullOrEmpty(); "file" -> files[f.key].isNullOrEmpty(); else -> text[f.key].isNullOrBlank() } }
     fun pairs(s: Submit?): List<Pair<String, String>> {
-        val o = ArrayList(spec.hidden)
+        val o = ArrayList(spec.hidden.map { (k, v) -> k to (over[k] ?: v) })
         for (f in spec.fields) { if (f.name.isEmpty()) continue; when (f.type) { "check", "checks" -> sets[f.key]?.forEach { o += f.name to it }; "file" -> {}; "radio" -> text[f.key]?.takeIf { it.isNotEmpty() }?.let { o += f.name to it }; else -> o += f.name to text[f.key].orEmpty() } }
         if (s != null && s.name.isNotEmpty()) o += s.name to s.value
         return o
@@ -84,11 +87,19 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
     }
 }
 
-@Composable fun FormView(st: FormState, busy: Boolean, onReload: ((String) -> Unit)? = null, onSubmit: (Submit?) -> Unit) {
+@Composable fun FormView(st: FormState, busy: Boolean, onReload: ((String) -> Unit)? = null, onGps: (() -> Unit)? = null, onSubmit: (Submit?) -> Unit) {
     var ask by remember { mutableStateOf<Submit?>(null) }
     val conf = st.spec.confirm ?: if (st.spec.action.contains("p=logout")) "هل أنت متأكد من تسجيل الخروج من حسابك؟" else null
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        st.spec.fields.forEach { f -> FormField(f, st, onReload) }
+        val cats = st.spec.fields.filter { it.reload != null }
+        st.spec.fields.forEach { f ->
+            if (f.gps && onGps != null) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) { MainBtn("📍 " + if (st.over["lat"].isNullOrBlank()) "حدّد موقعي تلقائياً (GPS)" else "تحديث موقعي", Modifier.fillMaxWidth(), ghost = true) { onGps() }
+                T(st.place.ifBlank { "يملأ المحافظة والعنوان، ويُظهر إعلانك لمن هم حولك" }, size = 13, c = if (st.place.startsWith("✅")) Color(0xFF1E8E4E) else pal.muted) }
+            // الأقسام الفرعية متدرجة بشريط جانبي كما في الموقع
+            if (cats.indexOf(f) > 0) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) { Box(Modifier.width(4.dp).fillMaxHeight().clip(CircleShape).background(pal.accent)); Spacer(Modifier.width(12.dp)); Box(Modifier.weight(1f)) { FormField(f, st, busy, onReload) } }
+            else FormField(f, st, busy, onReload)
+            if (busy && f === cats.lastOrNull()) LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape), color = pal.accent, trackColor = pal.soft)
+        }
         st.error?.let { Note(it, "err") }
         fun go(s: Submit?) { val m = st.missing(); if (m != null) st.error = "أكمل الحقل: " + m.label.ifBlank { "المطلوب" } else { st.error = null; if (conf != null) ask = s ?: Submit("", "", "تأكيد", false) else onSubmit(s) } }
         val subs = st.spec.submits.ifEmpty { listOf(Submit("", "", "إرسال", false)) }
@@ -98,12 +109,14 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
 }
 @Composable fun Confirm(text: String, onNo: () -> Unit, onYes: () -> Unit) = AlertDialog(onNo, confirmButton = { TextButton(onYes) { T("نعم", w = FontWeight.Bold, c = pal.accent) } }, dismissButton = { TextButton(onNo) { T("إلغاء", c = pal.muted) } }, text = { T(text, size = 16) }, containerColor = pal.card)
 
-@Composable private fun FormField(f: Field, st: FormState, onReload: ((String) -> Unit)?) {
-    val lb = f.label + if (f.required) " *" else ""
+/** عنوان الحقل فوقه كما في الموقع */
+@Composable private fun Labeled(lb: String, hint: String = "", content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { if (lb.isNotBlank()) T(lb, size = 15, w = FontWeight.Bold); if (hint.isNotBlank()) T(hint, size = 13, c = pal.muted); content() }
+@Composable private fun FormField(f: Field, st: FormState, busy: Boolean, onReload: ((String) -> Unit)?) {
+    val lb = f.label.trimEnd('*', ' ') + if (f.required || f.label.trimEnd().endsWith("*")) " *" else ""
     when (f.type) {
         "select" -> {
             var open by remember { mutableStateOf(false) }
-            PickBox(lb, f.options.firstOrNull { it.value == st.text[f.key] }?.label.orEmpty()) { open = true }
+            Labeled(lb, f.hint) { PickBox("", f.options.firstOrNull { it.value == st.text[f.key] }?.label.orEmpty()) { if (!(busy && f.reload != null)) open = true } }
             if (open) PickDialog(f.label, f.options, st.text[f.key].orEmpty(), { open = false }) { o -> open = false; st.text[f.key] = o.value; f.reload?.let { u -> onReload?.invoke(u + (if (u.contains("?")) "&" else "?") + "cat=" + Uri.encode(o.value)) } }
         }
         "check" -> f.options.first().let { o ->
@@ -124,13 +137,15 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
             }
         }
         "file" -> Photos(f, st)
-        "textarea" -> Field2(st.text[f.key].orEmpty(), { st.text[f.key] = if (f.max > 0) it.take(f.max) else it }, lb, hint = f.hint, lines = 5)
+        "textarea" -> Labeled(lb, f.hint) { Field2(st.text[f.key].orEmpty(), { st.text[f.key] = if (f.max > 0) it.take(f.max) else it }, "", hint = f.ph, lines = 5) }
         else -> {
             if (f.options.isNotEmpty()) {
                 var open by remember { mutableStateOf(false) }
-                PickBox(lb, st.text[f.key].orEmpty()) { open = true }
+                Labeled(lb, f.hint) { PickBox("", st.text[f.key].orEmpty()) { open = true } }
                 if (open) PickDialog(f.label, f.options, st.text[f.key].orEmpty(), { open = false }) { open = false; st.text[f.key] = it.value }
-            } else Field2(st.text[f.key].orEmpty(), { st.text[f.key] = if (f.max > 0) it.take(f.max) else it }, lb, hint = f.hint, type = if (f.name == "phone") "tel" else f.type)
+            } else Labeled(lb, f.hint) { Field2(st.text[f.key].orEmpty(), { st.text[f.key] = if (f.max > 0) it.take(f.max) else it }, "", hint = f.ph, type = if (f.name == "phone") "tel" else f.type,
+                trailing = if (f.unit.isBlank()) null else ({ T(f.unit, Modifier.padding(end = 8.dp).clip(RoundedCornerShape(10.dp)).background(pal.soft).padding(horizontal = 10.dp, vertical = 3.dp), 15, FontWeight.ExtraBold, pal.accent, 1) }))
+                if (f.unit.isNotBlank()) st.text[f.key]?.toDoubleOrNull()?.takeIf { it >= 1000 }?.let { T("= " + "%,.0f".format(java.util.Locale.US, it) + " " + f.unit, size = 14, w = FontWeight.Bold, c = pal.accent) } }
         }
     }
 }

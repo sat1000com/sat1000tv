@@ -16,7 +16,7 @@ data class Section(val title: String, val cards: List<AdCard>)
 data class Opt(val value: String, val label: String, val selected: Boolean = false, val img: String? = null, val group: String = "")
 data class Field(val key: String, val name: String, val type: String, val label: String, val hint: String, val value: String,
                  val options: List<Opt> = emptyList(), val required: Boolean = false, val multiple: Boolean = false,
-                 val max: Int = 0, val reload: String? = null)
+                 val max: Int = 0, val reload: String? = null, val ph: String = "", val unit: String = "", val gps: Boolean = false)
 data class Submit(val name: String, val value: String, val label: String, val danger: Boolean)
 data class FormSpec(val action: String, val post: Boolean, val hidden: List<Pair<String, String>>, val fields: List<Field>,
                     val submits: List<Submit>, val confirm: String?)
@@ -193,8 +193,9 @@ object Parse {
                 "file" -> fields += Field(name, name, "file", label, hint, "", multiple = i.hasAttr("multiple"), required = i.hasAttr("required"), max = i.attr("data-max").toIntOrNull() ?: if (i.hasAttr("multiple")) 8 else 1)
                 else -> {
                     val list = i.attr("list").takeIf { it.isNotEmpty() }?.let { id -> f.ownerDocument()?.getElementById(id)?.select("option")?.map { Opt(it.attr("value"), it.attr("value")) } } ?: emptyList()
-                    fields += Field(name, name, type, label.ifBlank { i.attr("placeholder") }, hint.ifBlank { if (label.isBlank()) "" else i.attr("placeholder") },
-                        if (type == "textarea") i.wholeText() else i.attr("value"), list, i.hasAttr("required"), max = i.attr("maxlength").toIntOrNull() ?: 0)
+                    fields += Field(name, name, type, label.ifBlank { i.attr("placeholder") }, hint,
+                        if (type == "textarea") i.wholeText() else i.attr("value"), list, i.hasAttr("required"), max = i.attr("maxlength").toIntOrNull() ?: 0,
+                        ph = if (label.isBlank()) "" else i.attr("placeholder"), unit = i.parent()?.selectFirst("> .cur")?.text()?.trim().orEmpty(), gps = name == "address" && i.closest("[data-gps]") != null)
                 }
             }
         }

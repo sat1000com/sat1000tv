@@ -219,7 +219,8 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.
         Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (cards.isNotEmpty()) item { T("${cards.size}${if (s.next != null) "+" else ""} إعلان", size = 14, c = pal.muted) }
             items(cards.chunked(2)) { CardGrid(it, nav) }
-            if (cards.isEmpty()) item { EmptyBox("لا توجد إعلانات مطابقة الآن. فعّل الجرس في الأعلى وسننبهك عند نشر إعلان مناسب.", Icons.Outlined.SearchOff, "كل الإعلانات") { nav.open("index.php?p=search") } }
+            if (cards.isEmpty() && nav.cat != null && q.isBlank()) item { EmptyBox("لا توجد إعلانات هنا بعد", Icons.Outlined.SearchOff, "＋ انشر أول إعلان في «$title»") { nav.post() } }
+            else if (cards.isEmpty()) item { EmptyBox("لا توجد إعلانات مطابقة الآن. فعّل الجرس في الأعلى وسننبهك عند نشر إعلان مناسب.", Icons.Outlined.SearchOff, "كل الإعلانات") { nav.open("index.php?p=search") } }
             if (paging) item { Box(Modifier.fillMaxWidth().padding(12.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp), color = pal.accent) } }
         } } }
     if (filt && form != null) { val st = remember(form) { FormState(form.copy(fields = form.fields.filter { Geo.lock == null || it.name !in setOf("country", "cc") }, submits = listOf(Submit("", "", "عرض النتائج", false)))) }; val sh = rememberModalBottomSheetState(true)
@@ -406,7 +407,9 @@ fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.
     is Block.Form -> { val st = remember(b.form) { FormState(b.form, s.keep).also { x -> if (s.photos.isNotEmpty()) x.spec.fields.firstOrNull { it.type == "file" }?.let { f -> x.files[f.key] = s.photos } } }
         val post = b.form.fields.any { it.name == "description" }
         if (post) { SideEffect { Draft.form = st }; if (st.spec.fields.any { it.name.startsWith("attr") }) MainBtn("✨ اكتب الوصف من المواصفات", Modifier.fillMaxWidth().padding(bottom = 10.dp), ghost = true) { Draft.describe(st)?.let { st.text["description"] = it } ?: nav.say("املأ العنوان وبعض المواصفات أولاً", true) } }
-        FormView(st, s.busy, { u -> val x = nav.new(Net.abs(u)); x.keep = st.text.toMap().filterKeys { !it.startsWith("@") }; x.photos = st.files.values.flatten(); nav.stack[nav.stack.size - 1] = x }) { sub -> nav.send(s, st.spec, st.pairs(sub), st.uris()) } }
+        val gps = if (st.spec.fields.any { it.gps }) rememberGps(st, nav) else null
+        Column(if (post) Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(pal.card).border(1.dp, pal.line, RoundedCornerShape(20.dp)).padding(14.dp) else Modifier) {
+            FormView(st, s.busy, { u -> nav.refill(s, u, st.kept(), st.files.values.flatten()) }, gps) { sub -> nav.send(s, st.spec, st.pairs(sub), st.uris()) } } }
 } }
 
 /** مساعد كتابة الإعلان */
@@ -427,8 +430,35 @@ object Draft {
     if (open) Dialog({ open = false }) { Column(Modifier.clip(RoundedCornerShape(22.dp)).background(pal.bg).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { T("الصق نص الإعلان", size = 18, w = FontWeight.ExtraBold); Field2(t, { t = it }, "", hint = "هيونداي توسان 2019، السعر 920 ألف ليرة، بورصة، 05xx…", lines = 7)
         MainBtn("املأ الحقول", Modifier.fillMaxWidth(), Icons.Filled.AutoAwesome) { scope.launch { val ix = Hub.index(); if (ix == null || t.length < 10) { nav.say("الصق نص الإعلان وتأكد من الاتصال", true); return@launch }
             val d = Smart.draft(t, ix); open = false; val vals = mapOf("title" to d.title, "price" to d.price, "phone" to d.phone, "city" to d.city.orEmpty(), "description" to d.desc).filterValues { it.isNotBlank() }
-            val f = Draft.form; val x = nav.new(Net.abs((if (Parse.param(s.url, "id") != null) Nav.POST + "&id=" + Parse.param(s.url, "id") else Nav.POST) + (d.cat?.let { "&cat=" + it.id } ?: ""))); x.keep = vals; x.photos = f?.files?.values?.flatten().orEmpty(); nav.stack[nav.stack.size - 1] = x
+            val f = Draft.form; val x = nav.new(Net.abs((if (Parse.param(s.url, "id") != null) Nav.POST + "&id=" + Parse.param(s.url, "id") else Nav.POST) + ((d.cat?.id?.toString() ?: Parse.param(s.page?.url ?: s.url, "cat"))?.let { "&cat=" + it } ?: ""))); x.keep = vals; x.photos = f?.files?.values?.flatten().orEmpty(); nav.stack[nav.stack.size - 1] = x
             nav.say("ملأنا ما وجدناه، راجعه قبل النشر" + (d.cat?.let { " · " + it.name } ?: "")) } } } }
+}
+/** يملأ المحافظة والعنوان من موقع الهاتف، بعد إذن المستخدم فقط */
+@SuppressLint("MissingPermission")
+@Composable private fun rememberGps(st: FormState, nav: Nav): () -> Unit {
+    val c = LocalContext.current; val sc = rememberCoroutineScope()
+    fun fill(l: android.location.Location) { sc.launch {
+        val la = "%.5f".format(java.util.Locale.US, l.latitude); val lo = "%.5f".format(java.util.Locale.US, l.longitude)
+        val j = runCatching { org.json.JSONObject(Net.raw("index.php?p=geo&lat=$la&lng=$lo")) }.getOrNull()
+        if (j == null || !j.optBoolean("ok")) { st.place = "تعذّر معرفة العنوان. اختر المحافظة بنفسك."; return@launch }
+        if (!j.optBoolean("in_site", true)) { st.place = "موقعك خارج هذه الدولة، اختر المحافظة بنفسك."; return@launch }
+        st.over["lat"] = la; st.over["lng"] = lo; val city = if (j.isNull("city")) "" else j.optString("city")
+        st.spec.fields.firstOrNull { it.name == "city" }?.let { f -> if (f.options.any { it.value == city }) st.text[f.key] = city }
+        j.optString("address").takeIf { it.isNotBlank() }?.let { st.text["address"] = it }
+        st.place = "✅ تم تحديد الموقع" + if (city.isNotBlank()) ": $city" else "" } }
+    fun locate() { val lm = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager; st.place = "جارٍ تحديد موقعك…"
+        val on = runCatching { lm.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER } }.getOrDefault(emptyList())
+        val last = on.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        val pr = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in on }
+        if (last != null && System.currentTimeMillis() - last.time < 30 * 60_000) return fill(last)
+        if (pr == null) { st.place = "شغّل الموقع في هاتفك ثم أعد المحاولة"; return }
+        sc.launch { val now = kotlinx.coroutines.withTimeoutOrNull(15_000) { kotlinx.coroutines.suspendCancellableCoroutine<android.location.Location?> { k ->
+                val li = object : android.location.LocationListener { override fun onLocationChanged(l: android.location.Location) { lm.removeUpdates(this); if (k.isActive) k.resumeWith(Result.success(l)) }
+                    override fun onProviderEnabled(p: String) {}; override fun onProviderDisabled(p: String) {}; @Deprecated("") override fun onStatusChanged(p: String?, s: Int, b: android.os.Bundle?) {} }
+                k.invokeOnCancellation { lm.removeUpdates(li) }; runCatching { lm.requestLocationUpdates(pr, 0L, 0f, li, android.os.Looper.getMainLooper()) }.onFailure { if (k.isActive) k.resumeWith(Result.success(null)) } } }
+            (now ?: last)?.let { fill(it) } ?: run { st.place = "تعذّر تحديد موقعك، اختر المحافظة بنفسك." } } }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) locate() else st.place = "لم يُسمح بمعرفة موقعك، اختر المحافظة بنفسك." }
+    return { if (androidx.core.content.ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) == 0) locate() else ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
 }
 @SuppressLint("MissingPermission")
 @Composable private fun NearMe(p: Page, nav: Nav) {

@@ -89,6 +89,13 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
     private fun go(u: String, msg: String?) { scope.launch { try { Store.session(Net.get(u, false)); Net.clearPages(); Hub.reset(); fresh(); msg?.let { say(it) } } catch (e: HostCheck) { ask(u) { go(u, msg) } } catch (e: IOException) { say("لا يوجد اتصال بالإنترنت", true) } } }
     fun tab(u: String) { val cur = stack.firstOrNull { it.url == u }; val h = home ?: new(HOME).also { home = it }; stack.clear(); stack += h; if (u != HOME) stack += cur ?: new(u) }
     fun back(): Boolean { if (stack.size < 2) return false; stack.removeAt(stack.size - 1); return true }
+    /** القسم المفتوح الآن، ليبدأ الإعلان الجديد فيه مباشرة */
+    val cat: String? get() { val u = top.page?.url ?: top.url; return when (Parse.page(u)) { "cats" -> Parse.param(u, "id"); "search" -> Parse.param(u, "cat"); else -> null }?.takeIf { it.isNotBlank() && it != "0" } }
+    fun post() { val c = cat; if (Parse.page(top.url) == "post") return; if (c != null) open("$POST&cat=$c") else tab(POST) }
+    /** تغيير القسم داخل نموذج النشر: نحدّث الحقول في مكانها ونُبقي ما كُتب */
+    fun refill(s: Screen, u: String, keep: Map<String, String>, photos: List<Uri>) { scope.launch { if (s.busy) return@launch; s.busy = true
+        try { val p = Net.get(u, false); Store.session(p); s.keep = keep; s.photos = photos; s.url = p.url; s.page = p } catch (e: HostCheck) { ask(e.url) { refill(s, u, keep, photos) } } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) }
+        s.busy = false } }
     fun replace(u: String) { stack[stack.size - 1] = new(u) }
     fun say(s: String, err: Boolean = false) { toast = s to err }
     fun ask(u: String, r: () -> Unit) { retry = r; check = u }
@@ -120,7 +127,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
             try {
                 val j = JSONObject(Net.postRaw("app-login.php", listOf("do" to "exchange", "code" to code, "v" to v)))
                 Store.sp.edit().remove("g_v").apply()
-                if (j.optBoolean("ok")) { Net.clearPages(); val p = Net.get(ACCOUNT, false); Store.session(p); fresh(); stack += new(ACCOUNT).also { it.page = p }; say("أهلاً بك " + j.optString("msg") + " 👋") }
+                if (j.optBoolean("ok")) { Net.clearPages(); val nx = stack.mapNotNull { Parse.param(it.page?.url ?: it.url, "next") }.lastOrNull { Parse.page(it) == "post" }; val p = Net.get(ACCOUNT, false); Store.session(p); fresh(); if (nx != null) open(nx) else stack += new(ACCOUNT).also { it.page = p }; say("أهلاً بك " + j.optString("msg") + " 👋") }
                 else say(j.optString("msg").ifBlank { "تعذّر الدخول" }, true)
             } catch (e: HostCheck) { ask(e.url) { googleBack(u) } } catch (e: IOException) { say("تعذّر الاتصال بالموقع", true) } catch (e: org.json.JSONException) { say("تعذّر الدخول، حاول مجدداً", true) }
             googleBusy = false } }
@@ -143,7 +150,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
             else -> { val x = new(p.url); x.page = p; x.next = Parse.nextPage(p.doc); stack[i] = x } }
     }
     fun send(s: Screen, f: FormSpec, pairs: List<Pair<String, String>>, files: List<Pair<String, Uri>> = emptyList(), done: () -> Unit = {}) { scope.launch {
-        if (s.busy) return@launch; s.busy = true
+        if (s.busy) return@launch; s.busy = true; s.keep = emptyMap(); if (files.isNotEmpty()) s.photos = files.map { it.second }
         try {
             val target = f.action.ifBlank { s.page?.url ?: s.url }
             val q = if (pairs.any { it.first == "p" }) pairs else listOf("p" to Parse.page(target)) + pairs
@@ -222,11 +229,11 @@ class MainActivity : ComponentActivity() {
         Row(Modifier.padding(top = 13.dp).fillMaxWidth().height(66.dp).clip(sh).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(2.dp, GoldLine, sh).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Item(Icons.Outlined.Home, Icons.Filled.Home, "الرئيسية", !nav.canBack) { nav.tab(Nav.HOME) }
             Item(Icons.Outlined.GridView, Icons.Filled.GridView, "الأقسام", u == Nav.CATS) { nav.tab(Nav.CATS) }
-            Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.tab(Nav.POST) }, Alignment.BottomCenter) { T("إضافة إعلان", Modifier.padding(bottom = 5.dp), 12, FontWeight.Medium, g, 1) }
+            Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { T("إضافة إعلان", Modifier.padding(bottom = 5.dp), 12, FontWeight.Medium, g, 1) }
             Item(Icons.Outlined.Sms, Icons.Filled.Sms, "المحادثات", u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
             Item(Icons.Outlined.Person, Icons.Filled.Person, if (Store.logged) "حسابي" else "دخول", u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) }
         }
-        Box(Modifier.align(Alignment.TopCenter).size(52.dp).shadow(8.dp, CircleShape, ambientColor = g, spotColor = g).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFF0303A), Color(0xFFA80F18)))).border(3.dp, GoldLine, CircleShape).clickable { nav.tab(Nav.POST) }, Alignment.Center) { Icon(Icons.Filled.Add, "أضف إعلان", Modifier.size(34.dp), tint = Color(0xFFF6DC93)) }
+        Box(Modifier.align(Alignment.TopCenter).size(52.dp).shadow(8.dp, CircleShape, ambientColor = g, spotColor = g).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFF0303A), Color(0xFFA80F18)))).border(3.dp, GoldLine, CircleShape).clickable { nav.post() }, Alignment.Center) { Icon(Icons.Filled.Add, "أضف إعلان", Modifier.size(34.dp), tint = Color(0xFFF6DC93)) }
     }
 }
 
