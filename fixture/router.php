@@ -8,7 +8,7 @@ if($path==='/app-cards.php'){header('Content-Type: application/json');$o=[];fore
 if($path==='/__del'){file_put_contents('/tmp/gone',$_GET['id']);exit;}
 if($path==='/cdn-cgi/trace'){header('Content-Type: text/plain');echo "fl=1\nip=1.1.1.1\nloc=SY\ntls=x\n";exit;}
 if($path==='/tatbiq/config.json'){header('Content-Type: application/json');echo '{"notice":{"id":""},"update":{"versionCode":1,"apk":""},"maintenance":false}';exit;}
-if(preg_match('~^/img/(\d+)\.svg~',$path,$m)||($path==='/assets/flags/sy.png'&&$m=[0,2])){header('Content-Type: image/svg+xml');$h=$m[1]*47%360;echo "<svg xmlns='http://www.w3.org/2000/svg' width='600' height='450' viewBox='0 0 600 450'><rect width='600' height='450' fill='hsl($h,45%,62%)'/><circle cx='300' cy='225' r='110' fill='hsl($h,45%,40%)'/></svg>";exit;}
+if(preg_match('~^/img/(\d+)\.svg~',$path,$m)||(preg_match('~^/assets/flags/(\w+)\.~',$path,$x)&&$m=[0,ord($x[1])+ord($x[1][1])*3])){header('Content-Type: image/svg+xml');$h=$m[1]*47%360;echo "<svg xmlns='http://www.w3.org/2000/svg' width='600' height='450' viewBox='0 0 600 450'><rect width='600' height='450' fill='hsl($h,45%,62%)'/><circle cx='300' cy='225' r='110' fill='hsl($h,45%,40%)'/></svg>";exit;}
 if($path==='/app-login.php'){ if(isset($_GET['ping']))exit('baladna-app-login-1'); if(($_POST['do']??'')==='exchange'){header('Content-Type: application/json');$ok=$_POST['code']==='good'&&strlen($_POST['v']??'')===64;if($ok)$_SESSION['u']=1;exit(json_encode(['ok'=>$ok,'msg'=>$ok?'أبو محمد':'انتهت صلاحية الطلب']));} exit('<h1>app-login opened</h1>'); }
 if($path!=='/'&&$path!=='/index.php'){http_response_code(404);exit;}
 if(is_file('/tmp/slow'))usleep(1200000); $in=!empty($_SESSION['u']); $post=$_SERVER['REQUEST_METHOD']==='POST';

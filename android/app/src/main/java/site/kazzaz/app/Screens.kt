@@ -118,7 +118,7 @@ object Hub {
             FitT(L("وسيطك الخدمي"), Modifier.weight(1f).padding(horizontal = 6.dp), if (Lang.tr) (if (big) 17 else 11) else if (big) 22 else 14, FontWeight.Bold, align = TextAlign.Center, brush = GoldText)
             Row(Modifier.height(if (big) 38.dp else 32.dp).clip(CircleShape).background(Color(0xE6EFEDEB)).border(1.5.dp, GoldLine, CircleShape).clickable { nav.open("app:land") }.padding(horizontal = if (big) 11.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val fl = Geo.pick?.flag; if (fl != null) coil.compose.AsyncImage(Net.abs(fl), null, Modifier.size(if (big) 26.dp else 21.dp, if (big) 18.dp else 14.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop) else T("🌍", size = if (big) 17 else 14)
-                FitT(Geo.pickName, Modifier.widthIn(max = 84.dp), if (big) 16 else 13, FontWeight.Bold, Color(0xFF1A1414)); Icon(Icons.Filled.KeyboardArrowDown, L("الدولة"), Modifier.size(19.dp), tint = Color(0xFF7A0C1A)) } }
+                FitT(if (Lang.tr && !big && Geo.pick == null) "Tümü" else Geo.pickName, Modifier.widthIn(max = 84.dp), if (big) 16 else 13, FontWeight.Bold, Color(0xFF1A1414)); Icon(Icons.Filled.KeyboardArrowDown, L("الدولة"), Modifier.size(19.dp), tint = Color(0xFF7A0C1A)) } }
         SearchBar(nav, Modifier.padding(top = h - 12.dp, start = 10.dp, end = 10.dp).height(sch), big) }
 }
 @Composable private fun SearchBar(nav: Nav, m: Modifier, big: Boolean) { val sh = CircleShape
