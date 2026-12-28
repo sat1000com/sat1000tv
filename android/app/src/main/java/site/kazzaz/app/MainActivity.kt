@@ -73,6 +73,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
         if (h.startsWith("tel:")) { act(Intent(Intent.ACTION_DIAL, Uri.parse(h))); return }
         if (h.startsWith("mailto:")) { act(Intent(Intent.ACTION_SENDTO, Uri.parse(h))); return }
         val u = Net.abs(h)
+        if (Net.panel(u)) { stack += new("app:panel?u=" + Uri.encode(u)); return }
         if (!Net.internal(u)) { external(u); return }
         val p = Parse.page(u)
         when {

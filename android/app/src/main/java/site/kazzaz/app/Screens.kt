@@ -76,7 +76,7 @@ object Hub {
 }
 
 @Composable fun ScreenView(s: Screen, nav: Nav) {
-    if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:regions" -> PickRegion(s, nav); "app:land" -> LandScreen(nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
+    if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:regions" -> PickRegion(s, nav); "app:land" -> LandScreen(nav); "app:panel" -> PanelScreen(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
     val p = s.page; val kind = Parse.page(p?.url ?: s.url)
     if (p == null && s.error == null && kind == "ad") Known.of(Parse.param(s.url, "id"))?.let { return AdPeek(it, nav) }
     if (p == null) { Column { if (s.url != Nav.HOME) TitleBar("", nav) else HomeTop(nav)

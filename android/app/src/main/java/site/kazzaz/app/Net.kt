@@ -42,6 +42,8 @@ object Net {
             cookies.forEach { if (it.persistent && it.expiresAt < System.currentTimeMillis()) map.remove(it.name) else map[it.name] = it }; save()
         }
         @Synchronized fun put(name: String, value: String) { Cookie.parse(BASE.toHttpUrl(), "$name=$value; path=/")?.let { map[name] = it }; save() }
+        @Synchronized fun all() = map.values.toList()
+        @Synchronized fun value(n: String) = map[n]?.value
         @Synchronized fun clear() { map.clear(); save() }
         private fun save() { val e = sp.edit().clear(); map.values.forEach { e.putString(it.name, it.toString()) }; e.apply() }
     }
@@ -60,12 +62,19 @@ object Net {
 
     private fun cacheFile(u: String) = File(ctx.cacheDir, "pages").apply { mkdirs() }.let { File(it, MessageDigest.getInstance("MD5").digest(u.toByteArray()).joinToString("") { b -> "%02x".format(b) }) }
     fun clearPages() { File(ctx.cacheDir, "pages").deleteRecursively() }
+    /** صفحة على موقعنا نفسه وباتصال محمي، ولو كانت خارج صفحات التطبيق مثل لوحة التحكم */
+    fun own(h: String): Boolean = runCatching { val u = abs(h).toHttpUrl(); val b = BASE.toHttpUrl(); u.host == b.host && u.scheme == b.scheme && u.port == b.port }.getOrDefault(false)
+    fun panel(h: String): Boolean = own(h) && runCatching { abs(h).toHttpUrl().encodedPath == "/admin.php" }.getOrDefault(false)
+    /** لوحة التحكم تفتح بجلسة التطبيق نفسها */
+    fun toWeb() { val m = CookieManager.getInstance(); m.setAcceptCookie(true); jar.all().forEach { m.setCookie(BASE, it.toString()) }; m.flush() }
+    /** وإن جدّدت اللوحة الجلسة أو سجّلت الخروج يعرف التطبيق ذلك */
+    fun fromWeb() { val m = CookieManager.getInstance(); m.getCookie(BASE)?.split(";")?.forEach { val i = it.indexOf('='); if (i > 0) { val n = it.substring(0, i).trim(); val v = it.substring(i + 1).trim(); if (jar.value(n) != v) jar.put(n, v) } }; m.flush() }
     private val KEEP = setOf("", "cats", "search", "ad", "seller", "region", "feed", "page")
     /** نسخة محفوظة من صفحة عامة تظهر فوراً ريثما تصل الجديدة. الصفحات الخاصة (الحساب والرسائل والنشر) لا تُعرض هكذا أبداً */
     suspend fun saved(href: String, maxMs: Long = 24 * 3600_000L): Pair<Page, Long>? = withContext(Dispatchers.IO) { runCatching { val url = abs(href); if (!internal(url) || Parse.page(url) !in KEEP) return@runCatching null
         val f = cacheFile(url); val age = System.currentTimeMillis() - f.lastModified(); if (!f.exists() || age !in 0..maxMs) null else Page(url, Parse.html(f.readText(), BASE), age > FRESH) to age }.getOrNull() }
     const val FRESH = 45_000L
-    fun forget() { jar.clear(); clearPages() }
+    fun forget() { jar.clear(); clearPages(); runCatching { CookieManager.getInstance().removeAllCookies(null) } }
     /** بعد فحص الاستضافة الذي يُجريه المستخدم بنفسه على الشاشة */
     fun takeCookies(url: String) { CookieManager.getInstance().getCookie(url)?.split(";")?.forEach { val i = it.indexOf('='); if (i > 0) jar.put(it.substring(0, i).trim(), it.substring(i + 1).trim()) } }
 

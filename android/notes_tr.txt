@@ -1,1 +1,1 @@
-İlanlar herkese açık: tüm ülkelerin ilanlarını görün veya üstteki düğmeden bir ülke seçin
+Yönetim paneli uygulama içinde, tekrar giriş yapmadan açılır

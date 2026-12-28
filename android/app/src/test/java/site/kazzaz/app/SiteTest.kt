@@ -26,6 +26,7 @@ class SiteTest {
         assertEquals(-1, Smart.priceHint(a.price, a.similar.map { it.price })!!.second) }
     @Test fun geo() { assertEquals("SY", Geo.parse(Jsoup.connect("http://127.0.0.1:8080/cdn-cgi/trace").ignoreContentType(true).execute().body())); assertNull(Geo.parse("loc=XX")); assertNull(Geo.parse("<html>404"))
         assertEquals("syria", Geo.byName("سوريا")!!.slug); assertEquals("turkey", Geo.byName("Türkiye")!!.slug); assertNull(Geo.byName("كل الدول")); assertEquals(Parse.COUNTRY, Geo.ALL.map { it.slug }.toSet()) }
+    @Test fun panel() { assertTrue(Net.panel("admin.php")); assertTrue(Net.panel("admin.php?s=ads")); assertFalse(Net.panel("https://evil.com/admin.php")); assertFalse(Net.panel("index.php?p=ad&id=1")); assertFalse(Net.panel("room/admin.php")); assertFalse(Net.own("https://evil.com/")); assertFalse(Net.own("javascript:alert(1)//")  && Net.panel("javascript:alert(1)//")) }
     @Test fun openToAll() { val n = landCounts(get("?p=country")); assertEquals(mapOf("TR" to 3, "SY" to 4, "DE" to 0, "AE" to 1, "" to 8), n)
         val tr = Geo.byName("تركيا"); assertEquals(listOf("SY", "TR", "AE"), landOrder(n, tr).take(3).map { it.iso }); assertEquals("TR", landOrder(emptyMap(), tr)[0].iso); assertEquals("KW", landOrder(n, Geo.byName("الكويت"))[3].iso)
         assertEquals("index.php?site=all", Geo.link(null)); assertEquals("index.php?p=syria", Geo.link(Geo.byName("سوريا"))); assertEquals("SY", Geo.ofLink("https://kazzaz.site/index.php?p=syria")!!.iso); assertNull(Geo.ofLink("index.php?site=all"))
