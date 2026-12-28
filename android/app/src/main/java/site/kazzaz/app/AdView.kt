@@ -141,7 +141,7 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
     val clash = Geo.clash(land?.value.orEmpty(), prov?.value.orEmpty())
     val rest = bl.filter { it !is Block.Member && it !is Block.Cards && it !is Block.Head && it !is Block.Empty }
     Column { TitleBar(L("بطاقة البائع"), nav); Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        item { MemberCover(m.name, m.img, online(m), listOf(prov?.value.orEmpty(), clash?.name ?: land?.value.orEmpty()).filter { it.isNotBlank() }.joinToString(if (Lang.tr) ", " else "، ") + (m.role.takeIf { it.isNotBlank() && it !in setOf("عضو", "Üye", m.name) }?.let { " · $it" } ?: ""), m.verified) }
+        item { MemberCover(m.name, m.img, online(m), listOf(prov?.value.orEmpty(), clash?.name ?: land?.value.orEmpty()).filter { x -> x.any { it.isLetter() } }.joinToString(if (Lang.tr) ", " else "، ") + (m.role.takeIf { it.isNotBlank() && it !in setOf("عضو", "Üye", m.name) }?.let { " · $it" } ?: ""), m.verified) }
         item { Panel(Modifier.fillMaxWidth(), pad = 8.dp) { Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) { Num("$nNow", L("معروض الآن")); if (nSold != null) { Bar(); Num("$nSold", L("مبيعات")) }; Bar(); Num(rate?.let { "★ $it" } ?: "—", if (rate == null) L("لا تقييمات بعد") else L("التقييم")) } } }
         val rows = m.rows.filter { it !in listOfNotNull(nRow, rRow, land, prov, st) }.map { Triple(if (it === since) L("عضو منذ") else it.label, if (it === since) it.value.substringBefore("،").substringBefore(",").trim() else it.value, false) }
         if (rows.isNotEmpty()) item { Panel(Modifier.fillMaxWidth(), pad = 0.dp) { Facts(rows) } }
