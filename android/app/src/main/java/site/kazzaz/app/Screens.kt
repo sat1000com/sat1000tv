@@ -85,7 +85,7 @@ object Hub {
 }
 
 @Composable fun ScreenView(s: Screen, nav: Nav) {
-    if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:regions" -> PickRegion(s, nav); "app:land" -> LandScreen(nav); "app:panel" -> PanelScreen(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
+    if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:regions" -> PickRegion(s, nav); "app:land" -> LandScreen(nav); "app:panel" -> PanelScreen(s, nav); "app:members" -> MembersScreen(nav); "app:member" -> MemberScreen(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
     val p = s.page; val kind = Parse.page(p?.url ?: s.url)
     if (p == null && s.error == null && kind == "ad") Known.of(Parse.param(s.url, "id"))?.let { return AdPeek(it, nav) }
     if (p == null) { Column { if (s.url != Nav.HOME) TitleBar(titleOf(kind), nav) else HomeTop(nav)
@@ -382,7 +382,7 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
     is Block.Empty -> EmptyBox(b.text)
     is Block.User -> Panel(Modifier.fillMaxWidth()) { Row(verticalAlignment = Alignment.CenterVertically) { Avatar(b.name, b.img, 60); Spacer(Modifier.width(13.dp)); Column { T(b.name, size = 19, w = FontWeight.ExtraBold); if (b.sub.isNotBlank()) T(b.sub, size = 14, c = pal.muted) } } }
     is Block.Box -> Panel(Modifier.fillMaxWidth()) { Column(verticalArrangement = Arrangement.spacedBy(9.dp)) { b.blocks.forEach { BlockView(it, s, p, nav) } } }
-    is Block.Form -> { val st = remember(b.form) { FormState(b.form, s.keep).also { x -> if (s.photos.isNotEmpty()) x.spec.fields.firstOrNull { it.type == "file" }?.let { f -> x.files[f.key] = s.photos } } }
+    is Block.Form -> if (isRate(b.form)) RateBox(b.form, remember(p) { myRate(Parse.main(p.doc).text()) }, s.busy) { x -> nav.send(s, b.form, FormState(b.form).pairs(x)) } else { val st = remember(b.form) { FormState(b.form, s.keep).also { x -> if (s.photos.isNotEmpty()) x.spec.fields.firstOrNull { it.type == "file" }?.let { f -> x.files[f.key] = s.photos } } }
         val post = b.form.fields.any { it.name == "description" }
         if (post) { SideEffect { Draft.form = st }; if (st.spec.fields.any { it.name.startsWith("attr") }) MainBtn(L("✨ اكتب الوصف من المواصفات"), Modifier.fillMaxWidth().padding(bottom = 10.dp), ghost = true) { Draft.describe(st)?.let { st.text["description"] = it } ?: nav.say(L("املأ العنوان وبعض المواصفات أولاً"), true) } }
         val gps = if (st.spec.fields.any { it.gps }) rememberGps(st, nav) else null

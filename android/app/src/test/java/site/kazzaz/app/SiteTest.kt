@@ -26,6 +26,11 @@ class SiteTest {
         assertEquals(-1, Smart.priceHint(a.price, a.similar.map { it.price })!!.second) }
     @Test fun geo() { assertEquals("SY", Geo.parse(Jsoup.connect("http://127.0.0.1:8080/cdn-cgi/trace").ignoreContentType(true).execute().body())); assertNull(Geo.parse("loc=XX")); assertNull(Geo.parse("<html>404"))
         assertEquals("syria", Geo.byName("سوريا")!!.slug); assertEquals("turkey", Geo.byName("Türkiye")!!.slug); assertNull(Geo.byName("كل الدول")); assertEquals(Parse.COUNTRY, Geo.ALL.map { it.slug }.toSet()) }
+    @Test fun manager() { login(); val p = Page("x", Parse.html(get("?p=seller&id=9").outerHtml(), "http://x/")); val f = Parse.flat(Parse.blocks(Parse.main(p.doc))).filterIsInstance<Block.Form>().map { it.form }
+        val rate = f.single { isRate(it) }; assertEquals(setOf("1", "2", "3", "4", "5"), rate.submits.map { it.value }.toSet()); assertEquals("9", rate.hidden.first { it.first == "seller" }.second); assertFalse(f.filter { it !== rate }.any { isRate(it) })
+        assertEquals(5, myRate("تقييمك: 5 من 5 — اضغط لتغييره")); assertEquals(3, myRate("Puanınız: 3/5")); assertEquals(0, myRate("قيّم تعاملك مع هذا العضو"))
+        val h = Jsoup.parse("<main><table><tr><td><a href='admin.php?s=users&edit=13'><b>سامر</b></a></td><td><a href='admin.php?s=users&edit=13'>تعديل</a></td></tr><tr><td><a href='admin.php?s=users&edit=new'>جديد</a></td></tr></table></main>"); assertEquals(listOf("13" to "سامر"), Manage.members(h))
+        assertTrue(Manage.denied(Page("x", Jsoup.parse("<main><form><input name=email><input type=password name=password></form></main>")))); assertFalse(Manage.denied(Page("x", h))) }
     @Test fun mosaicOrder() { val t = { n: String, c: Int -> Tile(n, "$c ilan", null, "", "u") }
         assertEquals(listOf("عقارات", "موبايلات", "مركبات"), mosaic(listOf(t("مركبات", 2), t("عقارات", 9), t("موبايلات", 0))).map { x -> x.name })
         assertEquals("موبايلات", mosaic(listOf(t("مركبات", 0), t("موبايلات", 0)))[0].name); assertTrue(mosaic(emptyList()).isEmpty()) }
