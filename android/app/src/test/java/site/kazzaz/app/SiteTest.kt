@@ -75,11 +75,11 @@ class SiteTest {
         assertEquals("زكريا", m(9).name); assertTrue(m(9).verified); assertEquals(true, online(m(9))); assertEquals(false, online(m(8))); assertNull(online(null)); assertNull(online(m(9).copy(rows = emptyList()))); assertEquals(true, online(m(9).copy(rows = listOf(MRow("Durum", "● Şu an çevrimiçi", null)))))
         val s = Sales.parse("""{"sold":3,"items":[{"id":31,"t":"هاتف","p":"55,000 ₺","c":"حلب","cc":"sy","i":"img/31.svg"}]}""")!!; assertEquals(3, s.total); assertEquals("سوريا حلب", s.items[0].city); assertNull(Sales.parse("{}")); assertNull(Sales.parse("<html>")) }
     @Test fun pager() { assertEquals("index.php?page=2&p=search", Parse.nextPage(get("?p=search"))) }
-    @Test fun catsList() { val k = Parse.subs(get("?p=cats&id=2"), "2"); assertEquals(listOf("هيونداي", "كيا"), k.map { it.name }); assertEquals("index.php?p=search&cat=3", k[0].url); val l = Parse.subs(get("?p=cats&id=1"), "1"); assertEquals(1, l.size); assertEquals("سيارات كورية", l[0].name); assertEquals("2", l[0].sub) }
+    @Test fun catsList() { val k = Parse.subs(get("?p=cats&id=2"), "2"); assertEquals(listOf("هيونداي", "كيا"), k.map { it.name }); assertEquals("index.php?p=search&cat=4", k[1].url); val l = Parse.subs(get("?p=cats&id=1"), "1"); assertEquals(1, l.size); assertEquals("سيارات كورية", l[0].name); assertEquals("2", l[0].sub) }
     @Test fun member() { login(); val d = get(""); assertEquals(true, Parse.loggedIn(d)); assertEquals(2, Parse.unread(d))
         val m = Parse.convos(get("?p=messages")); assertEquals("زكريا", m[0].name); assertEquals("هيونداي توسان 2019", m[0].ad); assertEquals("أهلاً، نعم ما زالت موجودة", m[0].last); assertEquals(2, m[0].unread)
         val c = Parse.bubbles(get("?p=chat&id=1")); assertTrue(c[0].mine); assertFalse(c[1].mine); assertTrue(Smart.scam(c[1].text)); assertFalse(Smart.scam(c[0].text))
-        val f = Parse.form(Parse.main(get("?p=post&cat=3")).selectFirst("form")!!); assertEquals(listOf("القسم", "القسم الفرعي (مركبات)", "القسم الفرعي (سيارات كورية)"), f.fields.take(3).map { it.label }); assertEquals("3", f.fields[2].value); f.fields.first { it.name == "price" }.let { assertEquals("₺", it.unit); assertEquals("مثال: 650000", it.ph); assertTrue(it.required) }; assertTrue(f.fields.first { it.name == "address" }.gps); assertTrue(f.hidden.any { it.first == "lat" })
+        val f = Parse.form(Parse.main(get("?p=post&cat=5")).selectFirst("form")!!); assertEquals(listOf("القسم", "القسم الفرعي (مركبات)", "القسم الفرعي (سيارات كورية)"), f.fields.take(3).map { it.label }); assertEquals("3", f.fields[2].value); assertEquals("هيونداي توسان", Wizard.title(FormState(f))); assertNotNull(Wizard.form(Parse.blocks(Parse.main(get("?p=post&cat=5"))))); assertEquals("attr[km]", f.fields.first { Wizard.km(it) }.name); f.fields.first { it.name == "price" }.let { assertEquals("₺", it.unit); assertEquals("مثال: 650000", it.ph); assertTrue(it.required) }; assertTrue(f.fields.first { it.name == "address" }.gps); assertTrue(f.hidden.any { it.first == "lat" })
         assertTrue(f.hidden.contains("category_id" to "3")); assertEquals("الكماليات", f.fields.first { it.name == "attr[opt][]" }.label); assertEquals(8, f.fields.first { it.type == "file" }.max)
         val b = Parse.blocks(Parse.main(Parse.html(get("?p=account").outerHtml(), "http://x/"))); val u = b[0] as Block.Member; assertEquals("أبو محمد", u.name); assertEquals("المدير العام", u.role); assertEquals("img/9.svg", u.img)
         assertEquals(MRow("اسم الدخول", "test@test.com", null), u.rows[0]); assertEquals(MRow("رقم العضو", "1", null), u.rows[1]); assertEquals(MRow("البلد", "سوريا", "assets/flags/sy.png"), u.rows[3]); assertEquals(6, u.rows.size)
@@ -103,7 +103,7 @@ class SiteTest {
         u("طاولة خشب").let { assertNull(it.city); assertTrue(it.q.contains("خشب")) }
     }
     @Test fun draft() { val d = Smart.draft("هيونداي توسان 2019 فل كامل 🔥\nالسعر 920.000 ليرة\nالمكان بورصة\nللتواصل 0555 111 22 33", ix)
-        assertEquals("920000", d.price); assertEquals("0555 111 22 33", d.phone); assertEquals("بورصة", d.city); assertEquals("3", d.cat?.id); assertTrue(d.title.startsWith("هيونداي توسان 2019")) }
+        assertEquals("920000", d.price); assertEquals("0555 111 22 33", d.phone); assertEquals("بورصة", d.city); assertEquals("5", d.cat?.id); assertTrue(d.title.startsWith("هيونداي توسان 2019")) }
 
     @Test fun postWizard() {
         fun sel(n: String, l: String, v: String, o: List<Opt>, r: String? = null) = Field(n, n, "select", l, "", v, o, reload = r)
