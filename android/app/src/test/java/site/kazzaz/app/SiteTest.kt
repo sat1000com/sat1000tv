@@ -26,6 +26,7 @@ class SiteTest {
         assertEquals(-1, Smart.priceHint(a.price, a.similar.map { it.price })!!.second) }
     @Test fun geo() { assertEquals("SY", Geo.parse(Jsoup.connect("http://127.0.0.1:8080/cdn-cgi/trace").ignoreContentType(true).execute().body())); assertNull(Geo.parse("loc=XX")); assertNull(Geo.parse("<html>404"))
         assertEquals("syria", Geo.byName("سوريا")!!.slug); assertEquals("turkey", Geo.byName("Türkiye")!!.slug); assertNull(Geo.byName("كل الدول")); assertEquals(Parse.COUNTRY, Geo.ALL.map { it.slug }.toSet()) }
+    @Test fun mosaicOrder() { fun t(n: String, c: Int) = Tile(n, "$c إعلان", null, "", "u"); assertEquals(listOf("عقارات", "موبايلات", "مركبات"), mosaic(listOf(t("مركبات", 2), t("عقارات", 9), t("موبايلات", 0))).map { it.name }); assertEquals("موبايلات", mosaic(listOf(t("مركبات", 0), t("موبايلات", 0)))[0].name); assertTrue(mosaic(emptyList()).isEmpty()) }
     @Test fun badges() { assertEquals(15, adCount("15 إعلان")); assertEquals(1240, adCount("1,240 ilan")); assertEquals(0, adCount("0 إعلان")); assertEquals(0, adCount(""))
         val l = listOf(3, 9, 12, 12).map { AdCard(it, "", "", "", "", "", null) }; assertEquals(2, IconBadge.fresh(l, 5)); assertEquals(0, IconBadge.fresh(l, 0)); assertEquals(0, IconBadge.fresh(l, 12))
         val a = Net.stampAt(1600, 1200, 408, 171); assertEquals(324f, a[2], .5f); assertEquals(36f, a[0], .5f); assertTrue(a[1] + a[3] < 1200f) }

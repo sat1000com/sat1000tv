@@ -224,14 +224,38 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
     else if (down) Box(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) }
 }
 
+/** ترتيب لوحة الأقسام: الأكثر إعلانات كبيراً، ثم الباقي بترتيبه المعتاد */
+fun mosaic(l: List<Tile>): List<Tile> { val o = l.sortedBy { art(it.name).rank }; val h = o.maxByOrNull { adCount(it.sub) } ?: return o; return listOf(h) + (o - h) }
+@Composable private fun CatPic(c: Tile, m: Modifier) { val a = art(c.name); if (a.pic != null) Image(painterResource(a.pic), null, m, contentScale = ContentScale.Fit) else if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, m, contentScale = ContentScale.Fit) else Box(m, Alignment.Center) { if (c.emoji.isNotBlank()) T(c.emoji, size = 34) else Icon(a.icon, null, Modifier.size(42.dp), tint = Color(0xFFC79A3C)) } }
+private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFFCF8EE)))
+@Composable private fun MTile(c: Tile, m: Modifier, size: Int, nav: Nav) { val sh = RoundedCornerShape(20.dp); val n = adCount(c.sub)
+    Box(m.shadow(3.dp, sh).clip(sh).background(Paper).border(1.dp, Color.White, sh).clickable { nav.open(c.url) }) {
+        Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) { CatPic(c, Modifier.weight(1f).fillMaxWidth()); Spacer(Modifier.height(4.dp)); FitT(c.name, Modifier.fillMaxWidth(), size, FontWeight.ExtraBold, Color(0xFF12181A), if (c.name.trim().contains(' ')) 2 else 1, TextAlign.Center) }
+        if (n > 0) Box(Modifier.align(Alignment.TopEnd).padding(7.dp)) { CountBadge(n, size > 13) } } }
+@Composable private fun Mosaic(l: List<Tile>, nav: Nav) { val o = remember(l) { mosaic(l) }; if (o.isEmpty()) return; val g = 10.dp; val h = o[0]; val n = adCount(h.sub); val sh = RoundedCornerShape(22.dp)
+    BoxWithConstraints(Modifier.fillMaxWidth()) { val big = maxWidth > 520.dp; val top = maxWidth * .5f; val fs = if (big) 18 else 14
+        Column(verticalArrangement = Arrangement.spacedBy(g)) {
+            Row(Modifier.fillMaxWidth().height(top), horizontalArrangement = Arrangement.spacedBy(g)) {
+                Box(Modifier.weight(1.32f).fillMaxHeight().shadow(4.dp, sh).clip(sh).brandBg().border(2.dp, GoldLine, sh).clickable { nav.open(h.url) }) {
+                    Column(Modifier.fillMaxSize().padding(if (big) 15.dp else 10.dp)) {
+                        FitT(h.name, Modifier.fillMaxWidth().padding(end = 40.dp), if (big) 28 else 21, FontWeight.ExtraBold, brush = GoldText); if (n > 0) FitT(L("الأكثر إعلانات الآن"), size = if (big) 14 else 12, c = Color.White)
+                        Spacer(Modifier.height(8.dp)); Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Paper), Alignment.Center) { CatPic(h, Modifier.fillMaxSize().padding(6.dp)) } }
+                    if (n > 0) Box(Modifier.align(Alignment.TopEnd).padding(9.dp)) { CountBadge(n, true) } }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(g)) { o.drop(1).take(2).forEach { MTile(it, Modifier.weight(1f).fillMaxWidth(), fs, nav) } } }
+            Rows(o.drop(3).take(3), 3, maxWidth * .27f, if (big) 17 else 13, g, nav); Rows(o.drop(6), if (big) 4 else 3, if (big) maxWidth * .21f else maxWidth * .27f, if (big) 15 else 13, g, nav) } } }
+@Composable private fun Rows(l: List<Tile>, per: Int, h: androidx.compose.ui.unit.Dp, fs: Int, g: androidx.compose.ui.unit.Dp, nav: Nav) = l.chunked(per).forEach { r -> if (r.size == 1) CatRow(r, Modifier, nav) else Row(Modifier.fillMaxWidth().height(h), horizontalArrangement = Arrangement.spacedBy(g)) { r.forEach { MTile(it, Modifier.weight(1f).fillMaxHeight(), fs, nav) } } }
 @Composable private fun CatsScreen(s: Screen, p: Page, nav: Nav) {
     val root = Parse.param(p.url, "id") == null; val l = remember(p) { if (root) Parse.categories(p.doc) else Parse.subs(p.doc, Parse.param(p.url, "id")!!) }; val all = remember(p) { Parse.main(p.doc).select("a[href]").firstOrNull { Parse.page(it.attr("href")) == "search" && Parse.param(it.attr("href"), "cat") != null && it.closest(".crumbs") == null }?.attr("href") }
     val title = remember(p) { Parse.main(p.doc).selectFirst("h1")?.text() ?: L("الأقسام") }
     val total = remember(p) { Parse.main(p.doc).select("a[href]").firstOrNull { it.attr("href") == all }?.let { a -> Regex("\\d+").findAll(a.select(".pill, .r").text().ifBlank { a.text() }).lastOrNull()?.value } ?: "" }
+    var q by rememberSaveable { mutableStateOf("") }; val ix by produceState<SmartIndex?>(null) { if (root) value = Hub.index() }
+    val hits = remember(q, ix) { val n = Smart.norm(q); if (n.isBlank()) emptyList() else ix?.cats.orEmpty().filter { Smart.norm(it.name).contains(n) }.sortedBy { it.path.size }.take(30) }
     Column { TitleBar(title, nav) { BarIcon(Icons.Filled.AutoAwesome, L("بحث ذكي")) { nav.open("app:smart") } }
         Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (all != null) item { AllRow(L("كل إعلانات %s").format(title), total) { nav.open(all) } }
-            if (root) items(catRows(l)) { r -> CatRow(r, Modifier, nav) }
+            if (root) { item { Field2(q, { q = it }, "", hint = L("ابحث عن قسم…"), trailing = { Icon(Icons.Filled.Search, null, tint = pal.muted) }) }
+                if (q.isBlank()) item { Mosaic(l, nav) }
+                else { items(hits) { n -> RowItem(Block.Row("index.php?p=search&cat=" + n.id, listOf(n.name, n.path.dropLast(1).joinToString(if (Lang.tr) " › " else " ‹ ")).filter { it.isNotBlank() }, "", null, "📁"), nav) }; if (hits.isEmpty()) item { EmptyBox(L("لا قسم بهذا الاسم"), Icons.Outlined.SearchOff) } } }
             else items(l) { c -> RowItem(Block.Row(c.url, listOf(c.name), Regex("\\d+").find(c.sub)?.value?.takeIf { it != "0" } ?: "", c.img, c.emoji), nav) }
             if (l.isEmpty()) item { EmptyBox(L("لا أقسام فرعية هنا"), btn = L("عرض الإعلانات")) { nav.open(all ?: "index.php?p=search") } }
         } } }
