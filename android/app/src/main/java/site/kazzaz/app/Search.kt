@@ -75,7 +75,7 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
     LaunchedEffect(end, s.next, budget) { val n = s.next; if (end && n != null && !paging && (hrs == 0 || budget > 0)) { paging = true
         runCatching { val x = Net.get(n); val l = Parse.cards(Parse.main(x.doc)).let { if (any) it else Store.here(it) }; s.more += l.filter { a -> (first + s.more).none { it.id == a.id } }; budget--; s.next = if (hrs > 0 && byNew && past(l, hrs)) null else Parse.nextPage(x.doc) }.onFailure { s.next = null }; paging = false } }
     val cards = fresh(first + s.more, hrs)
-    val on = listOfNotNull(Parse.param(url, "city")?.takeIf { it.isNotBlank() }?.let { "city" to "📍 " + (ix?.labels?.get(it) ?: it) }, Parse.param(url, "min")?.toLongOrNull()?.let { "min" to L("من %,d").format(it) }, Parse.param(url, "max")?.toLongOrNull()?.let { "max" to L("حتى %,d").format(it) },
+    val on = listOfNotNull(Parse.param(url, "country")?.let { c -> Geo.ALL.firstOrNull { it.iso.equals(c, true) } }?.takeIf { Geo.pick == null }?.let { "country" to "🌍 " + it.name }, Parse.param(url, "city")?.takeIf { it.isNotBlank() }?.let { "city" to "📍 " + (ix?.labels?.get(it) ?: it) }, Parse.param(url, "min")?.toLongOrNull()?.let { "min" to L("من %,d").format(it) }, Parse.param(url, "max")?.toLongOrNull()?.let { "max" to L("حتى %,d").format(it) },
         hrs.takeIf { it > 0 }?.let { "hrs" to L("آخر %s ساعة").format(it) }, Parse.param(url, "sort")?.takeIf { it.isNotBlank() }?.let { k -> when (k) { Smart.sortKey(ix, "low") -> L("الأدنى سعراً"); Smart.sortKey(ix, "high") -> L("الأعلى سعراً"); Smart.sortKey(ix, "pop") -> L("الأكثر شيوعاً"); else -> null }?.let { "sort" to it } })
     Column { TitleBar(if (q.isNotBlank()) "«$q»" else title, nav) {
             BarIcon(if (alarm != null) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationAdd, L("نبّهني عند إعلان جديد"), if (alarm != null) Color(0xFFE2BD63) else pal.onBrand) { if (alarm != null) { Store.delAlarm(alarm); nav.say(L("أُوقف التنبيه")) } else { Store.setAlarm(Alarm(listOf(title, q, Parse.param(p.url, "city").orEmpty()).filter { it.isNotBlank() }.distinct().joinToString(" · "), url, first.maxOfOrNull { it.id } ?: 0, Store.countryName())); nav.say(L("سننبهك عند نشر إعلان مطابق 🔔")) } }
@@ -89,7 +89,7 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
             if (hrs > 0 && s.next != null && budget <= 0 && !paging) item { MainBtn(L("متابعة البحث في إعلانات أقدم"), Modifier.fillMaxWidth(), ghost = true) { budget = 10 } }
             if (paging) item { Box(Modifier.fillMaxWidth().padding(12.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(26.dp), color = pal.accent) } }
         } } }
-    if (filt && form != null) { val st = remember(form) { FormState(form.copy(hidden = form.hidden + (if (hrs > 0) listOf("hrs" to "$hrs") else emptyList()), fields = form.fields.filter { Geo.lock == null || it.name !in setOf("country", "cc") }, submits = listOf(Submit("", "", L("عرض النتائج"), false)))) }; val sh = rememberModalBottomSheetState(true)
+    if (filt && form != null) { val st = remember(form) { FormState(form.copy(hidden = form.hidden + (if (hrs > 0) listOf("hrs" to "$hrs") else emptyList()), fields = form.fields.filter { Geo.pick == null || it.name !in setOf("country", "cc") }, submits = listOf(Submit("", "", L("عرض النتائج"), false)))) }; val sh = rememberModalBottomSheetState(true)
         ModalBottomSheet({ filt = false }, sheetState = sh, containerColor = pal.bg) { Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { T(L("تصفية النتائج"), size = 19, w = FontWeight.ExtraBold, c = pal.accent)
             FormView(st, s.busy) { nav.send(s, st.spec, st.pairs(it)) { scope.launch { sh.hide(); filt = false } } }; Spacer(Modifier.height(24.dp)) } } }
 }
@@ -114,11 +114,11 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
                 colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = pal.card, unfocusedContainerColor = pal.card, focusedBorderColor = pal.accent, unfocusedBorderColor = Color(0xFFDDB866), cursorColor = pal.accent)) }
             if (u != null && (!u.empty || u.q.isNotBlank())) item { Panel(Modifier.fillMaxWidth()) { T(L("فهمت طلبك هكذا"), size = 14, c = pal.muted); Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    u.cat?.let { Pill("📂 " + it.path.takeLast(2).joinToString(if (Lang.tr) " › " else " ‹ ")) }; u.city?.takeIf { o.city == null }?.let { Pill("📍 " + (ix?.labels?.get(it) ?: it)) }; u.country?.takeIf { Geo.lock == null }?.let { Pill("🌍 " + it.second) }; u.min?.takeIf { o.min.isBlank() }?.let { Pill(L("من %,d").format(it)) }; u.max?.takeIf { o.max.isBlank() }?.let { Pill(L("حتى %,d").format(it)) }; u.sort?.takeIf { o.sort.isBlank() }?.let { Pill("↕ " + it.second) }; if (u.q.isNotBlank()) Pill("🔎 " + u.q, pal.gold) } } }
+                    u.cat?.let { Pill("📂 " + it.path.takeLast(2).joinToString(if (Lang.tr) " › " else " ‹ ")) }; u.city?.takeIf { o.city == null }?.let { Pill("📍 " + (ix?.labels?.get(it) ?: it)) }; u.country?.takeIf { Geo.pick == null && o.land == null }?.let { Pill("🌍 " + it.second) }; u.min?.takeIf { o.min.isBlank() }?.let { Pill(L("من %,d").format(it)) }; u.max?.takeIf { o.max.isBlank() }?.let { Pill(L("حتى %,d").format(it)) }; u.sort?.takeIf { o.sort.isBlank() }?.let { Pill("↕ " + it.second) }; if (u.q.isNotBlank()) Pill("🔎 " + u.q, pal.gold) } } }
             item { Panel(Modifier.fillMaxWidth()) { Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Lbl(L("المحافظة")); val sh = RoundedCornerShape(14.dp)
-                Row(Modifier.fillMaxWidth().height(54.dp).clip(sh).border(1.dp, pal.line, sh).clickable { nav.open("app:regions") }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.LocationOn, null, tint = pal.accent); Spacer(Modifier.width(9.dp)); T(city?.let { ix?.labels?.get(it) ?: it } ?: L("كل المحافظات"), Modifier.weight(1f), 16, if (city != null) FontWeight.Bold else FontWeight.Medium, max = 1)
-                    if (o.city != null) IconButton({ o.city = null }) { Icon(Icons.Filled.Close, L("إزالة"), tint = pal.muted) } else Icon(Icons.Filled.KeyboardArrowDown, null, tint = pal.accent) }
+                Row(Modifier.fillMaxWidth().height(54.dp).clip(sh).border(1.dp, pal.line, sh).clickable { nav.open("app:regions") }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.LocationOn, null, tint = pal.accent); Spacer(Modifier.width(9.dp)); T(city?.let { ix?.labels?.get(it) ?: it } ?: o.land?.let { L("كل محافظات %s").format(it.name) } ?: L("كل المحافظات"), Modifier.weight(1f), 16, if (city != null || o.land != null) FontWeight.Bold else FontWeight.Medium, max = 1)
+                    if (o.city != null || o.land != null) IconButton({ o.city = null; o.land = null }) { Icon(Icons.Filled.Close, L("إزالة"), tint = pal.muted) } else Icon(Icons.Filled.KeyboardArrowDown, null, tint = pal.accent) }
                 Spacer(Modifier.height(1.dp)); Lbl(L("السعر"))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Money(o.min, { o.min = it }, L("من"), Modifier.weight(1f)); Money(o.max, { o.max = it }, L("إلى"), Modifier.weight(1f)) }
                 Spacer(Modifier.height(1.dp)); Lbl(L("الترتيب"))
@@ -135,14 +135,27 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
 }
 @Composable private fun Lbl(t: String) = T(t, size = 16, w = FontWeight.Bold)
 @Composable private fun Money(v: String, on: (String) -> Unit, hint: String, m: Modifier) = Field2(v, { x -> on(Smart.norm(x).filter { it in '0'..'9' }.take(12)) }, "", m, hint = hint, type = "number",
-    trailing = if (Store.cur.isBlank()) null else ({ T(Store.cur, Modifier.padding(end = 8.dp).clip(RoundedCornerShape(9.dp)).background(pal.soft).padding(horizontal = 9.dp, vertical = 2.dp), 14, FontWeight.Bold, pal.accent, 1) }))
+    trailing = if (Store.cur.isBlank() || Geo.pick == null) null else ({ T(Store.cur, Modifier.padding(end = 8.dp).clip(RoundedCornerShape(9.dp)).background(pal.soft).padding(horizontal = 9.dp, vertical = 2.dp), 14, FontWeight.Bold, pal.accent, 1) }))
 
 // ======================== المحافظات كصفوف الأقسام ========================
-/** اختيار محافظة لصفحة البحث، من محافظات بلد المستخدم */
-@Composable fun PickRegion(s: Screen, nav: Nav) { val land = Geo.lock ?: Geo.byName(Store.countryName()); var l by remember { mutableStateOf<List<Region>?>(null) }
-    LaunchedEffect(Unit) { l = land?.let { runCatching { val u = "index.php?p=region&c=" + it.iso.lowercase(); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Net.saved(u)?.let { x -> l = Parse.regions(x.first.doc).takeIf { r -> r.isNotEmpty() } }; Parse.regions(Net.get(u).doc) } }.getOrNull() }?.takeIf { it.isNotEmpty() } ?: l?.takeIf { it.isNotEmpty() } ?: Hub.index()?.let { x -> x.cities.map { Region(it, x.labels[it] ?: it, -1) } }.orEmpty() }
-    fun pick(c: String?) { nav.stack.getOrNull(nav.stack.size - 2)?.opt?.city = c; nav.back() }
-    Column { TitleBar(L("المحافظات"), nav); Regions(l, land?.name, { pick(null) }) { pick(it.value) } } }
+/** عدد إعلانات كل دولة كما يكتبه الموقع */
+fun landCounts(d: org.jsoup.nodes.Document): Map<String, Int> = Parse.countries(d).mapNotNull { t -> val n = Regex("(\\d[\\d.,]*)\\s*(?:إعلان|[iİ]lan)").findAll(t.sub).lastOrNull()?.groupValues?.get(1)?.filter { it.isDigit() }?.toIntOrNull(); if (n == null) null else (Geo.ofLink(t.url)?.iso ?: "") to n }.toMap()
+/** الأكثر إعلانات أولاً، ثم بلد المستخدم، ثم الباقي بترتيب الموقع */
+fun landOrder(n: Map<String, Int>, me: Land?): List<Land> = Geo.ALL.sortedWith(compareByDescending<Land> { n[it.iso] ?: 0 }.thenByDescending { it === me })
+@Composable private fun Lands(all: String, now: Land?, mark: Boolean, on: (Land?) -> Unit) { var n by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }; val u = "index.php?p=country"
+    LaunchedEffect(Unit) { Net.saved(u)?.let { n = landCounts(it.first.doc) }; runCatching { landCounts(Net.get(u).doc) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { n = it } }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        item { AllRow("🌍  $all" + if (mark && now == null) "  ✓" else "", (n[""] ?: n.values.sum()).toString()) { on(null) } }
+        items(landOrder(n, Geo.land)) { l -> PlaceRow(Region(l.iso, l.name + if (mark && now === l) "  ✓" else "", n[l.iso] ?: -1), l.flag) { on(l) } } } }
+/** اختيار الدولة: كل الدول أو دولة واحدة */
+@Composable fun LandScreen(nav: Nav) = Column { TitleBar(L("اختر الدولة"), nav); Lands(L("كل الدول"), Geo.pick, true) { nav.land(it) } }
+/** اختيار محافظة لصفحة البحث: الدولة أولاً إن كان التصفح على كل الدول */
+@Composable fun PickRegion(s: Screen, nav: Nav) { val o = nav.stack.getOrNull(nav.stack.size - 2)?.opt; var land by remember { mutableStateOf(Geo.pick) }; val x = land
+    if (x == null) Column { TitleBar(L("اختر الدولة"), nav); Lands(L("كل الدول"), null, false) { if (it == null) { o?.city = null; o?.land = null; nav.back() } else land = it } }
+    else { if (Geo.pick == null) androidx.activity.compose.BackHandler { land = null }; RegionsOf(x, nav) { c -> o?.city = c; o?.land = x.takeIf { c == null && Geo.pick == null }; nav.back() } } }
+@Composable private fun RegionsOf(land: Land, nav: Nav, pick: (String?) -> Unit) { var l by remember { mutableStateOf<List<Region>?>(null) }
+    LaunchedEffect(Unit) { l = land.let { runCatching { val u = "index.php?p=region&c=" + it.iso.lowercase(); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Net.saved(u)?.let { x -> l = Parse.regions(x.first.doc).takeIf { r -> r.isNotEmpty() } }; Parse.regions(Net.get(u).doc) } }.getOrNull() }?.takeIf { it.isNotEmpty() } ?: l?.takeIf { it.isNotEmpty() } ?: Hub.index()?.takeIf { Geo.pick != null }?.let { x -> x.cities.map { Region(it, x.labels[it] ?: it, -1) } }.orEmpty() }
+    Column { TitleBar(L("المحافظات"), nav); Regions(l, land.name, { pick(null) }) { pick(it.value) } } }
 /** صفحة محافظات الدولة عند فتحها من رابط */
 @Composable fun RegionScreen(s: Screen, p: Page, nav: Nav) { val l = remember(p) { Parse.regions(p.doc) }; val iso = Parse.param(p.url, "c").orEmpty(); val land = Geo.ALL.firstOrNull { it.iso.equals(iso, true) }
     Column { TitleBar(L("المحافظات"), nav); Regions(l, land?.name, { nav.open("index.php?p=search&country=$iso") }) { nav.open("index.php?p=search&city=" + Uri.encode(it.value)) } } }
@@ -153,8 +166,8 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
         if (q.isBlank()) item { AllRow(if (land == null) L("كل المحافظات") else L("كل محافظات %s").format(land), l.orEmpty().sumOf { it.n.coerceAtLeast(0) }.toString(), all) }
         items(shown, key = { it.value }) { r -> PlaceRow(r) { on(r) } }
         if (l == null) item { Box(Modifier.fillMaxWidth().padding(30.dp), Alignment.Center) { CircularProgressIndicator(color = pal.accent) } } else if (shown.isEmpty()) item { EmptyBox(L("لا محافظة بهذا الاسم"), Icons.Outlined.SearchOff) } } }
-@Composable private fun PlaceRow(r: Region, onClick: () -> Unit) { val sh = RoundedCornerShape(18.dp); val p = pal
+@Composable private fun PlaceRow(r: Region, flag: String? = null, onClick: () -> Unit) { val sh = RoundedCornerShape(18.dp); val p = pal
     Row(Modifier.graphicsLayer { alpha = if (r.n == 0) .62f else 1f }.fillMaxWidth().shadow(if (r.n == 0) 0.dp else 2.dp, sh).clip(sh).background(p.card).border(1.dp, p.line, sh).clickable(onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(p.soft), Alignment.Center) { Icon(Icons.Filled.LocationOn, null, Modifier.size(22.dp), tint = p.accent) }; Spacer(Modifier.width(12.dp)); T(r.name, Modifier.weight(1f), 16, FontWeight.Bold, max = 1)
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(p.soft), Alignment.Center) { if (flag != null) coil.compose.AsyncImage(Net.abs(flag), null, Modifier.size(30.dp, 20.dp).clip(RoundedCornerShape(4.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) else Icon(Icons.Filled.LocationOn, null, Modifier.size(22.dp), tint = p.accent) }; Spacer(Modifier.width(12.dp)); T(r.name, Modifier.weight(1f), 16, FontWeight.Bold, max = 1)
         if (r.n >= 0) { T("${r.n}", Modifier.clip(CircleShape).background(p.soft).padding(horizontal = 11.dp, vertical = 1.dp), 13, FontWeight.Bold, p.accent, 1); Spacer(Modifier.width(9.dp)) }
         Box(Modifier.size(30.dp).clip(CircleShape).background(p.accent), Alignment.Center) { Icon(Fwd, null, Modifier.size(20.dp), tint = if (p === Gold) Color.Black else Color.White) } } }

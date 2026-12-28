@@ -76,10 +76,14 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
 }
 @Composable fun PickDialog(title: String, options: List<Opt>, selected: String, onClose: () -> Unit, onPick: (Opt) -> Unit) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
     var q by remember { mutableStateOf("") }
-    val l = remember(q, options) { val n = Smart.norm(q); if (n.isBlank()) options else options.filter { Smart.norm(it.label).contains(n) } }
+    // قائمة فيها محافظات أكثر من دولة: نختار الدولة أولاً
+    val lands = remember(options) { options.map { it.group }.filter { it.isNotBlank() && Geo.byName(it) != null }.distinct().takeIf { it.size > 1 }.orEmpty() }
+    var land by remember(options) { mutableStateOf(options.firstOrNull { it.value == selected && it.value.isNotBlank() }?.group?.takeIf { it in lands } ?: lands.firstOrNull { Geo.byName(it) === Geo.land } ?: lands.firstOrNull()) }
+    val l = remember(q, options, land) { val n = Smart.norm(q); if (n.isNotBlank()) options.filter { Smart.norm(it.label).contains(n) } else if (land != null) options.filter { it.group == land || it.value.isBlank() } else options }
     Column(Modifier.fillMaxWidth(.92f).fillMaxHeight(if (options.size > 8) .85f else .6f).clip(RoundedCornerShape(22.dp)).background(pal.bg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { T(title.ifBlank { L("اختر") }, Modifier.weight(1f), 18, FontWeight.ExtraBold, pal.accent); IconButton(onClose) { Icon(Icons.Filled.Close, L("إغلاق"), tint = pal.muted) } }
         if (options.size > 8) Field2(q, { q = it }, "", hint = L("ابحث في القائمة…"), trailing = { Icon(Icons.Filled.Search, null, tint = pal.muted) })
+        if (lands.isNotEmpty() && q.isBlank()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { lands.sortedByDescending { it == land }.forEach { g -> Chip(g, g == land) { land = g } } }
         LazyColumn(Modifier.weight(1f)) {
             items(l) { o -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (o.value == selected) pal.soft else Color.Transparent).clickable { onPick(o) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 T(o.label.ifBlank { "—" }, Modifier.weight(1f), 16, if (o.value == selected) FontWeight.Bold else FontWeight.Normal); if (o.group.isNotBlank()) T(o.group, size = 12, c = pal.muted); if (o.value == selected) Icon(Icons.Filled.Check, null, tint = pal.accent) } }
@@ -111,7 +115,12 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
 
 /** عنوان الحقل فوقه كما في الموقع */
 @Composable private fun Labeled(lb: String, hint: String = "", content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { if (lb.isNotBlank()) T(lb, size = 15, w = FontWeight.Bold); if (hint.isNotBlank()) T(hint, size = 13, c = pal.muted); content() }
-@Composable private fun FormField(f: Field, st: FormState, busy: Boolean, onReload: ((String) -> Unit)?) {
+/** العملة ورمز الهاتف يتبعان بلد المحافظة المختارة كما يفعل الموقع عند الحفظ */
+fun byCity(f: Field, fields: List<Field>, city: String?): Field { val o = fields.firstOrNull { it.name == "city" }?.options.orEmpty(); val c = o.firstOrNull { it.value == city && it.value.isNotBlank() }; val dial = Regex("\\+\\d{1,4}")
+    return when { f.unit.isNotBlank() && o.map { it.cur }.filter { it.isNotBlank() }.distinct().size > 1 -> f.copy(unit = c?.cur.orEmpty())
+        f.name == "phone" && o.map { it.dial }.filter { it.isNotBlank() }.distinct().size > 1 -> f.copy(hint = dial.replace(f.hint) { c?.dial?.takeIf { d -> d.isNotBlank() }?.let { d -> "+" + d.trimStart('+') } ?: "" }.replace(Regex("\\s{2,}"), " ").trim())
+        else -> f } }
+@Composable private fun FormField(f0: Field, st: FormState, busy: Boolean, onReload: ((String) -> Unit)?) { val f = byCity(f0, st.spec.fields, st.text["city"])
     val lb = f.label.trimEnd('*', ' ') + if (f.required || f.label.trimEnd().endsWith("*")) " *" else ""
     when (f.type) {
         "select" -> {

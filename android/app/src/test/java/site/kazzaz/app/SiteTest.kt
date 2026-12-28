@@ -26,6 +26,14 @@ class SiteTest {
         assertEquals(-1, Smart.priceHint(a.price, a.similar.map { it.price })!!.second) }
     @Test fun geo() { assertEquals("SY", Geo.parse(Jsoup.connect("http://127.0.0.1:8080/cdn-cgi/trace").ignoreContentType(true).execute().body())); assertNull(Geo.parse("loc=XX")); assertNull(Geo.parse("<html>404"))
         assertEquals("syria", Geo.byName("سوريا")!!.slug); assertEquals("turkey", Geo.byName("Türkiye")!!.slug); assertNull(Geo.byName("كل الدول")); assertEquals(Parse.COUNTRY, Geo.ALL.map { it.slug }.toSet()) }
+    @Test fun openToAll() { val n = landCounts(get("?p=country")); assertEquals(mapOf("TR" to 3, "SY" to 4, "DE" to 0, "AE" to 1, "" to 8), n)
+        val tr = Geo.byName("تركيا"); assertEquals(listOf("SY", "TR", "AE"), landOrder(n, tr).take(3).map { it.iso }); assertEquals("TR", landOrder(emptyMap(), tr)[0].iso); assertEquals("KW", landOrder(n, Geo.byName("الكويت"))[3].iso)
+        assertEquals("index.php?site=all", Geo.link(null)); assertEquals("index.php?p=syria", Geo.link(Geo.byName("سوريا"))); assertEquals("SY", Geo.ofLink("https://kazzaz.site/index.php?p=syria")!!.iso); assertNull(Geo.ofLink("index.php?site=all"))
+        val o = SearchOpt(); o.land = Geo.byName("سوريا"); assertTrue(o.any); assertEquals("sy", o.over(null).country!!.first); o.city = "حلب"; assertNull(o.over(null).country) }
+    @Test fun cityMoney() { val o = listOf(Opt("", "—"), Opt("بورصة", "بورصة", group = "تركيا", cur = "₺", dial = "90"), Opt("حلب", "حلب", group = "سوريا", cur = "$", dial = "963")); val c = Field("city", "city", "select", "", "", "", o)
+        val p = Field("price", "price", "number", "السعر", "", "", unit = "₺"); val h = Field("phone", "phone", "text", "الهاتف", "الرمز +90 — اختياري", "")
+        assertEquals("$", byCity(p, listOf(c, p), "حلب").unit); assertEquals("₺", byCity(p, listOf(c, p), "بورصة").unit); assertEquals("", byCity(p, listOf(c, p), "").unit); assertEquals("الرمز +963 — اختياري", byCity(h, listOf(c, h), "حلب").hint); assertEquals("الرمز — اختياري", byCity(h, listOf(c, h), null).hint)
+        val one = c.copy(options = o.take(2)); assertEquals("₺", byCity(p, listOf(one, p), "").unit) }
     @Test fun gluedText() { assertEquals("Android · Chrome 2026-12-27 09:30 · 1.1.1.1", Parse.lines(Jsoup.parse("<div>Android · Chrome<small>2026-12-27 09:30 · 1.1.1.1</small></div>").selectFirst("div")!!)) }
     @Test fun deadAd() { val r = Jsoup.connect("http://127.0.0.1:8080/index.php?p=ad&id=999").ignoreHttpErrors(true).execute(); assertEquals(404, r.statusCode()); assertTrue(Parse.dead(r.parse())); assertFalse(Parse.dead(get("?p=ad&id=3"))) }
     @Test fun privacyAndPlace() { fun t(h: String) = Parse.noIp(Jsoup.parse(h)).body().text().trim()

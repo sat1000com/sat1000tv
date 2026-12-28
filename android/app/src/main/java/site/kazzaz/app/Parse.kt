@@ -13,7 +13,7 @@ data class AdCard(val id: Int, val title: String, val price: String, val spec: S
                   val img: String?, val badge: String = "", val url: String = "index.php?p=ad&id=$id", val nego: Boolean = false)
 data class Tile(val name: String, val sub: String, val img: String?, val emoji: String, val url: String)
 data class Section(val title: String, val cards: List<AdCard>)
-data class Opt(val value: String, val label: String, val selected: Boolean = false, val img: String? = null, val group: String = "")
+data class Opt(val value: String, val label: String, val selected: Boolean = false, val img: String? = null, val group: String = "", val cur: String = "", val dial: String = "")
 data class Field(val key: String, val name: String, val type: String, val label: String, val hint: String, val value: String,
                  val options: List<Opt> = emptyList(), val required: Boolean = false, val multiple: Boolean = false,
                  val max: Int = 0, val reload: String? = null, val ph: String = "", val unit: String = "", val gps: Boolean = false)
@@ -200,7 +200,7 @@ object Parse {
                         "", opts, i.hasAttr("required"))
                 }
                 "select" -> {
-                    val opts = i.select("option").map { Opt(if (it.hasAttr("value")) it.attr("value") else it.text(), strip(it.text()), it.hasAttr("selected"), group = it.closest("optgroup")?.attr("label").orEmpty()) }
+                    val opts = i.select("option").map { Opt(if (it.hasAttr("value")) it.attr("value") else it.text(), strip(it.text()), it.hasAttr("selected"), group = it.closest("optgroup")?.attr("label").orEmpty(), cur = it.closest("optgroup")?.attr("data-cur").orEmpty(), dial = it.closest("optgroup")?.attr("data-dial").orEmpty()) }
                     val key = name.ifEmpty { "@${n++}" }
                     fields += Field(key, name, "select", label, hint, (opts.firstOrNull { it.selected } ?: opts.firstOrNull())?.value.orEmpty(), opts, i.hasAttr("required"), reload = reload)
                 }

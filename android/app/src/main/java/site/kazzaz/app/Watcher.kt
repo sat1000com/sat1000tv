@@ -28,8 +28,8 @@ class Watcher(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
                 if (sp.getString(key, "") != sig) { sp.edit().putString(key, sig).apply(); notify(c, m.url.hashCode(), "💬 " + m.name, m.last.ifBlank { m.ad }, Net.abs(m.url)) }
             }
         }
-        for (a in Store.alarms.filter { it.country.isBlank() || it.country == Store.countryName() }) runCatching {
-            val l = Store.here(Parse.cards(Parse.main(Net.get(a.url, false).doc))); val fresh = l.filter { it.id > a.seen }
+        for (a in Store.alarms.filter { val x = Geo.byName(it.country); Geo.pick == null || x == null || x === Geo.pick }) runCatching {
+            val own = Geo.byName(a.country); val l = Store.here(Parse.cards(Parse.main(Net.get(a.url, false).doc))).filter { c -> own == null || Geo.startOf(c.city).let { it == null || it === own } }; val fresh = l.filter { it.id > a.seen }
             if (fresh.isNotEmpty()) {
                 Store.setAlarm(a.copy(seen = fresh.maxOf { it.id }))
                 notify(c, a.url.hashCode(), L("🔔 إعلان جديد: ") + a.name, fresh.joinToString("\n") { it.title + " — " + it.price }, Net.abs(if (fresh.size == 1) fresh[0].url else a.url))

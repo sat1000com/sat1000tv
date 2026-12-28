@@ -78,8 +78,8 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
         when {
             p == "google" -> google()
             p == "logout" -> say(L("استخدم زر تسجيل الخروج من حسابي"), true)
-            Geo.lock != null && (p == "country" || Parse.param(u, "site") != null || p in Parse.COUNTRY) -> say(L("تصفح إعلانات بلدك: ") + Geo.lock!!.name + " 📍")
-            p in Parse.COUNTRY || Parse.param(u, "site") != null -> go(u, L("تم تغيير الدولة"))
+            p == "country" -> stack += new("app:land")
+            p in Parse.COUNTRY || Parse.param(u, "site") != null -> land(Geo.ofLink(u))
             p == "lang" -> Lang.choose(if (Parse.param(u, "to") == "tr") "tr" else "ar")
             p == "theme" -> Store.setTheme2(Parse.param(u, "to") ?: "crimson")
             p == "" && Parse.param(u, "q") == null -> tab(HOME)
@@ -87,7 +87,9 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
             else -> stack += new(u)
         }
     }
-    private fun go(u: String, msg: String?) { scope.launch { try { Store.session(Net.get(u, false)); Net.clearPages(); Hub.reset(); fresh(); msg?.let { say(it) } } catch (e: HostCheck) { ask(u) { go(u, msg) } } catch (e: IOException) { say(L("لا يوجد اتصال بالإنترنت"), true) } } }
+    /** يفتح إعلانات دولة واحدة، أو كل الدول */
+    fun land(l: Land?) { go(Geo.link(l), if (l == null) L("تشاهد الآن إعلانات كل الدول 🌍") else L("تشاهد الآن إعلانات %s").format(l.name)) { Geo.choose(l) } }
+    private fun go(u: String, msg: String?, ok: () -> Unit = {}) { scope.launch { try { Net.get(u, false).let { ok(); Store.session(it) }; Net.clearPages(); Hub.reset(); fresh(); msg?.let { say(it) } } catch (e: HostCheck) { ask(u) { go(u, msg, ok) } } catch (e: IOException) { say(L("لا يوجد اتصال بالإنترنت"), true) } } }
     fun tab(u: String) { val cur = stack.firstOrNull { it.url == u }; val h = home ?: new(HOME).also { home = it }; stack.clear(); stack += h; if (u != HOME) stack += cur ?: new(u) }
     fun back(): Boolean { if (stack.size < 2) return false; stack.removeAt(stack.size - 1); return true }
     /** القسم المفتوح الآن، ليبدأ الإعلان الجديد فيه مباشرة */
@@ -198,14 +200,13 @@ class MainActivity : ComponentActivity() {
 @Composable fun Root(link: String?, used: () -> Unit) {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val nav = remember { Nav(ctx, scope) }; val holder = rememberSaveableStateHolder()
     var cfg by remember { mutableStateOf<JSONObject?>(null) }
-    var ready by remember { mutableStateOf(Geo.land != null) }
-    LaunchedEffect(Unit) { val was = Geo.land; Geo.detect(ctx); val first = !ready; ready = true; if (!first && was !== Geo.land && nav.stack.size == 1) nav.load(nav.top) }
+    LaunchedEffect(Unit) { delay(1500); Geo.detect(ctx) }
     LaunchedEffect(Unit) { runCatching { cfg = JSONObject(Net.raw("tatbiq/config.json")) } }
     LaunchedEffect(link) { if (link != null) { nav.open(link); used() } }
     LaunchedEffect(nav.toast) { if (nav.toast != null) { delay(3200); nav.toast = null } }
     BackHandler(nav.canBack) { nav.back() }
     val s = nav.top
-    LaunchedEffect(s.id, ready) { if (ready && s.page == null && !s.url.startsWith("app:")) nav.load(s) }
+    LaunchedEffect(s.id) { if (s.page == null && !s.url.startsWith("app:")) nav.load(s) }
     val barDark = pal.brandDark; val bg = pal.bg; val light = pal !== Gold; val act = ctx as? ComponentActivity
     SideEffect { act?.window?.let { w -> WindowCompat.getInsetsController(w, w.decorView).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = light && Parse.page(s.url) == "chat" }; w.navigationBarColor = if (Build.VERSION.SDK_INT >= 26) (if (Parse.page(s.url) == "chat") bg else barDark).toArgb() else 0xFF000000.toInt() } }
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0; val chat = Parse.page(s.url) == "chat"

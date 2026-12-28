@@ -11,12 +11,12 @@ data class Understood(val q: String, val cat: CatNode?, val city: String?, val c
     val empty get() = cat == null && city == null && country == null && min == null && max == null && sort == null
 }
 /** خيارات صفحة البحث */
-class SearchOpt { var city by mutableStateOf<String?>(null); var min by mutableStateOf(""); var max by mutableStateOf(""); var sort by mutableStateOf(""); var hrs by mutableStateOf(0)
-    val any get() = city != null || min.isNotBlank() || max.isNotBlank() || sort.isNotBlank() || hrs > 0
-    fun clear() { city = null; min = ""; max = ""; sort = ""; hrs = 0 }
+class SearchOpt { var land by mutableStateOf<Land?>(null); var city by mutableStateOf<String?>(null); var min by mutableStateOf(""); var max by mutableStateOf(""); var sort by mutableStateOf(""); var hrs by mutableStateOf(0)
+    val any get() = city != null || land != null || min.isNotBlank() || max.isNotBlank() || sort.isNotBlank() || hrs > 0
+    fun clear() { city = null; land = null; min = ""; max = ""; sort = ""; hrs = 0 }
     /** ما اختاره المستخدم بيده يتقدّم على ما فُهم من كلامه */
     fun over(u: Understood?): Understood { var a = min.toLongOrNull() ?: u?.min; var b = max.toLongOrNull() ?: u?.max; if (a != null && b != null && a > b) { val x = a; a = b; b = x }
-        return Understood(u?.q.orEmpty(), u?.cat, city ?: u?.city, u?.country.takeIf { city == null }, a, b, if (sort.isNotBlank()) sort to "" else u?.sort) } }
+        return Understood(u?.q.orEmpty(), u?.cat, city ?: u?.city, if (city != null) null else land?.let { it.iso.lowercase() to it.name } ?: u?.country, a, b, if (sort.isNotBlank()) sort to "" else u?.sort) } }
 data class AdDraft(val title: String, val price: String, val phone: String, val city: String?, val cat: CatNode?, val desc: String)
 
 object Smart {
