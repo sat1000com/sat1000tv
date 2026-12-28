@@ -55,6 +55,8 @@ class Screen(url0: String, val id: Long) {
     var url by mutableStateOf(url0); var page by mutableStateOf<Page?>(null, neverEqualPolicy()); var loading by mutableStateOf(false); var error by mutableStateOf<String?>(null); var busy by mutableStateOf(false)
     val more = mutableStateListOf<AdCard>(); var next by mutableStateOf<String?>(null); var keep: Map<String, String> = emptyMap(); var photos: List<Uri> = emptyList()
     val opt = SearchOpt()
+    /** خطوة إضافة الإعلان، والعنوان الذي كتبه التطبيق، والسنة التي ذكرها المستخدم مع الموديل */
+    var step by mutableStateOf(0); var auto = ""; var year = ""
 }
 
 class Nav(val ctx: Context, val scope: CoroutineScope) {

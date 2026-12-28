@@ -47,7 +47,7 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
         }
         listOf("lat", "lng").forEach { k -> keep[k]?.let { over[k] = it } }; place = keep["📍"].orEmpty()
     }
-    fun missing(): Field? = spec.fields.firstOrNull { f -> f.required && when (f.type) { "check", "checks" -> sets[f.key].isNullOrEmpty(); "file" -> files[f.key].isNullOrEmpty(); else -> text[f.key].isNullOrBlank() } }
+    fun missing(l: List<Field> = spec.fields): Field? = l.firstOrNull { f -> f.required && when (f.type) { "check", "checks" -> sets[f.key].isNullOrEmpty(); "file" -> files[f.key].isNullOrEmpty(); else -> text[f.key].isNullOrBlank() } }
     fun pairs(s: Submit?): List<Pair<String, String>> {
         val o = ArrayList(spec.hidden.map { (k, v) -> k to (over[k] ?: v) })
         for (f in spec.fields) { if (f.name.isEmpty()) continue; when (f.type) { "check", "checks" -> sets[f.key]?.forEach { o += f.name to it }; "file" -> {}; "radio" -> text[f.key]?.takeIf { it.isNotEmpty() }?.let { o += f.name to it }; else -> o += f.name to text[f.key].orEmpty() } }
@@ -120,7 +120,7 @@ fun byCity(f: Field, fields: List<Field>, city: String?): Field { val o = fields
     return when { f.unit.isNotBlank() && o.map { it.cur }.filter { it.isNotBlank() }.distinct().size > 1 -> f.copy(unit = c?.cur.orEmpty())
         f.name == "phone" && o.map { it.dial }.filter { it.isNotBlank() }.distinct().size > 1 -> f.copy(hint = dial.replace(f.hint) { c?.dial?.takeIf { d -> d.isNotBlank() }?.let { d -> "+" + d.trimStart('+') } ?: "" }.replace(Regex("\\s{2,}"), " ").trim())
         else -> f } }
-@Composable private fun FormField(f0: Field, st: FormState, busy: Boolean, onReload: ((String) -> Unit)?) { val f = byCity(f0, st.spec.fields, st.text["city"])
+@Composable fun FormField(f0: Field, st: FormState, busy: Boolean, onReload: ((String) -> Unit)?) { val f = byCity(f0, st.spec.fields, st.text["city"])
     val lb = f.label.trimEnd('*', ' ') + if (f.required || f.label.trimEnd().endsWith("*")) " *" else ""
     when (f.type) {
         "select" -> {
@@ -158,6 +158,10 @@ fun byCity(f: Field, fields: List<Field>, city: String?): Field { val o = fields
         }
     }
 }
+@Composable fun StampSwitch() = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.soft).border(1.5.dp, Color(0xFFDDB866), RoundedCornerShape(16.dp)).clickable { Store.setStamp2(!Store.stamp) }.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.VerifiedUser, null, Modifier.size(28.dp), tint = pal.accent); Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) { T(L("ختم الصور بشعار بلدنا"), size = 16, w = FontWeight.Bold); T(L("ختم صغير شفاف في الزاوية يحمي صورك"), size = 13, c = pal.muted) }
+            Switch(Store.stamp, { Store.setStamp2(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF1E9E4F), checkedThumbColor = Color.White)) }
 @Composable private fun Photos(f: Field, st: FormState) {
     val cur = st.files[f.key].orEmpty(); val max = f.max.coerceAtLeast(1)
     val many = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(max.coerceAtLeast(2))) { l -> if (l.isNotEmpty()) st.files[f.key] = (st.files[f.key].orEmpty() + l).distinct().take(max) }
@@ -171,9 +175,6 @@ fun byCity(f: Field, fields: List<Field>, city: String?): Field { val o = fields
                 if (max > 1 && Store.stamp) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.st_logo), null, Modifier.align(androidx.compose.ui.AbsoluteAlignment.BottomLeft).padding(5.dp).width(34.dp), alpha = .75f)
                 Icon(Icons.Filled.Close, L("إزالة"), Modifier.padding(4.dp).size(26.dp).clip(CircleShape).background(Color(0xAA000000)).clickable { st.files[f.key] = cur - u }.padding(4.dp), tint = Color.White) } }
         }
-        if (max > 1) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.soft).border(1.5.dp, Color(0xFFDDB866), RoundedCornerShape(16.dp)).clickable { Store.setStamp2(!Store.stamp) }.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.VerifiedUser, null, Modifier.size(28.dp), tint = pal.accent); Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f)) { T(L("ختم الصور بشعار بلدنا"), size = 16, w = FontWeight.Bold); T(L("ختم صغير شفاف في الزاوية يحمي صورك"), size = 13, c = pal.muted) }
-            Switch(Store.stamp, { Store.setStamp2(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF1E9E4F), checkedThumbColor = Color.White)) }
+        if (max > 1) StampSwitch()
     }
 }

@@ -104,4 +104,16 @@ class SiteTest {
     }
     @Test fun draft() { val d = Smart.draft("هيونداي توسان 2019 فل كامل 🔥\nالسعر 920.000 ليرة\nالمكان بورصة\nللتواصل 0555 111 22 33", ix)
         assertEquals("920000", d.price); assertEquals("0555 111 22 33", d.phone); assertEquals("بورصة", d.city); assertEquals("3", d.cat?.id); assertTrue(d.title.startsWith("هيونداي توسان 2019")) }
+
+    @Test fun postWizard() {
+        fun sel(n: String, l: String, v: String, o: List<Opt>, r: String? = null) = Field(n, n, "select", l, "", v, o, reload = r)
+        val city = sel("city", "المحافظة", "", listOf(Opt("", "— اختر —"), Opt("حلب", "حلب", group = "سوريا", cur = "$"), Opt("بورصة", "بورصة", group = "تركيا", cur = "₺")))
+        val f = FormSpec("x", true, emptyList(), listOf(sel("c1", "القسم", "1", listOf(Opt("", "— اختر —"), Opt("1", "مركبات")), "u"), sel("c2", "ف", "2", listOf(Opt("1", "— اختر —"), Opt("2", "سيارات كورية")), "u"), sel("c3", "ف", "3", listOf(Opt("2", "—"), Opt("3", "هيونداي")), "u"), sel("c4", "ف", "5", listOf(Opt("3", "—"), Opt("5", "توسان")), "u"),
+            Field("title", "title", "text", "عنوان الإعلان", "", "", required = true), Field("price", "price", "number", "السعر", "", "", unit = "₺"), city, Field("y", "attr[year]", "number", "سنة الصنع", "", ""), Field("k", "attr[km]", "number", "المسافة المقطوعة (كم)", "", ""), Field("description", "description", "textarea", "الوصف", "", "", required = true), Field("images[]", "images[]", "file", "الصور", "", "", max = 8)), emptyList(), null)
+        assertEquals(f, Wizard.form(listOf(Block.Box(listOf(Block.Form(f)))))); assertEquals(4, Wizard.of(f, 1).size); assertEquals(listOf("city"), Wizard.of(f, 3).map { it.name }); assertEquals(listOf("images[]"), Wizard.of(f, 0).map { it.name })
+        val st = FormState(f); assertEquals("هيونداي توسان", Wizard.title(st)); st.text["y"] = "2019"; st.text["k"] = "95000"; assertEquals("هيونداي توسان 2019", Wizard.title(st)); assertEquals(listOf("2019", "95,000 كم"), Wizard.specs(st))
+        assertEquals("title", st.missing(Wizard.of(f, 2))?.name); st.text["price"] = Wizard.digits("٤٥,٠٠٠"); st.text["city"] = "حلب"; assertEquals("45,000 $", Wizard.money(st))
+        val ix = SmartIndex(listOf(CatNode("1", "مركبات", 0, listOf("مركبات")), CatNode("3", "هيونداي", 2, listOf("مركبات", "سيارات كورية", "هيونداي")), CatNode("5", "توسان", 3, listOf("مركبات", "سيارات كورية", "هيونداي", "توسان")), CatNode("7", "سنتافي", 3, listOf("مركبات", "سيارات كورية", "هيونداي", "سنتافي")), CatNode("8", "iPhone 15 Pro Max", 3, listOf("موبايلات", "آيفون", "iPhone 15 Pro Max")), CatNode("9", "iPhone 15", 3, listOf("موبايلات", "آيفون", "iPhone 15"))), emptyList(), emptyList(), emptyMap(), emptyList())
+        assertEquals(listOf("5"), Smart.find("توسان 2019", ix).map { it.id }); assertEquals("7", Smart.find("هيونداي سنتافيه", ix).first().id); assertEquals("9", Smart.find("iphone 15", ix).first().id); assertTrue(Smart.find("طائرة", ix).isEmpty()); assertTrue(Smart.find("2019", ix).isEmpty())
+    }
 }

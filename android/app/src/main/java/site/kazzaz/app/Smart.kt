@@ -88,6 +88,14 @@ object Smart {
 
     fun city(t: String, ix: SmartIndex): String? = ix.cities.filter { hasWord(t, norm(it)) || hasWord(t, bare(it)) || ix.labels[it]?.let { l -> hasWord(t, norm(l)) } == true || (it == "إسطنبول" && (hasWord(t, "اسطنبول") || hasWord(t, "استنبول") || hasWord(t, "istanbul"))) }.maxByOrNull { it.length }
 
+    /** يجد القسم من اسم الموديل وحده: «توسان» تكفي للوصول إلى مركبات ‹ كورية ‹ هيونداي ‹ توسان */
+    fun find(q: String, ix: SmartIndex): List<CatNode> { val w = norm(q).split(' ').filter { it.length > 1 && !it.matches(YEAR) }; if (w.isEmpty()) return emptyList()
+        fun same(a: String, b: String) = a == b || a.length >= 3 && b.startsWith(a) || b.length >= 4 && a.startsWith(b) && a.length - b.length <= 2
+        val alt = w.map { x -> listOf(x) + (SYN + SYN_TR).filter { (k, _) -> k == x }.map { norm(it.second) } }
+        return ix.cats.mapNotNull { c -> val own = norm(c.name).split(' ', '/').filter { it.isNotBlank() }; val all = c.path.flatMap { norm(it).split(' ', '/') }.filter { it.isNotBlank() }; var s = 0
+            for (l in alt) { val me = l.any { x -> own.any { same(x, it) } || norm(c.name) == x }; if (!me && l.none { x -> all.any { same(x, it) } || c.path.any { norm(it) == x } }) return@mapNotNull null; if (me) s += if (l.any { it in own }) 3 else 2 }
+            if (s == 0) null else c to s * 10 - own.size }.sortedByDescending { it.second }.map { it.first }.distinctBy { it.id }.take(6) }
+    val YEAR = Regex("(19[5-9]\\d|20[0-4]\\d)")
     fun category(t: String, ix: SmartIndex): Pair<CatNode, List<String>>? {
         val words = t.split(' ').filter { it.isNotBlank() }
         val rent = words.any { it.contains("ايجار") || it.contains("اجار") || it == "kiralik" }; val sell = words.any { it.contains("للبيع") || it == "satilik" }

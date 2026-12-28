@@ -226,7 +226,7 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
 
 /** ترتيب لوحة الأقسام: الأكثر إعلانات كبيراً، ثم الباقي بترتيبه المعتاد */
 fun mosaic(l: List<Tile>): List<Tile> { val o = l.sortedBy { art(it.name).rank }; val h = o.maxByOrNull { adCount(it.sub) } ?: return o; return listOf(h) + (o - h) }
-@Composable private fun CatPic(c: Tile, m: Modifier) { val a = art(c.name); if (a.pic != null) Image(painterResource(a.pic), null, m, contentScale = ContentScale.Fit) else if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, m, contentScale = ContentScale.Fit) else Box(m, Alignment.Center) { if (c.emoji.isNotBlank()) T(c.emoji, size = 34) else Icon(a.icon, null, Modifier.size(42.dp), tint = Color(0xFFC79A3C)) } }
+@Composable fun CatPic(c: Tile, m: Modifier) { val a = art(c.name); if (a.pic != null) Image(painterResource(a.pic), null, m, contentScale = ContentScale.Fit) else if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, m, contentScale = ContentScale.Fit) else Box(m, Alignment.Center) { if (c.emoji.isNotBlank()) T(c.emoji, size = 34) else Icon(a.icon, null, Modifier.size(42.dp), tint = Color(0xFFC79A3C)) } }
 private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFFCF8EE)))
 @Composable private fun MTile(c: Tile, m: Modifier, size: Int, nav: Nav) { val sh = RoundedCornerShape(20.dp); val n = adCount(c.sub)
     Box(m.shadow(3.dp, sh).clip(sh).background(Paper).border(1.dp, Color.White, sh).clickable { nav.open(c.url) }) {
@@ -324,6 +324,7 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
 
 // ======================== كل الصفحات الأخرى بعناصر أصلية ========================
 @Composable fun PageScreen(s: Screen, p: Page, kind: String, nav: Nav) {
+    if (kind == "post") { val bl = remember(p) { Parse.flat(Parse.blocks(Parse.main(p.doc))) }; remember(p) { Wizard.form(bl) }?.let { f -> return PostScreen(s, p, f, bl.filter { !(it is Block.Form && it.form === f) }, Parse.main(p.doc).selectFirst("h1")?.text()?.trim()?.ifBlank { null } ?: L("أضف إعلان"), nav) } }
     val raw = remember(p, Store.admin) { Parse.blocks(Parse.main(if (!Store.admin && kind in setOf("profile", "account", "security", "sessions")) Parse.noIp(p.doc) else p.doc)) }; val h1 = remember(p) { Parse.main(p.doc).selectFirst("h1")?.text()?.trim() }
     val title = mapOf("login" to L("تسجيل الدخول"), "register" to L("حساب جديد"), "account" to L("حسابي"))[kind] ?: h1 ?: p.doc.title().substringBefore("—").trim()
     fun List<Block>.clean(): List<Block> = filter { !(it is Block.Head && it.text == (h1 ?: title)) }.map { if (it is Block.Box) Block.Box(it.blocks.clean()) else it }
@@ -402,18 +403,22 @@ object Draft {
         return t + "\n\n" + rows.joinToString("\n") + (if (city.isNotBlank()) "\n\n📍 $city" else "") + L("\n\nللاستفسار تواصل معي بالاتصال أو برسالة داخل التطبيق.")
     }
 }
-@Composable private fun SmartFill(s: Screen, nav: Nav) {
+@Composable fun SmartFill(s: Screen, nav: Nav) {
     var open by remember { mutableStateOf(false) }; var t by remember { mutableStateOf("") }; val scope = rememberCoroutineScope()
-    Panel(Modifier.fillMaxWidth(), { open = true }) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.AutoAwesome, null, tint = pal.gold); Spacer(Modifier.width(10.dp)); Column { T(L("تعبئة ذكية"), size = 17, w = FontWeight.ExtraBold); T(L("الصق نص إعلانك من واتساب أو فيسبوك، وسنملأ الحقول"), size = 13, c = pal.muted) } } }
+    val speak = rememberVoice(nav) { t = if (t.isBlank()) it else "$t $it"; open = true }; val sh = RoundedCornerShape(20.dp)
+    Row(Modifier.fillMaxWidth().clip(sh).background(pal.card).border(2.dp, GoldLine, sh).clickable { open = true }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(pal.brand), Alignment.Center) { Icon(Icons.Filled.AutoAwesome, null, tint = Color(0xFFF6DC93)) }; Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f)) { T(L("تعبئة ذكية"), size = 17, w = FontWeight.ExtraBold); T(L("تكلّم أو الصق نص إعلانك، ونملأ الحقول عنك"), size = 13, c = pal.muted) }
+        Box(Modifier.size(44.dp).clip(CircleShape).background(pal.soft).border(1.5.dp, Color(0xFFD9B25C), CircleShape).clickable { speak() }, Alignment.Center) { Icon(Icons.Outlined.Mic, L("تحدث"), tint = pal.accent) } }
     if (open) Dialog({ open = false }) { Column(Modifier.clip(RoundedCornerShape(22.dp)).background(pal.bg).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { T(L("الصق نص الإعلان"), size = 18, w = FontWeight.ExtraBold); Field2(t, { t = it }, "", hint = L("هيونداي توسان 2019، السعر 920 ألف ليرة، بورصة، 05xx…"), lines = 7)
         MainBtn(L("املأ الحقول"), Modifier.fillMaxWidth(), Icons.Filled.AutoAwesome) { scope.launch { val ix = Hub.index(); if (ix == null || t.length < 10) { nav.say(L("الصق نص الإعلان وتأكد من الاتصال"), true); return@launch }
             val d = Smart.draft(t, ix); open = false; val vals = mapOf("title" to d.title, "price" to d.price, "phone" to d.phone, "city" to d.city.orEmpty(), "description" to d.desc).filterValues { it.isNotBlank() }
-            val f = Draft.form; val x = nav.new(Net.abs((if (Parse.param(s.url, "id") != null) Nav.POST + "&id=" + Parse.param(s.url, "id") else Nav.POST) + ((d.cat?.id?.toString() ?: Parse.param(s.page?.url ?: s.url, "cat"))?.let { "&cat=" + it } ?: ""))); x.keep = vals; x.photos = f?.files?.values?.flatten().orEmpty(); nav.stack[nav.stack.size - 1] = x
+            val f = Draft.form; val x = nav.new(Net.abs((if (Parse.param(s.url, "id") != null) Nav.POST + "&id=" + Parse.param(s.url, "id") else Nav.POST) + ((d.cat?.id?.toString() ?: Parse.param(s.page?.url ?: s.url, "cat"))?.let { "&cat=" + it } ?: ""))); x.keep = vals; x.photos = f?.files?.values?.flatten().orEmpty(); x.step = if (d.cat == null) 1 else 2; nav.stack[nav.stack.size - 1] = x
             nav.say(L("ملأنا ما وجدناه، راجعه قبل النشر") + (d.cat?.let { " · " + it.name } ?: "")) } } } }
 }
 /** يملأ المحافظة والعنوان من موقع الهاتف، بعد إذن المستخدم فقط */
 @SuppressLint("MissingPermission")
-@Composable private fun rememberGps(st: FormState, nav: Nav): () -> Unit {
+@Composable fun rememberGps(st: FormState, nav: Nav): () -> Unit {
     val c = LocalContext.current; val sc = rememberCoroutineScope()
     fun fill(l: android.location.Location) { sc.launch {
         val la = "%.5f".format(java.util.Locale.US, l.latitude); val lo = "%.5f".format(java.util.Locale.US, l.longitude)
