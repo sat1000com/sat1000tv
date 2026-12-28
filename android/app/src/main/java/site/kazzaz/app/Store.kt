@@ -29,12 +29,15 @@ object Store {
     var unread by mutableStateOf(0)
     var country by mutableStateOf("")
     var csrf = ""
+    /** ختم صور الإعلانات بشعار بلدنا */
+    var stamp by mutableStateOf(true); private set
+    fun setStamp2(on: Boolean) { stamp = on; sp.edit().putBoolean("stamp", on).apply() }
     var admin by mutableStateOf(false); private set
 
     fun init(c: Context) {
         if (::sp.isInitialized) return
         sp = c.getSharedPreferences("app", 0); if (!sp.contains("home31")) sp.edit().putString("theme", "crimson").putBoolean("home31", true).apply(); theme = sp.getString("theme", "crimson")!!; logged = sp.getBoolean("logged", false)
-        country = sp.getString("country", "")!!; admin = sp.getBoolean("admin", false); cur = sp.getString("cur", "")!!; Geo.restore(); Lang.init()
+        country = sp.getString("country", "")!!; admin = sp.getBoolean("admin", false); cur = sp.getString("cur", "")!!; stamp = sp.getBoolean("stamp", true); Geo.restore(); Lang.init()
         arr("recent").forEach { recent += AdCard(it.getInt("id"), it.optString("t"), it.optString("p"), it.optString("s"), it.optString("c"), it.optString("d"), it.optString("i").ifEmpty { null }) }
         arr("alarms").forEach { alarms += Alarm(it.optString("n"), it.optString("u"), it.optInt("s"), it.optString("c")) }
         arr("history").forEach { history += it.optString("q") }

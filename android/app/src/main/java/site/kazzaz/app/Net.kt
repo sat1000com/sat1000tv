@@ -95,12 +95,12 @@ object Net {
     }
     suspend fun raw(url: String): String = withContext(Dispatchers.IO) { client.newCall(Request.Builder().url(abs(url)).build()).execute().use { it.body?.string().orEmpty() } }
 
-    suspend fun post(href: String, fields: List<Pair<String, String>>, files: List<Pair<String, Uri>> = emptyList()): Page = withContext(Dispatchers.IO) {
+    suspend fun post(href: String, fields: List<Pair<String, String>>, files: List<Pair<String, Uri>> = emptyList(), stamp: Boolean = false): Page = withContext(Dispatchers.IO) {
         val url = abs(href)
         val body: RequestBody = if (files.isEmpty()) FormBody.Builder().apply { fields.forEach { add(it.first, it.second) } }.build()
         else MultipartBody.Builder().setType(MultipartBody.FORM).apply {
             fields.forEach { addFormDataPart(it.first, it.second) }
-            files.forEachIndexed { i, (n, u) -> jpeg(u)?.let { addFormDataPart(n, "photo$i.jpg", it.toRequestBody("image/jpeg".toMediaType())) } }
+            files.forEachIndexed { i, (n, u) -> jpeg(u, stamp)?.let { addFormDataPart(n, "photo$i.jpg", it.toRequestBody("image/jpeg".toMediaType())) } }
         }.build()
         client.newCall(Request.Builder().url(url).header("Referer", url).header("Origin", BASE.trimEnd('/')).post(body).build()).execute().use { r ->
             val s = r.body?.string().orEmpty(); checked(url, s)
@@ -113,8 +113,17 @@ object Net {
         client.newCall(Request.Builder().url(url).header("Referer", BASE).post(FormBody.Builder().apply { fields.forEach { add(it.first, it.second) } }.build()).build()).execute().use { r -> r.body?.string().orEmpty().also { checked(url, it) } }
     }
 
+    /** ختم صغير شفاف في الزاوية السفلى: الشعار الذهبي فوق ظل خفيف ليظهر على كل الألوان */
+    private fun stamped(src: Bitmap): Bitmap = runCatching { val logo = BitmapFactory.decodeResource(ctx.resources, R.drawable.st_logo, BitmapFactory.Options().apply { inScaled = false }) ?: return src
+        val b = if (src.isMutable && src.config == Bitmap.Config.ARGB_8888) src else src.copy(Bitmap.Config.ARGB_8888, true); val c = android.graphics.Canvas(b)
+        val at = stampAt(b.width, b.height, logo.width, logo.height); val r = android.graphics.RectF(at[0], at[1], at[0] + at[2], at[1] + at[3]); val o = maxOf(1f, at[2] * .012f)
+        val dark = android.graphics.Paint(3).apply { colorFilter = android.graphics.PorterDuffColorFilter(0xFF000000.toInt(), android.graphics.PorterDuff.Mode.SRC_IN); alpha = 95 }
+        c.drawBitmap(logo, null, android.graphics.RectF(r.left + o, r.top + o, r.right + o, r.bottom + o), dark); c.drawBitmap(logo, null, r, android.graphics.Paint(3).apply { alpha = 170 }); b }.getOrDefault(src)
+    /** مكان الختم وحجمه: س، ص، عرض، ارتفاع */
+    fun stampAt(w: Int, h: Int, lw: Int, lh: Int): FloatArray { val s = minOf(w, h); val x = s * .27f; val y = x * lh / lw; val m = s * .03f; return floatArrayOf(m, h - m - y, x, y) }
+
     /** تصغير الصورة وتدويرها حسب الكاميرا قبل الرفع */
-    private fun jpeg(u: Uri): ByteArray? = runCatching {
+    private fun jpeg(u: Uri, stamp: Boolean): ByteArray? = runCatching {
         val cr = ctx.contentResolver; val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         cr.openInputStream(u)!!.use { BitmapFactory.decodeStream(it, null, o) }
         var s = 1; while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 1600) s *= 2
@@ -122,6 +131,7 @@ object Net {
         val rot = if (android.os.Build.VERSION.SDK_INT >= 24) cr.openInputStream(u)!!.use { when (android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f } } else 0f
         val k = minOf(1f, 1600f / maxOf(b.width, b.height))
         if (k < 1f || rot != 0f) b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postScale(k, k); postRotate(rot) }, true)
+        if (stamp) b = stamped(b)
         ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 86, it) }.toByteArray()
     }.getOrNull()
 }

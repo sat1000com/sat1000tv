@@ -26,6 +26,10 @@ class SiteTest {
         assertEquals(-1, Smart.priceHint(a.price, a.similar.map { it.price })!!.second) }
     @Test fun geo() { assertEquals("SY", Geo.parse(Jsoup.connect("http://127.0.0.1:8080/cdn-cgi/trace").ignoreContentType(true).execute().body())); assertNull(Geo.parse("loc=XX")); assertNull(Geo.parse("<html>404"))
         assertEquals("syria", Geo.byName("سوريا")!!.slug); assertEquals("turkey", Geo.byName("Türkiye")!!.slug); assertNull(Geo.byName("كل الدول")); assertEquals(Parse.COUNTRY, Geo.ALL.map { it.slug }.toSet()) }
+    @Test fun badges() { assertEquals(15, adCount("15 إعلان")); assertEquals(1240, adCount("1,240 ilan")); assertEquals(0, adCount("0 إعلان")); assertEquals(0, adCount(""))
+        val l = listOf(3, 9, 12, 12).map { AdCard(it, "", "", "", "", "", null) }; assertEquals(2, IconBadge.fresh(l, 5)); assertEquals(0, IconBadge.fresh(l, 0)); assertEquals(0, IconBadge.fresh(l, 12))
+        val a = Net.stampAt(1600, 1200, 408, 171); assertEquals(324f, a[2], .5f); assertEquals(36f, a[0], .5f); assertTrue(a[1] + a[3] < 1200f) }
+    @Test fun splitCard() { val b = Parse.flat(Parse.blocks(Parse.main(get("?p=seller&id=9")))); val m = b.filterIsInstance<Block.Member>().single(); assertEquals("زكريا", m.name); assertEquals("عضو", m.role); assertEquals("128", m.rows[0].value); assertTrue(m.rows.any { it.value == "بيع وشراء منذ عشر سنوات" }); assertEquals("img/9.svg", m.img) }
     @Test fun panel() { assertTrue(Net.panel("admin.php")); assertTrue(Net.panel("admin.php?s=ads")); assertFalse(Net.panel("https://evil.com/admin.php")); assertFalse(Net.panel("index.php?p=ad&id=1")); assertFalse(Net.panel("room/admin.php")); assertFalse(Net.own("https://evil.com/")); assertFalse(Net.own("javascript:alert(1)//")  && Net.panel("javascript:alert(1)//")) }
     @Test fun openToAll() { val n = landCounts(get("?p=country")); assertEquals(mapOf("TR" to 3, "SY" to 4, "DE" to 0, "AE" to 1, "" to 8), n)
         val tr = Geo.byName("تركيا"); assertEquals(listOf("SY", "TR", "AE"), landOrder(n, tr).take(3).map { it.iso }); assertEquals("TR", landOrder(emptyMap(), tr)[0].iso); assertEquals("KW", landOrder(n, Geo.byName("الكويت"))[3].iso)

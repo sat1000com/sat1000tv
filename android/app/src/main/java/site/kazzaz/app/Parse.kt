@@ -65,6 +65,8 @@ object Parse {
     fun html(s: String, base: String): Document { val d = Jsoup.parse(s, base)
         d.select("[data-cfemail]").forEach { e -> val h = e.attr("data-cfemail"); val t = runCatching { val k = h.substring(0, 2).toInt(16); h.substring(2).chunked(2).map { (it.toInt(16) xor k).toByte() }.toByteArray().toString(Charsets.UTF_8) }.getOrDefault("")
             if (t.contains("@")) e.replaceWith(TextNode(t)) }
+        // الموقع يضع بطاقة العضو ومعلوماته في مربعين متجاورين: نجمعهما ليُعرفا كبطاقة واحدة
+        d.select(".pcard").forEach { c -> val i = c.nextElementSibling(); if (c.selectFirst(".pi-v") == null && i != null && i.selectFirst(".pi-v") != null && i.selectFirst(".pc-name") == null) c.appendChild(i) }
         return d }
     private fun isFlag(e: Element) = e.tagName() == "img" && (e.classNames().any { it.startsWith("flag") } || e.attr("src").contains("/flags/"))
     private fun isSmall(e: Element): Boolean { val w = (e.attr("width").toIntOrNull() ?: 999)
@@ -308,11 +310,13 @@ object Parse {
     }
     /** بطاقة العضو: صورة مصغرة واسم وجدول مرتب */
     private fun member(n: Element, out: MutableList<Block>) {
+        val nm = n.selectFirst(".pc-name")!!; val ok = nm.text().contains("✔")
         val rows = n.select(".pi-v").mapNotNull { v -> val l = v.previousElementSibling()?.text().orEmpty()
             v.text().trim().takeIf { it.isNotEmpty() && l.isNotBlank() }?.let { MRow(l, it, v.selectFirst("img")?.attr("src")) } }
         val c = n.clone(); c.select(".pc-name, img, svg, form, a, button, .av").remove(); c.select(".pi-v").forEach { v -> v.previousElementSibling()?.remove(); v.remove() }
-        val role = lines(c).lines().map { it.trim() }.firstOrNull { l -> l.length > 1 && l.any { it.isLetter() } }.orEmpty()
-        out += Block.Member(n.selectFirst(".pc-name")!!.text().replace("✔", "").trim(), role, n.select("img").firstOrNull { !isFlag(it) }?.let { imgOf(it) }, rows, n.selectFirst(".pc-name")!!.text().contains("✔"))
+        val bio = n.selectFirst(".pc-bio")?.text()?.trim().orEmpty(); c.select(".pc-bio, .pc-stars").remove()
+        val role = n.selectFirst(".pc-role")?.text()?.substringBefore("·")?.trim()?.ifBlank { null } ?: lines(c).lines().map { it.trim() }.firstOrNull { l -> l.length > 1 && l.any { it.isLetter() } }.orEmpty()
+        out += Block.Member(nm.text().replace("✔", "").trim(), role, n.select("img").firstOrNull { !isFlag(it) }?.let { imgOf(it) }, rows + (if (bio.isBlank()) emptyList() else listOf(MRow(L("نبذة"), bio, null))), ok)
         n.select("a.btn[href]").forEach { out += Block.Btn(it.attr("href"), it.text()) }
         n.select("form").forEach { form(it).let { f -> if (f.fields.isNotEmpty() || f.submits.any { s -> s.label.any { c2 -> c2.isLetter() } }) out += Block.Form(f) } }
     }

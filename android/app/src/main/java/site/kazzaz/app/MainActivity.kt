@@ -161,7 +161,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
         try {
             val target = f.action.ifBlank { s.page?.url ?: s.url }
             val q = if (pairs.any { it.first == "p" }) pairs else listOf("p" to Parse.page(target)) + pairs
-            val p = if (f.post) Net.post(target, pairs, files) else Net.get(target.substringBefore("?") + "?" + q.filter { it.second.isNotBlank() }.joinToString("&") { Uri.encode(it.first) + "=" + Uri.encode(it.second) })
+            val p = if (f.post) Net.post(target, pairs, files, Store.stamp && Parse.page(target) == "post") else Net.get(target.substringBefore("?") + "?" + q.filter { it.second.isNotBlank() }.joinToString("&") { Uri.encode(it.first) + "=" + Uri.encode(it.second) })
             val was = Store.logged; Store.session(p)
             if (was != Store.logged) { Net.clearPages(); val pg = Parse.page(p.url); val p = if (pg in setOf("account", "post", "messages")) Geo.align(p, p.url) else p; fresh()
                 if (pg !in setOf("", "login", "register") ) stack += new(p.url).also { it.page = p }; say(Parse.flash(p.doc)?.first ?: if (Store.logged) L("أهلاً بك 👋") else L("تم تسجيل الخروج")) }

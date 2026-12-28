@@ -168,7 +168,12 @@ fun byCity(f: Field, fields: List<Field>, city: String?): Field { val o = fields
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (cur.size < max) Column(Modifier.size(96.dp).clip(RoundedCornerShape(14.dp)).background(pal.soft).border(1.dp, pal.accent.copy(alpha = .4f), RoundedCornerShape(14.dp)).clickable { if (max > 1) many.launch(req) else one.launch(req) }, Arrangement.Center, Alignment.CenterHorizontally) { Icon(Icons.Filled.AddAPhoto, null, tint = pal.accent); T("${cur.size}/$max", size = 13, c = pal.muted) }
             cur.forEach { u -> Box(Modifier.size(96.dp)) { AsyncImage(u, null, Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+                if (max > 1 && Store.stamp) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.st_logo), null, Modifier.align(androidx.compose.ui.AbsoluteAlignment.BottomLeft).padding(5.dp).width(34.dp), alpha = .75f)
                 Icon(Icons.Filled.Close, L("إزالة"), Modifier.padding(4.dp).size(26.dp).clip(CircleShape).background(Color(0xAA000000)).clickable { st.files[f.key] = cur - u }.padding(4.dp), tint = Color.White) } }
         }
+        if (max > 1) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.soft).border(1.5.dp, Color(0xFFDDB866), RoundedCornerShape(16.dp)).clickable { Store.setStamp2(!Store.stamp) }.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.VerifiedUser, null, Modifier.size(28.dp), tint = pal.accent); Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) { T(L("ختم الصور بشعار بلدنا"), size = 16, w = FontWeight.Bold); T(L("ختم صغير شفاف في الزاوية يحمي صورك"), size = 13, c = pal.muted) }
+            Switch(Store.stamp, { Store.setStamp2(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF1E9E4F), checkedThumbColor = Color.White)) }
     }
 }

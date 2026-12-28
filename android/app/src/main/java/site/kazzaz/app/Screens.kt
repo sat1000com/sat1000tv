@@ -1,5 +1,14 @@
 package site.kazzaz.app
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -79,15 +88,22 @@ object Hub {
     if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:regions" -> PickRegion(s, nav); "app:land" -> LandScreen(nav); "app:panel" -> PanelScreen(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
     val p = s.page; val kind = Parse.page(p?.url ?: s.url)
     if (p == null && s.error == null && kind == "ad") Known.of(Parse.param(s.url, "id"))?.let { return AdPeek(it, nav) }
-    if (p == null) { Column { if (s.url != Nav.HOME) TitleBar("", nav) else HomeTop(nav)
-        Box(Modifier.fillMaxSize(), Alignment.Center) { if (s.error != null) EmptyBox(s.error!!, Icons.Filled.CloudOff, L("إعادة المحاولة")) { nav.load(s) } else Skeleton() } }; return }
+    if (p == null) { Column { if (s.url != Nav.HOME) TitleBar(titleOf(kind), nav) else HomeTop(nav)
+        Box(Modifier.fillMaxSize(), Alignment.Center) { if (s.error != null) EmptyBox(s.error!!, Icons.Filled.CloudOff, L("إعادة المحاولة")) { nav.load(s) } else Loader() } }; return }
     when (kind) { "" -> HomeScreen(s, p, nav); "cats" -> CatsScreen(s, p, nav); "search" -> SearchScreen(s, p, nav); "region" -> RegionScreen(s, p, nav); "seller" -> SellerScreen(s, p, nav); "ad" -> AdScreen(s, p, nav); "chat" -> ChatScreen(s, p, nav); "messages" -> MessagesScreen(s, p, nav); "feed" -> FeedScreen(s, p, nav); "account" -> AccountScreen(s, p, nav); else -> PageScreen(s, p, kind, nav) }
 }
 
-/** هياكل بنفس أبعاد البطاقات أثناء التحميل بدل الشاشة البيضاء */
-@Composable private fun Skeleton() { val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "s"); val a by t.animateFloat(.45f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(750), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
-    val c = pal.line; @Composable fun Bone(m: Modifier) = Box(m.graphicsLayer { alpha = a }.clip(RoundedCornerShape(18.dp)).background(c))
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) { Bone(Modifier.fillMaxWidth().height(76.dp)); repeat(5) { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Bone(Modifier.weight(1f).height(124.dp)); Bone(Modifier.weight(1f).height(124.dp)) } } } }
+/** اسم الصفحة يظهر فوراً قبل وصولها */
+private fun titleOf(kind: String): String = when (kind) { "cats" -> L("الأقسام"); "messages" -> L("المحادثات"); "account" -> L("حسابي"); "ad" -> L("تفاصيل الإعلان"); "post" -> L("أضف إعلان"); "search" -> L("كل الإعلانات"); else -> "" }
+/** إشارة التحميل: شعار بلدنا وحوله طوق ذهبي يدور */
+@Composable fun Loader() { val t = rememberInfiniteTransition(label = "load")
+    val turn by t.animateFloat(0f, 360f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "turn"); val beat by t.animateFloat(.94f, 1.04f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "beat")
+    var on by remember { mutableStateOf(false) }; LaunchedEffect(Unit) { delay(120); on = true }; if (!on) return
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.size(132.dp), Alignment.Center) {
+            Canvas(Modifier.fillMaxSize().padding(4.dp)) { val w = 6.dp.toPx(); drawCircle(Color(0x33C79A3C), style = Stroke(w)); rotate(turn) { drawArc(Color(0xFFD9AE4C), -90f, 105f, false, style = Stroke(w, cap = StrokeCap.Round)); drawArc(Color(0xFF8E1326), 90f, 60f, false, style = Stroke(w, cap = StrokeCap.Round)) } }
+            Box(Modifier.size(102.dp).graphicsLayer { scaleX = beat; scaleY = beat }.shadow(5.dp, CircleShape).clip(CircleShape).brandBg(), Alignment.Center) { Image(painterResource(R.drawable.st_mark), null, Modifier.size(66.dp), contentScale = ContentScale.Fit) } }
+        T(L("جارٍ التحميل…"), size = 16, w = FontWeight.Bold, c = pal.accent) } }
 
 @Composable fun Refresh(s: Screen, nav: Nav, content: @Composable () -> Unit) {
     val st = rememberPullRefreshState(s.loading, { nav.load(s) })
@@ -158,18 +174,23 @@ private fun art(name: String): CatArt { val n = Smart.norm(name); fun h(vararg k
 fun catRows(l: List<Tile>): List<List<Tile>> { val (a, b) = l.sortedBy { art(it.name).rank }.partition { art(it.name).rank < 6 }; return a.chunked(3) + b.map { listOf(it) } }
 @Composable fun CatRow(r: List<Tile>, m: Modifier, nav: Nav) = Row(m.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { r.forEach { c -> BigCat(c, Modifier.weight(1f), r.size == 1 && art(c.name).rank >= 6) { nav.open(c.url) } }; if (art(r[0].name).rank < 6) repeat(3 - r.size) { Spacer(Modifier.weight(1f)) } }
 @Composable private fun BigCat(c: Tile, m: Modifier, wide: Boolean, onClick: () -> Unit) {
-    val a = art(c.name); val sh = RoundedCornerShape(20.dp); val ink = Color(0xFF12181A); val deep = if (pal === Gold) Color(0xFF8A6A1E) else pal.accent
+    val a = art(c.name); val sh = RoundedCornerShape(20.dp); val n0 = adCount(c.sub); val ink = Color(0xFF12181A); val deep = if (pal === Gold) Color(0xFF8A6A1E) else pal.accent
     @Composable fun Pict(x: Modifier) { if (a.pic != null) Image(painterResource(a.pic), null, x, contentScale = ContentScale.Fit) else if (c.img != null) coil.compose.AsyncImage(Net.abs(c.img), null, x, contentScale = ContentScale.Fit) else Box(x, Alignment.Center) { if (c.emoji.isNotBlank()) T(c.emoji, size = 38) else Icon(a.icon, null, Modifier.size(46.dp), tint = Color(0xFFC79A3C)) } }
     BoxWithConstraints(m.shadow(3.dp, sh).clip(sh).background(Brush.verticalGradient(listOf(Color(0xFFFDFCFA), Color(0xFFFCF9F1)))).border(1.5.dp, Color.White, sh).clickable(onClick = onClick)) { val w = maxWidth
-        if (wide) Row(Modifier.fillMaxWidth().height((w * .174f).coerceIn(78.dp, 112.dp)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { if (!Lang.tr) Icon(Back, null, Modifier.size(30.dp), tint = deep)
-            FitT(c.name, Modifier.weight(1f).padding(horizontal = 4.dp), if (w > 480.dp) 21 else 17, FontWeight.ExtraBold, ink, 2, TextAlign.Center); Pict(Modifier.weight(1.25f).fillMaxHeight().padding(vertical = 5.dp)); if (Lang.tr) Icon(Fwd, null, Modifier.size(30.dp), tint = deep) }
+        if (wide) Row(Modifier.fillMaxWidth().height((w * .174f).coerceIn(78.dp, 112.dp)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { if (!Lang.tr) { Icon(Back, null, Modifier.size(30.dp), tint = deep); CountBadge(n0, true) }
+            FitT(c.name, Modifier.weight(1f).padding(horizontal = 4.dp), if (w > 480.dp) 21 else 17, FontWeight.ExtraBold, ink, 2, TextAlign.Center); Pict(Modifier.weight(1.25f).fillMaxHeight().padding(vertical = 5.dp)); if (Lang.tr) { CountBadge(n0, true); Icon(Fwd, null, Modifier.size(30.dp), tint = deep) } }
         else { val big = w > 150.dp; val n = c.name.length
             Column(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 5.dp)) { Pict(Modifier.fillMaxWidth().height(w * .4f).padding(horizontal = 5.dp))
                 Row(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = if (big) 8.dp else 4.dp).height(if (big) 44.dp else 38.dp), verticalAlignment = Alignment.CenterVertically) {
                     FitT(c.name, Modifier.weight(1f).padding(end = 2.dp), if (big) (if (n > 15) 14 else if (n > 12) 16 else 18) else 14, FontWeight.ExtraBold, ink, if (c.name.trim().contains(' ')) 2 else 1, TextAlign.Center)
-                    if (big) Box(Modifier.size(36.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White), Alignment.Center) { Icon(a.icon, null, Modifier.size(23.dp), tint = deep) } } } }
+                    CountBadge(n0, big) } } }
     }
 }
+/** عدد الإعلانات من نص مثل «15 إعلان» */
+fun adCount(s: String): Int = Regex("(\\d[\\d.,]*)").findAll(s).lastOrNull()?.value?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+/** عدد إعلانات القسم داخل دائرة حمراء كإشعار فيسبوك. القسم الفارغ بلا رقم */
+@Composable fun CountBadge(n: Int, big: Boolean) { if (n <= 0) return; val h = if (big) 30.dp else 23.dp
+    Box(Modifier.padding(horizontal = 2.dp).shadow(2.dp, CircleShape).height(h).widthIn(min = h).clip(CircleShape).background(Color(0xFFF02849)).padding(horizontal = if (big) 7.dp else 5.dp), Alignment.Center) { FitT(if (n > 999) "+999" else "$n", size = if (big) 16 else 12, w = FontWeight.Bold, c = Color.White) } }
 private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orEmpty()
 @Composable private fun CatChips(cats: List<Tile>, sel: String?, on: (String?) -> Unit) = Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
     @Composable fun One(t: String, i: ImageVector, me: Boolean, go: () -> Unit) = Row(Modifier.clip(CircleShape).background(if (me) pal.gold.copy(alpha = .2f) else pal.card).border(1.2.dp, if (me) pal.gold else pal.line, CircleShape).clickable(onClick = go).padding(horizontal = 13.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(i, null, Modifier.size(21.dp), tint = pal.accent); Spacer(Modifier.width(7.dp)); T(t, size = 14, w = if (me) FontWeight.Bold else FontWeight.Medium, max = 1) }
@@ -177,7 +198,7 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
 @Composable private fun HomeScreen(s: Screen, p: Page, nav: Nav) {
     val d = p.doc; val cats = remember(p) { Parse.categories(d) }; val secs = remember(p, Geo.pick) { Parse.sections(d).map { it.copy(cards = Store.here(it.cards)) }.filter { it.cards.isNotEmpty() } }; val seen = Store.here(Store.recent); val ban = remember(p) { Parse.banners(d) }
     var pick by remember { mutableStateOf<List<AdCard>>(emptyList()) }; val top = remember(p) { Store.topCat() }
-    LaunchedEffect(p) { Store.learnCur(secs.flatMap { it.cards }); Hub.alive(p); if (!p.offline) launch { Hub.warm() }; if (!p.offline) top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
+    LaunchedEffect(p) { if (!p.offline) IconBadge.seen(nav.ctx, secs.flatMap { it.cards }); Store.learnCur(secs.flatMap { it.cards }); Hub.alive(p); if (!p.offline) launch { Hub.warm() }; if (!p.offline) top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
     LaunchedEffect(p, Store.tick) { if (!p.offline) Store.verify(Store.here(Store.recent).take(8), secs.flatMap { it.cards }.map { it.id }.toSet()) }
     var sel by rememberSaveable { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf<List<AdCard>?>(null) }; val at = 3 + catRows(cats).size
     LaunchedEffect(sel, p, Store.tick) { val u = sel ?: return@LaunchedEffect; more = null; more = runCatching { Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=" + catId(u)).doc))) }.getOrDefault(emptyList()) }
@@ -188,7 +209,7 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
         item { val ps = rememberPagerState { ban.size + 1 }; HorizontalPager(ps, contentPadding = PaddingValues(horizontal = 10.dp), pageSpacing = 8.dp) { i -> val sh = RoundedCornerShape(20.dp); val m = Modifier.fillMaxWidth().aspectRatio(5.18f).shadow(4.dp, sh).clip(sh).border(2.dp, GoldLine, sh)
             if (i == 0) Image(painterResource(if (Lang.tr) R.drawable.st_banner_tr else R.drawable.st_banner), L("مركبات بأفضل الأسعار، تصفح الآن"), m.clickable { cats.firstOrNull { art(it.name).rank == 1 }?.let { nav.open(it.url) } ?: nav.tab(Nav.CATS) }, contentScale = ContentScale.FillBounds)
             else Pic(ban[i - 1].first, m.clickable { if (ban[i - 1].second != "#") nav.open(ban[i - 1].second) }) } }
-        item { Column(side) { Head(L("الأقسام الرئيسية"), L("عرض الكل")) { nav.tab(Nav.CATS) } } }
+        item { Row(side.fillMaxWidth(), Arrangement.End) { Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { nav.tab(Nav.CATS) }.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) { FitT(L("عرض الكل"), size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Fwd, null, tint = Color(0xFFC79A3C)) } } }
         items(catRows(cats)) { r -> CatRow(r, Modifier.padding(horizontal = 10.dp), nav) }
         item(key = "chips") { CatChips(cats, sel) { sel = it } }
         val shown = if (sel == null) secs else more?.let { l -> if (l.isEmpty()) emptyList() else listOf(Section(cats.firstOrNull { it.url == sel }?.name.orEmpty(), l)) }

@@ -35,6 +35,7 @@ class Watcher(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
                 notify(c, a.url.hashCode(), L("🔔 إعلان جديد: ") + a.name, fresh.joinToString("\n") { it.title + " — " + it.price }, Net.abs(if (fresh.size == 1) fresh[0].url else a.url))
             }
         }
+        runCatching { val h = Net.get("index.php", false); Store.session(h); IconBadge.set(c, Store.unread + IconBadge.fresh(Store.here(Parse.sections(h.doc).flatMap { it.cards }), IconBadge.last())) }
         return Result.success()
     }
     companion object {
