@@ -38,5 +38,7 @@ try {
     $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', is_string($_GET['ids'] ?? null) ? $_GET['ids'] : ''))))), 0, 80); $o = [];
     if ($ids) foreach (q('SELECT m.*, a.price FROM ad_money m JOIN ads a ON a.id = m.ad_id WHERE m.ad_id IN (' . implode(',', $ids) . ')')->fetchAll(PDO::FETCH_ASSOC) as $r)
         if ((int)round((float)$r['price']) === (int)$r['base']) $o[(string)$r['ad_id']] = [(string)$r['cur'], (int)$r['amount']];
-    $out(['ok' => true, 'rates' => $rates(), 'ads' => (object)$o]);
+    // رمز الحماية لنموذج الموقع، لمن له جلسة عضو فقط
+    $tok = ''; if (isset($_GET['form']) && !empty($_COOKIE)) { start_session(); if (user() && preg_match('/value="([^"]+)"/', csrf_field(), $k)) $tok = html_entity_decode($k[1]); }
+    $out(['ok' => true, 'rates' => $rates(), 'ads' => (object)$o] + ($tok !== '' ? ['tok' => $tok] : []));
 } catch (Throwable $e) { error_log('app-money: ' . $e->getMessage()); $out(['err' => 'تعذّر التنفيذ الآن'], 500); }
