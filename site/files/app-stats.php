@@ -37,8 +37,8 @@ try {
     $ago = fn(int $n): int => (int)date('Ymd', strtotime("-$n day", $now)); $days = [];
     for ($i = 13; $i >= 0; $i--) { $d = $ago($i); $days[] = ['d' => $d, 'n' => $people('day = ?', [$d])]; }
     // المتصفحات تحتفظ بالملف القديم، فنرفع رقم نسخته في القالب مرة واحدة
-    $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=[12]"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
-    if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=3"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
+    $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=[123]"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
+    if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=4"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
         if ($good && @file_put_contents($f . '.new', $new) === strlen($new)) { @chmod($f . '.new', fileperms($f) & 0777); if (@rename($f . '.new', $f)) { if (function_exists('opcache_invalidate')) @opcache_invalidate($f, true); } } @unlink($f . '.new'); $code = (string)@file_get_contents($f); }
     $out(['ok' => true, 'today' => end($days)['n'], 'yesterday' => $days[12]['n'], 'week' => $people('day >= ?', [$ago(6)]), 'month' => $people('day >= ?', [$ago(29)]), 'online' => $people('last_at > ?', [$now - 420]),
         'since' => (int)val('SELECT MIN(day) FROM stat_visits'), 'site' => str_contains($code, 'app-popup.js'), 'days' => $days]);

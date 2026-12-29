@@ -1,6 +1,6 @@
 /* بطاقة «حمّل التطبيق» لزوار أندرويد. تنتظر رسالة الكوكيز، ولا تقاطع الدخول أو النشر أو المحادثة */
 /* عملة البائع في الأسعار */
-(function () { var m = document.createElement('script'); m.src = 'assets/app-money.js?v=1'; document.head.appendChild(m); })();
+(function () { var m = document.createElement('script'); m.src = 'assets/app-money.js?v=2'; document.head.appendChild(m); })();
 /* عدّاد الزوار: رقم عشوائي للمتصفح لا يحمل أي معلومة عن صاحبه */
 (function () { try {
   if (navigator.webdriver || /bot|crawl|spider|lighthouse|BaladnaApp/i.test(navigator.userAgent)) return;

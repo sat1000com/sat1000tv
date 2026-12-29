@@ -23,12 +23,12 @@ object Money {
     val ALL = listOf("SYP", "TRY", "USD")
     private val own = mutableStateMapOf<Int, Pair<String, Long>>(); private val asked = HashMap<Int, Long>(); private var ready = false; private var off = false
     var syp by mutableDoubleStateOf(142.0); var tl by mutableDoubleStateOf(51.6); var at by mutableLongStateOf(0L)
-    /** العملة التي يريد المستخدم رؤية الأسعار بها، وفارغة = كما كتبها البائع */
+    /** العملة المختارة في صفحة البحث وحدها. فارغة = كما كتبها البائع، وهو ما يظهر في كل الصفحات الأخرى */
     var view by mutableStateOf(""); private set
-    fun init() { val s = Store.sp; view = s.getString("m_view", "").orEmpty(); syp = s.getFloat("m_syp", 142f).toDouble(); tl = s.getFloat("m_try", 51.6f).toDouble() }
-    fun choose(c: String) { view = if (view == c) "" else c; Store.sp.edit().putString("m_view", view).apply() }
+    fun init() { val s = Store.sp; syp = s.getFloat("m_syp", 142f).toDouble(); tl = s.getFloat("m_try", 51.6f).toDouble() }
+    fun choose(c: String) { view = if (view == c) "" else c }
     fun sym(c: String) = when (c) { "SYP" -> L("ل.س جديدة"); "TRY" -> "₺"; else -> "$" }
-    fun code(u: String): String? { val x = u.trim(); return when { x == "$" || x.equals("USD", true) -> "USD"; x == "₺" || x.equals("TL", true) || x.equals("TRY", true) -> "TRY"; x.startsWith("ل.س") || x.equals("SYP", true) || x.endsWith("SYP") -> "SYP"; else -> null } }
+    fun code(u: String): String? { val x = u.trim(); return when { x == "$" || x.equals("USD", true) -> "USD"; x == "₺" || x.startsWith("ل.ت") || x.equals("TL", true) || x.equals("TRY", true) -> "TRY"; x.startsWith("ل.س") || x.equals("SYP", true) || x.endsWith("SYP") -> "SYP"; else -> null } }
     private fun per(c: String) = when (c) { "SYP" -> syp; "TRY" -> tl; else -> 1.0 }
     fun convert(a: Double, from: String, to: String): Double = if (from == to) a else a / per(from) * per(to)
     fun fmt(a: Double, c: String): String = (if (a < 10 && a % 1.0 != 0.0) "%,.2f" else "%,.0f").format(Locale.US, a) + " " + sym(c)
@@ -36,7 +36,7 @@ object Money {
     fun parse(p: String): Pair<Double, String>? { val n = Regex("\\d[\\d,.]*").find(p) ?: return null; val c = code(p.removeRange(n.range).trim()) ?: return null; return n.value.trimEnd('.', ',').replace(",", "").toDoubleOrNull()?.takeIf { it > 0 }?.let { it to c } }
     fun of(id: Int): Pair<String, Long>? = own[id]
     /** السعر كما يظهر على البطاقة */
-    fun show(id: Int, price: String): String { val o = own[id]; val (a, c) = o?.let { it.second.toDouble() to it.first } ?: parse(price) ?: return price; return if (view.isBlank() || view == c) (if (o == null) price else fmt(a, c)) else "≈ " + fmt(convert(a, c, view), view) }
+    fun show(id: Int, price: String, view: String = ""): String { val o = own[id]; val (a, c) = o?.let { it.second.toDouble() to it.first } ?: parse(price) ?: return price; return if (view.isBlank() || view == c) (if (o == null) price else fmt(a, c)) else "≈ " + fmt(convert(a, c, view), view) }
     /** السعر الأصلي ثم ما يعادله بالعملات الأخرى */
     fun rows(id: Int, price: String): Pair<String, List<Pair<String, String>>> { val o = own[id]; val (a, c) = o?.let { it.second.toDouble() to it.first } ?: parse(price) ?: return price to emptyList()
         val l = ALL.filter { it != c }.map { (if (it == "SYP") L("بالليرة السورية") else if (it == "TRY") L("بالليرة التركية") else L("بالدولار")) to "≈ " + fmt(convert(a, c, it), it) }
@@ -51,6 +51,7 @@ object Money {
     suspend fun rates(s: String, t: String): String? = try { val r = Net.postRaw("app-money.php", listOf("_csrf" to Store.csrf, "do" to "rates", "syp" to s, "try" to t)); val i = read(r); if (i != null) { put(i); null } else runCatching { JSONObject(r).optString("err") }.getOrDefault("").ifBlank { L("ركّب تحديث الموقع أولاً") } } catch (e: IOException) { L("لا يوجد اتصال بالإنترنت") }
 }
 
+val LocalCur = compositionLocalOf { "" }
 /** سوري · تركي · دولار */
 @Composable fun MoneyBar(sel: String?, on: (String) -> Unit) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(pal.soft).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
     listOf("SYP" to ("ل.س" to L("سوري")), "TRY" to ("₺" to L("تركي")), "USD" to ("$" to L("دولار"))).forEach { (c, x) -> val me = c == sel; val fg = if (!me) pal.ink else if (pal === Gold) Color.Black else Color.White

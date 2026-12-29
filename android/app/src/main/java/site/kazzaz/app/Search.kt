@@ -84,7 +84,7 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
             if (on.isNotEmpty()) item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { on.forEach { (k, t) -> OptChip(t) { nav.replace(Net.abs(without(url, k))) } } } }
             if (cards.any { Money.of(it.id) != null || Money.parse(it.price) != null }) item { Column(verticalArrangement = Arrangement.spacedBy(5.dp)) { MoneyBar(Money.view.ifBlank { null }) { Money.choose(it) }; T(if (Money.view.isBlank()) L("المس عملة لترى كل الأسعار بها") else L("تحويل تقريبي. المس العملة ثانية لعرض السعر الأصلي"), size = 12, c = pal.muted) } }
             if (cards.isNotEmpty()) item { T(L("%s إعلان").format("${cards.size}" + if (s.next != null) "+" else ""), size = 14, c = pal.muted) }
-            items(cards.chunked(2)) { CardGrid(it, nav) }
+            items(cards.chunked(2)) { CompositionLocalProvider(LocalCur provides Money.view) { CardGrid(it, nav) } }
             if (cards.isEmpty() && s.next == null && !paging) { if (nav.cat != null && q.isBlank() && on.isEmpty()) item { EmptyBox(L("لا توجد إعلانات هنا بعد"), Icons.Outlined.SearchOff, L("＋ انشر أول إعلان في «%s»").format(title)) { nav.post() } }
                 else item { EmptyBox(L("لا توجد إعلانات مطابقة الآن. فعّل الجرس في الأعلى وسننبهك عند نشر إعلان مناسب."), Icons.Outlined.SearchOff, L("كل الإعلانات")) { nav.open("index.php?p=search") } } }
             if (hrs > 0 && s.next != null && budget <= 0 && !paging) item { MainBtn(L("متابعة البحث في إعلانات أقدم"), Modifier.fillMaxWidth(), ghost = true) { budget = 10 } }
