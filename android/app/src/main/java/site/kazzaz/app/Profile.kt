@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -104,7 +105,7 @@ private fun counts(f: Field) = f.type !in setOf("password", "check", "checks")
             if (up && tab == 3) Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), Alignment.Center) { val u = sel as? Uri; Box(Modifier.size(170.dp).clip(CircleShape).background(pal.soft).border(3.dp, GoldLine, CircleShape).clickable { pick() }, Alignment.Center) { if (u != null) AsyncImage(u, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Icon(Icons.Filled.AddAPhoto, L("اختر صورة"), Modifier.size(46.dp), tint = pal.accent) } }
             else { val l: List<Any> = if (!up) pic.options.filter { it.img != null } else when (tab) { 0 -> Faces.medals; 1 -> Faces.people; else -> flags }
                 l.chunked(n).forEach { r -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(9.dp)) { r.forEach { x -> FaceCell(x, x is Opt && x !in old, sel == x, Modifier.weight(1f)) { sel = x } }; repeat(n - r.size) { Spacer(Modifier.weight(1f)) } } } } }
-        MainBtn(L("اعتماد الصورة"), Modifier.fillMaxWidth(), busy = busy) { val x = sel; if (!busy && x != null) when (x) { is Uri -> ok(null, null, x); is Opt -> ok(x.img, x, null); else -> ok(x as String, null, null) } }
+        MainBtn(if (sel == null) L("اختر صورة") else L("اعتماد الصورة"), Modifier.fillMaxWidth().alpha(if (sel == null) .5f else 1f), busy = busy) { val x = sel; if (!busy && x != null) when (x) { is Uri -> ok(null, null, x); is Opt -> ok(x.img, x, null); else -> ok(x as String, null, null) } }
         if (del) MainBtn(L("حذف الصورة"), Modifier.fillMaxWidth(), ghost = true) { if (!busy) wipe() } } }
 }
 @Composable private fun FaceCell(x: Any, flag: Boolean, on: Boolean, m: Modifier, tap: () -> Unit) = Box(m.aspectRatio(1f).clickable(onClick = tap)) {
