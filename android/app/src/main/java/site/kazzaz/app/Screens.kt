@@ -200,7 +200,7 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
     var pick by remember { mutableStateOf<List<AdCard>>(emptyList()) }; val top = remember(p) { Store.topCat() }
     LaunchedEffect(p) { if (!p.offline) IconBadge.seen(nav.ctx, secs.flatMap { it.cards }); Store.learnCur(secs.flatMap { it.cards }); Hub.alive(p); if (!p.offline) launch { Hub.warm() }; if (!p.offline) top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
     LaunchedEffect(p, Store.tick) { if (!p.offline) Store.verify(Store.here(Store.recent).take(8), secs.flatMap { it.cards }.map { it.id }.toSet()) }
-    var sel by rememberSaveable { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf<List<AdCard>?>(null) }; val at = 3 + catRows(cats).size
+    var sel by rememberSaveable { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf<List<AdCard>?>(null) }; val hot = remember(secs) { secs.flatMap { it.cards }.distinctBy { it.id }.sortedByDescending { it.id }.take(10) }; val at = 3 + catRows(cats).size + (if (hot.isNotEmpty()) 1 else 0)
     LaunchedEffect(sel, p, Store.tick) { val u = sel ?: return@LaunchedEffect; more = null; more = runCatching { Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=" + catId(u)).doc))) }.getOrDefault(emptyList()) }
     val list = rememberLazyListState(); val stuck by remember(at) { derivedStateOf { list.firstVisibleItemIndex > at || list.firstVisibleItemIndex == at && list.firstVisibleItemScrollOffset > 0 } }; val hs = rememberCoroutineScope(); val down by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 260 } }
     Box { Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -209,6 +209,8 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
         item { val ps = rememberPagerState { ban.size + 1 }; HorizontalPager(ps, contentPadding = PaddingValues(horizontal = 10.dp), pageSpacing = 8.dp) { i -> val sh = RoundedCornerShape(20.dp); val m = Modifier.fillMaxWidth().aspectRatio(5.18f).shadow(4.dp, sh).clip(sh).border(2.dp, GoldLine, sh)
             if (i == 0) Image(painterResource(if (Lang.tr) R.drawable.st_banner_tr else R.drawable.st_banner), L("مركبات بأفضل الأسعار، تصفح الآن"), m.clickable { cats.firstOrNull { art(it.name).rank == 1 }?.let { nav.open(it.url) } ?: nav.tab(Nav.CATS) }, contentScale = ContentScale.FillBounds)
             else Pic(ban[i - 1].first, m.clickable { if (ban[i - 1].second != "#") nav.open(ban[i - 1].second) }) } }
+        // الجديد أولاً: آخر ما نُشر يظهر فوق الأقسام مباشرة
+        if (hot.isNotEmpty()) item { Column(side) { Head(L("🆕 جديد الآن"), L("عرض الكل")) { nav.open("index.php?p=search") }; CardStrip(hot, nav) } }
         item { Row(side.fillMaxWidth(), Arrangement.End) { Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { nav.tab(Nav.CATS) }.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) { FitT(L("عرض الكل"), size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Fwd, null, tint = Color(0xFFC79A3C)) } } }
         items(catRows(cats)) { r -> CatRow(r, Modifier.padding(horizontal = 10.dp), nav) }
         item(key = "chips") { CatChips(cats, sel) { sel = it } }

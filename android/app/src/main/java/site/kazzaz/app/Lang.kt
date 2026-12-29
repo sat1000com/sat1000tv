@@ -416,4 +416,6 @@ internal val TR: Map<String, String> = mapOf(
     "اكتب تعليقاً..." to "Yorum yazın...",
     "حذف هذا التعليق؟" to "Bu yorum silinsin mi?",
     "%1\$s علّق على: %2\$s" to "%1\$s yorum yaptı: %2\$s",
+    "🆕 جديد الآن" to "🆕 Yeni ilanlar",
+    "نُشر تعليقك" to "Yorumunuz yayınlandı",
     "أحدث الإعلانات" to "En yeni ilanlar")

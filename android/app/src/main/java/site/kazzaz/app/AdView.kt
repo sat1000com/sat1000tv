@@ -98,7 +98,7 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
     LaunchedEffect(a.id) { Store.seen(AdCard(Parse.param(p.url, "id")?.toIntOrNull() ?: a.id, a.title, Parse.priceOf(Parse.main(p.doc).selectFirst(".ad-head .pr")).first.ifBlank { a.price }, "", a.meta.firstOrNull().orEmpty(), "", a.images.firstOrNull()), a.trail) }
     var who by remember(a.sellerUrl) { mutableStateOf<Block.Member?>(null) }; LaunchedEffect(a.sellerUrl) { a.sellerUrl?.let { u -> runCatching { who = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Parse.flat(Parse.blocks(Parse.main(Net.get(u).doc))).filterIsInstance<Block.Member>().firstOrNull() } } } }
     // التفاعل والتعليقات، والأقسام التي يتبعها الإعلان
-    val num = Parse.param(p.url, "id")?.toIntOrNull() ?: a.id; var so by remember(num) { mutableStateOf<Social?>(null) }; LaunchedEffect(num, Store.logged) { if (num > 0) Social.of(num)?.let { so = it } }; val focus = remember { androidx.compose.ui.focus.FocusRequester() }; val list = rememberLazyListState()
+    val num = Parse.param(p.url, "id")?.toIntOrNull() ?: a.id; var so by remember(num) { mutableStateOf<Social?>(null) }; LaunchedEffect(num, Store.logged) { if (num > 0) Social.of(num)?.let { so = it } }; var typing by remember(num) { mutableStateOf(false) }; var reply by remember(num) { mutableStateOf<Remark?>(null) }; val list = rememberLazyListState()
     val trail = remember(p) { a.trail.filter { Parse.param(it.url, "cat") != null || Parse.param(it.url, "id") != null } }; val town = remember(p) { Parse.main(p.doc).select(".ad-head a[href]").firstOrNull { Parse.param(it.attr("href"), "city") != null }?.attr("href") }
     var tools by remember { mutableStateOf(false) }; if (tools) Parse.param(p.url, "id")?.toIntOrNull()?.let { AdTools(it, a.title, nav) { tools = false } }
     val hint = remember(p) { Smart.priceHint(a.price, a.similar.map { it.price }) }; val scam = remember(p) { Smart.scam(a.desc) }
@@ -125,12 +125,13 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
                     1 -> SelectionContainer { T(a.desc.ifBlank { L("لم يكتب المعلن وصفاً") }, Modifier.fillMaxWidth().padding(14.dp), 16, c = if (a.desc.isBlank()) pal.muted else pal.ink) }
                     else -> Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { T("📍 " + a.place.ifBlank { a.meta.firstOrNull().orEmpty().let { placeOf(it) } }, size = 16, w = FontWeight.Medium)
                         if (a.lat != null) { T(L("الموقع تقريبي حفاظاً على خصوصية المعلن"), size = 13, c = pal.muted); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MainBtn(L("الخريطة"), Modifier.weight(1f), Icons.Filled.Map, true) { nav.external("geo:${a.lat},${a.lng}?q=${a.lat},${a.lng}") }; MainBtn(L("إعلانات قريبة"), Modifier.weight(1f), Icons.Filled.NearMe, true) { nav.open("index.php?p=near&lat=${a.lat}&lng=${a.lng}") } } } } } } } }
-            so?.let { x -> item { Box(m) { SocialBox(num, x, focus, nav) { so = it } } } }
+            so?.let { x -> item { Box(m) { SocialBox(num, x, nav, { reply = it; typing = true }) { so = it } } } }
             item { Box(m) { Note(L("لا تحوّل أي مبلغ قبل معاينة السلعة، وقابل البائع في مكان عام."), "warn") } }
             if (a.report != null) item { TextButton({ rep = true }, m) { T(L("🚩 إبلاغ عن هذا الإعلان"), size = 14, c = pal.muted) } }
             if (a.similar.isNotEmpty()) item { Column(m) { Head(L("إعلانات مشابهة")); CardStrip(a.similar, nav) } }
         }
-        if (!WindowInsets.isImeVisible && (a.tel != null || a.wa != null || a.chat != null)) Row(Modifier.fillMaxWidth().background(pal.card).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val sx = so; if (typing && sx != null) Composer(num, sx, reply, nav, { typing = false; reply = null }) { so = it }
+        else if (!WindowInsets.isImeVisible && (a.tel != null || a.wa != null || a.chat != null)) Row(Modifier.fillMaxWidth().background(pal.card).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             a.tel?.let { t -> MainBtn(L("اتصال"), Modifier.weight(1f), Icons.Filled.Call) { nav.open(t) } }; a.wa?.let { w -> MainBtn(L("واتساب"), Modifier.weight(1f), Icons.Filled.Whatsapp, true) { nav.open(w) } }; a.chat?.let { c -> MainBtn(L("راسله"), Modifier.weight(1f), Icons.Filled.Chat, a.tel != null) { nav.open(c) } } }
     }
     full?.let { Gallery(a.images, it) { full = null } }

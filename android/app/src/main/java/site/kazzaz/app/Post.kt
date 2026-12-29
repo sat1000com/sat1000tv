@@ -88,7 +88,7 @@ private val Ok = Color(0xFF1E9E4F)
     SideEffect { Draft.form = st }
     LaunchedEffect(st) { if (s.year.isNotBlank()) spec.fields.firstOrNull { Wizard.year(it) }?.let { f -> if (st.text[f.key].isNullOrBlank()) st.text[f.key] = s.year; s.year = "" } }
     // العنوان يتكوّن وحده ما لم يكتب المستخدم عنوانه
-    val auto = Wizard.title(st); LaunchedEffect(st, auto) { val t = spec.fields.first { it.name == "title" }; if (auto.isNotBlank() && (st.text[t.key].isNullOrBlank() || st.text[t.key] == s.auto)) { st.text[t.key] = auto; s.auto = auto } }
+    val auto = Wizard.title(st); LaunchedEffect(st, auto) { val t = spec.fields.first { it.name == "title" }; if (auto != st.text[t.key].orEmpty() && (st.text[t.key].isNullOrBlank() || st.text[t.key] == s.auto)) { st.text[t.key] = auto; s.auto = auto } }
     val gps = rememberGps(st, nav); val fm = LocalFocusManager.current; val names = listOf(L("الصور"), L("القسم"), L("التفاصيل"), L("المكان")); val k = s.step.coerceIn(0, 3)
     val alerts = remember(rest) { rest.filterIsInstance<Block.Alert>() }; val list = remember(k) { LazyListState() }; LaunchedEffect(p) { if (alerts.isNotEmpty()) list.scrollToItem(0) }
     fun lack(m: Field) { s.step = Wizard.step(m); st.error = L("أكمل الحقل: ") + m.label.trim(' ', '*').ifBlank { L("المطلوب") } }
