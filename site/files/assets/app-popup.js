@@ -1,4 +1,6 @@
 /* بطاقة «حمّل التطبيق» لزوار أندرويد. تنتظر رسالة الكوكيز، ولا تقاطع الدخول أو النشر أو المحادثة */
+/* التعليقات والإعجابات في صفحة الإعلان (ملف مستقل) */
+if (new URLSearchParams(location.search).get('p') === 'ad') { var blSoc = document.createElement('script'); blSoc.src = 'assets/app-social.js?v=1'; document.head.appendChild(blSoc); }
 (function () {
   var q = new URLSearchParams(location.search), test = q.get('app_popup') === '1', KEY = 'bl_app_card', DAY = 864e5;
   var ls = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };

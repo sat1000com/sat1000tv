@@ -28,6 +28,12 @@ class Watcher(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
                 if (sp.getString(key, "") != sig) { sp.edit().putString(key, sig).apply(); notify(c, m.url.hashCode(), "💬 " + m.name, m.last.ifBlank { m.ad }, Net.abs(m.url)) }
             }
         }
+        // تعليق جديد على إعلاناتي أو رد على تعليقي
+        if (Store.logged) runCatching {
+            val at = sp.getInt("soc_at", -1); val j = JSONObject(Net.raw("app-social.php?news=" + at.coerceAtLeast(0))); val max = j.optInt("max"); val l = j.optJSONArray("items")
+            if (l != null) { if (at >= 0) for (i in l.length() - 1 downTo 0) { val o = l.getJSONObject(i); if (o.getInt("id") > at) notify(c, 700000 + o.getInt("id"), "💬 " + L("%1\$s علّق على: %2\$s").format(o.optString("u"), o.optString("title")), o.optString("t"), Net.BASE + "index.php?p=ad&id=" + o.getInt("ad")) }
+                if (max > at) sp.edit().putInt("soc_at", max).apply() }
+        }
         for (a in Store.alarms.filter { val x = Geo.byName(it.country); Geo.pick == null || x == null || x === Geo.pick }) runCatching {
             val own = Geo.byName(a.country); val l = Store.here(Parse.cards(Parse.main(Net.get(a.url, false).doc))).filter { c -> own == null || Geo.startOf(c.city).let { it == null || it === own } }; val fresh = l.filter { it.id > a.seen }
             if (fresh.isNotEmpty()) {

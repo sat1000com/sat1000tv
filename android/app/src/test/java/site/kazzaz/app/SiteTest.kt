@@ -116,4 +116,9 @@ class SiteTest {
         val ix = SmartIndex(listOf(CatNode("1", "مركبات", 0, listOf("مركبات")), CatNode("3", "هيونداي", 2, listOf("مركبات", "سيارات كورية", "هيونداي")), CatNode("5", "توسان", 3, listOf("مركبات", "سيارات كورية", "هيونداي", "توسان")), CatNode("7", "سنتافي", 3, listOf("مركبات", "سيارات كورية", "هيونداي", "سنتافي")), CatNode("8", "iPhone 15 Pro Max", 3, listOf("موبايلات", "آيفون", "iPhone 15 Pro Max")), CatNode("9", "iPhone 15", 3, listOf("موبايلات", "آيفون", "iPhone 15"))), emptyList(), emptyList(), emptyMap(), emptyList())
         assertEquals(listOf("5"), Smart.find("توسان 2019", ix).map { it.id }); assertEquals("7", Smart.find("هيونداي سنتافيه", ix).first().id); assertEquals("9", Smart.find("iphone 15", ix).first().id); assertTrue(Smart.find("طائرة", ix).isEmpty()); assertTrue(Smart.find("2019", ix).isEmpty())
     }
+
+    @Test fun social() {
+        val g = Social.parse(Jsoup.connect("http://127.0.0.1:8080/app-social.php?ad=3").ignoreContentType(true).execute().body())!!; assertFalse(g.me); assertEquals(24 - 1, g.likes); assertEquals(listOf(1, 2, 3), g.kinds); assertEquals(2, g.roots().size); assertEquals("نعم، بعد المعاينة.", g.kids(g.roots()[0])[0].text); assertTrue(g.kids(g.roots()[0])[0].owner)
+        assertNull(Social.parse("<html>")); assertNull(Social.parse("{\"off\":true}")); assertEquals("قبل 40 د", Social.ago(2400)); assertEquals("❤️", Social.face(2)); assertNull(Social.face(0))
+    }
 }
