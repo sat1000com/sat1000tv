@@ -1,4 +1,11 @@
 /* بطاقة «حمّل التطبيق» لزوار أندرويد. تنتظر رسالة الكوكيز، ولا تقاطع الدخول أو النشر أو المحادثة */
+/* عدّاد الزوار: رقم عشوائي للمتصفح لا يحمل أي معلومة عن صاحبه */
+(function () { try {
+  if (navigator.webdriver || /bot|crawl|spider|lighthouse|BaladnaApp/i.test(navigator.userAgent)) return;
+  var last = parseInt(sessionStorage.getItem('bl_vt') || '0', 10), v = localStorage.getItem('bl_vid') || ''; if (Date.now() - last < 18e4) return;
+  if (!/^[a-f0-9]{32}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); localStorage.setItem('bl_vid', v); }
+  sessionStorage.setItem('bl_vt', String(Date.now())); fetch('app-stats.php', {method: 'POST', credentials: 'same-origin', keepalive: true, body: new URLSearchParams({v: v, s: 'web'})}).catch(function () {});
+} catch (e) {} })();
 /* التعليقات والإعجابات في صفحة الإعلان (ملف مستقل) */
 if (new URLSearchParams(location.search).get('p') === 'ad') { var blSoc = document.createElement('script'); blSoc.src = 'assets/app-social.js?v=1'; document.head.appendChild(blSoc); }
 (function () {

@@ -124,4 +124,7 @@ class SiteTest {
 
     @Test fun hotSubs() { val i = Hot.parse("""{"list":[{"id":4,"ar":"كيا","tr":"Kia","uar":"كورية","utr":"Kore"}],"order":{"4":[60,3],"3":[50,1]}}""")!!; assertEquals("4", i.list[0].id); fun t(id: String) = Tile(id, "", null, "", "index.php?p=cats&id=$id")
         assertEquals(listOf("4", "3", "9", "8"), Hot.sort(listOf(t("9"), t("3"), t("8"), t("4")), i).map { it.name }); assertNull(Hot.parse("<html>")); assertNull(Hot.parse("{}")) }
+
+    @Test fun visitors() { assertNull(Stats.parse(Jsoup.connect("http://127.0.0.1:8080/app-stats.php").ignoreContentType(true).ignoreHttpErrors(true).execute().body())); assertNull(Stats.parse("<html>"))
+        val s = Stats.parse("""{"ok":true,"today":5,"yesterday":3,"online":2,"app":4,"web":1,"site":true,"days":[{"d":20261228,"n":3},{"d":20261229,"n":5}]}""")!!; assertEquals(5, s.today); assertEquals("29/12", Stats.date(s.days.last().first)) }
 }

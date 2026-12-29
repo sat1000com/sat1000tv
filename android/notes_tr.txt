@@ -1,1 +1,1 @@
-"Yeni ilanlar" ana sayfadan Kategoriler sayfasına taşındı
+Genel iyileştirmeler ve yönetici için günlük ziyaretçi ekranı

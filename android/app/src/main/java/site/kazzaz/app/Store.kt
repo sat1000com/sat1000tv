@@ -45,6 +45,8 @@ object Store {
     private fun arr(k: String): List<JSONObject> = runCatching { val a = JSONArray(sp.getString(k, "[]")); (0 until a.length()).map { a.getJSONObject(it) } }.getOrDefault(emptyList())
     private fun save(k: String, l: List<JSONObject>) = sp.edit().putString(k, JSONArray(l).toString()).apply()
 
+    /** رقم عشوائي للجهاز لعدّ الزوار فقط */
+    fun visitor(): String = sp.getString("vid", null) ?: ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(java.util.Locale.US, it) }.also { sp.edit().putString("vid", it).apply() }
     fun setTheme2(t: String) { theme = t; sp.edit().putString("theme", t).apply() }
     fun session(p: Page) {
         if (p.offline) return

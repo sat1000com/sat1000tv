@@ -6,7 +6,8 @@
    لا يستبدل أي ملف من ملفات الموقع، بل يضيف سطراً واحداً ويزيله عند الإيقاف
    ========================================================= */
 const APK = 'https://github.com/sat1000com/sat1000tv/releases/download/baladna-native/Baladna.apk';
-const TAG = '<script src="assets/app-popup.js?v=1" defer></script>';
+const TAG = '<script src="assets/app-popup.js?v=2" defer></script>';
+const OLD = '<script src="assets/app-popup.js?v=1" defer></script>';
 require __DIR__ . '/app/bootstrap.php';
 header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store');
 if (isset($_GET['dl'])) {
@@ -20,7 +21,7 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 if (!is_admin()) { http_response_code(403); $deny = true; } else $deny = false;
 
 $file = __DIR__ . '/app/layout.php'; $msg = ''; $bad = false;
-$read = fn() => is_file($file) ? (string)file_get_contents($file) : '';
+$read = fn() => is_file($file) ? str_replace(OLD, TAG, (string)file_get_contents($file)) : '';
 /* السطر يجب أن يقع في نص الصفحة نفسه لا داخل شيفرة، وأن يبقى الملف سليماً */
 $check = function (string $code): bool {
     try { $in = false; foreach (token_get_all($code, TOKEN_PARSE) as $t) if (is_array($t) && $t[0] === T_INLINE_HTML && str_contains($t[1], TAG)) $in = true; return $in; } catch (Throwable $e) { return false; }

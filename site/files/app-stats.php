@@ -1,0 +1,45 @@
+<?php
+/* =========================================================
+   عدّاد الزوار الفعليين: كل جهاز يُحسب مرة واحدة في اليوم
+   POST app-stats.php   v=رقم عشوائي للجهاز  s=app|web   (لا يُسجَّل اسم ولا رقم ولا عنوان إنترنت)
+   GET  app-stats.php   الأرقام، للمدير العام فقط (JSON)
+   لا يُحسب المدير ولا برامج محركات البحث
+   ========================================================= */
+require __DIR__ . '/app/bootstrap.php';
+security_headers(); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex, nofollow'); header('Content-Type: application/json; charset=utf-8');
+if (!is_installed()) { http_response_code(503); exit('{}'); }
+$out = function (array $o, int $c = 200): never { http_response_code($c); echo json_encode($o, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE); exit; };
+if (!empty($_COOKIE)) start_session(); // لا ننشئ جلسة لزائر ليس له جلسة
+$boss = !empty($_SESSION) && is_admin();
+$post = $_SERVER['REQUEST_METHOD'] === 'POST';
+if (!$post && !$boss) $out(['err' => 'للمدير العام فقط'], 403);
+try {
+    $my = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    db()->exec('CREATE TABLE IF NOT EXISTS stat_visits (day INT NOT NULL, vid CHAR(24) NOT NULL, src CHAR(3) NOT NULL, uid INT NOT NULL DEFAULT 0, fresh INT NOT NULL DEFAULT 0, first_at INT NOT NULL, last_at INT NOT NULL, PRIMARY KEY (day, vid))' . ($my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : ''));
+    $now = time(); $day = (int)date('Ymd');
+    if ($post) {
+        $v = is_string($_POST['v'] ?? null) ? $_POST['v'] : ''; $s = ($_POST['s'] ?? '') === 'app' ? 'app' : 'web';
+        if (!preg_match('/^[a-f0-9]{32}$/', $v)) $out(['err' => 'bad'], 422);
+        if ($boss || !empty($_SESSION['imp']) || preg_match('/bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|python|curl|wget/i', (string)($_SERVER['HTTP_USER_AGENT'] ?? 'bot'))) $out(['ok' => true]);
+        if (!rate_limit('stat', 600, 3600)) $out(['ok' => true]);
+        $id = substr(hash('sha256', 'baladna-visit|' . $v), 0, 24); $u = !empty($_SESSION) ? user() : null; $uid = $u ? (int)$u['id'] : 0;
+        $row = q('SELECT uid FROM stat_visits WHERE day = ? AND vid = ?', [$day, $id])->fetch();
+        if ($row) q('UPDATE stat_visits SET last_at = ?, uid = ? WHERE day = ? AND vid = ?', [$now, $uid ?: (int)$row['uid'], $day, $id]);
+        else {
+            $old = (int)val('SELECT COUNT(*) FROM stat_visits WHERE vid = ?', [$id]) > 0;
+            try { q('INSERT INTO stat_visits (day, vid, src, uid, fresh, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [$day, $id, $s, $uid, $old ? 0 : 1, $now, $now]); } catch (Throwable $e) {} // وصل الطلب نفسه مرتين معاً
+            if (random_int(1, 200) === 1) q('DELETE FROM stat_visits WHERE day < ?', [(int)date('Ymd', $now - 400 * 86400)]);
+        }
+        $out(['ok' => true]);
+    }
+    // العضو الذي دخل من جهازين يُحسب شخصاً واحداً
+    $people = function (string $w, array $p): int { return (int)val("SELECT COUNT(DISTINCT vid) FROM stat_visits WHERE uid = 0 AND $w", $p) + (int)val("SELECT COUNT(DISTINCT uid) FROM stat_visits WHERE uid > 0 AND $w", $p); };
+    $ago = fn(int $n): int => (int)date('Ymd', strtotime("-$n day", $now)); $days = [];
+    for ($i = 13; $i >= 0; $i--) { $d = $ago($i); $days[] = ['d' => $d, 'n' => $people('day = ?', [$d])]; }
+    // المتصفحات تحتفظ بالملف القديم، فنرفع رقم نسخته في القالب مرة واحدة
+    $f = __DIR__ . '/app/layout.php'; $a = 'assets/app-popup.js?v=1"'; $code = is_file($f) ? (string)file_get_contents($f) : '';
+    if (str_contains($code, $a)) { $new = str_replace($a, 'assets/app-popup.js?v=2"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
+        if ($good && @file_put_contents($f . '.new', $new) === strlen($new)) { @chmod($f . '.new', fileperms($f) & 0777); if (@rename($f . '.new', $f)) { if (function_exists('opcache_invalidate')) @opcache_invalidate($f, true); } } @unlink($f . '.new'); $code = (string)@file_get_contents($f); }
+    $out(['ok' => true, 'today' => end($days)['n'], 'yesterday' => $days[12]['n'], 'week' => $people('day >= ?', [$ago(6)]), 'month' => $people('day >= ?', [$ago(29)]), 'online' => $people('last_at > ?', [$now - 420]),
+        'since' => (int)val('SELECT MIN(day) FROM stat_visits'), 'site' => str_contains($code, 'app-popup.js'), 'days' => $days]);
+} catch (Throwable $e) { error_log('app-stats: ' . $e->getMessage()); $out(['err' => 'تعذّر التنفيذ الآن'], 500); }

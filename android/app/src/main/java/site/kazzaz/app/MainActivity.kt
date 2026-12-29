@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -204,6 +205,8 @@ class MainActivity : ComponentActivity() {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val nav = remember { Nav(ctx, scope) }; val holder = rememberSaveableStateHolder()
     var cfg by remember { mutableStateOf<JSONObject?>(null) }
     LaunchedEffect(Unit) { delay(1500); Geo.detect(ctx) }
+    // عدّ الزائر ما دام التطبيق مفتوحاً أمامه
+    LaunchedEffect(Unit) { (ctx as? ComponentActivity)?.let { a -> a.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { delay(3000); Stats.ping(); delay(240_000) } } } }
     LaunchedEffect(Unit) { runCatching { cfg = JSONObject(Net.raw("tatbiq/config.json")) } }
     LaunchedEffect(link) { if (link != null) { nav.open(link); used() } }
     LaunchedEffect(nav.toast) { if (nav.toast != null) { delay(3200); nav.toast = null } }
