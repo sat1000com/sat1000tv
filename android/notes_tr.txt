@@ -1,1 +1,1 @@
-Yeni ilanlar ana sayfanın en üstünde; ilanlarda yorumlar, tepkiler, emojiler ve puanlama
+"Yeni ilanlar" ana sayfadan Kategoriler sayfasına taşındı
