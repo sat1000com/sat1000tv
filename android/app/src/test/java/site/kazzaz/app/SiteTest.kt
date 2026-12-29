@@ -127,4 +127,11 @@ class SiteTest {
 
     @Test fun visitors() { assertNull(Stats.parse(Jsoup.connect("http://127.0.0.1:8080/app-stats.php").ignoreContentType(true).ignoreHttpErrors(true).execute().body())); assertNull(Stats.parse("<html>"))
         val s = Stats.parse("""{"ok":true,"today":5,"yesterday":3,"online":2,"app":4,"web":1,"site":true,"days":[{"d":20261228,"n":3},{"d":20261229,"n":5}]}""")!!; assertEquals(5, s.today); assertEquals("29/12", Stats.date(s.days.last().first)) }
+
+    @Test fun currencies() { assertEquals(20000.0 to "USD", Money.parse("20,000 $")); assertEquals(1500.0 to "TRY", Money.parse("1,500 ₺")); assertEquals("SYP", Money.parse("60 ل.س")!!.second); assertNull(Money.parse("اتصل")); assertNull(Money.parse("50 €"))
+        assertEquals(2840000.0, Money.convert(20000.0, "USD", "SYP"), 0.01); assertEquals(20000.0, Money.convert(1032000.0, "TRY", "USD"), 0.01); assertEquals("2,840,000 ل.س جديدة", Money.fmt(2840000.0, "SYP")); assertEquals("0.42 $", Money.fmt(0.4225, "USD"))
+        val r = Money.rows(999, "20,000 $"); assertEquals("20,000 $", r.first); assertEquals(listOf("≈ 2,840,000 ل.س جديدة", "≈ 1,032,000 ₺"), r.second.map { it.second })
+        val i = Money.read("""{"ok":true,"rates":{"SYP":142,"TRY":51.6,"at":0},"ads":{"5":["SYP",2840000]}}""")!!; assertEquals("SYP" to 2840000L, i.ads[5]); assertNull(Money.read("<html>"))
+        val city = Field("city", "city", "select", "المحافظة", "", "حلب", listOf(Opt("حلب", "حلب", group = "سوريا", cur = "$"), Opt("برلين", "برلين", group = "ألمانيا", cur = "€"))); val st = FormState(FormSpec("x", true, emptyList(), listOf(Field("price", "price", "number", "السعر", "", "284000000"), city), emptyList(), null))
+        assertEquals(20000L, Wizard.base(st, "SYP", true)); assertEquals("2,840,000 ل.س جديدة", Wizard.money(st, "SYP", true)); st.text["price"] = "60"; assertEquals(1L, Wizard.base(st, "SYP", false)); st.text["city"] = "برلين"; assertNull(Wizard.base(st, "SYP", false)) }
 }

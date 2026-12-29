@@ -15,7 +15,7 @@ object Extra {
     private val map = mutableStateMapOf<Int, Info>(); private val asked = HashMap<Int, Long>(); private var off = false
     fun of(id: Int): Info? = map[id]
     fun parse(s: String): Map<Int, Info>? = runCatching { val j = JSONObject(s); j.keys().asSequence().associate { k -> val o = j.getJSONObject(k); k.toInt() to Info(o.optInt("v"), o.optDouble("a", 0.0), o.optInt("n"), o.optBoolean("ok")) } }.getOrNull()
-    suspend fun ask(ids: List<Int>) { if (off) return; val now = System.currentTimeMillis(); val l = ids.filter { now - (asked[it] ?: 0) > 5 * 60_000 }.take(60); if (l.isEmpty()) return; l.forEach { asked[it] = now }
+    suspend fun ask(ids: List<Int>) { Money.ask(ids); if (off) return; val now = System.currentTimeMillis(); val l = ids.filter { now - (asked[it] ?: 0) > 5 * 60_000 }.take(60); if (l.isEmpty()) return; l.forEach { asked[it] = now }
         try { val m = parse(Net.raw("app-cards.php?ids=" + l.joinToString(","))); if (m == null) off = true else map.putAll(m) } catch (e: IOException) { l.forEach { asked.remove(it) } } }
 }
 /** ما باعه البائع. null إن لم يكن ملف الموقع محدّثاً بعد، فلا نعرض رقماً لا نعرفه */

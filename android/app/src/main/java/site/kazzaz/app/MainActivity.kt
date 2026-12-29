@@ -57,6 +57,8 @@ class Screen(url0: String, val id: Long) {
     val more = mutableStateListOf<AdCard>(); var next by mutableStateOf<String?>(null); var keep: Map<String, String> = emptyMap(); var photos: List<Uri> = emptyList()
     val opt = SearchOpt()
     /** خطوة إضافة الإعلان، والعنوان الذي كتبه التطبيق، والسنة التي ذكرها المستخدم مع الموديل */
+    /** عملة السعر التي اختارها البائع، وهل كتبه بالليرة القديمة، وما كتبه قبل التحويل */
+    var cur by mutableStateOf<String?>(null); var old by mutableStateOf(false); var typed: String? = null; var priced = false
     var step by mutableStateOf(0); var auto = ""; var year = ""
 }
 

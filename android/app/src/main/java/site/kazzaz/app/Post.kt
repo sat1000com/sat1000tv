@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 
 /** إضافة إعلان على أربع خطوات: الصور، القسم، التفاصيل، المكان. الحقول نفسها تأتي من الموقع */
 object Wizard {
@@ -60,7 +61,13 @@ object Wizard {
     fun digits(s: String): String = s.map { c -> when (c) { in '٠'..'٩' -> '0' + (c - '٠'); in '۰'..'۹' -> '0' + (c - '۰'); else -> c } }.filter { it.isDigit() }.joinToString("").take(13)
     /** عملة بلد المحافظة، وقبل اختيارها عملة الدولة التي يتصفحها المستخدم */
     fun unit(st: FormState): String { val f = st.spec.fields.firstOrNull { it.name == "price" } ?: return ""; return byCity(f, st.spec.fields, st.text["city"]).unit.ifBlank { val l = Geo.pick; if (l == null || !st.text["city"].isNullOrBlank()) "" else st.spec.fields.firstOrNull { it.name == "city" }?.options?.firstOrNull { it.cur.isNotBlank() && Geo.byName(it.group) === l }?.cur.orEmpty() } }
-    fun money(st: FormState): String = st.text["price"]?.toDoubleOrNull()?.let { ("%,.0f".format(java.util.Locale.US, it) + " " + unit(st)).trim() }.orEmpty()
+    /** عملة الموقع لهذا الإعلان إن كانت من عملاتنا الثلاث */
+    fun code(st: FormState): String? = Money.code(unit(st))
+    /** المبلغ بعد تحويل الليرة القديمة إلى جديدة */
+    fun amount(st: FormState, cur: String?, old: Boolean): Double? = st.text["price"]?.toDoubleOrNull()?.let { if (cur == "SYP" && old) Math.floor(it / 100) else it }
+    fun money(st: FormState, cur: String? = null, old: Boolean = false): String = amount(st, cur, old)?.let { a -> if (cur != null) Money.fmt(a, cur) else ("%,.0f".format(java.util.Locale.US, a) + " " + unit(st)).trim() }.orEmpty()
+    /** ما نرسله للموقع بعملته. null = العملة لا تناسب بلد الإعلان */
+    fun base(st: FormState, cur: String, old: Boolean): Long? { val a = amount(st, cur, old) ?: return null; val c = code(st) ?: return null; return Math.round(Money.convert(a, cur, c)).coerceAtLeast(1) }
     /** ما اختاره من المواصفات كما يظهر على البطاقة */
     fun specs(st: FormState): List<String> = st.spec.fields.filter { it.name.startsWith("attr") }.mapNotNull { f -> when (f.type) { "select", "radio" -> real(f).firstOrNull { it.value == st.text[f.key] }?.label; "check", "checks" -> null; "textarea" -> null; else -> st.text[f.key]?.trim()?.takeIf { it.isNotBlank() && it.length < 22 }?.let { v -> if (km(f)) v.toLongOrNull()?.let { "%,d".format(java.util.Locale.US, it) + " " + L("كم") } ?: v else if (f.unit.isBlank()) v else v + " " + f.unit } } }.take(4)
     fun cats(st: FormState): List<String> = st.spec.fields.filter { it.reload != null }.mapNotNull { f -> real(f).firstOrNull { it.value == st.text[f.key] }?.label }
@@ -87,6 +94,9 @@ private val Ok = Color(0xFF1E9E4F)
     val st = remember(spec) { FormState(spec, s.keep).also { x -> if (s.photos.isNotEmpty()) spec.fields.firstOrNull { it.type == "file" }?.let { f -> x.files[f.key] = s.photos } } }
     SideEffect { Draft.form = st }
     LaunchedEffect(st) { if (s.year.isNotBlank()) spec.fields.firstOrNull { Wizard.year(it) }?.let { f -> if (st.text[f.key].isNullOrBlank()) st.text[f.key] = s.year; s.year = "" } }
+    // السعر: عند التعديل نعرض ما كتبه البائع بعملته، وإن أعاد الموقع النموذج نرجع ما كُتب قبل التحويل
+    val adId = Parse.param(p.url, "id")?.toIntOrNull() ?: 0
+    LaunchedEffect(st) { s.typed?.let { st.text["price"] = it; s.typed = null }; if (!s.priced) { s.priced = true; val was = st.text["price"]; Money.ask(if (adId > 0) listOf(adId) else emptyList(), true); if (s.cur == null && st.text["price"] == was) Money.of(adId)?.let { (c, a) -> s.cur = c; st.text["price"] = "$a" } } }
     // العنوان يتكوّن وحده ما لم يكتب المستخدم عنوانه
     val auto = Wizard.title(st); LaunchedEffect(st, auto) { val t = spec.fields.first { it.name == "title" }; if (auto != st.text[t.key].orEmpty() && (st.text[t.key].isNullOrBlank() || st.text[t.key] == s.auto)) { st.text[t.key] = auto; s.auto = auto } }
     val gps = rememberGps(st, nav); val fm = LocalFocusManager.current; val names = listOf(L("الصور"), L("القسم"), L("التفاصيل"), L("المكان")); val k = s.step.coerceIn(0, 3)
@@ -95,7 +105,12 @@ private val Ok = Color(0xFF1E9E4F)
     fun go(to: Int) { fm.clearFocus(); if (s.busy) return; if (to > k) (k until to).firstNotNullOfOrNull { st.missing(Wizard.of(spec, it)) }?.let { lack(it); return }; st.error = null; s.step = to }
     BackHandler(k > 0) { go(k - 1) }
     var ask by remember { mutableStateOf<Submit?>(null) }
-    fun send(x: Submit) { fm.clearFocus(); (0..3).firstNotNullOfOrNull { st.missing(Wizard.of(spec, it)) }?.let { lack(it); return }; st.error = null; if (spec.confirm != null) ask = x else nav.send(s, spec, st.pairs(x), st.uris()) }
+    fun post(x: Submit) { val c = s.cur; val t = st.text["price"].orEmpty(); val b = if (c == null || t.isBlank()) null else Wizard.base(st, c, s.old); val a = Wizard.amount(st, c, s.old)?.toLong() ?: 0
+        if (c == null || b == null || a < 1) { nav.send(s, spec, st.pairs(x), st.uris()); return }
+        s.typed = t; val name = st.text["title"].orEmpty(); nav.send(s, spec, st.pairs(x).map { (k, v) -> if (k == "price") k to "$b" else k to v }, st.uris()) { nav.scope.launch { Money.save(adId, name, c, a, b) } } }
+    fun send(x: Submit) { fm.clearFocus(); (0..3).firstNotNullOfOrNull { st.missing(Wizard.of(spec, it)) }?.let { lack(it); return }
+        if (s.cur != null && !st.text["price"].isNullOrBlank() && Wizard.code(st) == null) { s.step = 2; st.error = L("هذه العملة غير متاحة لبلد إعلانك. المس العملة المختارة لإلغائها"); return }
+        st.error = null; if (spec.confirm != null) ask = x else post(x) }
     val reload: (String) -> Unit = { u -> nav.refill(s, u, st.kept(), st.files.values.flatten()) }
     Column(Modifier.fillMaxSize().imePadding()) {
         Steps(title, names, k, { i -> if (i < k) true else if (i == 0) st.files.values.any { it.isNotEmpty() } else i == 1 && Wizard.cats(st).isNotEmpty() && st.missing(Wizard.of(spec, 1)) == null }, if (k > 0) ({ go(k - 1) }) else if (nav.canBack) ({ nav.back() }) else null) { go(it) }
@@ -106,7 +121,7 @@ private val Ok = Color(0xFF1E9E4F)
                     items(rest.filter { it !is Block.Alert && it !is Block.Head }) { BlockView(it, s, p, nav) } }
                 1 -> { item { Finder(st, s, nav, reload) }; item { Cats(st, s.busy, reload) } }
                 2 -> details(st, s, nav)
-                else -> { item { Preview(st) }; item { WCard(Icons.Outlined.LocationOn, L("أين الإعلان؟")) {
+                else -> { item { Preview(st, s) }; item { WCard(Icons.Outlined.LocationOn, L("أين الإعلان؟")) {
                     MainBtn("📍 " + if (st.over["lat"].isNullOrBlank()) L("حدّد موقعي تلقائياً (GPS)") else L("تحديث موقعي"), Modifier.fillMaxWidth(), ghost = true) { gps() }
                     T(st.place.ifBlank { L("يملأ المحافظة والعنوان، ويُظهر إعلانك لمن هم حولك") }, size = 13, c = if (st.place.startsWith("✅")) Ok else pal.muted)
                     Wizard.of(spec, 3).filter { it.name != "phone" }.forEach { FormField(it, st, s.busy, null) } } }
@@ -118,7 +133,7 @@ private val Ok = Color(0xFF1E9E4F)
             if (k < 3) MainBtn(L("التالي: %s").format(names[k + 1]), Modifier.fillMaxWidth().heightIn(min = 52.dp), busy = s.busy) { go(k + 1) }
             else spec.submits.ifEmpty { listOf(Submit("", "", L("نشر الإعلان"), false)) }.forEachIndexed { i, x -> MainBtn(x.label.ifBlank { L("نشر الإعلان") }, Modifier.fillMaxWidth().heightIn(min = 52.dp), ghost = i > 0, danger = x.danger, busy = s.busy) { send(x) } } }
     }
-    ask?.let { x -> Confirm(spec.confirm.orEmpty(), { ask = null }) { ask = null; nav.send(s, spec, st.pairs(x), st.uris()) } }
+    ask?.let { x -> Confirm(spec.confirm.orEmpty(), { ask = null }) { ask = null; post(x) } }
 }
 
 /** الرأس: العنوان وتحته الخطوات الأربع */
@@ -187,13 +202,16 @@ private val Ok = Color(0xFF1E9E4F)
     v.toLongOrNull()?.takeIf { it >= 1000 }?.let { T("= " + "%,d".format(java.util.Locale.US, it) + " " + L("كم"), size = 14, w = FontWeight.Bold, c = pal.accent) } } }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.details(st: FormState, s: Screen, nav: Nav) { val l = Wizard.of(st.spec, 2); val title = l.firstOrNull { it.name == "title" }; val price = l.firstOrNull { it.name == "price" }; val nego = l.firstOrNull { Wizard.nego(it) }; val attrs = l.filter { it.name.startsWith("attr") }; val desc = l.firstOrNull { it.name == "description" }; val more = l - listOfNotNull(title, price, nego, desc).toSet() - attrs.toSet()
-    item { Preview(st) }
+    item { Preview(st, s) }
     title?.let { f -> item { val v = st.text[f.key].orEmpty(); WCard(Icons.Outlined.Edit, L("عنوان الإعلان"), if (f.max > 0) "${v.length} / ${f.max}" else "") { Field2(v, { st.text[f.key] = if (f.max > 0) it.take(f.max) else it }, "", hint = Wizard.example(Wizard.cats(st).firstOrNull().orEmpty())) } } }
-    if (price != null || nego != null) item { WCard(Icons.Outlined.Sell, L("السعر")) { val u = Wizard.unit(st)
+    if (price != null || nego != null) item { WCard(Icons.Outlined.Sell, L("السعر")) { val site = Wizard.unit(st); val code = Money.code(site); val cur = s.cur ?: code; val u = when (s.cur) { null -> site; "SYP" -> if (s.old) L("قديمة") else L("جديدة"); else -> Money.sym(s.cur!!) }
+        if (price != null && (site.isBlank() || code != null)) { MoneyBar(cur) { c -> s.cur = if (s.cur == c && c != code) null else c; if (c != "SYP") s.old = false }
+            if (cur == "SYP") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chip(L("ليرة جديدة"), !s.old) { s.cur = "SYP"; s.old = false }; Chip(L("ليرة قديمة"), s.old) { s.cur = "SYP"; s.old = true } } }
         price?.let { f -> OutlinedTextField(st.text[f.key].orEmpty(), { st.text[f.key] = Wizard.digits(it) }, Modifier.fillMaxWidth(), placeholder = { T("0", size = 26, c = pal.muted) }, singleLine = true, shape = RoundedCornerShape(18.dp), textStyle = TextStyle(fontFamily = Tajawal, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = pal.ink), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             trailingIcon = if (u.isBlank()) null else ({ T(u, Modifier.padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp)).background(pal.soft).padding(horizontal = 13.dp, vertical = 5.dp), 20, FontWeight.ExtraBold, pal.accent, 1) }), colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = pal.card, unfocusedContainerColor = pal.card, focusedBorderColor = pal.accent, unfocusedBorderColor = Color(0xFFD9B25C), cursorColor = pal.accent))
-            if ((st.text[f.key]?.toDoubleOrNull() ?: 0.0) >= 1000) T("= " + Wizard.money(st), size = 16, w = FontWeight.Bold, c = pal.accent)
-            if (u.isBlank()) T(L("العملة تتبع بلد المحافظة التي تختارها في الخطوة الأخيرة"), size = 13, c = pal.muted) }
+            val a = Wizard.amount(st, cur, s.old) ?: 0.0; if (a >= 1 && (a >= 1000 || s.old)) T("= " + Wizard.money(st, s.cur, s.old), size = 16, w = FontWeight.Bold, c = pal.accent)
+            if (a >= 1 && cur != null) T(Money.ALL.filter { it != cur }.joinToString("   ") { "≈ " + Money.fmt(Money.convert(a, cur, it), it) }, size = 14, c = pal.muted)
+            if (u.isBlank() && s.cur == null) T(L("العملة تتبع بلد المحافظة التي تختارها في الخطوة الأخيرة"), size = 13, c = pal.muted) }
         nego?.let { f -> val o = f.options.first(); val on = o.value in st.sets[f.key].orEmpty(); fun flip() { st.sets[f.key] = if (on) emptySet() else setOf(o.value) }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.soft).clickable { flip() }.padding(horizontal = 13.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { T(f.label.trim(' ', '*').ifBlank { o.label }, Modifier.weight(1f), 16, FontWeight.Bold); Switch(on, { flip() }, colors = SwitchDefaults.colors(checkedTrackColor = Ok, checkedThumbColor = Color.White)) } } } }
     if (attrs.isNotEmpty()) item { WCard(Icons.Outlined.Tune, L("المواصفات"), Wizard.cats(st).lastOrNull().orEmpty()) { attrs.forEach { if (Wizard.year(it)) YearStrip(it, st) else if (Wizard.km(it)) Km(it, st) else Spec(it, st, s.busy) } } }
@@ -208,7 +226,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.details(st: FormState
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { o.forEach { x -> val on = st.text[f.key] == x.value; Chip(x.label, on) { st.text[f.key] = if (on) f.options.firstOrNull { it !in o }?.value.orEmpty() else x.value } } } } }
 
 /** البطاقة كما ستظهر للمشتري، تتغير مع الكتابة */
-@Composable private fun Preview(st: FormState) { val sh = RoundedCornerShape(20.dp); val t = st.text["title"].orEmpty(); val m = Wizard.money(st); val city = st.text["city"].orEmpty(); val land = st.spec.fields.firstOrNull { it.name == "city" }?.options?.firstOrNull { it.value == city && city.isNotBlank() }; val pic = st.spec.fields.firstOrNull { it.type == "file" }?.let { st.files[it.key]?.firstOrNull() }; val old = st.spec.fields.firstNotNullOfOrNull { f -> f.options.firstOrNull { it.img != null }?.img }
+@Composable private fun Preview(st: FormState, s: Screen) { val sh = RoundedCornerShape(20.dp); val t = st.text["title"].orEmpty(); val m = Wizard.money(st, s.cur, s.old); val city = st.text["city"].orEmpty(); val land = st.spec.fields.firstOrNull { it.name == "city" }?.options?.firstOrNull { it.value == city && city.isNotBlank() }; val pic = st.spec.fields.firstOrNull { it.type == "file" }?.let { st.files[it.key]?.firstOrNull() }; val old = st.spec.fields.firstNotNullOfOrNull { f -> f.options.firstOrNull { it.img != null }?.img }
     val nego = st.spec.fields.firstOrNull { Wizard.nego(it) }?.let { !st.sets[it.key].isNullOrEmpty() } == true
     Box(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(top = 13.dp).fillMaxWidth().shadow(3.dp, sh).clip(sh).background(pal.card).border(2.dp, Color(0xFFD9B25C), sh).padding(10.dp).heightIn(min = 112.dp), verticalAlignment = Alignment.CenterVertically) {
