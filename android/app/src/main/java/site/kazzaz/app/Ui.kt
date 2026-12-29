@@ -185,3 +185,9 @@ private val COND = listOf("مستعمل", "جديد", "كالجديد", "مجد�
     T(title, Modifier.weight(1f), 19, FontWeight.ExtraBold, pal.onBrand, 1); actions()
 }; Box(Modifier.fillMaxWidth().height(2.dp).background(GoldLine)) }
 @Composable fun BarIcon(i: ImageVector, d: String, tint: Color = pal.onBrand, onClick: () -> Unit) = IconButton(onClick) { Icon(i, d, tint = tint) }
+
+/** الأقسام الفرعية التي وصلها إعلان جديد */
+@Composable fun SubStrip(l: List<Hot.Sub>, nav: Nav) = Row(Modifier.fillMaxWidth().padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) { l.forEach { c -> Row(Modifier.clip(CircleShape).background(pal.card).border(1.2.dp, Color(0xFFD9B25C), CircleShape).clickable { nav.open("index.php?p=search&cat=" + c.id) }.padding(horizontal = 13.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFE0245E))); Spacer(Modifier.width(7.dp)); T(c.name, size = 14, w = FontWeight.Bold, c = pal.accent, max = 1); if (c.up.isNotBlank()) { Spacer(Modifier.width(6.dp)); T(c.up, size = 12, c = pal.muted, max = 1) } } } }
+/** الإعلانات الجديدة تنزلق أفقياً، فتبقى الأقسام ظاهرة تحتها */
+@Composable fun NewStrip(l: List<AdCard>, nav: Nav) { SideEffect { Known.add(l) }; val sh = RoundedCornerShape(16.dp)
+    Row(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 3.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) { l.forEach { a -> Column(Modifier.width(136.dp).shadow(2.dp, sh).clip(sh).background(pal.card).border(1.dp, pal.line, sh).clickable { nav.open(a.url) }) { Pic(a.img, Modifier.fillMaxWidth().height(84.dp)); Column(Modifier.padding(horizontal = 9.dp, vertical = 5.dp)) { T(a.title, size = 13, w = FontWeight.Bold, max = 1); FitT(a.price, size = 15, w = FontWeight.ExtraBold, c = pal.accent) } } } } }

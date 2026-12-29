@@ -18,6 +18,21 @@ if (isset($_GET['seller'])) {
     } catch (Throwable $e) { http_response_code(500); exit('{}'); }
     exit(json_encode($o, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
 }
+/* app-cards.php?hot=1&cc=SY  الأقسام الفرعية مرتبة: ما فيه أحدث إعلان أولاً */
+if (isset($_GET['hot'])) {
+    $cc = is_string($_GET['cc'] ?? null) ? strtolower(substr($_GET['cc'], 0, 2)) : ''; $o = ['list' => [], 'order' => []];
+    try {
+        $cat = []; foreach (q('SELECT id, parent_id, name_ar, name_tr FROM categories')->fetchAll(PDO::FETCH_ASSOC) as $r) $cat[(int)$r['id']] = $r;
+        foreach (q("SELECT id, category_id, country, created_at FROM ads WHERE status = 'active' ORDER BY id DESC LIMIT 400")->fetchAll(PDO::FETCH_ASSOC) as $a) {
+            if ($cc !== '' && strtolower((string)$a['country']) !== $cc) continue;
+            $c = (int)$a['category_id']; if (!isset($cat[$c])) continue;
+            $t = is_numeric($a['created_at']) ? (int)$a['created_at'] : (int)strtotime((string)$a['created_at']); $new = $t > time() - 172800 ? 1 : 0;
+            for ($x = $c, $i = 0; isset($cat[$x]) && $i < 6; $x = (int)$cat[$x]['parent_id'], $i++) { $o['order'][$x] ??= [(int)$a['id'], 0]; $o['order'][$x][1] += $new; }
+            if (count($o['list']) < 12 && !isset($seen[$c])) { $seen[$c] = 1; $up = $cat[(int)$cat[$c]['parent_id']] ?? null; $o['list'][] = ['id' => $c, 'ar' => (string)$cat[$c]['name_ar'], 'tr' => (string)$cat[$c]['name_tr'], 'uar' => (string)($up['name_ar'] ?? ''), 'utr' => (string)($up['name_tr'] ?? '')]; }
+        }
+    } catch (Throwable $e) { http_response_code(500); exit('{}'); }
+    $o['order'] = (object)$o['order']; exit(json_encode($o, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+}
 $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', is_string($_GET['ids'] ?? null) ? $_GET['ids'] : ''))))), 0, 60);
 $out = [];
 if ($ids) {

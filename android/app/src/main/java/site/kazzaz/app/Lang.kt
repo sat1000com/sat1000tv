@@ -418,4 +418,5 @@ internal val TR: Map<String, String> = mapOf(
     "%1\$s علّق على: %2\$s" to "%1\$s yorum yaptı: %2\$s",
     "🆕 جديد الآن" to "🆕 Yeni ilanlar",
     "نُشر تعليقك" to "Yorumunuz yayınlandı",
+    "%s جديد" to "%s yeni",
     "أحدث الإعلانات" to "En yeni ilanlar")

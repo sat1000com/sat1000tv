@@ -199,6 +199,7 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
     val d = p.doc; val cats = remember(p) { Parse.categories(d) }; val secs = remember(p, Geo.pick) { Parse.sections(d).map { it.copy(cards = Store.here(it.cards)) }.filter { it.cards.isNotEmpty() } }; val seen = Store.here(Store.recent); val ban = remember(p) { Parse.banners(d) }
     var pick by remember { mutableStateOf<List<AdCard>>(emptyList()) }; val top = remember(p) { Store.topCat() }
     LaunchedEffect(p) { if (!p.offline) IconBadge.seen(nav.ctx, secs.flatMap { it.cards }); Store.learnCur(secs.flatMap { it.cards }); Hub.alive(p); if (!p.offline) launch { Hub.warm() }; if (!p.offline) top?.let { (id, _) -> runCatching { pick = Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=$id").doc))).filter { a -> Store.recent.none { it.id == a.id } }.take(8) } } }
+    LaunchedEffect(p, Geo.pick) { if (!p.offline) Hot.load() }
     LaunchedEffect(p, Store.tick) { if (!p.offline) Store.verify(Store.here(Store.recent).take(8), secs.flatMap { it.cards }.map { it.id }.toSet()) }
     var sel by rememberSaveable { mutableStateOf<String?>(null) }; var more by remember { mutableStateOf<List<AdCard>?>(null) }; val hot = remember(secs) { secs.flatMap { it.cards }.distinctBy { it.id }.sortedByDescending { it.id }.take(10) }; val at = 3 + catRows(cats).size + (if (hot.isNotEmpty()) 1 else 0)
     LaunchedEffect(sel, p, Store.tick) { val u = sel ?: return@LaunchedEffect; more = null; more = runCatching { Store.here(Parse.cards(Parse.main(Net.get("index.php?p=search&cat=" + catId(u)).doc))) }.getOrDefault(emptyList()) }
@@ -210,7 +211,7 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
             if (i == 0) Image(painterResource(if (Lang.tr) R.drawable.st_banner_tr else R.drawable.st_banner), L("مركبات بأفضل الأسعار، تصفح الآن"), m.clickable { cats.firstOrNull { art(it.name).rank == 1 }?.let { nav.open(it.url) } ?: nav.tab(Nav.CATS) }, contentScale = ContentScale.FillBounds)
             else Pic(ban[i - 1].first, m.clickable { if (ban[i - 1].second != "#") nav.open(ban[i - 1].second) }) } }
         // الجديد أولاً: آخر ما نُشر يظهر فوق الأقسام مباشرة
-        if (hot.isNotEmpty()) item { Column(side) { Head(L("🆕 جديد الآن"), L("عرض الكل")) { nav.open("index.php?p=search") }; CardStrip(hot, nav) } }
+        if (hot.isNotEmpty()) item { Column(side) { Head(L("🆕 جديد الآن"), L("عرض الكل")) { nav.open("index.php?p=search") }; Hot.now?.list?.takeIf { it.isNotEmpty() }?.let { SubStrip(it, nav) }; NewStrip(hot, nav) } }
         item { Row(side.fillMaxWidth(), Arrangement.End) { Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { nav.tab(Nav.CATS) }.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) { FitT(L("عرض الكل"), size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Fwd, null, tint = Color(0xFFC79A3C)) } } }
         items(catRows(cats)) { r -> CatRow(r, Modifier.padding(horizontal = 10.dp), nav) }
         item(key = "chips") { CatChips(cats, sel) { sel = it } }
@@ -251,6 +252,7 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
     val title = remember(p) { Parse.main(p.doc).selectFirst("h1")?.text() ?: L("الأقسام") }
     val total = remember(p) { Parse.main(p.doc).select("a[href]").firstOrNull { it.attr("href") == all }?.let { a -> Regex("\\d+").findAll(a.select(".pill, .r").text().ifBlank { a.text() }).lastOrNull()?.value } ?: "" }
     var q by rememberSaveable { mutableStateOf("") }; val ix by produceState<SmartIndex?>(null) { if (root) value = Hub.index() }
+    LaunchedEffect(p) { if (!root && !p.offline) Hot.load() }
     val hits = remember(q, ix) { val n = Smart.norm(q); if (n.isBlank()) emptyList() else ix?.cats.orEmpty().filter { Smart.norm(it.name).contains(n) }.sortedBy { it.path.size }.take(30) }
     Column { TitleBar(title, nav) { BarIcon(Icons.Filled.AutoAwesome, L("بحث ذكي")) { nav.open("app:smart") } }
         Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -258,7 +260,7 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
             if (root) { item { Field2(q, { q = it }, "", hint = L("ابحث عن قسم…"), trailing = { Icon(Icons.Filled.Search, null, tint = pal.muted) }) }
                 if (q.isBlank()) item { Mosaic(l, nav) }
                 else { items(hits) { n -> RowItem(Block.Row("index.php?p=search&cat=" + n.id, listOf(n.name, n.path.dropLast(1).joinToString(if (Lang.tr) " › " else " ‹ ")).filter { it.isNotBlank() }, "", null, "📁"), nav) }; if (hits.isEmpty()) item { EmptyBox(L("لا قسم بهذا الاسم"), Icons.Outlined.SearchOff) } } }
-            else items(l) { c -> RowItem(Block.Row(c.url, listOf(c.name), Regex("\\d+").find(c.sub)?.value?.takeIf { it != "0" } ?: "", c.img, c.emoji), nav) }
+            else items(Hot.sort(l)) { c -> val f = Hot.fresh(c); RowItem(Block.Row(c.url, listOf(c.name), if (f > 0) L("%s جديد").format(f) else Regex("\\d+").find(c.sub)?.value?.takeIf { it != "0" } ?: "", c.img, c.emoji), nav) }
             if (l.isEmpty()) item { EmptyBox(L("لا أقسام فرعية هنا"), btn = L("عرض الإعلانات")) { nav.open(all ?: "index.php?p=search") } }
         } } }
 }

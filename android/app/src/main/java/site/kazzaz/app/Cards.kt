@@ -1,6 +1,9 @@
 package site.kazzaz.app
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -36,3 +39,18 @@ object Favs {
 object Known { private val m = java.util.concurrent.ConcurrentHashMap<Int, AdCard>()
     fun add(l: List<AdCard>) { if (m.size > 600) m.clear(); l.forEach { m[it.id] = it } }
     fun of(id: String?): AdCard? = id?.toIntOrNull()?.let { m[it] } }
+
+/** الأقسام الفرعية التي وصلها إعلان جديد، الأحدث أولاً. فارغة إن لم يكن ملف الموقع محدّثاً بعد */
+object Hot {
+    class Sub(val id: String, val ar: String, val tr: String, val upAr: String, val upTr: String) { val name get() = if (Lang.tr) tr.ifBlank { ar } else ar; val up get() = if (Lang.tr) upTr.ifBlank { upAr } else upAr }
+    class Info(val list: List<Sub>, /** رقم أحدث إعلان وعدد الجديد في يومين لكل قسم وفروعه */ val order: Map<String, Pair<Int, Int>>)
+    var now by mutableStateOf<Info?>(null); private set; private var at = 0L; private var key = ""
+    fun parse(s: String): Info? = runCatching { val j = JSONObject(s); val a = j.getJSONArray("list"); val o = j.optJSONObject("order") ?: JSONObject()
+        Info((0 until a.length()).map { i -> val x = a.getJSONObject(i); Sub(x.getInt("id").toString(), x.optString("ar"), x.optString("tr"), x.optString("uar"), x.optString("utr")) }, o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { it.getInt(0) to it.getInt(1) } }) }.getOrNull()
+    suspend fun load() { val k = Geo.pick?.iso.orEmpty(); val t = System.currentTimeMillis(); if (k == key && t - at < 60_000) return; if (k != key) now = null
+        try { val i = parse(Net.raw("app-cards.php?hot=1&cc=$k")); key = k; at = t; now = i } catch (e: IOException) { } }
+    private fun id(t: Tile) = Parse.param(t.url, "id") ?: Parse.param(t.url, "cat")
+    fun fresh(t: Tile): Int = now?.order?.get(id(t))?.second ?: 0
+    /** ما فيه أحدث إعلان يصعد، والباقي على ترتيبه */
+    fun sort(l: List<Tile>, i: Info? = now): List<Tile> = if (i == null) l else l.sortedByDescending { i.order[id(it)]?.first ?: 0 }
+}

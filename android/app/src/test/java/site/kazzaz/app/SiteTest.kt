@@ -121,4 +121,7 @@ class SiteTest {
         val g = Social.parse(Jsoup.connect("http://127.0.0.1:8080/app-social.php?ad=3").ignoreContentType(true).execute().body())!!; assertFalse(g.me); assertEquals(24 - 1, g.likes); assertEquals(listOf(1, 2, 3), g.kinds); assertEquals(2, g.roots().size); assertEquals("نعم، بعد المعاينة.", g.kids(g.roots()[0])[0].text); assertTrue(g.kids(g.roots()[0])[0].owner)
         assertNull(Social.parse("<html>")); assertNull(Social.parse("{\"off\":true}")); assertEquals("قبل 40 د", Social.ago(2400)); assertEquals("❤️", Social.face(2)); assertNull(Social.face(0))
     }
+
+    @Test fun hotSubs() { val i = Hot.parse("""{"list":[{"id":4,"ar":"كيا","tr":"Kia","uar":"كورية","utr":"Kore"}],"order":{"4":[60,3],"3":[50,1]}}""")!!; assertEquals("4", i.list[0].id); fun t(id: String) = Tile(id, "", null, "", "index.php?p=cats&id=$id")
+        assertEquals(listOf("4", "3", "9", "8"), Hot.sort(listOf(t("9"), t("3"), t("8"), t("4")), i).map { it.name }); assertNull(Hot.parse("<html>")); assertNull(Hot.parse("{}")) }
 }
