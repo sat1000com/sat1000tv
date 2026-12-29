@@ -25,8 +25,10 @@ try {
         if ($do !== 'on') $out(['err' => 'بيانات ناقصة'], 422);
         if ($a['status'] !== 'active') $out(['err' => 'الإعلان غير منشور'], 409);
         if ($r && (int)$r['until_at'] > $now) $out(['ok' => true, 'until' => (int)$r['until_at'], 'can' => true]);
+        $end = $now + 259200; $at = $now; // أوقفه ثم عاد قبل انتهاء الأيام الثلاثة: يكمل المدة نفسها
         if (!$boss) {
-            if ($r && (int)$r['at'] > $now - 604800) $out(['err' => 'يمكنك إعادة البيع العاجل لهذا الإعلان بعد 7 أيام من آخر مرة'], 429);
+            if ($r && (int)$r['at'] > $now - 259200) { $at = (int)$r['at']; $end = $at + 259200; }
+            elseif ($r && (int)$r['at'] > $now - 604800) $out(['err' => 'يمكنك إعادة البيع العاجل لهذا الإعلان بعد 7 أيام من آخر مرة'], 429);
             if ((int)val("SELECT COUNT(*) FROM ad_urgent g JOIN ads a ON a.id = g.ad_id WHERE a.user_id = ? AND a.status = 'active' AND g.until_at > ?", [(int)$u['id'], $now]) >= 2) $out(['err' => 'لديك إعلانان عاجلان الآن. أوقف أحدهما أولاً'], 429);
         }
         q('DELETE FROM ad_urgent WHERE ad_id = ?', [$id]); q('INSERT INTO ad_urgent (ad_id, at, until_at) VALUES (?, ?, ?)', [$id, $now, $now + 259200]);
