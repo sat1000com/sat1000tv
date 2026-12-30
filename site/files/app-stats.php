@@ -40,10 +40,10 @@ try {
     $ago = fn(int $n): int => (int)date('Ymd', strtotime("-$n day", $now)); $days = [];
     for ($i = 13; $i >= 0; $i--) { $d = $ago($i); $days[] = ['d' => $d, 'n' => $people('day = ?', [$d])]; }
     // الأجهزة: طرازها وصاحبها إن كان عضواً وآخر دخول. المدير وحده يراها
-    $devices = fn(string $w, array $p): array => array_map(fn($r) => ['m' => (string)$r['m'], 'u' => (int)$r['u'], 'n' => (int)$r['u'] > 0 ? (string)val('SELECT name FROM users WHERE id = ?', [(int)$r['u']]) : '', 'at' => $now - (int)$r['at'], 's' => (string)$r['s'], 't' => (int)$r['d'] === $day ? 1 : 0],
-        q("SELECT vid, MAX(dev) AS m, MAX(uid) AS u, MAX(last_at) AS at, MIN(src) AS s, MAX(day) AS d FROM stat_visits GROUP BY vid HAVING $w ORDER BY MAX(last_at) DESC LIMIT 200", $p)->fetchAll(PDO::FETCH_ASSOC));
-    if (isset($_GET['uid'])) $out(['ok' => true, 'devices' => is_string($_GET['uid']) && preg_match('/^[1-9]\d{0,8}$/', $_GET['uid']) ? $devices('MAX(uid) = ?', [(int)$_GET['uid']]) : []]);
-    $phones = $devices("MIN(src) = 'app' OR MAX(day) = ?", [$day]);
+    $devices = fn(string $w): array => array_map(fn($r) => ['m' => (string)$r['m'], 'u' => (int)$r['u'], 'n' => (int)$r['u'] > 0 ? (string)val('SELECT name FROM users WHERE id = ?', [(int)$r['u']]) : '', 'at' => $now - (int)$r['at'], 's' => (string)$r['s'], 't' => (int)$r['d'] === $day ? 1 : 0],
+        q("SELECT vid, MAX(dev) AS m, MAX(uid) AS u, MAX(last_at) AS at, MIN(src) AS s, MAX(day) AS d FROM stat_visits GROUP BY vid HAVING $w ORDER BY MAX(last_at) DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC));
+    if (isset($_GET['uid'])) $out(['ok' => true, 'devices' => is_string($_GET['uid']) && preg_match('/^[1-9]\d{0,8}$/', $_GET['uid']) ? $devices('MAX(uid) = ' . (int)$_GET['uid']) : []]);
+    $phones = $devices("MIN(src) = 'app' OR MAX(day) = $day");
     // المتصفحات تحتفظ بالملف القديم، فنرفع رقم نسخته في القالب مرة واحدة
     $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=[123]"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
     if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=4"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
