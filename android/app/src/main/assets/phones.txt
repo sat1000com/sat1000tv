@@ -19,155 +19,155 @@
 2014819	HM 2LTE-BR
 201m	Droid Razr M
 204hw	hw204HW
-21051182c	Pad 5
-21051182g	Pad 5
-21061110ag	Note 10 Pro
-21061119ag	10 2022
-21061119al	10 2022
-21061119dg	10
+21051182c	Xiaomi Pad 5
+21051182g	Xiaomi Pad 5
+21061110ag	Redmi Note 10 Pro
+21061119ag	Redmi 10 2022
+21061119al	Redmi 10 2022
+21061119dg	Redmi 10
 2106118c	MIX 4
-2107113sg	11T Pro
-2107113si	11T Pro
-2107113sr	11T Pro
+2107113sg	Xiaomi 11T Pro
+2107113si	Xiaomi 11T Pro
+2107113sr	Xiaomi 11T Pro
 2107119dc	Mi 11 LE
-21081111rg	11T
-21091116ac	Note 11 5G
-21091116ag	M4 Pro 5G
-21091116ai	Note 11T 5G
-21091116c	Note 11 Pro
-21091116i	11i
-21091116uc	Note 11 Pro+
-21091116ug	Note 11 Pro+ 5G
-21091116ui	11i HyperCharge
-2109119bc	Civi
-2109119dg	11 Lite 5G NE
-2109119di	11 Lite NE
-211033mi	C31
-21121119sc	Note 11 4G
-21121119sg	10 2022
-21121119vl	10 2022
-21121210c	K50G
-21121210g	F4 GT
-2112123ac	12X
-22011119uy	10
-2201116pg	X4 Pro 5G
-2201116pi	X4 Pro 5G
-2201116sc	Note 11E Pro
-2201116sg	Note 11 Pro 5G
-2201116si	Note 11 Pro+ 5G
-2201116sr	Note 11 Pro 5G
-2201116tg	Note 11 Pro
-2201117pg	M4 Pro
-2201117pi	M4 Pro
-2201117sg	Note 11S
-2201117si	Note 11S
-2201117sl	Note 11S
-2201117sy	Note 11S
-2201117tg	Note 11
-2201117ti	Note 11
-2201117tl	Note 11
-2201117ty	Note 11
-22011211c	K50 Pro
-2201122c	12 Pro
-2201122g	12 Pro
-2201123c	12
-2201123g	12
-22021211rc	K40S
-22021211rg	F4
-22021211ri	F4
-220233l2c	10A
-220233l2g	10A
-220233l2i	10A Sport
-22031116bg	Note 11S 5G
-2203121c	12S Ultra
-2203129g	12 Lite
-220333qag	10C
-220333qbi	10
-220333ql	10C
-220333qny	10C
-22041211ac	K50
-22041216c	Note 11T Pro
-22041216g	X4 GT
-22041216i	K50i
-22041216uc	Note 11T Pro +
-22041219c	Note 11E
-22041219g	10 5G
-22041219i	11 Prime 5G
-22041219ny	10 5G
-22041219pg	M4 5G
-22041219pi	M4 5G
-22061218c	MIX Fold 2
-2206122sc	12S Pro
-2206123sc	12S
-2207117bpg	M5s
-22071212ag	12T
-22071219ai	11 Prime
-22071219cg	M5
-22071219ci	M5
-2207122mc	12 Pro Dimensity
-220733sfg	A1+
-220733sg	A1
-220733si	A1
-220733sl	A1
-220733spi	C50
-220743fi	A1+
-22081212c	12T Pro
-22081212r	12T Pro
-22081212ug	12T Pro
-22081281ac	Pad 5 Pro
-22081283g	Pad
-22087ra4di	Note 11 SE
-2209129sc	civi2
-2210129sg	13 Lite
-22101316c	Note 12 Pro
-22101316g	Note 12 Pro 5G
-22101316i	Note 12 Pro 5G
-22101316uc	Note 12 DISCOVERY EDITION
-22101316ucp	Note 12 Pro+
-22101316ug	Note 12 Pro+ 5G
-22101316up	Note 12 Pro + 5G
-22101317c	Note 12 5G
-22101320c	Note 12 Pro Speed
-2210132c	13 pro
-2210132g	13 Pro
-2211133c	13
-2211133g	13
-22120rn86g	12C
-22120rn86i	12C
-22122rk93c	K60E
-22126rn91y	12C
-22127pc95i	C55
-22127rk46c	K60 Pro
-2212arnc4l	12C
-22200414r	12T Pro
-23013rk75c	K60
-23021raa2y	Note 12
-23021raaeg	Note 12
-23026rn54g	A2
-23027rad4i	Note 12
-23028ra60l	Note 12
-23028rn4dg	A2
+21081111rg	Xiaomi 11T
+21091116ac	Redmi Note 11 5G
+21091116ag	POCO M4 Pro 5G
+21091116ai	Redmi Note 11T 5G
+21091116c	Redmi Note 11 Pro
+21091116i	Xiaomi 11i
+21091116uc	Redmi Note 11 Pro+
+21091116ug	Redmi Note 11 Pro+ 5G
+21091116ui	Xiaomi 11i HyperCharge
+2109119bc	Xiaomi Civi
+2109119dg	Xiaomi 11 Lite 5G NE
+2109119di	Xiaomi 11 Lite NE
+211033mi	POCO C31
+21121119sc	Redmi Note 11 4G
+21121119sg	Redmi 10 2022
+21121119vl	Redmi 10 2022
+21121210c	Redmi K50G
+21121210g	POCO F4 GT
+2112123ac	Xiaomi 12X
+22011119uy	Redmi 10
+2201116pg	POCO X4 Pro 5G
+2201116pi	POCO X4 Pro 5G
+2201116sc	Redmi Note 11E Pro
+2201116sg	Redmi Note 11 Pro 5G
+2201116si	Redmi Note 11 Pro+ 5G
+2201116sr	Redmi Note 11 Pro 5G
+2201116tg	Redmi Note 11 Pro
+2201117pg	POCO M4 Pro
+2201117pi	POCO M4 Pro
+2201117sg	Redmi Note 11S
+2201117si	Redmi Note 11S
+2201117sl	Redmi Note 11S
+2201117sy	Redmi Note 11S
+2201117tg	Redmi Note 11
+2201117ti	Redmi Note 11
+2201117tl	Redmi Note 11
+2201117ty	Redmi Note 11
+22011211c	Redmi K50 Pro
+2201122c	Xiaomi 12 Pro
+2201122g	Xiaomi 12 Pro
+2201123c	Xiaomi 12
+2201123g	Xiaomi 12
+22021211rc	Redmi K40S
+22021211rg	POCO F4
+22021211ri	POCO F4
+220233l2c	Redmi 10A
+220233l2g	Redmi 10A
+220233l2i	Redmi 10A Sport
+22031116bg	Redmi Note 11S 5G
+2203121c	Xiaomi 12S Ultra
+2203129g	Xiaomi 12 Lite
+220333qag	Redmi 10C
+220333qbi	Redmi 10
+220333ql	Redmi 10C
+220333qny	Redmi 10C
+22041211ac	Redmi K50
+22041216c	Redmi Note 11T Pro
+22041216g	POCO X4 GT
+22041216i	Redmi K50i
+22041216uc	Redmi Note 11T Pro +
+22041219c	Redmi Note 11E
+22041219g	Redmi 10 5G
+22041219i	Redmi 11 Prime 5G
+22041219ny	Redmi 10 5G
+22041219pg	POCO M4 5G
+22041219pi	POCO M4 5G
+22061218c	Xiaomi MIX Fold 2
+2206122sc	Xiaomi 12S Pro
+2206123sc	Xiaomi 12S
+2207117bpg	POCO M5s
+22071212ag	Xiaomi 12T
+22071219ai	Redmi 11 Prime
+22071219cg	POCO M5
+22071219ci	POCO M5
+2207122mc	Xiaomi 12 Pro Dimensity
+220733sfg	Redmi A1+
+220733sg	Redmi A1
+220733si	Redmi A1
+220733sl	Redmi A1
+220733spi	POCO C50
+220743fi	Redmi A1+
+22081212c	Xiaomi 12T Pro
+22081212r	Xiaomi 12T Pro
+22081212ug	Xiaomi 12T Pro
+22081281ac	Xiaomi Pad 5 Pro
+22081283g	Redmi Pad
+22087ra4di	Redmi Note 11 SE
+2209129sc	Xiaomi civi2
+2210129sg	Xiaomi 13 Lite
+22101316c	Redmi Note 12 Pro
+22101316g	Redmi Note 12 Pro 5G
+22101316i	Redmi Note 12 Pro 5G
+22101316uc	Redmi Note 12 DISCOVERY EDITION
+22101316ucp	Redmi Note 12 Pro+
+22101316ug	Redmi Note 12 Pro+ 5G
+22101316up	Redmi Note 12 Pro + 5G
+22101317c	Redmi Note 12 5G
+22101320c	Redmi Note 12 Pro Speed
+2210132c	Xiaomi 13 pro
+2210132g	Xiaomi 13 Pro
+2211133c	Xiaomi 13
+2211133g	Xiaomi 13
+22120rn86g	Redmi 12C
+22120rn86i	Redmi 12C
+22122rk93c	Redmi K60E
+22126rn91y	Redmi 12C
+22127pc95i	POCO C55
+22127rk46c	Redmi K60 Pro
+2212arnc4l	Redmi 12C
+22200414r	Xiaomi 12T Pro
+23013rk75c	Redmi K60
+23021raa2y	Redmi Note 12
+23021raaeg	Redmi Note 12
+23026rn54g	Redmi A2
+23027rad4i	Redmi Note 12
+23028ra60l	Redmi Note 12
+23028rn4dg	Redmi A2
 2k pa smart tv	Smart TV
 2k smart tv	MOTOROLA
 2pq93	One A9
-2q74100	Desire19+
-2q8l10000	Desire 19s
+2q74100	HTC Desire19+
+2q8l10000	HTC Desire 19s
 2q9j100	Desire 20 Pro
-2q9u100	Desire 20+
-2qag100	Desire 21 Pro 5G
-2qbk100	Desire 22 5G
-2qbk10000	Desire 22 5G
+2q9u100	HTC Desire 20+
+2qag100	HTC Desire 21 Pro 5G
+2qbk100	HTC Desire 22 5G
+2qbk10000	HTC Desire 22 5G
 401so	Xperia Z3
 402hw	MediaPad 10 Link+
 402so	Xperia Z4
 403hw	MediaPad M1 8.0
 403sc	Galaxy Tab4 7.0
 404sc	Galaxy S6 Edge
-4187m	L10 Lite
-4187u	L10 Lite
-4188l	30 Z
-4188o	30 Z
-4188v	30 LE
+4187m	TCL L10 Lite
+4187u	TCL L10 Lite
+4188l	TCL 30 Z
+4188o	TCL 30 Z
+4188v	TCL 30 LE
 4k ai smart tv	4K Smart TV
 4k pa smart tv	4K Smart TV
 4k smart tv	MOTOROLA
@@ -175,44 +175,44 @@
 501so	Xperia Z5
 502so	Xperia X Performance
 502zt	Spro 2
-5030e_tcl	L10+
+5030e_tcl	TCL L10+
 5033e	GO5c
 503hw	P8 Lite
 5086d	Smartphone
-5101a	L9 Plus
-5101j	L9 Plus
-5102b	L7
-5102i	L7
-5102k	L7
-5102m	L7
-5102p	L7
-5107g	L9S
-5107j	L9S
-5124j	L10
-5128a	L10+
-5128y	L10+
-5129a	T9+
-5129y	T9x
-5130e	L10+
-5130g	L10+
-5130i	L10+
-5130j	L10+
-5130k	L10+
-5130m	T Pro
-5131g	303
-5133a	L5
+5101a	TCL L9 Plus
+5101j	TCL L9 Plus
+5102b	TCL L7
+5102i	TCL L7
+5102k	TCL L7
+5102m	TCL L7
+5102p	TCL L7
+5107g	TCL L9S
+5107j	TCL L9S
+5124j	TCL L10
+5128a	TCL L10+
+5128y	TCL L10+
+5129a	TCL T9+
+5129y	TCL T9x
+5130e	TCL L10+
+5130g	TCL L10+
+5130i	TCL L10+
+5130j	TCL L10+
+5130k	TCL L10+
+5130m	TCL T Pro
+5131g	TCL 303
+5133a	TCL L5
 5133mp	TCL201
-5148a	T9
-5148i	C9 Plus
-5152d	C5
-5153a	C5
-5153k	C5
-5158a	C7
-5159a	L9
-5159j	L9
-5161a	T Pro
-5161k	T Pro
-5186a	T7
+5148a	TCL T9
+5148i	TCL C9 Plus
+5152d	TCL C5
+5153a	TCL C5
+5153k	TCL C5
+5158a	TCL C7
+5159a	TCL L9
+5159j	TCL L9
+5161a	TCL T Pro
+5161k	TCL T Pro
+5186a	TCL T7
 5186d	Smartphone
 601lv	TB3-601LV
 601so	Xperia XZ
@@ -220,105 +220,105 @@
 602so	Xperia XZs
 605hw	MediaPad T2 10.0 Pro
 606hw	MediaPad T2 10.0 Pro
-608hw	nova lite for Y!mobile
-6102d	305
-6102h	306
-6125a	20E
-6125d	20E
-6125f	20E
-6125h_ru	20E
-6127i	30E
-6156a	20Y
-6156d	20Y
-6156h	20Y
-6165a	30 SE
-6165h	30 SE
-6165h_eea	30 SE
-6165s	30 SE
-701hw	MediaPad M3 Lite
-701lv	TAB4
+608hw	HUAWEI nova lite for Y!mobile
+6102d	TCL 305
+6102h	TCL 306
+6125a	TCL 20E
+6125d	TCL 20E
+6125f	TCL 20E
+6125h_ru	TCL 20E
+6127i	TCL 30E
+6156a	TCL 20Y
+6156d	TCL 20Y
+6156h	TCL 20Y
+6165a	TCL 30 SE
+6165h	TCL 30 SE
+6165h_eea	TCL 30 SE
+6165s	TCL 30 SE
+701hw	HUAWEI MediaPad M3 Lite
+701lv	Lenovo TAB4
 701so	Xperia XZ1
-702hw	MediaPad M3 Lite
-702lv	TAB4
+702hw	HUAWEI MediaPad M3 Lite
+702lv	Lenovo TAB4
 702so	Xperia XZ2
-704hw	nova lite 2
+704hw	HUAWEI nova lite 2
 7d-501u	MediaPad X1 7.0
-801lv	Tab M10 FHD Rel
+801lv	Lenovo Tab M10 FHD Rel
 801so	Xperia XZ3
 802so	Xperia 1
 8093	TKEE MINI
-8094t	TAB 10 SMART
-8094x	TAB 10 4G
+8094t	TCL TAB 10 SMART
+8094x	TCL TAB 10 4G
 8167	LT7
 8182	LT10
 8194	3T10 WIFI KDDI
 831c	One (M8)
-8491x	TAB 10L
-8491x_eea	TAB 10L
-8491x_ru	TAB 10L
-8491x_tr	TAB 10L
+8491x	TCL TAB 10L
+8491x_eea	TCL TAB 10L
+8491x_ru	TCL TAB 10L
+8491x_tr	TCL TAB 10L
 8491xn	TKEE MAX
 8491xn_eea	TKEE MAX
 8491xn_ru	TKEE MAX
 8491xn_tr	TKEE MAX
 901so	Xperia 5
 902so	Xperia 8
-9032x	TAB 8 4G
-9048s	TAB
-9049l	TAB kids
-9050s	TAB Disney Edition
-9060g	TAB 10 FHD 4G
-9060x	TAB 10 HD 4G
-9060x_eea	TAB 10 HD 4G
-9061	TAB 10s
+9032x	TCL TAB 8 4G
+9048s	TCL TAB
+9049l	TCL TAB kids
+9050s	TCL TAB Disney Edition
+9060g	TCL TAB 10 FHD 4G
+9060x	TCL TAB 10 HD 4G
+9060x_eea	TCL TAB 10 HD 4G
+9061	TCL TAB 10s
 9080g	TAB 10s 4G 2022
-9080x	TAB 10s 4G
+9080x	TCL TAB 10s 4G
 9081x	TAB 10s 2022
-9132g	TAB 8
+9132g	TCL TAB 8
 9132s	TBD
-9132x	TAB 8 Wi-Fi
-9137w	TAB 8 LE
+9132x	TCL TAB 8 Wi-Fi
+9137w	TCL TAB 8 LE
 9183w	TBD
-9295g	10 TABMAX 4G
-9295g_eea	10 TABMAX 4G
-9295g_ru	10 TABMAX 4G
-9296g	10 TABMAX
-9296g_eea	10 TABMAX
-9296g_ru	10 TABMAX
-9296g_tr	10 TABMAX
-9296x	10 TABMAX
-9296x_eea	10 TABMAX
-9296x_tr	10 TABMAX
-9309x	TAB 7 Lite
-9309x2	TAB 7 Lite
+9295g	TCL 10 TABMAX 4G
+9295g_eea	TCL 10 TABMAX 4G
+9295g_ru	TCL 10 TABMAX 4G
+9296g	TCL 10 TABMAX
+9296g_eea	TCL 10 TABMAX
+9296g_ru	TCL 10 TABMAX
+9296g_tr	TCL 10 TABMAX
+9296x	TCL 10 TABMAX
+9296x_eea	TCL 10 TABMAX
+9296x_tr	TCL 10 TABMAX
+9309x	TCL TAB 7 Lite
+9309x2	TCL TAB 7 Lite
 9309x2_tr	alcatel 1T7 NEW
 9309x_tr	alcatel 1T7 NEW
 9317g	TKEE mini
 a0001	One
 a001op	Reno3 5G
 a001so	Xperia 10 II
-a001xm	Note 9T
+a001xm	Redmi Note 9T
 a002op	Reno3 A
 a002so	Xperia 5 II
 a1	iris atom
-a1 alpha 21	20Y
-a10	A10
-a101lv	Tab6
-a101op	Reno5 A
+a1 alpha 21	TCL 20Y
+a10	Blackview A10
+a101lv	Lenovo Tab6
+a101op	OPPO Reno5 A
 a101so	Xperia 1 III
 a102so	Xperia 10 III
 a103so	Xperia 5 III
 a11	A11 EEA
 a11 pro max	A11 Pro Max EEA
-a201op	Reno7 A
+a201op	OPPO Reno7 A
 a201so	Xperia 1 IV
-a201xm	12T Pro
+a201xm	Xiaomi 12T Pro
 a202so	Xperia 10 IV
 a203so	Xperia Ace III
 a204so	Xperia 5 IV
-a20pro	A20 Pro
+a20pro	Blackview A20 Pro
 a3	iris atom 3
-a30	A30
+a30	Blackview A30
 a37 dugl	Desire 650 dual sim
 a37dj dugl	Desire 10 compact
 a37f	A37fw-International
@@ -328,7 +328,7 @@ a4c	Bouygues Telecom Bs 402
 a5	Blade
 a51f	A51fa
 a5_pro	A5 Pro
-a600dl	A3X
+a600dl	TCL A3X
 a60plus	A60 Plus
 a60pro	A60 Pro
 a7 pro	A7 Pro EEA
@@ -341,8 +341,8 @@ a953	Milestone2
 a955	Droid II
 a9_pro	A9 Pro
 ablepad	MT02_EEA
-ac2001	Nord
-ac2003	Nord
+ac2001	OnePlus Nord
+ac2003	OnePlus Nord
 acer chromebook 14 (cb3-431)	Chromebook 14 (CB3-431)
 adr6300	Droid Incredible
 adr6350	Incredible 2
@@ -352,16 +352,16 @@ adr6410lvw	DROID Incredible 4G LTE
 adr6410om	DROID Incredible 4G LTE
 af9010	op200
 af9020	Z42 Pro
-agm-w09hn	Pad X8 Lite
-agm3-al09hn	Pad X8
-agm3-w09hn	Pad X8
-ags-l03	MediaPad T3 10
-ags-l09	MediaPad T3 10
-ags-w09	MediaPad T3 10
-ags2-l03	MediaPad T5
-ags2-l09	MediaPad T5
-ags2-w09	MediaPad T5
-ags2-w19	MediaPad T5
+agm-w09hn	HONOR Pad X8 Lite
+agm3-al09hn	HONOR Pad X8
+agm3-w09hn	HONOR Pad X8
+ags-l03	HUAWEI MediaPad T3 10
+ags-l09	HUAWEI MediaPad T3 10
+ags-w09	HUAWEI MediaPad T3 10
+ags2-l03	Huawei MediaPad T5
+ags2-l09	Huawei MediaPad T5
+ags2-w09	HUAWEI MediaPad T5
+ags2-w19	Huawei MediaPad T5
 ai pont	32SD520
 ale-l02	P8 Lite
 ale-l21	P8 Lite
@@ -376,25 +376,25 @@ amazing a4c	Bouygues Telecom Bs 402
 amazing a6	Grand X Quad Lite
 amazing a7	Grand X 2
 amazing_p5	myPad P5
-amn-lx1	Y5 2019
-amn-lx2	Y5 2019
-amn-lx3	Y5 2019
-amn-lx9	Y5 2019
+amn-lx1	HUAWEI Y5 2019
+amn-lx2	HUAWEI Y5 2019
+amn-lx3	HUAWEI Y5 2019
+amn-lx9	HUAWEI Y5 2019
 android edition startrail	Blade
 android sdk built for x86	Emulator
 android sdk built for x86_64	Emulator
 ane-al00	nova 3e
 ane-lx1	P20 lite
 ane-lx2	P20 lite
-ane-lx2j	P20 Lite
+ane-lx2j	HUAWEI P20 Lite
 ane-lx3	P20 lite
 ane-tl00	nova 3e
-angelica	9C
-angelican	9C NFC
-any-lx1	Magic4 Lite
-any-lx2	X9
-any-lx3	X9
-any-nx1	Magic4 Lite 5G
+angelica	Redmi 9C
+angelican	Redmi 9C NFC
+any-lx1	HONOR Magic4 Lite
+any-lx2	HONOR X9
+any-lx3	HONOR X9
+any-nx1	HONOR Magic4 Lite 5G
 aosp on ia emulator	Emualtor
 aosp on x86	gcar emulator
 aquos 50s1	LenovoTV 50S52;AQUOS LCD-50S1A
@@ -418,7 +418,7 @@ armor_x	Armor X
 armor_x2	Armor X2
 armor_x3	4dym
 ars-al00	华为畅뿯亽 MAX
-ars-l22	Y MAX
+ars-l22	HUAWEI Y MAX
 ars-tl00	华为畅뿯亽 MAX
 aruba	moto e20
 ast21	MeMO Pad 8 (AST21)
@@ -538,7 +538,7 @@ asus_z00wd	ZenFone 2 Laser (ZE550KG)
 asus_z00xs	ZenFone Zoom (ZX551ML)
 asus_z00xsa	ZenFone Zoom (ZX551ML)
 asus_z00xsb	ZenFone Zoom (ZX551ML)
-asus_z00yd	Live (G500TG)
+asus_z00yd	ASUS Live (G500TG)
 asus_z010d	ZenFone Max (ZC550KL)
 asus_z010da	ZenFone Max (ZC550KL)
 asus_z010db	ZenFone Max (ZC550KL)
@@ -570,13 +570,13 @@ asus_z01qd	ROG Phone
 ath-al00	Honor 7i
 ath-cl00	Honor 7i
 atlas	Pixelbook
-atom	10X
-atu-l11	Y6 2018
-atu-l21	Y6 2018
-atu-l22	Y6 2018
-atu-l31	Y6 Prime 2018
-atu-l42	Y6 Prime 2018
-atu-lx3	Y6 2018
+atom	Redmi 10X
+atu-l11	HUAWEI Y6 2018
+atu-l21	HUAWEI Y6 2018
+atu-l22	HUAWEI Y6 2018
+atu-l31	HUAWEI Y6 Prime 2018
+atu-l42	HUAWEI Y6 Prime 2018
+atu-lx3	HUAWEI Y6 2018
 atv r1	Android TV
 atv r2	Android TV
 aum-al00	Honor 7A
@@ -597,31 +597,31 @@ b860h	ACT
 bac-al00	nova 2 Plus
 bac-l01	nova 2 Plus
 bac-l03	nova 2 Plus
-bac-l21	nova 2 Plus
-bac-l22	nova 2 Plus
+bac-l21	HUAWEI nova 2 Plus
+bac-l22	HUAWEI nova 2 Plus
 bac-l23	nova 2 Plus
 bac-tl00	nova 2 Plus
 bah-al00	MediaPad M3 Lite 10
 bah-l09	MediaPad M3 Lite 10
 bah-w09	MediaPad M3 Lite 10
-bah2-l09	MediaPad M5 lite
-bah2-w19	MediaPad M5 lite
+bah2-l09	HUAWEI MediaPad M5 lite
+bah2-w19	HUAWEI MediaPad M5 lite
 base lutea	Blade
-be2011	Nord N100
-be2012	Nord N100
-be2013	Nord N100
-be2015	Nord N100
-be2025	Nord N10 5G
-be2026	Nord N10 5G
-be2028	Nord N10 5G
-be2029	Nord N10 5G
+be2011	OnePlus Nord N100
+be2012	OnePlus Nord N100
+be2013	OnePlus Nord N100
+be2015	OnePlus Nord N100
+be2025	OnePlus Nord N10 5G
+be2026	OnePlus Nord N10 5G
+be2028	OnePlus Nord N10 5G
+be2029	OnePlus Nord N10 5G
 beeline e400	Blade
 beeline pro	Blade Q Lux
-begonia	Note 8 Pro
+begonia	Redmi Note 8 Pro
 beyondtv	Beyond TV
 beyondtv5	C02_2K_GLB
 bg2-u01	MediaPad T3 7
-bg2-u03	MediaPad T3 7
+bg2-u03	HUAWEI MediaPad T3 7
 bg2-w09	MediaPad T3 7
 bgh joy smart a6	Blade G Lux
 bgh joy smart a6d	Blade G Lux
@@ -652,25 +652,25 @@ bla-l09	Mate 10 Pro
 bla-l29	Mate 10 Pro
 bla-tl00	Mate 10 Pro
 blade a3 2019-t	Blade A3 2019
-blade a3 2020-t	Blade A3 2020
-blade a5 2020-t	Blade A5 2020
+blade a3 2020-t	ZTE Blade A3 2020
+blade a5 2020-t	ZTE Blade A5 2020
 blade e01	Blade A476
 blade q maxi	Orange Reyo
 blade s6	Blade S6 Lite
 blade super	Grand X Pro
 blade_n880	Blade
-bll-l21	GR5 2017
-bll-l22	GR5 2017
-bll-l23	Mate 9 lite
+bll-l21	HUAWEI GR5 2017
+bll-l22	HUAWEI GR5 2017
+bll-l23	HUAWEI Mate 9 lite
 bln-l21	honor 6x
 bln-l22	honor 6x
 bln-l24	Honor 6X
 bnd-l21	Honor 7X
 bnd-l24	Honor 7X
 bnd-l31	Honor 7X
-bnd-l34	Mate SE
+bnd-l34	HUAWEI Mate SE
 bob	Chromebook Flip C101PA
-bomb	10X pro
+bomb	Redmi 10X pro
 bpl tv	Percee TV
 braswell chrome os device	Intel Braswell Chromebook
 bravia 2015	BRAVIA 4K 2015
@@ -682,8 +682,8 @@ bravia vu2	BRAVIA_VU2
 bravia vu3	BRAVIA_VU3
 bravia vu31	BRAVIA_VU3.1
 brya	Intel Alder Lake Chromebook
-bv4000	BV4000
-bv4000pro	BV4000Pro
+bv4000	Blackview BV4000
+bv4000pro	Blackview BV4000Pro
 bv4000pro-ru	BV4000Pro_RU
 bv5500	BV5500S
 bv5800 pro	BV5800PRO
@@ -694,14 +694,14 @@ bv8000pro	BV8000 Pro
 bv9000pro	BV9000 Pro
 bv9000pro-f	BV9000 Pro-F
 bv9000pro-ru	BV9000-RU
-bv9500	BV9500
-bv9500-ru	BV9500-RU
-bv9500plus	BV9500Plus
-bv9500pro	BV9500Pro
-bv9700pro	BV9700Pro
-bv9900	BV9900
-bv9900e	BV9900E
-bv9900pro	BV9900Pro
+bv9500	Blackview BV9500
+bv9500-ru	Blackview BV9500-RU
+bv9500plus	Blackview BV9500Plus
+bv9500pro	Blackview BV9500Pro
+bv9700pro	Blackview BV9700Pro
+bv9900	Blackview BV9900
+bv9900e	Blackview BV9900E
+bv9900pro	Blackview BV9900Pro
 c11_pro	C11 Pro
 c1504	Xperia E
 c1505	Xperia E
@@ -751,11 +751,11 @@ c6916	Xperia Z1
 c6943	Xperia Z1
 c90	C90_EEA
 c90 pro	C90_Pro_EEA
-cable	1.4
-cag-l02	Y3 2018
-cag-l03	Y5 lite 2018
+cable	Nokia 1.4
+cag-l02	HUAWEI Y3 2018
+cag-l03	HUAWEI Y5 lite 2018
 cag-l22	HAUWEI Y5 Lite 2018
-cag-l23	Y5 lite 2018
+cag-l23	HUAWEI Y5 lite 2018
 calgary	Devour
 cam-l03	Y6II
 cam-l21	Y6II
@@ -770,7 +770,7 @@ casper_via_a2	VIA A2
 casper_via_g1	VIA G1
 casper_via_g1_plus	VIA G1 Plus
 casper_via_m3	VIA M3
-cattail	9
+cattail	Redmi 9
 chc-u01	Cherry Mini
 che2-l12	HONOR 4X
 chromebox reference	Chromebox
@@ -784,15 +784,15 @@ clt-l09	P20 Pro
 clt-l29	P20 Pro
 clt-tl00	P20 Pro
 clt-tl01	P20 Pro
-cma-lx1	X7
-cma-lx2	X7
-cma-lx3	X7
+cma-lx1	HONOR X7
+cma-lx2	HONOR X7
+cma-lx3	HONOR X7
 cmcc m970	China Mobile Forerunner X1
 cmi	Mi 10 Pro
-cmr-al09	MediaPad M5 10.8
-cmr-al19	MediaPad M5 Pro
-cmr-w09	MediaPad M5 10.8
-cmr-w19	MediaPad M5 Pro
+cmr-al09	HUAWEI MediaPad M5 10.8
+cmr-al19	HUAWEI MediaPad M5 Pro
+cmr-w09	HUAWEI MediaPad M5 10.8
+cmr-w19	HUAWEI MediaPad M5 Pro
 cnpc security pad s1	MediaPad M1 8.0
 col-al00	Honor 10
 col-al10	Honor 10
@@ -845,57 +845,57 @@ cph2089	Reno4 Pro
 cph2091	Reno4 5G
 cph2119	F17 Pro
 cph2125	Reno4 Lite
-cph2137	A33
+cph2137	OPPO A33
 cph2159	Reno5
 cph2173	Find X3 Pro
 cph21859	CPH2185
-cph2197	A74 5G
-cph2199	Reno5 A
-cph2201	Reno5 pro
+cph2197	OPPO A74 5G
+cph2199	OPPO Reno5 A
+cph2201	OPPO Reno5 pro
 cph2205	Reno5 Lite
 cph2209	Reno4 F
 cph2217	Reno5 F
-cph2237	Reno6 Z 5G
+cph2237	OPPO Reno6 Z 5G
 cph2285	F19 Pro
 cph2305	Find X5 Pro
 cph2307	Find X5
-cph2321	A53s 5G
-cph2341	F21 Pro 5G
-cph2343	Reno7 Z 5G
-cph2353	Reno7 A
-cph2357	Reno8 Pro 5G
-cph2359	Reno8 5G
-cph2363	Reno7
-cph2371	Reno7 5G
-cph2381	Nord CE 2 Lite 5G
-cph2385	A57s
-cph2399	Nord 2T 5G
-cph2401	Nord 2T 5G
-cph2409	Nord CE 2 Lite 5G
-cph2411	10R 5G
-cph2413	10T 5G
-cph2415	10T 5G
-cph2417	10T 5G
-cph2419	10T 5G
-cph2423	10R 5G
+cph2321	OPPO A53s 5G
+cph2341	OPPO F21 Pro 5G
+cph2343	OPPO Reno7 Z 5G
+cph2353	OPPO Reno7 A
+cph2357	OPPO Reno8 Pro 5G
+cph2359	OPPO Reno8 5G
+cph2363	OPPO Reno7
+cph2371	OPPO Reno7 5G
+cph2381	OnePlus Nord CE 2 Lite 5G
+cph2385	OPPO A57s
+cph2399	OnePlus Nord 2T 5G
+cph2401	OnePlus Nord 2T 5G
+cph2409	OnePlus Nord CE 2 Lite 5G
+cph2411	OnePlus 10R 5G
+cph2413	OnePlus 10T 5G
+cph2415	OnePlus 10T 5G
+cph2417	OnePlus 10T 5G
+cph2419	OnePlus 10T 5G
+cph2423	OnePlus 10R 5G
 cph2437	Find N2 Flip
-cph2447	11 5G
-cph2449	11 5G
-cph2451	11 5G
-cph2459	Nord N20 5G
+cph2447	OnePlus 11 5G
+cph2449	OnePlus 11 5G
+cph2451	OnePlus 11 5G
+cph2459	OnePlus Nord N20 5G
 cph2505	Reno8 T 5G
-cpn-al00	MediaPad M3 Lite
-cpn-l09	MediaPad M3 Lite
-cpn-w09	MediaPad M3 Lite
-cro-l02	Y3 2017
-cro-l03	Y5 lite 2017
-cro-l22	Y3 2017
-cro-l23	Y5 lite 2017
+cpn-al00	HUAWEI MediaPad M3 Lite
+cpn-l09	HUAWEI MediaPad M3 Lite
+cpn-w09	HUAWEI MediaPad M3 Lite
+cro-l02	HUAWEI Y3 2017
+cro-l03	HUAWEI Y5 lite 2017
+cro-l22	HUAWEI Y3 2017
+cro-l23	HUAWEI Y5 lite 2017
 cro-u00	Y3III
 cro-u23	Y3III
-crt-lx1	X8a
-crt-lx2	X8a
-crt-lx3	X8a
+crt-lx1	HONOR X8a
+crt-lx2	HONOR X8a
+crt-lx3	HONOR X8a
 csv2k	Motorola
 csv4k	Motorola
 cubot a5	CUBOT_A5
@@ -904,11 +904,11 @@ cubot dinosaur	DINOSAUR
 cubot echo	ECHO
 cubot j3 pro	CUBOT_J3_PRO
 cubot max	MAX
-cubot r9	MAGIC
+cubot r9	CUBOT MAGIC
 cubot_manito	MANITO
 cubot_note_s	NOTE S
 cun-l22	Y5II
-curtana	Note 9 Pro
+curtana	Redmi Note 9 Pro
 cynus f4	IGGY
 cyprus	moto e30
 cyprus64	Lenovo K14 Plus
@@ -954,9 +954,9 @@ d6646	Xperia Z3
 d6653	Xperia Z3
 d6683	Xperia Z3 Dual
 d6708	Xperia Z3v
-dandelion	9A
-de2117	Nord N200 5G
-de2118	Nord N200 5G
+dandelion	Redmi 9A
+de2117	OnePlus Nord N200 5G
+de2118	OnePlus Nord N200 5G
 dedede	Intel Jasper Lake Chromebook
 dig-l01	GR3 2017
 dig-l03	P9 lite smart
@@ -970,18 +970,18 @@ digicel dl910	Blade L3
 dli-l22	Honor 6A
 dli-l42	honor 6A Pro
 dli-tl20	Honor 6A
-dn2101	Nord2 5G
-dn2103	Nord2 5G
+dn2101	OnePlus Nord2 5G
+dn2103	OnePlus Nord2 5G
 dopod a6288	Hero
 dp10a	Droipad10
 dp10apro	DP10APro-SLA1
 dp7cpro	DroiPad 7C Pro
 dp8d	DroiPad 8Ⅱ
-dra-l01	Y5 2018
-dra-l21	Y5 2018
-dra-lx2	Y5 2018
-dra-lx3	Y5 2018
-dra-lx5	Y5 lite
+dra-l01	HUAWEI Y5 2018
+dra-l21	HUAWEI Y5 2018
+dra-lx2	HUAWEI Y5 2018
+dra-lx3	HUAWEI Y5 2018
+dra-lx5	HUAWEI Y5 lite
 dream	DARKFULL
 droid razr hd	RAZR HD
 droid2	Droid II
@@ -995,8 +995,8 @@ dua-l22	Honor 7A
 dua-lx3	Honor 7S
 dub-al20	Y7 Pro 2019
 dub-lx1	HONOR 9A
-dub-lx2	Y7 Pro 2019
-dub-lx3	Y7 2019
+dub-lx2	HUAWEI Y7 Pro 2019
+dub-lx3	HUAWEI Y7 2019
 duk-al20	Honor V9
 duk-l09	Honor 8 Pro
 duk-tl30	Honor V9
@@ -1044,8 +1044,8 @@ e6683	Xperia Z5 dual
 e6833	Xperia Z5 Premium Dual
 e6853	Xperia Z5 Premium
 e6883	Xperia Z5 Premium
-eb2101	Nord CE 5G
-eb2103	Nord CE 5G
+eb2101	OnePlus Nord CE 5G
+eb2103	OnePlus Nord CE 5G
 edi-al10	붿붿Note8
 edi-dl00	붿붿Note8
 ek-gc100	GALAXY Camera
@@ -1059,14 +1059,14 @@ ek-kc100k	Galaxy Camera
 ek-kc100s	Galaxy Camera
 ek-kc120l	Galaxy Camera
 ek-kc120s	Galaxy Camera
-ele-al00	P30
-ele-l04	P30
-ele-l09	P30
-ele-l14	P30
-ele-l29	P30
-ele-l39	P30
-ele-l49	P30
-ele-tl00	P30
+ele-al00	HUAWEI P30
+ele-l04	HUAWEI P30
+ele-l09	HUAWEI P30
+ele-l14	HUAWEI P30
+ele-l29	HUAWEI P30
+ele-l39	HUAWEI P30
+ele-l49	HUAWEI P30
+ele-tl00	HUAWEI P30
 equuleus	MI 8 UD
 era 2	Xolo era 2
 era 2x	Xolo Era 2X
@@ -1080,10 +1080,10 @@ eris	Droid Eris
 everypad3	PB1-770M/Lenovo PHAB Plus
 evo	EVO 4G LTE
 evr-al00	Huwei Mate 20 X
-evr-an00	Mate 20 X (5G)
-evr-l29	Mate 20 X
-evr-n29	Mate 20 X (5G)
-evr-tl00	Mate 20 X
+evr-an00	HUAWEI Mate 20 X (5G)
+evr-l29	Huawei Mate 20 X
+evr-n29	HUAWEI Mate 20 X (5G)
+evr-tl00	Huawei Mate 20 X
 exodus 1s	Desire 12s
 f1	F1_EEA
 f1f	F1fw
@@ -1110,21 +1110,21 @@ fdr-a01l	MediaPad T2 10.0 pro
 fdr-a01w	MediaPad T2 10.0 pro
 fdr-a03l	MediaPad T2 10.0 pro
 fdr-a05l	MediaPad T2 10.0 Pro
-fig-la1	P smart
-fig-lx2	P smart
-fig-lx3	P smart
+fig-la1	HUAWEI P smart
+fig-lx2	HUAWEI P smart
+fig-lx3	HUAWEI P smart
 fijisc	moto e(6i)
 fizz	Chromebox
 fla-al00	华为畅뿯亽8 Plus
 fla-al10	华为畅뿯亽8 Plus
 fla-al20	华为畅뿯亽8 Plus
-fla-lx1	Y9 2018
-fla-lx2	Y9 2018
-fla-lx3	Y9 2018
+fla-lx1	HUAWEI Y9 2018
+fla-lx2	HUAWEI Y9 2018
+fla-lx3	HUAWEI Y9 2018
 fla-tl00	华为畅뿯亽8 Plus
 fla-tl10	华为畅뿯亽8 Plus
-flipkarttv	Android 9.0 TV
-fne-nx9	70
+flipkarttv	Motorola Android 9.0 TV
+fne-nx9	HONOR 70
 frd-al00	Honor 8
 frd-al10	Honor 8
 frd-dl00	Honor 8
@@ -1179,31 +1179,31 @@ g8341	Xperia XZ1
 g8342	Xperia XZ1
 g8343	Xperia XZ1
 g8441	Xperia XZ1 Compact
-galahad	9
+galahad	Redmi 9
 galaxy x	Galaxy Nexus
 garmin-asus a50	Nuvifone
 general mobile 4g dual	4G Dual
-ginkgo	Note 8
-gm 5 d	5 d
+ginkgo	Redmi Note 8
+gm 5 d	General Mobile 5 d
 gm 5 plus	GM5 Plus
 gm 5 plus d	GM5 Plus d
 gm 6	GM 6 s
 gm 8	GM8
 gm 8 d	GM8
 gm 9 pro d	GM 9 Pro
-gm1900	7
-gm1901	7
-gm1903	7
-gm1905	7
-gm1910	7 Pro
-gm1911	7 Pro
-gm1913	7 Pro
-gm1915	7 Pro
-gm1917	7 Pro
-gm1920	7 Pro 5G
-gm1925	7 Pro
+gm1900	OnePlus 7
+gm1901	OnePlus 7
+gm1903	OnePlus 7
+gm1905	OnePlus 7
+gm1910	OnePlus 7 Pro
+gm1911	OnePlus 7 Pro
+gm1913	OnePlus 7 Pro
+gm1915	OnePlus 7 Pro
+gm1917	OnePlus 7 Pro
+gm1920	OnePlus 7 Pro 5G
+gm1925	OnePlus 7 Pro
 gm6	GM 6 s
-gn2200	Nord N20 5G
+gn2200	OnePlus Nord N20 5G
 golf	IGGY
 google chromebook pixel (2015)	Chromebook Pixel (2015)
 google pixel slate	Pixel Slate
@@ -1586,8 +1586,8 @@ h1611	Copper Plus
 h1621	GR5W
 h1622	Kiwi-2
 h1623	ascend-5w
-h1711	Ascend XT2™
-h1711z	Elate™
+h1711	Huawei Ascend XT2™
+h1711z	Huawei Elate™
 h30-t10	Honor3
 h30-u10	Honor3
 h3113	Xperia XA2
@@ -1621,19 +1621,19 @@ h9436	Xperia XZ3
 h9493	Xperia XZ3
 hatch	Intel Comet Lake U Chromebook
 hawaii	Lenovo K15
-hd1900	7T
-hd1901	7T
-hd1903	7T
-hd1905	7T
-hd1907	7T
-hd1910	7T Pro
-hd1911	7T Pro
-hd1913	7T Pro
-hd1925	7T Pro 5G
-hdn-l09	MediaPad M3 Lite 10 wp
-hdn-w09	MediaPad M3 Lite 10 wp
+hd1900	OnePlus 7T
+hd1901	OnePlus 7T
+hd1903	OnePlus 7T
+hd1905	OnePlus 7T
+hd1907	OnePlus 7T
+hd1910	OnePlus 7T Pro
+hd1911	OnePlus 7T Pro
+hd1913	OnePlus 7T Pro
+hd1925	OnePlus 7T Pro 5G
+hdn-l09	HUAWEI MediaPad M3 Lite 10 wp
+hdn-w09	HUAWEI MediaPad M3 Lite 10 wp
 hero200	Hero
-hey-w09	Pad 8
+hey-w09	HONOR Pad 8
 hitv-m1	Honor Box Pro
 hm 1ac	HM 1SC
 hm 1s	HM 1SC
@@ -1642,12 +1642,12 @@ hm note 1lte	HM NOTE 1LTETD
 hm note 1ltew	HM NOTE 1LTETD
 hm note 1s	HM NOTE 1S CT
 hma-al00	Mate 20
-hma-l09	Mate 20
-hma-l29	Mate 20
+hma-l09	HUAWEI Mate 20
+hma-l29	HUAWEI Mate 20
 hma-tl00	Mate 20
 honor t1 8.0	t1_8p0lte
-hope	C21 Plus
-hpe device	Play Games on PC
+hope	Nokia C21 Plus
+hpe device	Google Play Games on PC
 hry-al00	Honor 10 Lite
 hry-al00a	Honor 10 Lite
 hry-al00ta	HONOR 20i
@@ -1696,7 +1696,7 @@ htc 2pst5	Desire 630 dual sim
 htc 2puk1	Desire 825 dual sim
 htc 2puk2	Desire 825
 htc 2pvd1	Desire 830 dual sim
-htc 2pvg2	Desire 628 dual sim
+htc 2pvg2	HTC Desire 628 dual sim
 htc 2pwd1	One A9s
 htc 2pwd2	One A9s
 htc 2pxh1	One X10
@@ -1704,23 +1704,23 @@ htc 2pxh2	One X10
 htc 2pxh3	One X10
 htc 2pya3	Desire 10 pro
 htc 2pyr1	Desire 650
-htc 2pzc100	U11
+htc 2pzc100	HTC U11
 htc 2pzf1	U Ultra
 htc 2pzm3	U Play
 htc 2pzs1	Desire 10 compact
-htc 2q4d200	U11+
-htc 2q4r1	U11 EYEs
-htc 2q4r100	U11 EYEs
-htc 2q4r300	U11 EYEs
-htc 2q4r400	U11 Camera+
+htc 2q4d200	HTC U11+
+htc 2q4r1	HTC U11 EYEs
+htc 2q4r100	HTC U11 EYEs
+htc 2q4r300	HTC U11 EYEs
+htc 2q4r400	HTC U11 Camera+
 htc 2q5v1	Desire 12
 htc 2q5v200	Desire 12
 htc 2q5w1	Desire 12+
 htc 2q5w2	Desire 12+
 htc 2q6e1	U12 Life
 htc 2q721	Desire 12s
-htc 2q7a100	U19e
-htc 2q9j10000	Desire 20 Pro
+htc 2q7a100	HTC U19e
+htc 2q9j10000	HTC Desire 20 Pro
 htc 301e	Desire 300
 htc 5060	Desire 500 dual sim
 htc 5088	Desire 5088
@@ -1775,11 +1775,11 @@ htc desire 12	Desire 12
 htc desire 12 (2q5v200)	Desire 12
 htc desire 12+	Desire 12+
 htc desire 12s	Desire 12s
-htc desire 19+	Desire19+
+htc desire 19+	HTC Desire19+
 htc desire 20 pro	Desire 20 Pro
 htc desire 200	Desire 200
 htc desire 210 dual sim	Desire 210 dual sim
-htc desire 22 pro	Desire 22 5G
+htc desire 22 pro	HTC Desire 22 5G
 htc desire 300	Desire 300
 htc desire 310	Desire 310
 htc desire 310 dual sim	Desire 310
@@ -1969,7 +1969,7 @@ htc u play	U Play
 htc u ultra	U Ultra
 htc u-1w	U Ultra
 htc u11 life	U11 Life
-htc u11 plus	U11+
+htc u11 plus	HTC U11+
 htc u12 life	U12 Life
 htc v2	Desire 516
 htc v3	Desire 616 dual sim
@@ -2015,7 +2015,7 @@ htc_0pfj50	0PFJ50
 htc_0pja10	One M9
 htc_0pkv1	ONE M8s
 htc_0pkx2	Desire 626
-htc_2q4d100	U11+
+htc_2q4d100	HTC U11+
 htc_603h	Desire 501
 htc_7060	Desire 7060
 htc_709d	Desire 700 dual sim
@@ -2094,14 +2094,14 @@ huawei ale-l04	P8 Lite
 huawei ascend g525	Ascend G525
 huawei ath-ul01	ShotX
 huawei ath-ul06	ShotX
-huawei bll-l21	GR5 2017
-huawei bll-l22	GR5 2017
-huawei bll-l23	Mate 9 lite
+huawei bll-l21	HUAWEI GR5 2017
+huawei bll-l22	HUAWEI GR5 2017
+huawei bll-l23	HUAWEI Mate 9 lite
 huawei c8813dq	C8813DQ
 huawei cam-l03	Y6II
 huawei cam-l21	Y6II
 huawei cam-l23	Y6II
-huawei cam-l53	Y6II
+huawei cam-l53	HUAWEI Y6II
 huawei cam-u22	Y6II
 huawei can-al10	nova
 huawei can-l01	nova
@@ -2114,10 +2114,10 @@ huawei caz-al00	nova
 huawei caz-al10	nova
 huawei caz-tl10	nova
 huawei caz-tl20	nova
-huawei cro-l02	Y3 2017
-huawei cro-l03	Y5 lite 2017
-huawei cro-l22	Y3 2017
-huawei cro-l23	Y5 lite 2017
+huawei cro-l02	HUAWEI Y3 2017
+huawei cro-l03	HUAWEI Y5 lite 2017
+huawei cro-l22	HUAWEI Y3 2017
+huawei cro-l23	HUAWEI Y5 lite 2017
 huawei cro-u00	Y3III
 huawei cro-u23	Y3III
 huawei crr-cl00	Mate S
@@ -2245,9 +2245,9 @@ hw-01k	P20 Pro
 hw-02l	P30 Pro
 hwi-al00	nova 2s
 hwi-tl00	nova 2s
-hwv31	nova 2
-hwv32	P20 Lite
-hwv33	P30 lite
+hwv31	huawei nova 2
+hwv32	HUAWEI P20 Lite
+hwv33	HUAWEI P30 lite
 i2018	iQOO Z5
 i2019	iQOO 9 SE
 i2022	iQOO 9 Pro
@@ -2272,7 +2272,7 @@ i4213	Xperia 10 Plus
 i4293	Xperia 10 Plus
 i4312	Xperia L3
 i4332	Xperia L3
-i73	i73
+i73	Symphony i73
 ideatab a3000-f	EveryPad
 ideatab a3000-h	IdeaTab A3000
 ideatab s6000-f	IdeaTab S6000
@@ -2282,18 +2282,18 @@ ideataba1020-t	IdeaTab A1020
 ideataba5000-e	IdeaTab A5000
 ideatv k91	IdeaTV
 ido	Redmi 3
-in2010	8
-in2011	8
-in2013	8
-in2015	8
-in2017	8 5G
-in2019	8 5G UW
-in2020	8 Pro
-in2021	8 Pro
-in2023	8 Pro
-in2025	8 Pro
+in2010	OnePlus 8
+in2011	OnePlus 8
+in2013	OnePlus 8
+in2015	OnePlus 8
+in2017	OnePlus 8 5G
+in2019	OnePlus 8 5G UW
+in2020	OnePlus 8 Pro
+in2021	OnePlus 8 Pro
+in2023	OnePlus 8 Pro
+in2025	OnePlus 8 Pro
 ine-al00	nova 3i
-ine-lx1	Nova 3i
+ine-lx1	HUAWEI Nova 3i
 ine-lx1r	nova 3i
 ine-lx2	nova 3i
 ine-lx2r	Nova 3i
@@ -2308,8 +2308,8 @@ infinix hot 4 pro	HOT 4 PRO
 infinix hot4 lte	HOT 4
 infinix note 3	NOTE 3
 infinix note 3 pro	NOTE 3 Pro
-infinix pr652b	HOT 10i
-infinix pr652c	HOT 10i
+infinix pr652b	Infinix HOT 10i
+infinix pr652c	Infinix HOT 10i
 infinix x454	RACE Blot2
 infinix x455	RACE Bolt 3
 infinix x509	Zero 2
@@ -2335,9 +2335,9 @@ infinix x573b	HOT S3
 infinix x573s	HOT S3
 infinix x603	Zero 5
 infinix x603-lte	Zero 5 Pro
-infinix x604	NOTE 5
-infinix x604b	NOTE 5
-infinix x605	NOTE 5 Stylus
+infinix x604	Infinix NOTE 5
+infinix x604b	Infinix NOTE 5
+infinix x605	Infinix NOTE 5 Stylus
 infinix x606	HOT 6
 infinix x606b	HOT 6
 infinix x606c	HOT 6
@@ -2351,12 +2351,12 @@ infinix x612b	SMART HD
 infinix x620	Zero 6 Pro
 infinix x620b	Zero 6
 infinix x622	HOT S3X
-infinix x623	HOT 6X
-infinix x623b	HOT 6X
+infinix x623	Infinix HOT 6X
+infinix x623b	Infinix HOT 6X
 infinix x624	HOT 7
 infinix x624b	HOT 7
 infinix x625b	HOT 7 PRO
-infinix x625c	HOT 7
+infinix x625c	Infinix HOT 7
 infinix x625d	HOT 7 PRO
 infinix x627	Smart 3 Plus
 infinix x627v	Smart 3 Plus
@@ -2370,18 +2370,18 @@ infinix x6511b	SMART 6
 infinix x6511e	SMART 6
 infinix x6511g	SMART 6 PLUS
 infinix x6512	SMART 6 HD
-infinix x6515	SMART 7
-infinix x6516	SMART 7 HD
+infinix x6515	Infinix SMART 7
+infinix x6516	Infinix SMART 7 HD
 infinix x6517	SMART 7  or SMART 7 PLUS
 infinix x652b	S5 Lite
 infinix x652c	S5 Lite
 infinix x653	Smart 4
 infinix x653c	Smart 4
-infinix x655	HOT 9
-infinix x655c	HOT 9
-infinix x655d	HOT 9
-infinix x655f	HOT 9 Pro
-infinix x656	NOTE 7 Lite
+infinix x655	Infinix HOT 9
+infinix x655c	Infinix HOT 9
+infinix x655d	Infinix HOT 9
+infinix x655f	Infinix HOT 9 Pro
+infinix x656	Infinix NOTE 7 Lite
 infinix x657	SMART
 infinix x657b	HOT 10 Lite
 infinix x657c	SMART 5
@@ -2395,73 +2395,73 @@ infinix x660c	S5뿯½Pro
 infinix x662	HOT 11
 infinix x662b	HOT 11
 infinix x663	NOTE
-infinix x663b	NOTE 11
-infinix x663c	NOTE 12
+infinix x663b	Infinix NOTE 11
+infinix x663c	Infinix NOTE 12
 infinix x665	HOT 12i
 infinix x665b	HOT 12i
 infinix x665c	HOT 20i
 infinix x665e	HOT 20i
-infinix x668	HOT 12 PRO
-infinix x668c	HOT 12 PRO
-infinix x669	HOT 30i
-infinix x669c	HOT 30i
-infinix x669d	HOT 30i
+infinix x668	Infinix HOT 12 PRO
+infinix x668c	Infinix HOT 12 PRO
+infinix x669	Infinix HOT 30i
+infinix x669c	Infinix HOT 30i
+infinix x669d	Infinix HOT 30i
 infinix x670	NOTE 12
-infinix x671	NOTE 12 5G
-infinix x671b	NOTE 12 Pro 5G
+infinix x671	Infinix NOTE 12 5G
+infinix x671b	Infinix NOTE 12 Pro 5G
 infinix x672	NOTE 12 VIP
 infinix x675	HOT 11 2022
-infinix x676b	NOTE 12 PRO
-infinix x676c	NOTE 12 2023
+infinix x676b	Infinix NOTE 12 PRO
+infinix x676c	Infinix NOTE 12 2023
 infinix x677	NOTE 12i 2022
-infinix x680	HOT 9 Play
-infinix x680b	HOT 9 Play
-infinix x680c	HOT 9 Play
-infinix x680d	SMART 4 Plus
-infinix x680e	HOT 9 Play
-infinix x680f	HOT 9 Play
-infinix x6810	ZERO X NEO
-infinix x6811	ZERO X Pro
-infinix x6811b	ZERO X
+infinix x680	Infinix HOT 9 Play
+infinix x680b	Infinix HOT 9 Play
+infinix x680c	Infinix HOT 9 Play
+infinix x680d	Infinix SMART 4 Plus
+infinix x680e	Infinix HOT 9 Play
+infinix x680f	Infinix HOT 9 Play
+infinix x6810	Infinix ZERO X NEO
+infinix x6811	Infinix ZERO X Pro
+infinix x6811b	Infinix ZERO X
 infinix x6812	HOT 11S
-infinix x6812b	HOT 11S NFC
+infinix x6812b	Infinix HOT 11S NFC
 infinix x6815	ZERO 5G
-infinix x6815b	ZERO 5G
+infinix x6815b	Infinix ZERO 5G
 infinix x6815c	ZERO 5G 2023
 infinix x6815d	ZERO 5G 2023
-infinix x6816c	HOT 12 Play
-infinix x6816d	HOT 12 Play NFC
-infinix x6817	HOT 12
-infinix x6819	NOTE 12i
+infinix x6816c	Infinix HOT 12 Play
+infinix x6816d	Infinix HOT 12 Play NFC
+infinix x6817	Infinix HOT 12
+infinix x6819	Infinix NOTE 12i
 infinix x6820	ZERO ULTRA
-infinix x6821	ZERO 20
+infinix x6821	Infinix ZERO 20
 infinix x6823	SMART 6 PLUS
 infinix x6823c	SMART 6 PLUS
-infinix x6826	HOT 20
-infinix x6826b	HOT 20
-infinix x6826c	HOT 20
+infinix x6826	Infinix HOT 20
+infinix x6826b	Infinix HOT 20
+infinix x6826c	Infinix HOT 20
 infinix x6827	HOT 20S
 infinix x682b	HOT 10
 infinix x682c	HOT 10
 infinix x683	NOTE 8i
-infinix x6833b	NOTE 30
-infinix x6835	HOT 30 PLAY
-infinix x6835b	HOT 30 PLAY
+infinix x6833b	Infinix NOTE 30
+infinix x6835	Infinix HOT 30 PLAY
+infinix x6835b	Infinix HOT 30 PLAY
 infinix x683b	NOTE 8i
-infinix x687	ZERO8
-infinix x687b	ZERO 8i
+infinix x687	Infinix ZERO8
+infinix x687b	Infinix ZERO 8i
 infinix x688b	HOT 10 Play
 infinix x688c	HOT 10 Play
-infinix x689	HOT 10S
-infinix x689b	HOT 10S
-infinix x689c	HOT 10T
-infinix x689d	HOT 10S NFC
+infinix x689	Infinix HOT 10S
+infinix x689b	Infinix HOT 10S
+infinix x689c	Infinix HOT 10T
+infinix x689d	Infinix HOT 10S NFC
 infinix x689f	HOT
 infinix x690	NOTE 7
 infinix x690b	NOTE 7
 infinix x690c	NOTE 7
 infinix x692	NOTE 8
-infinix x693	NOTE 10
+infinix x693	Infinix NOTE 10
 infinix x695	NOTE 10 Pro
 infinix x695c	NOTE 10 Pro
 infinix x695d	NOTE 10 Pro
@@ -2474,7 +2474,7 @@ infinix-x554	HOT 3
 infinix_x556_lte	HOT 4 PRO
 infinix_x601_lte	NOTE 3 Pro
 inspire hd	Desire HD
-intel braswell chromebook	N Series Chromebook
+intel braswell chromebook	Lenovo N Series Chromebook
 internet tv box	Internet TV
 iris 31	iris31
 iris 50 pro	Iris 50_Pro
@@ -2487,35 +2487,35 @@ isw11m	Photon 4G
 isw11sc	Galaxy S2 Wimax
 isw12ht	EVO 3D ISW12HT
 itel a13plus	A13 Plus
-itel a14	AC12
-itel a14tz	A14
+itel a14	itel AC12
+itel a14tz	itel A14
 itel a16 plus	itel-A16-Plus
-itel a16 plus ru	A16 Plus
-itel a16s	AC32
-itel a16tz	A16
+itel a16 plus ru	itel A16 Plus
+itel a16s	itel AC32
+itel a16tz	itel A16
 itel a22 pro	A22 Pro
-itel a23	MC20
-itel a23r	A23
-itel a23s	A23
+itel a23	itel MC20
+itel a23r	itel A23
+itel a23s	itel A23
 itel a31plus	A31 Plus
 itel a41 plus	A41 Plus
 itel a44 pro	A44 Pro
-itel a507lm	 AC50
-itel a507ln	 A24
-itel a507lp	 V51 LTE
-itel a507ls	A24
-itel a509wp	A33 Plus
+itel a507lm	itel  AC50
+itel a507ln	itel  A24
+itel a507lp	itel  V51 LTE
+itel a507ls	itel A24
+itel a509wp	itel A33 Plus
 itel a510w	itel-A510W
-itel a511lp	A24 Pro
-itel a511lq	A23S
-itel a512w	A18
-itel a551l	A27(P17 Pro 4G)
-itel a611w	A57
-itel a611wp	A57 2GB
-itel a631l	A49 Play
+itel a511lp	itel A24 Pro
+itel a511lq	itel A23S
+itel a512w	itel A18
+itel a551l	itel A27(P17 Pro 4G)
+itel a611w	itel A57
+itel a611wp	itel A57 2GB
+itel a631l	itel A49 Play
 itel a631w	A58 Lite
 itel a661wp	A58 Pro
-itel a662l	A60
+itel a662l	itel A60
 itel it1355	it1355
 itel it1355m	it1355M
 itel it1407	it1407
@@ -2538,78 +2538,78 @@ itel it1655	it1655
 itel it1655s	it1655S
 itel it1702	it1702
 itel it1703	it1703
-itel l5002	A25
+itel l5002	itel A25
 itel l5002p	A25 Pro
 itel l5006	A23 Pro
 itel l5006c	A23 Pro
 itel l5006s	A23 Pro
-itel l5007	A24
-itel l5007d	AC50
-itel l5007s	V51 LTE
+itel l5007	itel A24
+itel l5007d	itel AC50
+itel l5007s	itel V51 LTE
 itel l5502	A44 Air
-itel l5502s	A44 Air
-itel l5505	A47
+itel l5502s	itel A44 Air
+itel l5505	itel A47
 itel l6002p	S15 Pro(VISION)
-itel l6003p	A55 LTE
-itel l6004	A56 LTE
-itel l6004l	AC60
-itel l6004p	A56 Pro LTE
+itel l6003p	itel A55 LTE
+itel l6004	itel A56 LTE
+itel l6004l	itel AC60
+itel l6004p	itel A56 Pro LTE
 itel l6005	Vision1
-itel l6006	A48
-itel l6006l	A48
+itel l6006	itel A48
+itel l6006l	itel A48
 itel l6501	Vision1 Plus(P36 Pro LTE)
 itel l6502	Vision1Pro
-itel l6503	S16 Pro붿Vision 2붿
+itel l6503	itel S16 Pro붿Vision 2붿
 itel p10001l	Pad1
 itel p13 plus	P13 Plus
-itel p551w	P17
-itel p552w	P17 Pro
-itel p651l	Vision2s
-itel p662l	P40
-itel p681l	P37 Pro(Vision2 Plus)
+itel p551w	itel P17
+itel p552w	itel P17 Pro
+itel p651l	itel Vision2s
+itel p662l	itel P40
+itel p681l	itel P37 Pro(Vision2 Plus)
 itel p681lm	P37 Pro붿Vision2 Plus붿
-itel p682l	P38 Pro(Vision뿯½3뿯½Plus)
-itel p682lp	Vision 3 Plus(P38 Pro)
-itel p682lpn	Vision 3 Plus
+itel p682l	itel P38 Pro(Vision뿯½3뿯½Plus)
+itel p682lp	itel Vision 3 Plus(P38 Pro)
+itel p682lpn	itel Vision 3 Plus
 itel prime 4	Prime 4
 itel s11 plus	S11 Plus
 itel s11 pro	S11 Pro
 itel s11plus	S11 Plus
-itel s661l	Vision 3
-itel s661ln	Vision 3
+itel s661l	itel Vision 3
+itel s661ln	itel Vision 3
 itel s661lp	Vision 3
 itel s661lpn	Vision 3
-itel s661w	S17
-itel s662l	S18 Pro
-itel s662lcn	VISION 5 Plus
-itel s663l	S18
-itel s663lc	Vision 5
-itel w4001	W4001Z
-itel w4001o	W4001OZ
-itel w4001p	AC13
-itel w4001s	V41
-itel w4002	A14 Plus
-itel w4003	A14 Max
+itel s661w	itel S17
+itel s662l	itel S18 Pro
+itel s662lcn	itel VISION 5 Plus
+itel s663l	itel S18
+itel s663lc	itel Vision 5
+itel w4001	itel W4001Z
+itel w4001o	itel W4001OZ
+itel w4001p	itel AC13
+itel w4001s	itel V41
+itel w4002	itel A14 Plus
+itel w4003	itel A14 Max
 itel w5003	S32 Mini
-itel w5004	AC32
-itel w5004d	W5004DZ
-itel w5004v	W5004VZ
-itel w5006x	A17
-itel w5008	Alpha Lite
-itel w5505	A36
+itel w5004	itel AC32
+itel w5004d	itel W5004DZ
+itel w5004v	itel W5004VZ
+itel w5006x	itel A17
+itel w5008	itel Alpha Lite
+itel w5505	itel A36
 itel w6001	P33 Plus
 itel w6004	SP591
-itel w6004p	A56 Pro
-itel w6503	S16 Pro
-itel w7001	KidPad 1
-itel w7002	PrimeTab 1
-itel w7002p	PrimeTab 1
+itel w6004p	itel A56 Pro
+itel w6503	itel S16 Pro
+itel w7001	itel KidPad 1
+itel w7002	itel PrimeTab 1
+itel w7002p	itel PrimeTab 1
 itel-it1520	it1520
 itel-it1553	it1553
 itel_it1505	it1505
 itel_it1550	it1550
 itell k4700q	ITELL_K4700Q
-iv2201	Nord CE 2
+iv2201	OnePlus Nord CE 2
 j3173	Xperia Ace
 j3273	Xperia 8 Lite
 j8110	Xperia 1
@@ -2630,14 +2630,14 @@ jat-lx3	HONOR 8A Pro
 jdn-al00	MediaPad T2 8.0 Pro
 jdn-l01	MediaPad T2 8.0 Pro
 jdn-w09	MediaPad T2 8.0 Pro
-jdn2-l09	MediaPad M5 lite
-jdn2-w09	MediaPad M5 lite
+jdn2-l09	HUAWEI MediaPad M5 lite
+jdn2-w09	HUAWEI MediaPad M5 lite
 jkm-al00	华为畅뿯亽9 Plus
-jkm-al00a	Y9 2019
+jkm-al00a	Huawei Y9 2019
 jkm-al00b	华为畅뿯亽9 Plus
-jkm-lx1	Y8s
-jkm-lx2	Y8s
-jkm-lx3	Y8s
+jkm-lx1	HUAWEI Y8s
+jkm-lx2	HUAWEI Y8s
+jkm-lx3	HUAWEI Y8s
 jkm-tl00	华为畅뿯亽9 Plus
 jmm-al00	붿붿 V9 play
 jmm-al10	붿붿 V9 play
@@ -2689,13 +2689,13 @@ k3_pro	K3 Pro
 k7 power	K7_Power
 k82	Avid Slate
 k83ca	ZTE Grand X View 3
-k83v	ZPAD8
+k83v	ZTE ZPAD8
 k90u	ZPAD
-kb2000	8T
-kb2001	8T
-kb2003	8T
-kb2005	8T
-kb2007	8T+ 5G
+kb2000	OnePlus 8T
+kb2001	OnePlus 8T
+kb2003	OnePlus 8T
+kb2005	OnePlus 8T
+kb2007	OnePlus 8T+ 5G
 keeby	Intel Jasper Lake Chromebook
 kevin	Chromebook Plus
 kii-l21	GR5
@@ -2718,8 +2718,8 @@ ksa-lx3	HONOR 8S
 ksa-lx9	HONOR 8S
 kukui	Mediatek MT8183 Tablet
 kyivstar spark	Blade
-l10041	A8
-l18011	A5
+l10041	Lenovo A8
+l18011	Lenovo A5
 l35h	Xperia ZL
 l36h	Xperia Z
 l39h	Xperia Z1
@@ -2741,27 +2741,27 @@ lava lh9950	iris 46
 lava lmg02	LMG02
 lava lmx02	LMX02
 lava ln9810	LN9810
-lava lxx501	AGNI 5G
+lava lxx501	LAVA AGNI 5G
 lava lxx503	BLAZE 5G
 lava lzg01	LZG01
 lava lzg401	Z1 Pro
 lava lzg403 25	Z3 PRO
-ldn-l01	Y7 2018
-ldn-l21	Y7 2018
-ldn-lx2	Y7 Prime 2018
-ldn-lx3	Y7 2018
-le2100	9R
+ldn-l01	HUAWEI Y7 2018
+ldn-l21	HUAWEI Y7 2018
+ldn-lx2	HUAWEI Y7 Prime 2018
+ldn-lx3	HUAWEI Y7 2018
+le2100	OnePlus 9R
 le2101	OnePlus9R
-le2110	9 5G
-le2111	9 5G
-le2113	9 5G
-le2115	9 5G
-le2117	9 5G
-le2120	9 Pro 5G
-le2121	9 Pro 5G
-le2123	9 Pro 5G
-le2125	9 Pro 5G
-le2127	9 Pro 5G
+le2110	OnePlus 9 5G
+le2111	OnePlus 9 5G
+le2113	OnePlus 9 5G
+le2115	OnePlus 9 5G
+le2117	OnePlus 9 5G
+le2120	OnePlus 9 Pro 5G
+le2121	OnePlus 9 Pro 5G
+le2123	OnePlus 9 Pro 5G
+le2125	OnePlus 9 Pro 5G
+le2127	OnePlus 9 Pro 5G
 lenovo 2 a7-30hc	TAB 2 A7-30HC
 lenovo 2 a7-30tc	TAB 2 A7-30TC
 lenovo 2 a8-50f	TAB 2 A8-50F
@@ -2781,11 +2781,11 @@ lenovo a7600-hv	A7600-HV
 lenovo a880	Lenovo
 lenovo b6000-hv	B6000-HV
 lenovo b8080-hv	B8080-HV
-lenovo intel braswell chromebook	N Series Chromebook
-lenovo k	K8
+lenovo intel braswell chromebook	Lenovo N Series Chromebook
+lenovo k	Lenovo K8
 lenovo k10a40	VIBE K10
 lenovo k11	Lenovo K12
-lenovo k12 note	K13 Note
+lenovo k12 note	Lenovo K13 Note
 lenovo k12 pro	Lenovo K14 Note
 lenovo k15 plus	moto g22
 lenovo k30-tm	K30-TM
@@ -2804,41 +2804,41 @@ lenovo k53a48	VIBE K6 Note
 lenovo k53b36	VIBE K6 Note
 lenovo k53b37	VIBE K6 Note
 lenovo k920	K920/VIBE Z2
-lenovo l10041	A8
-lenovo l18021	A5
-lenovo l18081	A5s
-lenovo l19041	A6 Note
+lenovo l10041	Lenovo A8
+lenovo l18021	Lenovo A5
+lenovo l18081	Lenovo A5s
+lenovo l19041	Lenovo A6 Note
 lenovo l38012	K5 Note
-lenovo l38043	K9
-lenovo l38082	K11
-lenovo l38083	K11
+lenovo l38043	Lenovo K9
+lenovo l38082	Lenovo K11
+lenovo l38083	Lenovo K11
 lenovo l38111	TBD
-lenovo l58041	S5 Pro
+lenovo l58041	Lenovo S5 Pro
 lenovo l70081	뿯抽救붿电뿯窽手机2 Pro
 lenovo l71091	Legion Y70
 lenovo l78031	Lenovo-9
-lenovo l78032	Z5 Pro
+lenovo l78032	Lenovo Z5 Pro
 lenovo l78051	Z6 Pro
-lenovo l79041	Z6 Pro 5G
+lenovo l79041	Lenovo Z6 Pro 5G
 lenovo n23 yoga/flex 11 chromebook	Mediatek MTK8173 Chromebook
-lenovo pb-6505m	Tab V7
-lenovo pb-6505mc	Tab V7
-lenovo pb-6505nc	Tab V7
-lenovo pb-6505y	Tab V7
+lenovo pb-6505m	Lenovo Tab V7
+lenovo pb-6505mc	Lenovo Tab V7
+lenovo pb-6505nc	Lenovo Tab V7
+lenovo pb-6505y	Lenovo Tab V7
 lenovo pb1-750m	PB1-750M/Lenovo PHAB
 lenovo pb1-770m	PB1-770M/Lenovo PHAB Plus
 lenovo pb1-770n	PB1-770N
 lenovo pb1-770p	Lenovo
-lenovo pb2-650m	PHAB2
-lenovo pb2-650n	PHAB2
-lenovo pb2-650y	PHAB2
-lenovo pb2-670m	PHAB2 Plus
+lenovo pb2-650m	Lenovo PHAB2
+lenovo pb2-650n	Lenovo PHAB2
+lenovo pb2-650y	Lenovo PHAB2
+lenovo pb2-670m	Lenovo PHAB2 Plus
 lenovo pb2-670m1	PB2 plus
-lenovo pb2-670n	PHAB2 Plus
-lenovo pb2-670y	PHAB2 Plus
-lenovo pb2-690m	PHAB2 Pro
-lenovo pb2-690n	PHAB2 Pro
-lenovo pb2-690y	PHAB2 Pro
+lenovo pb2-670n	Lenovo PHAB2 Plus
+lenovo pb2-670y	Lenovo PHAB2 Plus
+lenovo pb2-690m	Lenovo PHAB2 Pro
+lenovo pb2-690n	Lenovo PHAB2 Pro
+lenovo pb2-690y	Lenovo PHAB2 Pro
 lenovo s1la40	S1La40
 lenovo s650	S650_ROW
 lenovo s8-50lc	TAB S8-50LC
@@ -2855,160 +2855,160 @@ lenovo tab 2 a8-50f	TAB 2 A8-50F
 lenovo tab s8-50f	TAB S8-50F
 lenovo tab s8-50l	TAB S8-50L
 lenovo tab s8-50lc	TAB S8-50LC
-lenovo tb-7104f	Tab E7
-lenovo tb-7104i	Tab E7
-lenovo tb-7304f	TAB 7 Essential
-lenovo tb-7304i	Tab 7 Essential
-lenovo tb-7304n	Tab 7 Essential
-lenovo tb-7304x	Tab 7 Essential
-lenovo tb-7305f	Tab M7
-lenovo tb-7305i	Tab M7
-lenovo tb-7305x	Tab M7
-lenovo tb-7306f	Tab M7 (3rd Gen)
-lenovo tb-7306v	Tab M7 HD
-lenovo tb-7306x	Tab M7 (3rd Gen)
-lenovo tb-7504f	TAB 7
-lenovo tb-7504n	TAB 7
-lenovo tb-7504x	TAB 7
-lenovo tb-7703f	TAB3 7 Plus
-lenovo tb-7703n	TAB3 7 Plus
-lenovo tb-7703x	TAB3 7 Plus
-lenovo tb-8304f	TAB 8
-lenovo tb-8304f1	TAB E8
-lenovo tb-8504f	TAB4 8
+lenovo tb-7104f	Lenovo Tab E7
+lenovo tb-7104i	Lenovo Tab E7
+lenovo tb-7304f	Lenovo TAB 7 Essential
+lenovo tb-7304i	Lenovo Tab 7 Essential
+lenovo tb-7304n	Lenovo Tab 7 Essential
+lenovo tb-7304x	Lenovo Tab 7 Essential
+lenovo tb-7305f	Lenovo Tab M7
+lenovo tb-7305i	Lenovo Tab M7
+lenovo tb-7305x	Lenovo Tab M7
+lenovo tb-7306f	Lenovo Tab M7 (3rd Gen)
+lenovo tb-7306v	Lenovo Tab M7 HD
+lenovo tb-7306x	Lenovo Tab M7 (3rd Gen)
+lenovo tb-7504f	Lenovo TAB 7
+lenovo tb-7504n	Lenovo TAB 7
+lenovo tb-7504x	Lenovo TAB 7
+lenovo tb-7703f	Lenovo TAB3 7 Plus
+lenovo tb-7703n	Lenovo TAB3 7 Plus
+lenovo tb-7703x	Lenovo TAB3 7 Plus
+lenovo tb-8304f	Lenovo TAB 8
+lenovo tb-8304f1	Lenovo TAB E8
+lenovo tb-8504f	Lenovo TAB4 8
 lenovo tb-8504l	TAB4 8
-lenovo tb-8504n	TAB4 8
-lenovo tb-8504x	TAB4 8
-lenovo tb-8505f	Tab M8
-lenovo tb-8505fs	Smart Tab M8
-lenovo tb-8505n	Tab M8
-lenovo tb-8505x	Tab M8
-lenovo tb-8505xc	Smrat Tab M8
-lenovo tb-8505xs	Smrat Tab M8
-lenovo tb-8506f	Tab K8
-lenovo tb-8506fs	Tab M8 (3rd Gen)
-lenovo tb-8506x	Tab M8 (3rd Gen)
-lenovo tb-8506xs	Smart Tab M8 (3rd Gen)
-lenovo tb-8604f	TAB4 8 REL
-lenovo tb-8703f	TAB3 8 Plus
-lenovo tb-8703n	TAB3 8 Plus
-lenovo tb-8703r	TAB3 8 Plus
-lenovo tb-8703x	TAB3 8 Plus
-lenovo tb-8704f	TAB4 8 Plus
-lenovo tb-8704n	TAB4 8 Plus
-lenovo tb-8704x	TAB4 8 Plus
-lenovo tb-8705f	Smart Tab M8
-lenovo tb-8705n	Tab M8
-lenovo tb-8705x	Tab M8
-lenovo tb-8803f	TAB
-lenovo tb-8x04f	TAB4 8 REL
-lenovo tb-j606f	Tab K11
-lenovo tb-j606l	Tab P11
-lenovo tb-j606n	Tab K11
-lenovo tb-j607f	Tab QT K11 Pro WIFI
-lenovo tb-j607z	Tab P11 5G
-lenovo tb-j616f	Tab P11 Plus
+lenovo tb-8504n	Lenovo TAB4 8
+lenovo tb-8504x	Lenovo TAB4 8
+lenovo tb-8505f	Lenovo Tab M8
+lenovo tb-8505fs	Lenovo Smart Tab M8
+lenovo tb-8505n	Lenovo Tab M8
+lenovo tb-8505x	Lenovo Tab M8
+lenovo tb-8505xc	Lenovo Smrat Tab M8
+lenovo tb-8505xs	Lenovo Smrat Tab M8
+lenovo tb-8506f	Lenovo Tab K8
+lenovo tb-8506fs	Lenovo Tab M8 (3rd Gen)
+lenovo tb-8506x	Lenovo Tab M8 (3rd Gen)
+lenovo tb-8506xs	Lenovo Smart Tab M8 (3rd Gen)
+lenovo tb-8604f	Lenovo TAB4 8 REL
+lenovo tb-8703f	Lenovo TAB3 8 Plus
+lenovo tb-8703n	Lenovo TAB3 8 Plus
+lenovo tb-8703r	Lenovo TAB3 8 Plus
+lenovo tb-8703x	Lenovo TAB3 8 Plus
+lenovo tb-8704f	Lenovo TAB4 8 Plus
+lenovo tb-8704n	Lenovo TAB4 8 Plus
+lenovo tb-8704x	Lenovo TAB4 8 Plus
+lenovo tb-8705f	Lenovo Smart Tab M8
+lenovo tb-8705n	Lenovo Tab M8
+lenovo tb-8705x	Lenovo Tab M8
+lenovo tb-8803f	Lenovo TAB
+lenovo tb-8x04f	Lenovo TAB4 8 REL
+lenovo tb-j606f	Lenovo Tab K11
+lenovo tb-j606l	Lenovo Tab P11
+lenovo tb-j606n	Lenovo Tab K11
+lenovo tb-j607f	Lenovo Tab QT K11 Pro WIFI
+lenovo tb-j607z	Lenovo Tab P11 5G
+lenovo tb-j616f	Lenovo Tab P11 Plus
 lenovo tb-j616n	小뿯施 Pad GT
-lenovo tb-j616x	Tab P11 Plus
-lenovo tb-j6c6f	Tab QT K11
-lenovo tb-j6c6n	Tab QT K11
-lenovo tb-j706f	Tab P11 Pro
-lenovo tb-j706l	Tab P11 Pro
+lenovo tb-j616x	Lenovo Tab P11 Plus
+lenovo tb-j6c6f	Lenovo Tab QT K11
+lenovo tb-j6c6n	Lenovo Tab QT K11
+lenovo tb-j706f	Lenovo Tab P11 Pro
+lenovo tb-j706l	Lenovo Tab P11 Pro
 lenovo tb-j706n	XiaoXin Pad Pro
 lenovo tb-j716f	小뿯施Pad Pro 2021
-lenovo tb-q706f	Tab P12 Pro
-lenovo tb-q706z	Tab P12 Pro
-lenovo tb-x103f	TAB 10
-lenovo tb-x104f	Tab E10
-lenovo tb-x104f1	Tab E10
-lenovo tb-x104l	Tab E10
-lenovo tb-x104n	Tab E10
-lenovo tb-x104x	Tab E10
-lenovo tb-x304f	TAB4 10
-lenovo tb-x304l	TAB4 10
-lenovo tb-x304n	TAB4 10
-lenovo tb-x304x	TAB4 10
-lenovo tb-x306f	Tab M10 HD (2nd Gen)
-lenovo tb-x306fa	Tab M10 HD (2nd Gen)
-lenovo tb-x306fc_prc	Tab M10 HD (2nd Gen) PRC
-lenovo tb-x306nc_prc	Tab M10 HD (2nd Gen) PRC
-lenovo tb-x306v	Tab M10 HD (2nd Gen)
-lenovo tb-x306x	Tab M10 HD (2nd Gen)
-lenovo tb-x306xa	Tab M10 HD (2nd Gen)
-lenovo tb-x504f	TAB4 10 REL
-lenovo tb-x505f	Tab M10 (HD)
-lenovo tb-x505l	Tab M10 (HD)
-lenovo tb-x505n	Tab M10 (HD)
-lenovo tb-x505x	Tab M10 (HD)
-lenovo tb-x605f	Tab M10 (FHD)
-lenovo tb-x605fc	TAB M10 FHD Rel
-lenovo tb-x605l	Tab M10 (FHD)
-lenovo tb-x605lc	TAB M10 FHD Rel
-lenovo tb-x605m	Tab M10 (FHD)
-lenovo tb-x606f	Tab M10 FHD Plus
-lenovo tb-x606m	Tab M10 FHD Plus
-lenovo tb-x606v	Tab M10 Plus
-lenovo tb-x606x	Tab M10 FHD Plus
+lenovo tb-q706f	Lenovo Tab P12 Pro
+lenovo tb-q706z	Lenovo Tab P12 Pro
+lenovo tb-x103f	Lenovo TAB 10
+lenovo tb-x104f	Lenovo Tab E10
+lenovo tb-x104f1	Lenovo Tab E10
+lenovo tb-x104l	Lenovo Tab E10
+lenovo tb-x104n	Lenovo Tab E10
+lenovo tb-x104x	Lenovo Tab E10
+lenovo tb-x304f	Lenovo TAB4 10
+lenovo tb-x304l	Lenovo TAB4 10
+lenovo tb-x304n	Lenovo TAB4 10
+lenovo tb-x304x	Lenovo TAB4 10
+lenovo tb-x306f	Lenovo Tab M10 HD (2nd Gen)
+lenovo tb-x306fa	Lenovo Tab M10 HD (2nd Gen)
+lenovo tb-x306fc_prc	Lenovo Tab M10 HD (2nd Gen) PRC
+lenovo tb-x306nc_prc	Lenovo Tab M10 HD (2nd Gen) PRC
+lenovo tb-x306v	Lenovo Tab M10 HD (2nd Gen)
+lenovo tb-x306x	Lenovo Tab M10 HD (2nd Gen)
+lenovo tb-x306xa	Lenovo Tab M10 HD (2nd Gen)
+lenovo tb-x504f	Lenovo TAB4 10 REL
+lenovo tb-x505f	Lenovo Tab M10 (HD)
+lenovo tb-x505l	Lenovo Tab M10 (HD)
+lenovo tb-x505n	Lenovo Tab M10 (HD)
+lenovo tb-x505x	Lenovo Tab M10 (HD)
+lenovo tb-x605f	Lenovo Tab M10 (FHD)
+lenovo tb-x605fc	Lenovo TAB M10 FHD Rel
+lenovo tb-x605l	Lenovo Tab M10 (FHD)
+lenovo tb-x605lc	Lenovo TAB M10 FHD Rel
+lenovo tb-x605m	Lenovo Tab M10 (FHD)
+lenovo tb-x606f	Lenovo Tab M10 FHD Plus
+lenovo tb-x606m	Lenovo Tab M10 FHD Plus
+lenovo tb-x606v	Lenovo Tab M10 Plus
+lenovo tb-x606x	Lenovo Tab M10 FHD Plus
 lenovo tb-x607z	LenovoTB-X607Z_EEA
-lenovo tb-x616f	Tab M10 FHD Plus
-lenovo tb-x616m	Tab M10 FHD Plus
-lenovo tb-x6c6f	Tab K10
-lenovo tb-x6c6l	Tab K10
-lenovo tb-x6c6nbf	Tab K10
-lenovo tb-x6c6nbl	Tab K10
-lenovo tb-x6c6nbx	Tab K10
-lenovo tb-x6c6x	Tab K10
-lenovo tb-x6e6f	Tab K10 PRC
-lenovo tb-x6e6fc	Tab K10 PRC
-lenovo tb-x6e6n	Tab K10c
-lenovo tb-x704f	TAB4 10 Plus
-lenovo tb-x704l	TAB4 10 Plus
-lenovo tb-x704n	TAB4 10 Plus
+lenovo tb-x616f	Lenovo Tab M10 FHD Plus
+lenovo tb-x616m	Lenovo Tab M10 FHD Plus
+lenovo tb-x6c6f	Lenovo Tab K10
+lenovo tb-x6c6l	Lenovo Tab K10
+lenovo tb-x6c6nbf	Lenovo Tab K10
+lenovo tb-x6c6nbl	Lenovo Tab K10
+lenovo tb-x6c6nbx	Lenovo Tab K10
+lenovo tb-x6c6x	Lenovo Tab K10
+lenovo tb-x6e6f	Lenovo Tab K10 PRC
+lenovo tb-x6e6fc	Lenovo Tab K10 PRC
+lenovo tb-x6e6n	Lenovo Tab K10c
+lenovo tb-x704f	Lenovo TAB4 10 Plus
+lenovo tb-x704l	Lenovo TAB4 10 Plus
+lenovo tb-x704n	Lenovo TAB4 10 Plus
 lenovo tb-x704y	TAB4 10 Plus
-lenovo tb-x705f	Tab P10
-lenovo tb-x705l	Tab P10
-lenovo tb-x705m	Tab P10
-lenovo tb125fu	Tab M10 Plus 3rd Gen
-lenovo tb128fu	Tab M10 Plus 3rd Gen
-lenovo tb128xu	Tab M10 Plus 3rd Gen
-lenovo tb2-x30f	TAB 2 A10-30
-lenovo tb2-x30f_hft	TAB 2 A10-30
-lenovo tb2-x30f_jlc	TAB 2 A10-30
-lenovo tb2-x30f_scp	TAB 2 A10-30
-lenovo tb2-x30f_uk	TAB 2 A10-30
-lenovo tb2-x30f_yza	TAB 2 A10-30
-lenovo tb2-x30l	TAB 2 A10-30
-lenovo tb2-x30m	TAB 2 A10-30
-lenovo tb2-x30m_prc_yz_a	TAB 2 A10-30
+lenovo tb-x705f	Lenovo Tab P10
+lenovo tb-x705l	Lenovo Tab P10
+lenovo tb-x705m	Lenovo Tab P10
+lenovo tb125fu	Lenovo Tab M10 Plus 3rd Gen
+lenovo tb128fu	Lenovo Tab M10 Plus 3rd Gen
+lenovo tb128xu	Lenovo Tab M10 Plus 3rd Gen
+lenovo tb2-x30f	Lenovo TAB 2 A10-30
+lenovo tb2-x30f_hft	Lenovo TAB 2 A10-30
+lenovo tb2-x30f_jlc	Lenovo TAB 2 A10-30
+lenovo tb2-x30f_scp	Lenovo TAB 2 A10-30
+lenovo tb2-x30f_uk	Lenovo TAB 2 A10-30
+lenovo tb2-x30f_yza	Lenovo TAB 2 A10-30
+lenovo tb2-x30l	Lenovo TAB 2 A10-30
+lenovo tb2-x30m	Lenovo TAB 2 A10-30
+lenovo tb2-x30m_prc_yz_a	Lenovo TAB 2 A10-30
 lenovo tb223fc	启天K10 Pro
 lenovo tb226xc	启天K10 Pro
-lenovo tb3-710f	TAB3 7 Essential
-lenovo tb3-710i	TAB3 7 Essential
-lenovo tb3-730f	TAB3 7
-lenovo tb3-730m	TAB3 7
-lenovo tb3-730x	TAB3 7
-lenovo tb3-850f	TAB3 8
-lenovo tb3-850m	TAB3 8
-lenovo tb3-x70f	TAB3 10 Plus
+lenovo tb3-710f	Lenovo TAB3 7 Essential
+lenovo tb3-710i	Lenovo TAB3 7 Essential
+lenovo tb3-730f	Lenovo TAB3 7
+lenovo tb3-730m	Lenovo TAB3 7
+lenovo tb3-730x	Lenovo TAB3 7
+lenovo tb3-850f	Lenovo TAB3 8
+lenovo tb3-850m	Lenovo TAB3 8
+lenovo tb3-x70f	Lenovo TAB3 10 Plus
 lenovo tb3-x70i	TB3-X70I
-lenovo tb3-x70l	TAB3 10 Plus
-lenovo tb3-x70n	TAB3 10 Plus
+lenovo tb3-x70l	Lenovo TAB3 10 Plus
+lenovo tb3-x70n	Lenovo TAB3 10 Plus
 lenovo thinkpad 11e 3rd gen chromebook	ThinkPad 11e Chromebook 3rd Gen
 lenovo thinkpad 13	Thinkpad 13 Chromebook
-lenovo x2-cu	X2-CU/VIBE X2
+lenovo x2-cu	Lenovo X2-CU/VIBE X2
 lenovo x2-to	X2-TO/VIBE X2
 lenovo x2-tr	X2-TR/VIBE X2
 lenovo x2pt5	X2 Pro
-lenovo yb-q501f	YOGA Laptop with Android
+lenovo yb-q501f	Lenovo YOGA Laptop with Android
 lenovo yb-q501l	YOGA A12
 lenovo yb1-x90f	YOGA BOOK
 lenovo yb1-x90l	YOGA BOOK
-lenovo yt-j706f	Yoga Tab 11
-lenovo yt-j706x	Yoga Tab 11
+lenovo yt-j706f	Lenovo Yoga Tab 11
+lenovo yt-j706x	Lenovo Yoga Tab 11
 lenovo yt-k606f	YOGA Pad Pro
-lenovo yt-x703f	YOGA Tab 3 Plus
-lenovo yt-x703l	YOGA Tab 3 Plus
-lenovo yt-x703x	YOGA Tab 3 Plus
+lenovo yt-x703f	Lenovo YOGA Tab 3 Plus
+lenovo yt-x703l	Lenovo YOGA Tab 3 Plus
+lenovo yt-x703x	Lenovo YOGA Tab 3 Plus
 lenovo yt-x705f	Yoga Smart Tab
 lenovo yt-x705l	Yoga Smart Tab
 lenovo yt-x705m	Yoga Smart Tab
@@ -3030,11 +3030,11 @@ lenovo z90-7	Z90/VIBE Shot
 lenovo z90a40	Z90a40/VIBE Shot
 lenovoa1000l-f	IdeaTab A1000
 lenovoa3300-gv	A3300-GV
-lenovoa3300-hv	A3300
+lenovoa3300-hv	Lenovo A3300
 lenovotv 50s52	LenovoTV 50S52;AQUOS LCD-50S1A
 leo-bx9	Watch 2
 leo-dlxx	Watch 2
-lge-nx9	Magic4 Pro
+lge-nx9	HONOR Magic4 Pro
 lh9910	Z52 Pro
 lifetab_e10310	LIFETAB E10310
 lifetab_e7310	LIFETAB E7310
@@ -3072,93 +3072,93 @@ lya-al00	Mate 20 Pro
 lya-al00p	Mate 20 RS
 lya-al10	Mate 20 Pro
 lya-l09	Mate 20 Pro
-lya-l0c	Mate 20 Pro
-lya-l29	Mate 20 Pro
+lya-l0c	HUAWEI Mate 20 Pro
+lya-l29	HUAWEI Mate 20 Pro
 lya-tl00	Mate 20 Pro
 lyo-l21	Honor 5A
 m10 pro lte	M10_Pro_LTE
 m123	Thinkpad Stack projector
-m1908c3jgg	Note 8
+m1908c3jgg	Redmi Note 8
 m2002j9e	Mi 10 Lite zoom
 m2002j9g	Mi 10 lite 5G
 m2002j9s	Mi 10 lite 5G
-m2003j15sc	10X 4G
-m2003j15sg	Note 9
-m2003j15si	Note 9
-m2003j15ss	Note 9
-m2004j19c	9
-m2004j19g	9
-m2004j19i	9 Prime
-m2004j19pi	M2
-m2004j7ac	10X
-m2004j7bc	10X Pro
-m2006c3lc	9A
-m2006c3lg	9A
-m2006c3li	9A
-m2006c3lvg	9A
-m2006c3mg	9C
-m2006c3mi	C3
-m2006c3mii	9
-m2006c3mng	9C NFC
-m2006j10c	K30 Ultra
-m2007j17c	Note 9 pro
+m2003j15sc	Redmi 10X 4G
+m2003j15sg	Redmi Note 9
+m2003j15si	Redmi Note 9
+m2003j15ss	Redmi Note 9
+m2004j19c	Redmi 9
+m2004j19g	Redmi 9
+m2004j19i	Redmi 9 Prime
+m2004j19pi	POCO M2
+m2004j7ac	Redmi 10X
+m2004j7bc	Redmi 10X Pro
+m2006c3lc	Redmi 9A
+m2006c3lg	Redmi 9A
+m2006c3li	Redmi 9A
+m2006c3lvg	Redmi 9A
+m2006c3mg	Redmi 9C
+m2006c3mi	POCO C3
+m2006c3mii	Redmi 9
+m2006c3mng	Redmi 9C NFC
+m2006j10c	Redmi K30 Ultra
+m2007j17c	Redmi Note 9 pro
 m2007j17g	Mi 10T Lite
 m2007j17i	Mi 10i
 m2007j1sc	Mi 10 Ultra
-m2007j20cg	X3 NFC
-m2007j20ci	X3
-m2007j22c	Note 9
-m2007j22g	Note 9T
-m2007j3sc	K30S Ultra
+m2007j20cg	POCO X3 NFC
+m2007j20ci	POCO X3
+m2007j22c	Redmi Note 9
+m2007j22g	Redmi Note 9T
+m2007j3sc	Redmi K30S Ultra
 m2007j3sg	Mi 10T Pro
 m2007j3si	Mi 10T pro
 m2007j3sp	Mi 10T
 m2007j3sy	Mi 10T
-m2010j19cg	M3
-m2010j19ci	M3
-m2010j19sc	Note 9 4G
-m2010j19sg	9T
-m2010j19si	9 Power
-m2010j19sl	9T
-m2010j19sy	9T
-m2011j18c	MIX Fold
+m2010j19cg	POCO M3
+m2010j19ci	POCO M3
+m2010j19sc	Redmi Note 9 4G
+m2010j19sg	Redmi 9T
+m2010j19si	Redmi 9 Power
+m2010j19sl	Redmi 9T
+m2010j19sy	Redmi 9T
+m2011j18c	Xiaomi MIX Fold
 m2011k2c	Mi 11
 m2011k2g	Mi 11
-m2012k10c	K40 Gaming
-m2012k11ac	K40
-m2012k11ag	F3
-m2012k11c	K40 Pro
+m2012k10c	Redmi K40 Gaming
+m2012k11ac	Redmi K40
+m2012k11ag	POCO F3
+m2012k11c	Redmi K40 Pro
 m2012k11g	Mi 11i
 m2012k11i	Mi 11X Pro
-m2101k6g	Note 10 Pro
-m2101k6i	Note 10 Pro Max
-m2101k6p	Note 10 Pro
-m2101k7ag	Note 10
-m2101k7ai	Note 10
-m2101k7bg	Note 10S
-m2101k7bi	Note 10S
-m2101k7bl	Note 10S
-m2101k7bny	Note 10S
+m2101k6g	Redmi Note 10 Pro
+m2101k6i	Redmi Note 10 Pro Max
+m2101k6p	Redmi Note 10 Pro
+m2101k7ag	Redmi Note 10
+m2101k7ai	Redmi Note 10
+m2101k7bg	Redmi Note 10S
+m2101k7bi	Redmi Note 10S
+m2101k7bl	Redmi Note 10S
+m2101k7bny	Redmi Note 10S
 m2101k9ag	Mi 11 Lite
 m2101k9ai	Mi 11 Lite
 m2101k9c	Mi 11 Lite 5G
 m2101k9g	Mi 11 Lite 5G
-m2102j20sg	X3 Pro
-m2102j20si	X3 Pro
+m2102j20sg	POCO X3 Pro
+m2102j20si	POCO X3 Pro
 m2102j2sc	Mi 10S
 m2102k1ac	Mi 11 Pro
 m2102k1c	Mi 11 Ultra
 m2102k1g	Mi 11 Ultra
-m2103k19c	Note 10
-m2103k19g	Note 10 5G
-m2103k19i	Note 10T 5G
-m2103k19pg	M3 Pro 5G
-m2103k19pi	M3 Pro 5G
-m2103k19y	Note 10T
-m2104k10ac	Note 10 pro
-m2104k10i	F3 GT
-m2105k81ac	Pad 5 Pro
-m2105k81c	Pad 5 Pro 5G
+m2103k19c	Redmi Note 10
+m2103k19g	Redmi Note 10 5G
+m2103k19i	Redmi Note 10T 5G
+m2103k19pg	POCO M3 Pro 5G
+m2103k19pi	POCO M3 Pro 5G
+m2103k19y	Redmi Note 10T
+m2104k10ac	Redmi Note 10 pro
+m2104k10i	POCO F3 GT
+m2105k81ac	Xiaomi Pad 5 Pro
+m2105k81c	Xiaomi Pad 5 Pro 5G
 m311	Honor Box voice
 m321	Honor Box
 m330	China
@@ -3166,28 +3166,28 @@ m35h	Xperia SP
 m35t	Xperia SP
 m380-10	MediaQ M380
 m51w	Xperia Z1 Compact
-m6 note	M6 Note
-m712c	S6
+m6 note	meizu M6 Note
+m712c	Meizu S6
 m7plus	M7 Plus
 m8_go	M8 Go
 magnum_pro	Magnum Pro
 malta	moto e(7)
 maltalsc	Lenovo K13
 mar-al00	nova 4e
-mar-lx1a	P30 lite
-mar-lx1am	P30 lite
-mar-lx1b	P30 lite
+mar-lx1a	HUAWEI P30 lite
+mar-lx1am	HUAWEI P30 lite
+mar-lx1b	HUAWEI P30 lite
 mar-lx1h	HONOR 20S
-mar-lx1m	P30 lite
-mar-lx1mm	P30 lite
+mar-lx1m	HUAWEI P30 lite
+mar-lx1mm	HUAWEI P30 lite
 mar-lx1r	HONOR 20 LITE
-mar-lx2	P30 lite
-mar-lx2b	P30 lite
+mar-lx2	HUAWEI P30 lite
+mar-lx2b	HUAWEI P30 lite
 mar-lx2j	P30 lite
-mar-lx2m	P30 lite
-mar-lx3a	P30 lite
-mar-lx3am	P30 lite
-mar-lx3bm	P30 lite
+mar-lx2m	HUAWEI P30 lite
+mar-lx3a	HUAWEI P30 lite
+mar-lx3am	HUAWEI P30 lite
+mar-lx3bm	HUAWEI P30 lite
 mar-tl00	nova 4e
 max 2	MAX  2
 mb200	CLIQ
@@ -3248,8 +3248,8 @@ mi 8 explorer edition	MI  8  Explorer  Edition
 mi 8 pro	MI  8  Pro
 mi 8 ud	MI  8  Pro
 mi 9 lite	MI CC 9
-mi 9t	K20
-mi 9t pro	K20 Pro
+mi 9t	Redmi K20
+mi 9t pro	Redmi K20 Pro
 mi max 3	MI  MAX  3
 mi mix 2	MIX 2
 mi mix 2s	MIX 2S
@@ -3279,7 +3279,7 @@ mitv-axfr1	MiTV
 mitv-axso0	MiTV
 mitv-axso1	MiTV
 mitv-axso2	MiTV
-mitv-ayfr0	TV stick 4K
+mitv-ayfr0	Xiaomi TV stick 4K
 mitv-mooq0	MiTV
 mitv-mooq1	MiTV
 mitv-mooq2	MiTV
@@ -3324,7 +3324,7 @@ moto e6 (xt2005dl)	moto e6
 moto g (4)	Moto G (5) Plus
 moto g (5)	Moto G (5th Gen)
 moto g (5) plus	Moto G Plus (5th Gen)
-moto g 5g plus	one 5G
+moto g 5g plus	motorola one 5G
 moto g play	Moto G (4) Play
 moto g play (xt2093dl)	moto g play (2021)
 moto g power	moto g power (2021)
@@ -3346,7 +3346,7 @@ moto g(60)	moto g(60)s
 moto g(7)	moto g(8) plus
 moto g(7) play	moto g(8) play
 moto g20	moto g(20)
-moto g200 5g	edge 30
+moto g200 5g	motorola edge 30
 moto g31(w)	moto g31
 moto g51 5g	moto g62 5G
 moto g71 5g	moto g82 5G
@@ -3358,7 +3358,7 @@ moto z (2)	Moto Z (2) Force
 moto z2 play	Moto Z (2) Play
 moto z3	Moto Z(3)
 moto z3 play	moto z4
-moto z4	one zoom
+moto z4	motorola one zoom
 moto[space]g(50)	moto g51
 motoa953	Milestone2
 motoe2	Moto E (2nd Gen)
@@ -3371,12 +3371,12 @@ motorola	moto g stylus (2022)
 motorola edge	moto g 5G
 motorola edge 20 pro	moto g200 5G
 motorola edge 30 pro	ThinkPhone by Motorola
-motorola edge 5g uw	edge 5G UW (2021)
-motorola edge plus	edge (2021)
+motorola edge 5g uw	motorola edge 5G UW (2021)
+motorola edge plus	motorola edge (2021)
 motorola electrify	Photon 4G
 motorola mot-xt681	Motoluxe
-motorola one 5g	one 5G UW
-motorola one 5g ace	one 5G UW ace
+motorola one 5g	motorola one 5G UW
+motorola one 5g ace	motorola one 5G UW ace
 motorola titanium	Opus One
 motorola xt720	Motoroi
 motorola-xt502	Quench XT3
@@ -3391,30 +3391,30 @@ mp03	A13 Pro 5G
 mp04	A13 Pro Max 5G
 mp05	A13 EEA
 mp06	Power 7
-mp07	C1
-mp08	G1
+mp07	UMIDIGI C1
+mp08	UMIDIGI G1
 mp09	F3 EEA
-mp10	F3 Pro
-mp16	A13 Pro Max
+mp10	UMIDIGI F3 Pro
+mp16	UMIDIGI A13 Pro Max
 mp17	C1 Max
 mp18	G1 Max
 mp19	F3_Pro_5G
-mrd-lx1	Y6 2019
-mrd-lx1f	Y6 2019
-mrd-lx1n	Y6 2019
-mrd-lx2	Y6 Pro 2019
-mrd-lx3	Y6 2019
+mrd-lx1	HUAWEI Y6 2019
+mrd-lx1f	HUAWEI Y6 2019
+mrd-lx1n	HUAWEI Y6 2019
+mrd-lx2	HUAWEI Y6 Pro 2019
+mrd-lx3	HUAWEI Y6 2019
 mt01	A11_Tab
 mt03	AblePad S EEA
 mt04	AblePad_Pro
-mt2110	9RT 5G
-mt2111	9RT 5G
+mt2110	OnePlus 9RT 5G
+mt2111	OnePlus 9RT 5G
 mt25i	Xperia neo L
 mt27i	Xperia sola
 mt2l03	MT2-L03
 mtc 916	Racer
 mts-sp100	Racer
-mya-l11	Y6 2017
+mya-l11	HUAWEI Y6 2017
 mytouch_4g_slide	myTouch 4G Slide
 mz601	XOOM
 mz604	XOOM
@@ -3423,10 +3423,10 @@ mz606	XOOM
 mz609	XOOM 2
 mz617	XOOM 2
 n10	N10_EEA
-n1374dl	G300
-n150dl	G100
-n151dl	C200
-n152dl	C100
+n1374dl	Nokia G300
+n150dl	Nokia G100
+n151dl	Nokia C200
+n152dl	Nokia C100
 n40pro	N40Plus
 n5111	N1 mimi
 n5116	N1 mimi
@@ -3434,18 +3434,18 @@ n818s	Sapphire 3G
 n880	Blade
 n9131	Tempo
 n9136	GrayJoy
-n9137	Tempo X
+n9137	ZTE Tempo X
 n9517	Blade Force
 n9519	Warp 7
 n9560	BOLTON
 nami	Intel Kaby Lake U Chromebook
 nautilus	Chromebook Plus (V2)
-ne2210	10 Pro
-ne2211	10 Pro 5G
-ne2213	10 Pro 5G
-ne2215	10 Pro 5G
-ne2217	10 Pro 5G
-nebula	C2
+ne2210	OnePlus 10 Pro
+ne2211	OnePlus 10 Pro 5G
+ne2213	OnePlus 10 Pro 5G
+ne2215	OnePlus 10 Pro 5G
+ne2217	OnePlus 10 Pro 5G
+nebula	Nokia C2
 nem-l21	Honor 5C
 nem-l22	Honor 5C
 nem-l51	Honor 5C
@@ -3456,7 +3456,7 @@ nexus 7	Nexus 7 (2012)
 nexus 9	Nexus 9 LTE
 nexus s 4g	Nexus S
 nocturne	Pixel Slate
-nokia streaming box 8000	Steaming Box 8000
+nokia streaming box 8000	Nokia Steaming Box 8000
 nos five	Blade A452
 nos novu	Blade C370
 nos slim	Blade S6
@@ -3467,10 +3467,10 @@ note 9	note_9
 note_7p	Ulefone_Note_7
 nsz-gs7/gx70	NSZGS7
 nsz-gu1	BRAVIA Smart Stick
-nth-nx9	50
-ntn-l22	50 Lite
-ntn-lx1	50 Lite
-ntn-lx3	50 Lite
+nth-nx9	HONOR 50
+ntn-l22	HONOR 50 Lite
+ntn-lx1	HONOR 50 Lite
+ntn-lx3	HONOR 50 Lite
 nts-al00	Honor Magic
 nw-z1000series	NW-Z1000
 nwz-z1000series	NWZ-Z1000
@@ -3497,16 +3497,16 @@ one max	One Max E
 oneplus a3000	OnePlus3
 oneplus a5000	OnePlus5
 oneplus a5010	OnePlus5T
-oneplus a6000	6
-oneplus a6003	6
+oneplus a6000	OnePlus 6
+oneplus a6003	OnePlus 6
 oneplus a6010	OnePlus6T
 oneplus a6013	OnePlus6T
-opd2101	Pad
-opd2102	Pad Air
+opd2101	OPPO Pad
+opd2102	OPPO Pad Air
 opg01	Find X2 Pro
 opg02	OPG02_jp_kdi
 opg03	Find X3 Pro
-opg04	Reno7 A
+opg04	OPPO Reno7 A
 oppo a37tm	A37tm
 oppo a39tm	A39tm
 oppo a59st	A59st
@@ -3564,9 +3564,9 @@ p024	ZenPad 8.0 (Z380KL)
 p027	ZenPad 3S 10 (Z500M)
 p028	ZenPad 10 (Z301M)
 p10000_pro	P10000 Pro
-p12	P12
+p12	reeder P12
 p12curve	P12 Curve
-p12s	P12S
+p12s	reeder P12S
 p13 blue 2021	P13_Blue_2021
 p13 blue max lite 2022	P13_Blue_2022
 p13 blue max lite 32gb	P13 Blue  Max Lite 32GB
@@ -3577,12 +3577,12 @@ p13_blue_maks	P13 Blue Maks
 p13_blue_max	P13 Blue Max
 p13_blue_plus	P13 Blue Plus
 p13_max_blue	P13 Max Blue
-p2	P2
+p2	Blackview P2
 p2lite	P2 Lite
 p3	Flair P3
-p500	Blade A3 2019
+p500	ZTE Blade A3 2019
 p7plus	P7 Plus
-pa2373	Pad2
+pa2373	vivo Pad2
 pad8	Pad8_EEA
 padfone t004	The new PadFone Infinity (A86)
 padfone t008	PadFone E (A68M)
@@ -3604,7 +3604,7 @@ pb99400	Desire
 pbdm00	R17 Pro
 pbdt00	R17 Pro
 pc-te507faw	NEC  PC-TE507FAW
-pc-te507jaw	TAB 7
+pc-te507jaw	Lenovo TAB 7
 pc-ts508fam	NEC PC-TS508FAM
 pc36100	Evo 4G
 pcam00	Reno 标뿯冽版
@@ -3630,43 +3630,43 @@ pdnm00	Reno4 Pro 中뿯嚽版
 pdnt00	Reno4 Pro
 pdpm00	Reno4 中뿯嚽版
 pdpt00	Reno4 中뿯嚽版
-pdrm00	Reno5 Pro+ 5G
+pdrm00	OPPO Reno5 Pro+ 5G
 pdsm00	Reno5 Pro 5G
-pecm30	A53 5G
-pect30	A53 5G
+pecm30	OPPO A53 5G
+pect30	OPPO A53 5G
 pedm00	Find X3 中뿯嚽版
 peem00	Find X3 Pro 中뿯嚽版
-pefm00	A35
+pefm00	OPPO A35
 peht00	PEHM00
-pelm00	A95 5G
+pelm00	OPPO A95 5G
 penm00	Reno6 Pro+ 5G
 percee tv	South America
 peum00	Find N
-pezm00	A54
+pezm00	OPPO A54
 pfjm10	Reno7 中뿯嚽版
 pg06100	EVO Shift 4G
 pg86100	EVO 3D
-pgkm10	Ace
+pgkm10	OnePlus Ace
 pgn-507	PGN507
 pgn527	Plume P4 Plus
 pgn528	Plume P6 Pro LTE
 pgn610	Plume P8 Lite
 pgn612	Plume A8 Plus
 pgn613	Allure A55 Plus
-pgt-n09	Magic5
-pgt-n19	Magic5 Pro
+pgt-n09	HONOR Magic5
+pgt-n19	HONOR Magic5 Pro
 pgt110	Find N2 Flip 中뿯嚽版
-pgx110	Reno9 Pro 5G
-pgz110	Ace 뿯窽붿版
+pgx110	OPPO Reno9 Pro 5G
+pgz110	OnePlus Ace 뿯窽붿版
 ph44100	HTCEVODesign4G
 phantom6-plus	Phantom6 plus
 phq110	A1 Pro 5G
 phq520	Griffe G5
 phq526	G6 Pro
 pic-al00	nova 2
-pic-lx9	Nova 2
+pic-lx9	Huawei Nova 2
 pic-tl00	nova 2
-pine	 7A
+pine	Redmi  7A
 pixel 5a	Pixel 5a 5G
 pixelv1	Pixel V1
 platina	MI 8 Lite
@@ -3682,12 +3682,12 @@ plume l3 smart	SP638
 plume l4 pro	Plume_L4_Pro_EEA
 plume l5 pro	Plume_L5_Pro
 pocophone f1	POCO F1
-pot-lx1	P smart 2019
-pot-lx1a	P smart 2020
-pot-lx1af	P smart 2019
-pot-lx1t	P smart+ 2019
-pot-lx2j	nova lite 3
-pot-lx3	P smart 2019
+pot-lx1	HUAWEI P smart 2019
+pot-lx1a	HUAWEI P smart 2020
+pot-lx1af	HUAWEI P smart 2019
+pot-lx1t	HUAWEI P smart+ 2019
+pot-lx2j	HUAWEI nova lite 3
+pot-lx3	HUAWEI P smart 2019
 power 5	Power 5 EEA
 power armor14 pro	Power Armor 14 Pro
 power_2	Power 2
@@ -3718,14 +3718,14 @@ r800i	Xperia PLAY
 rainbow jam 4g	RAINBOW LITE 4G
 rammus	Intel Amber Lake Y Chromebook
 razr hd	DROID RAZR HD
-rbn-nx1	70 Lite
+rbn-nx1	HONOR 70 Lite
 redmi 4	Redmi 4 Pro
 redmi 6 pro	Redmi 6Pro
-redmi 7a	 7A
-redmi 8a pro	8A Dual
+redmi 7a	Redmi  7A
+redmi 8a pro	Redmi 8A Dual
 redmi go	Redmi  Go
 redmi k20 pro	Mi  9T  Pro
-redmi k20 pro premium edition	K20 Pro
+redmi k20 pro premium edition	Redmi K20 Pro
 redmi k30 pro	K30 PRO
 redmi k30 pro 5g	K30 pro
 redmi k30 pro 5g zoom edition	K30 PRO
@@ -3733,30 +3733,30 @@ redmi note 2	HM Note 2
 redmi note 4x	Redmi Note 4
 redmi note 5	Redmi 5 Plus
 redmi note 6 pro	Redmi  Note  6  Pro
-redmi note 7	 Note  7
+redmi note 7	Redmi  Note  7
 redmi note 7 pro	Redmi  Note  7 Pro
-redmi note 9 pro	Note 9S
+redmi note 9 pro	Redmi Note 9S
 redmi s2	Redmi  S2
 redmi y1	Redmi Note 5A
-redmi y3	7
-reeder_m10 plus	M10 Plus
-reeder_m7_go	M7
-reeder_m8 plus	M8 Plus
+redmi y3	Redmi 7
+reeder_m10 plus	reeder M10 Plus
+reeder_m7_go	reeder M7
+reeder_m8 plus	reeder M8 Plus
 reef	Intel Apollo Lake Chromebook
 ridge 4g-fever	FEVER
 rk3288 chrome os device	Rockchip RK3288 Chromebook
-rky-lx1	X7a
-rky-lx2	X7a
-rky-lx3	X7a
-rmo-nx1	Magic5 Lite 5G
-rmo-nx3	Magic5 Lite 5G
-rmp2102	Pad
-rmp2103	pad
-rmp2105	Pad mini
-rmp2106	Pad mini
-rmp2107	Pad X
-rmp2108	Pad X
-rmx1801	2 Pro
+rky-lx1	HONOR X7a
+rky-lx2	HONOR X7a
+rky-lx3	HONOR X7a
+rmo-nx1	HONOR Magic5 Lite 5G
+rmo-nx3	HONOR Magic5 Lite 5G
+rmp2102	realme Pad
+rmp2103	realme pad
+rmp2105	realme Pad mini
+rmp2106	realme Pad mini
+rmp2107	realme Pad X
+rmp2108	realme Pad X
+rmx1801	realme 2 Pro
 rmx1803	realme 2 Pro
 rmx1805	realme 2
 rmx1807	realme 2 Pro
@@ -3772,175 +3772,175 @@ rmx1851	realme X Lite
 rmx1853	realme 3Pro
 rmx1901	realme X
 rmx1911	realme 5
-rmx1915	5
-rmx1919	5
-rmx1921	XT
-rmx1922	XT
-rmx1925	5
-rmx1926	5
-rmx1927	5
-rmx1931	X2Pro
+rmx1915	realme 5
+rmx1919	realme 5
+rmx1921	realme XT
+rmx1922	realme XT
+rmx1925	realme 5
+rmx1926	realme 5
+rmx1927	realme 5
+rmx1931	realme X2Pro
 rmx1941	realme C2
 rmx1942	realme C2
 rmx1943	realme C2
 rmx1945	realme C2
-rmx1946	C2
-rmx1971	5Pro
-rmx1973	5pro
-rmx1991	X2
-rmx1992	X2
-rmx1993	X2
-rmx2001	6
-rmx2002	6s
-rmx2003	6
-rmx2020	C3
-rmx2021	C3
-rmx2022	C3
-rmx2025	X50 5G
-rmx2027	C3
-rmx2030	5i
-rmx2031	5i
-rmx2032	5i
-rmx2040	6i
-rmx2041	6i
-rmx2042	6i
-rmx2050	narzo 20A
+rmx1946	realme C2
+rmx1971	realme 5Pro
+rmx1973	realme 5pro
+rmx1991	realme X2
+rmx1992	realme X2
+rmx1993	realme X2
+rmx2001	realme 6
+rmx2002	realme 6s
+rmx2003	realme 6
+rmx2020	realme C3
+rmx2021	realme C3
+rmx2022	realme C3
+rmx2025	realme X50 5G
+rmx2027	realme C3
+rmx2030	realme 5i
+rmx2031	realme 5i
+rmx2032	realme 5i
+rmx2040	realme 6i
+rmx2041	realme 6i
+rmx2042	realme 6i
+rmx2050	realme narzo 20A
 rmx2051	realme X50 5G
-rmx2052	X50t 5G
-rmx2061	6Pro
-rmx2063	6Pro
-rmx2071	X50 Pro
-rmx2072	X50 Pro Play
-rmx2075	X50 Pro
-rmx2076	X50 Pro
-rmx2081	X3
-rmx2083	X3
-rmx2085	X3
-rmx2086	X3
-rmx2101	C17
-rmx2103	7i
+rmx2052	realme X50t 5G
+rmx2061	realme 6Pro
+rmx2063	realme 6Pro
+rmx2071	realme X50 Pro
+rmx2072	realme X50 Pro Play
+rmx2075	realme X50 Pro
+rmx2076	realme X50 Pro
+rmx2081	realme X3
+rmx2083	realme X3
+rmx2085	realme X3
+rmx2086	realme X3
+rmx2101	realme C17
+rmx2103	realme 7i
 rmx2104	realme뿯½7i
-rmx2111	7 5G
-rmx2112	V5 5G
-rmx2117	Narzo 30 Pro 5G
-rmx2121	뿯½X7 Pro뿯½
-rmx2141	X50m 5G
-rmx2142	X50m 5G
-rmx2144	X50 5G
-rmx2151	7
-rmx2156	 narzo  30
-rmx2161	narzo 20 Pro
-rmx2170	7 Pro
-rmx2176	X7뿯½5G
-rmx2180	C15
-rmx2181	C15
-rmx2183	C15
-rmx2184	C12
-rmx2185	C11
-rmx2186	C11
-rmx2189	C12
-rmx2190	6i
-rmx2193	7i
-rmx2195	C15 Qualcomm Edition
-rmx2200	V3  5G
-rmx2201	V3 5G
-rmx2202	 GT 5G
+rmx2111	realme 7 5G
+rmx2112	realme V5 5G
+rmx2117	realme Narzo 30 Pro 5G
+rmx2121	realme 뿯½X7 Pro뿯½
+rmx2141	realme X50m 5G
+rmx2142	realme X50m 5G
+rmx2144	realme X50 5G
+rmx2151	realme 7
+rmx2156	realme  narzo  30
+rmx2161	realme narzo 20 Pro
+rmx2170	realme 7 Pro
+rmx2176	realme X7뿯½5G
+rmx2180	realme C15
+rmx2181	realme C15
+rmx2183	realme C15
+rmx2184	realme C12
+rmx2185	realme C11
+rmx2186	realme C11
+rmx2189	realme C12
+rmx2190	realme 6i
+rmx2193	realme 7i
+rmx2195	realme C15 Qualcomm Edition
+rmx2200	realme V3  5G
+rmx2201	realme V3 5G
+rmx2202	realme  GT 5G
 rmx2205	真我 Q3 Pro 5G
-rmx3031	 X7 Max
-rmx3061	C20
-rmx3063	C20
-rmx3081	8Pro
-rmx3085	 8
-rmx3092	V15 5G
-rmx3093	V15 5G
-rmx3115	X7Pro Ultra
-rmx3121	V11 5G
-rmx3122	V11 5G
-rmx3142	Q3 Pro Play
-rmx3151	8i
-rmx3161	Q3 5G
-rmx3171	narzo 30A
-rmx3191	C25
-rmx3193	C25
-rmx3195	C25s
-rmx3197	C25s
-rmx3201	C21
-rmx3202	C21
-rmx3203	C21
-rmx3231	C11 2021
-rmx3235	narzo 50i
-rmx3241	8 5G
-rmx3242	narzo 30 5G
-rmx3261	C21 Y
-rmx3262	C21Y
-rmx3263	C21-Y
-rmx3265	C25Y
-rmx3269	C25Y
-rmx3286	narzo 50
+rmx3031	realme  X7 Max
+rmx3061	realme C20
+rmx3063	realme C20
+rmx3081	realme 8Pro
+rmx3085	realme  8
+rmx3092	realme V15 5G
+rmx3093	realme V15 5G
+rmx3115	realme X7Pro Ultra
+rmx3121	realme V11 5G
+rmx3122	realme V11 5G
+rmx3142	realme Q3 Pro Play
+rmx3151	realme 8i
+rmx3161	realme Q3 5G
+rmx3171	realme narzo 30A
+rmx3191	realme C25
+rmx3193	realme C25
+rmx3195	realme C25s
+rmx3197	realme C25s
+rmx3201	realme C21
+rmx3202	realme C21
+rmx3203	realme C21
+rmx3231	realme C11 2021
+rmx3235	realme narzo 50i
+rmx3241	realme 8 5G
+rmx3242	realme narzo 30 5G
+rmx3261	realme C21 Y
+rmx3262	realme C21Y
+rmx3263	realme C21-Y
+rmx3265	realme C25Y
+rmx3269	realme C25Y
+rmx3286	realme narzo 50
 rmx3300	真我GT 2 Pro
-rmx3301	GT 2 Pro
+rmx3301	realme GT 2 Pro
 rmx3310	真我GT 2
 rmx3311	真我GT 2
-rmx3312	GT 2
+rmx3312	realme GT 2
 rmx3357	真我GT Neo2T
-rmx3360	GT Master Edition
-rmx3361	GT Master Edition
-rmx3363	GT Master Edition
-rmx3366	GT Explorer Master Edition
-rmx3370	GT Neo 2
-rmx3371	GT NEO 3T
-rmx3372	Q5 Pro
-rmx3381	8s 5G
-rmx3388	9 5G
-rmx3392	9 Pro+
-rmx3393	9 Pro+
+rmx3360	realme GT Master Edition
+rmx3361	realme GT Master Edition
+rmx3363	realme GT Master Edition
+rmx3366	realme GT Explorer Master Edition
+rmx3370	realme GT Neo 2
+rmx3371	realme GT NEO 3T
+rmx3372	realme Q5 Pro
+rmx3381	realme 8s 5G
+rmx3388	realme 9 5G
+rmx3392	realme 9 Pro+
+rmx3393	realme 9 Pro+
 rmx3395	narzo 50 Pro 5G
 rmx3396	narzo 50 Pro 5G
-rmx3430	narzo 50A
-rmx3461	9 5G Speed Edition
-rmx3471	9Pro 5G
-rmx3472	9Pro 5G
-rmx3474	9 5G
-rmx3475	V25
-rmx3491	 9i
-rmx3492	9i
-rmx3493	9i
-rmx3501	C31
-rmx3502	C31
-rmx3503	C31
-rmx3506	narzo 50i Prime
-rmx3511	C35
-rmx3512	C35
-rmx3513	C35
-rmx3516	narzo 50A Prime
-rmx3517	narzo 50A Prime
-rmx3521	9
+rmx3430	realme narzo 50A
+rmx3461	realme 9 5G Speed Edition
+rmx3471	realme 9Pro 5G
+rmx3472	realme 9Pro 5G
+rmx3474	realme 9 5G
+rmx3475	realme V25
+rmx3491	realme  9i
+rmx3492	realme 9i
+rmx3493	realme 9i
+rmx3501	realme C31
+rmx3502	realme C31
+rmx3503	realme C31
+rmx3506	realme narzo 50i Prime
+rmx3511	realme C35
+rmx3512	realme C35
+rmx3513	realme C35
+rmx3516	realme narzo 50A Prime
+rmx3517	realme narzo 50A Prime
+rmx3521	realme 9
 rmx3551	真我 GT2 大师뿯掽索版
 rmx3560	真我 GT NEO 3
-rmx3561	GT NEO 3
+rmx3561	realme GT NEO 3
 rmx3562	真我 GT NEO  3  150W
-rmx3563	GT NEO 3 150W
+rmx3563	realme GT NEO 3 150W
 rmx3571	narzo 50 5G
 rmx3572	narzo 50 5G
-rmx3574	Q5i
-rmx3576	 V23i
-rmx3581	C30
-rmx3612	9i 5G
-rmx3615	10
-rmx3617	10s
-rmx3619	V30
-rmx3623	C30
-rmx3624	C33
-rmx3630	10
-rmx3660	10 Pro 5G
-rmx3661	10 Pro 5G
-rmx3663	10 Pro
-rmx3686	10 Pro+ 5G
+rmx3574	realme Q5i
+rmx3576	realme  V23i
+rmx3581	realme C30
+rmx3612	realme 9i 5G
+rmx3615	realme 10
+rmx3617	realme 10s
+rmx3619	realme V30
+rmx3623	realme C30
+rmx3624	realme C33
+rmx3630	realme 10
+rmx3660	realme 10 Pro 5G
+rmx3661	realme 10 Pro 5G
+rmx3663	realme 10 Pro
+rmx3686	realme 10 Pro+ 5G
 rmx3687	真我10 Pro+
-rmx3690	C30s
+rmx3690	realme C30s
 rmx3706	realmeGT Neo5
 rmx3708	realmeGT Neo5 240W
-rmx3710	C55
+rmx3710	realme C55
 rne-al00	MAIMANG 6
 rne-l01	Mate 10 lite
 rne-l02	nova 2i
@@ -3966,22 +3966,22 @@ s tab 10'' ii	VT10E2
 s1	Flair S1
 s10-232l	MediaPad 10 Link+
 s11 pro	S11_Pro
-s22 flip	S22 FLIP
+s22 flip	Cat S22 FLIP
 s2_pro	S2PRO
-s31	S31
+s31	Cat S31
 s35	S35_RU
-s41	S41
-s42	S42
-s48c	S48c
+s41	Cat S41
+s42	Cat S42
+s48c	Cat S48c
 s5 pro	S5_Pro_EEA
 s50c	CatS50c
-s52	S52
-s61	S61
-s61b	S61B
-s62	S62
-s62 pro	S62 Pro
+s52	Cat S52
+s61	Cat S61
+s61b	Cat S61B
+s62	Cat S62
+s62 pro	Cat S62 Pro
 s7-721u	MediaPad 7 Youth2
-s75	S75
+s75	Cat S75
 s8	S8_RU
 s8-303l	MediaPad M1 8.0
 s8-303lt	MediaPad M1 8.0
@@ -4263,7 +4263,7 @@ scv46-u	Galaxy A20
 scv47	Galaxy Z Flip
 scv48	Galaxy A41
 scv49	Galaxy A21
-sdk_gphone_x86	Android Emulator
+sdk_gphone_x86	Google Android Emulator
 sgh-i257m	Galaxy S4 Mini
 sgh-i317m	Galaxy Note2
 sgh-i337m	Galaxy S4
@@ -4352,8 +4352,8 @@ sgpt13	Xperia Tablet S
 sh-c03	AQUOS V6
 shoot_1	Shoot_ 1
 shoot_2	shoot 2
-sht-al09	MediaPad M5 8.4
-sht-w09	MediaPad M5 8.4
+sht-al09	HUAWEI MediaPad M5 8.4
+sht-w09	HUAWEI MediaPad M5 8.4
 shv-e110s	Galaxy S2
 shv-e120k	Galaxy S2 HD LTE
 shv-e120l	Galaxy S2 HD LTE
@@ -4434,10 +4434,10 @@ shw-m585d	Galaxy Core Safe
 sirius	MI 8 SE
 sk17a	Xperia mini pro
 skate pro	BLADE III
-sla-l02	P9 lite mini
-sla-l03	G Elite Plus
-sla-l22	P9 lite mini
-sla-l23	P9 lite mini
+sla-l02	HUAWEI P9 lite mini
+sla-l03	HUAWEI G Elite Plus
+sla-l22	HUAWEI P9 lite mini
+sla-l23	HUAWEI P9 lite mini
 slide2	PULP FAB
 slider sl101	Eee Pad Slider
 sm-a013f	Galaxy A01 Core
@@ -6256,7 +6256,7 @@ smart uhd tv	MOTOROLA
 smt-e5015	olleh
 smt-i9100	Galaxy Tab
 sne-al00	MAIMANG 7
-sne-lx1	Mate 20 lite
+sne-lx1	HUAWEI Mate 20 lite
 sne-lx2	Mate 20 lite
 sne-lx3	Mate 20 lite
 so-01f	Xperia Z1
@@ -6386,7 +6386,7 @@ stf-l09	Honor 9
 stf-l09s	Honor 9
 stf-tl10	Honor 9
 stk-al00	华为畅뿯亽10 Plus
-stk-l21	P smart Pro
+stk-l21	HUAWEI P smart Pro
 stk-l22	HONOR 9X
 stk-lx1	HONOR 9X
 stk-lx3	HONOR 9X
@@ -6410,64 +6410,64 @@ t1-701w	MediaPad
 t1-821w	t1_8p0lte
 t1-823l	t1_8p0lte
 t10xta	T101TA
-t430w	ION X
-t610e	40 SE
-t610k	40 SE
-t671e	20 SE
-t671f	20 SE
-t671g	30 XL
-t671h	20 SE
-t671o	20 SE
-t676h	30
-t676j	30+
-t676k	30+
-t701dl	30 XL
-t766a	10 SE
-t766h	10 SE
-t766h_eea	10 SE
-t766h_ru	10 SE
-t766h_tr	10 SE
-t766j	10 SE
-t766s	10 SE
-t766u	10 SE
-t766u_eea	10 SE
-t767g	30 XE 5G
-t767h	20 R 5G
-t767w	30 XE 5G
-t770b	10L
-t770h	10L
-t771h	40 R 5G
-t773o	20S
-t779w	Stylus 5G
-t780h	PLEX
-t781	20 5G
-t782h	10 Plus
-t782p	10 Plus
-t790b	10 5G
-t790h	10 5G
-t790y	10 5G
-t799b	10 Pro
-t799h	10 Pro
+t430w	TCL ION X
+t610e	TCL 40 SE
+t610k	TCL 40 SE
+t671e	TCL 20 SE
+t671f	TCL 20 SE
+t671g	TCL 30 XL
+t671h	TCL 20 SE
+t671o	TCL 20 SE
+t676h	TCL 30
+t676j	TCL 30+
+t676k	TCL 30+
+t701dl	TCL 30 XL
+t766a	TCL 10 SE
+t766h	TCL 10 SE
+t766h_eea	TCL 10 SE
+t766h_ru	TCL 10 SE
+t766h_tr	TCL 10 SE
+t766j	TCL 10 SE
+t766s	TCL 10 SE
+t766u	TCL 10 SE
+t766u_eea	TCL 10 SE
+t767g	TCL 30 XE 5G
+t767h	TCL 20 R 5G
+t767w	TCL 30 XE 5G
+t770b	TCL 10L
+t770h	TCL 10L
+t771h	TCL 40 R 5G
+t773o	TCL 20S
+t779w	TCL Stylus 5G
+t780h	TCL PLEX
+t781	TCL 20 5G
+t782h	TCL 10 Plus
+t782p	TCL 10 Plus
+t790b	TCL 10 5G
+t790h	TCL 10 5G
+t790y	TCL 10 5G
+t799b	TCL 10 Pro
+t799h	TCL 10 Pro
 t86	Telstra Tough Max 3
-ta-1000	6
-ta-1003	6
-ta-1004	8
-ta-1012	8
-ta-1020	3
-ta-1021	6
-ta-1024	5
-ta-1025	6
-ta-1027	5
-ta-1028	3
-ta-1032	3
-ta-1033	6
-ta-1038	3
-ta-1039	6
-ta-1041	7
-ta-1044	5
-ta-1052	8
-ta-1053	5
-ta-1054	6
+ta-1000	Nokia 6
+ta-1003	Nokia 6
+ta-1004	Nokia 8
+ta-1012	Nokia 8
+ta-1020	Nokia 3
+ta-1021	Nokia 6
+ta-1024	Nokia 5
+ta-1025	Nokia 6
+ta-1027	Nokia 5
+ta-1028	Nokia 3
+ta-1032	Nokia 3
+ta-1033	Nokia 6
+ta-1038	Nokia 3
+ta-1039	Nokia 6
+ta-1041	Nokia 7
+ta-1044	Nokia 5
+ta-1052	Nokia 8
+ta-1053	Nokia 5
+ta-1054	Nokia 6
 tab 10	Tab10
 tab 11	Tab11_EA
 tab 11 se	Tab11SE_EEA
@@ -6493,30 +6493,30 @@ tab8	Tab8_NEU
 tab9	Tab9_EEA
 tactile internet	T-Mobile Pulse
 taiwan mobile t2	Racer
-tb-8504f	TAB4 8
-tb-8704v	TAB4 8 Plus
-tb-x304f	TAB4 10
-tb-x304n	TAB4 10
+tb-8504f	Lenovo TAB4 8
+tb-8704v	Lenovo TAB4 8 Plus
+tb-x304f	Lenovo TAB4 10
+tb-x304n	Lenovo TAB4 10
 tb-x704a	Moto TAB
-tb-x704n	TAB4 10 Plus
-tb-x704v	TAB4 10 Plus
+tb-x704n	Lenovo TAB4 10 Plus
+tb-x704v	Lenovo TAB4 10 Plus
 tb108w	Customer need debug
 tb128fu	启天K10 Pro
 tb128xc	启天K10 Pro
-tb132fu	Tab P11 Pro (2nd Gen)
+tb132fu	Lenovo Tab P11 Pro (2nd Gen)
 tb138fc	小뿯施Pad Pro 2022
 tb230fc	붿뿯悽平板电붿 启天K11 Gen2
 tb230xc	붿뿯悽平板电붿 启天K11 Gen2
-tb300fu	Tab M8 (4th gen)
-tb300xu	Tab M8 (4th gen)
-tb310fu	Tab M9
-tb310xu	Tab M9
-tb328fu	Tab M10 (3rd Gen)
-tb328xu	Tab M10 (3rd Gen)
-tb350fu	Tab P11 (2nd Gen)
-tb350xu	Tab P11 (2nd Gen)
+tb300fu	Lenovo Tab M8 (4th gen)
+tb300xu	Lenovo Tab M8 (4th gen)
+tb310fu	Lenovo Tab M9
+tb310xu	Lenovo Tab M9
+tb328fu	Lenovo Tab M10 (3rd Gen)
+tb328xu	Lenovo Tab M10 (3rd Gen)
+tb350fu	Lenovo Tab P11 (2nd Gen)
+tb350xu	Lenovo Tab P11 (2nd Gen)
 tb717g	TB717G_8_1
-tbd	Note 10T 5G
+tbd	Redmi Note 10T 5G
 tecno ab7	Phantom 9
 tecno ac8	PHANTOM X
 tecno ad10	PHANTOM V  Fold
@@ -6526,31 +6526,31 @@ tecno ax8	Phantom8
 tecno ax8s	Phantom8S
 tecno b1	POP 2
 tecno b1f	POP 2F
-tecno b1g	POP 2F
+tecno b1g	TECNO POP 2F
 tecno b1p	POP 2 Power
 tecno b1s	POP 2
 tecno ba2	POP 2 Plus
-tecno bb2	POP 3
+tecno bb2	TECNO POP 3
 tecno bb4	POP 3 Plus
 tecno bb4k	SPARK 4 Lite
-tecno bc1	POP 4 Air
+tecno bc1	TECNO POP 4 Air
 tecno bc1s	POP 4 LTE
-tecno bc2	POP 4
-tecno bc2c	POP 4
+tecno bc2	TECNO POP 4
+tecno bc2c	TECNO POP 4
 tecno bc3	POP 4 Pro
-tecno bd1	POP 5 Go
-tecno bd2	POP 5
-tecno bd2d	POP 5
-tecno bd2p	POP 5
+tecno bd1	TECNO POP 5 Go
+tecno bd2	TECNO POP 5
+tecno bd2d	TECNO POP 5
+tecno bd2p	TECNO POP 5
 tecno bd3	POP 5P
-tecno bd4	POP 5 LTE
+tecno bd4	TECNO POP 5 LTE
 tecno bd4i	POP 5 LTE
-tecno be6	POP 6 Go
-tecno be6j	POP 6 Go 4G
-tecno be7	POP 6
+tecno be6	TECNO POP 6 Go
+tecno be6j	TECNO POP 6 Go 4G
+tecno be7	TECNO POP 6
 tecno be8	POP 6 Pro
 tecno be8i	POP 6 Pro
-tecno bf6	POP 7
+tecno bf6	TECNO POP 7
 tecno bf7	TECNO
 tecno bf7h	POP 7 Pro
 tecno bf7n	SPARK Go 2023
@@ -6566,18 +6566,18 @@ tecno cb7j	CAMON i 4
 tecno cc6	CAMON 12 Air
 tecno cc7	CAMON 12
 tecno cc7s	CAMON 12
-tecno cc9	CAMON 12 Pro
+tecno cc9	TECNO CAMON 12 Pro
 tecno cd6	CAMON 15 Air
 tecno cd6j	CAMON 16 S
 tecno cd6s	CAMON 15 Air
-tecno cd7	CAMON 15
+tecno cd7	TECNO CAMON 15
 tecno cd8	CAMON 15 Pro
 tecno cd8j	CAMON 15 Premier
 tecno ce7	CAMON 16
 tecno ce7j	CAMON
 tecno ce8	CAMON 16 Pro
-tecno ce9	CAMON 16 Premier
-tecno ce9h	CAMON 16
+tecno ce9	TECNO CAMON 16 Premier
+tecno ce9h	TECNO CAMON 16
 tecno cf7	CAMON 11
 tecno cf7k	CAMON 11
 tecno cf7s	CAMON 11
@@ -6590,12 +6590,12 @@ tecno cg8	CAMON 17 Pro
 tecno cg8h	CAMON 17 Pro
 tecno ch6	CAMON 18
 tecno ch6h	CAMON
-tecno ch6is	CAMON 19 Neo
+tecno ch6is	TECNO CAMON 19 Neo
 tecno ch6n	CAMON 18
 tecno ch7	CAMON 18P
 tecno ch7n	CAMON 18P
-tecno ch9	CAMON 18 Premier
-tecno ch9n	CAMON 18 Premier
+tecno ch9	TECNO CAMON 18 Premier
+tecno ch9n	TECNO CAMON 18 Premier
 tecno ci6	CAMON 19
 tecno ci6n	CAMON 19
 tecno ci7n	CAMON 19 Pro 5G
@@ -6629,67 +6629,67 @@ tecno ka6	SPARK Youth
 tecno ka7	SPARK 2
 tecno ka7o	SPARK 2
 tecno ka9	SPARK CM
-tecno kb2	CAMON iACE 2
+tecno kb2	TECNO CAMON iACE 2
 tecno kb2h	POP 2s
-tecno kb2j	CAMON iACE 2x
+tecno kb2j	TECNO CAMON iACE 2x
 tecno kb3	CAMON i SKY3
 tecno kb7	SPARK 3
 tecno kb7j	SPARK 3
 tecno kb8	SPARK 3 Pro
-tecno kc1	SPARK Go
-tecno kc1j	SPARK 4 Air
-tecno kc2	SPARK 4
-tecno kc2j	SPARK 4
-tecno kc3	CAMON 12 Air
-tecno kc6	SPARK 4 Air
-tecno kc6s	SPARK 4 Air
+tecno kc1	TECNO SPARK Go
+tecno kc1j	TECNO SPARK 4 Air
+tecno kc2	TECNO SPARK 4
+tecno kc2j	TECNO SPARK 4
+tecno kc3	TECNO CAMON 12 Air
+tecno kc6	TECNO SPARK 4 Air
+tecno kc6s	TECNO SPARK 4 Air
 tecno kc8	SPARK 4
 tecno kc8s	SPARK 4
 tecno kd6	SPARK 5 Air
 tecno kd6a	SPARK 5 Air
-tecno kd7	SPARK 5 Pro
-tecno kd7h	SPARK 5
-tecno kd7s	SPARK 5
+tecno kd7	TECNO SPARK 5 Pro
+tecno kd7h	TECNO SPARK 5
+tecno kd7s	TECNO SPARK 5
 tecno ke5	SAPRK GO 2021
 tecno ke5j	SPARK 6 GO
 tecno ke5k	SPARK 6 GO
 tecno ke5s	SPARK Go 2020
 tecno ke6	SPARK 6 Air
 tecno ke6j	SPARK 6 Air
-tecno kf6	SPARK 7
-tecno kf6h	SPARK 7
-tecno kf6i	SPARK 7
-tecno kf6j	SPARK 7
-tecno kf6k	SPARK 7
-tecno kf6ks	SPARK 7
-tecno kf6m	SPARK 7
-tecno kf6n	SPARK 7
-tecno kf6p	SPARK 7
-tecno kf7j	SPARK 7P
-tecno kf8	SPARK 7 Pro
-tecno kg5	SPARK Go 2022
-tecno kg5h	SPARK Go 2022
-tecno kg5j	SPARK 8C
-tecno kg5k	SPARK 8C
-tecno kg5ks	SPARK 8C
-tecno kg5m	SPARK Go 2022
-tecno kg5p	SPARK 9
+tecno kf6	TECNO SPARK 7
+tecno kf6h	TECNO SPARK 7
+tecno kf6i	TECNO SPARK 7
+tecno kf6j	TECNO SPARK 7
+tecno kf6k	TECNO SPARK 7
+tecno kf6ks	TECNO SPARK 7
+tecno kf6m	TECNO SPARK 7
+tecno kf6n	TECNO SPARK 7
+tecno kf6p	TECNO SPARK 7
+tecno kf7j	TECNO SPARK 7P
+tecno kf8	TECNO SPARK 7 Pro
+tecno kg5	TECNO SPARK Go 2022
+tecno kg5h	TECNO SPARK Go 2022
+tecno kg5j	TECNO SPARK 8C
+tecno kg5k	TECNO SPARK 8C
+tecno kg5ks	TECNO SPARK 8C
+tecno kg5m	TECNO SPARK Go 2022
+tecno kg5p	TECNO SPARK 9
 tecno kg5q	SPARK 8C
-tecno kg6	SPARK 8
-tecno kg6k	SPARK 8
-tecno kg6p	SPARK 8T
-tecno kg7	SPARK 8 P
-tecno kg7n	SPARK 8 P
+tecno kg6	TECNO SPARK 8
+tecno kg6k	TECNO SPARK 8
+tecno kg6p	TECNO SPARK 8T
+tecno kg7	TECNO SPARK 8 P
+tecno kg7n	TECNO SPARK 8 P
 tecno kg8	SPARK 8 Pro
-tecno kh6	SPARK 9T
-tecno kh7n	SPARK 9 Pro
-tecno kh7s	SPARK 9 Pro
-tecno ki5k	SPARK 10C
-tecno ki5m	SPARK 10C
-tecno ki5n	SPARK 10
-tecno ki5q	SPARK 10
+tecno kh6	TECNO SPARK 9T
+tecno kh7n	TECNO SPARK 9 Pro
+tecno kh7s	TECNO SPARK 9 Pro
+tecno ki5k	TECNO SPARK 10C
+tecno ki5m	TECNO SPARK 10C
+tecno ki5n	TECNO SPARK 10
+tecno ki5q	TECNO SPARK 10
 tecno ki8	SPARK 10 5G
-tecno l6502s	POP X5
+tecno l6502s	TECNO POP X5
 tecno l8 lite	L8 Lite
 tecno l9 plus	L9Plus
 tecno la6	Pouvoir 1
@@ -6705,48 +6705,48 @@ tecno lc8	Pouvoir 4 Pro
 tecno ld7	POVA
 tecno ld7j	POVA
 tecno le6	POVA Neo
-tecno le7	POVA 2
-tecno le7n	POVA 2
-tecno le8	POVA 5G
-tecno lf7	POVA 3
-tecno lf7n	POVA 3
+tecno le7	TECNO POVA 2
+tecno le7n	TECNO POVA 2
+tecno le8	TECNO POVA 5G
+tecno lf7	TECNO POVA 3
+tecno lf7n	TECNO POVA 3
 tecno lg6n	POVA Neo 2
 tecno lg7n	POVA 4
-tecno lg8n	POVA 4 Pro
+tecno lg8n	TECNO POVA 4 Pro
 tecno mobile ch6n	CAMON 18
 tecno mobile ci6n	CAMON 19
-tecno mobile kg5k	Mobile SPARK 8C
-tecno mobile kg6k	Mobile SPARK 8
-tecno mobile kg6p	Mobile SPARK 8T
+tecno mobile kg5k	TECNO Mobile SPARK 8C
+tecno mobile kg6k	TECNO Mobile SPARK 8
+tecno mobile kg6p	TECNO Mobile SPARK 8T
 tecno mobile kg8	SPARK 8 Pro
 tecno p701	DroiPad 7D
 tecno p702	DroiPad 7D ProLTE
 tecno p702a	DroiPad 7D LTE
 tecno p702as	P702AS
 tecno p703	DroiPad 7F
-tecno p704	Tab
-tecno p704a	Tab
+tecno p704	TECNO Tab
+tecno p704a	TECNO Tab
 tecno p904	DroiPad 10D
 tecno phonepad 3	PhonePad 3
 tecno pp7e-dla1	PhonePad 7 II
 tecno pp7e-sla1	PhonePad 7 II
-tecno pr651	SPARK 7
-tecno pr651e	SPARK 7
-tecno pr651h	SPARK 7
+tecno pr651	TECNO SPARK 7
+tecno pr651e	TECNO SPARK 7
+tecno pr651h	TECNO SPARK 7
 tecno r8o	NX
 tecno r8s	NX
 tecno ra6	RA6
 tecno ra6s	RA6
 tecno ra8	POP 2S
-tecno rb6s	pop 2x Air
-tecno rb8s	POP 2X Plus
-tecno rc6	R7+
+tecno rb6s	Tecno pop 2x Air
+tecno rb8s	TECNO POP 2X Plus
+tecno rc6	TECNO R7+
 tecno s1 pro	S1 Pro
 tecno s1e pro	S1 Pro
 tecno sa1s pro	SA1 Pro
 tecno sa6	SA6
 tecno sa6s	SA6
-tecno sc7s	POP 2 Air
+tecno sc7s	TECNO POP 2 Air
 tecno w3 pro	W3 Pro
 tecno w5 lite	W5 Lite
 tecno w5006s	TECNOPOP 5C
@@ -6763,16 +6763,16 @@ tecno-l6	Techno L6
 tecno-l8plus	L8Plus
 tecno-phantom5	PHANTOM5
 tecno-w3lte	W3LTE
-tecno-w5	W5
+tecno-w5	TECNO W5
 tecno-y3+	TECNO-Y2
 telpad qs	MediaPad
 telpad quad s	MediaPad 7 Lite Quad
 tf101	Eee Pad TF101
 tf101-wimax	Eee Pad TF101-WiMAX
 tf201	Eee Pad Transformer Prime
-tfy-lx1	X8
-tfy-lx2	X8
-tfy-lx3	X8
+tfy-lx1	HONOR X8
+tfy-lx2	HONOR X8
+tfy-lx3	HONOR X8
 thinkpad 11e chromebook 3rd gen (yoga/clamshell)	ThinkPad 11e Chromebook 3rd Gen
 thinkpad tablet	Indigo
 thyme	Mi 10S
@@ -6799,7 +6799,7 @@ turk telekom tt175	Blade V580
 turkcell turbo t50	TURKCELL T50
 tx201la	TransBook Trio
 u25_pro	U25 Pro
-u616at	VOIX
+u616at	WIKO VOIX
 u705t	Ulike2
 u705w	Ulike2
 u8100	T-Mobile Pulse
@@ -6822,46 +6822,46 @@ v tab 7.85'' lite	VT785P2
 v tab z1 a	VTABZ1A
 v tab z1 pro	ARWEN
 v tab z2 lte a	VTABZ2A
-v138lite	V138Lite
+v138lite	Symphony V138Lite
 v1821a	V1821BA
-v1831a	S1
-v1832a	1818
-v2069ba	Y75s
-v2114	X70 Pro+
+v1831a	vivo S1
+v1832a	vivo 1818
+v2069ba	vivo Y75s
+v2114	vivo X70 Pro+
 v2145	X80 Pro
 v2151	T1 Pro 5G
 v2154a	iQOO Neo5S
 v2158	V25 Pro
 v2164ka	iQOO Z6x
-v2170a	X Note
-v2178a	X Fold
-v2183a	X80
-v2185a	X80 Pro
-v2186a	X80 Pro 天뿯玽9000版
+v2170a	vivo X Note
+v2178a	vivo X Fold
+v2183a	vivo X80
+v2185a	vivo X80 Pro
+v2186a	vivo X80 Pro 天뿯玽9000版
 v2188a	iQOO Z5 6000mAh
 v2196a	iQOO Neo6
 v2199a	iQOO Neo6 SE
-v2199ga	T2
-v2207	Y22
-v2207a	S15 Pro
+v2199ga	vivo T2
+v2207	vivo Y22
+v2207a	vivo S15 Pro
 v2208	X80 Lite  5G
 v2217a	iQOO 10
 v2218a	iQOO 10 Pro
 v2219	X90 Pro
-v2219a	Y77
-v2227a	X90 Pro+
-v2229a	X Fold+
+v2219a	vivo Y77
+v2227a	vivo X90 Pro+
+v2229a	vivo X Fold+
 v2230	V27 Pro
 v2230ea	iQOO Z7i
 v2231a	iQOO Neo7
 v2232a	iQOO Neo7 뿯窽붿版
-v2238	Y22
+v2238	vivo Y22
 v2238a	iQOO Neo7 SE
-v2241a	X90
-v2242a	X90 Pro
+v2241a	vivo X90
+v2242a	vivo X90 Pro
 v2243a	iQOO 11
-v2244a	S16
-v2245a	S16 Pro
+v2244a	vivo S16
+v2245a	vivo S16 Pro
 v2254a	iQOO 11 Pro
 v2270a	iQOO Z7
 v2272a	iQOO Z7x
@@ -6895,7 +6895,7 @@ vce-al00	nova 4
 vce-l22	nova 4
 vce-tl00	nova 4
 ven-l22	Honor 8 Smart
-venus z20	Z20
+venus z20	Vestel Z20
 venus_v3_5020	Venus V3 5020
 venus_v3_5030	Venus V3 5030
 venus_v3_5040	Venus V3 5040
@@ -6906,9 +6906,9 @@ venus_v3_5580	Venus V3 5580
 vestel_5000_2gb	Leo_2GB
 vfd 820	Vodafone Smart X9
 vfd 822	Vodafone Smart X9
-vhem	10
+vhem	WIKO 10
 via g5	VIA_G5
-via x20	VIA X20
+via x20	Casper VIA X20
 via-t7d	VIA T7D
 via-t7d-3g	VIA T7D 3G
 via_a3_plus	VIA A3 Plus
@@ -6916,7 +6916,7 @@ via_e30	VIA_E3_0
 via_f1	VIA_A1_1
 via_g3	VIA_ G3
 via_p3	VIA P3
-via_s48	VIA S48
+via_s48	Casper VIA S48
 vibe x2pt5	X2 Pro
 videocon_v7400	T-Mobile Pulse
 vie-al10	P9 Plus
@@ -6924,14 +6924,14 @@ vie-l09	P9 Plus
 vie-l29	P9 Plus
 view max	W_P200CM
 vip droid	Racer
-vivo 1719	Y65
+vivo 1719	vivo Y65
 vivo 1723	V9 6GB
 vivo 1851	V9 Pro
-vivo 1902	2010
-vivo 1907	 1907
+vivo 1902	vivo 2010
+vivo 1907	vivo  1907
 vivo 1951	Z1 Pro
 vivo 2006	X50 Pro
-vivo 2007	1906
+vivo 2007	vivo 1906
 vivo nex a	NEX A
 vivo pd1501d	X6Plus D
 vivo pd1515a	X6Plus A
@@ -6939,18 +6939,18 @@ vivo pd1515ba	X6SPlusA
 vivo pd1522a	Xplay5A
 vivo pd1523a	V3Max A
 vivo pd1612	PD1612
-vivo pd1616b	X9s
-vivo pd1635	X9s Plus
-vivo pd1709	X20
-vivo pd1710	X20Plus
-vivo pd1721	X20Plus UD
+vivo pd1616b	vivo X9s
+vivo pd1635	vivo X9s Plus
+vivo pd1709	vivo X20
+vivo pd1710	vivo X20Plus
+vivo pd1721	vivo X20Plus UD
 vivo v3lite	V3Lite
 vivo v3max	V3Max
 vivo v3max+ a	V3Max + A
 vivo v5plus	V5Plus
-vivo x20a	X20
-vivo x20plus a	X20Plus
-vivo x21i a	 X21i  A
+vivo x20a	vivo X20
+vivo x20plus a	vivo X20Plus
+vivo x21i a	vivo  X21i  A
 vivo x5max	X5Max
 vivo x5max s	X5Max S
 vivo x5maxv	X5MaxV
@@ -6964,20 +6964,20 @@ vivo y13il	PD1304DL
 vivo y37	V1Max
 vivo y67	PD1612
 vivo y71a	PD1731D
-vivo y75s	 Y75s
-vivo y85a	 Y85A
-vivo y89	Z1i
+vivo y75s	vivo  Y75s
+vivo y85a	vivo  Y85A
+vivo y89	vivo Z1i
 vivo y923	PD1419V
 vky-al00	P10 Plus
 vky-l09	P10 Plus
 vky-l29	P10 Plus
 vky-tl00	P10 Plus
-vna-lx2	X5
-vna-lx3	X5
-vne-lx1	X6
-vne-lx2	X6
-vne-lx3	X6
-vne-n41	X8 5G
+vna-lx2	HONOR X5
+vna-lx3	HONOR X5
+vne-lx1	HONOR X6
+vne-lx2	HONOR X6
+vne-lx3	HONOR X6
+vne-n41	HONOR X8 5G
 vodafone blade v	Blade V
 vodafone smart tab iii 10	IdeaTab S6000
 vodafone smart tab iii 7	IdeaTab A3000
@@ -6998,7 +6998,7 @@ vp74-luxor	VP74
 vp74-orava	VP74
 vp74-telefunken	VP74
 vp74-vox	VP74
-vr-1541f	Mirage Solo
+vr-1541f	Lenovo Mirage Solo
 vt785p2-celcus	VT785P2
 vt785p2-cleverpad	VT785P2
 vt785p2-finlux	VT785P2
@@ -7064,12 +7064,12 @@ was-lx3	P10 lite
 was-tl10	nova 붿春版本
 wayteq libra	Blade
 welcometv	HotelTV
-wiko u316at	Life 3
+wiko u316at	Wiko Life 3
 wiko u520as	U520AS
-wiko u614as	Ride 3
+wiko u614as	Wiko Ride 3
 wildfire e1 plus	Wildfire_E1_Plus
 wildfire r70	Wildfire_R70
-willow	Note 8T
+willow	Redmi Note 8T
 wp12 pro	WP12_Pro
 wp13	WP13_EEA
 wp16	WP16_EEA
@@ -7104,7 +7104,7 @@ x9pro	X9 Pro
 xcd 28	Racer
 xcd35	Blade
 xig01	Mi 10 Lite 5G
-xig02	Note 10 JE
+xig02	Redmi Note 10 JE
 xl39h	Xperia Z Ultra
 xq-ad51	Xperia L4
 xq-ad52	Xperia L4
@@ -7225,7 +7225,7 @@ xt1789-05	Moto X (4)
 xt1790	moto g(6)
 xt1799-1	Moto G (5S)
 xt1799-2	Moto G (5S)
-xt1902-3	K8 Note
+xt1902-3	Lenovo K8 Note
 xt1924-9	moto e5 plus
 xt1925-10	moto g(6)
 xt1929-15	Moto Z(3)
@@ -7233,19 +7233,19 @@ xt1941-2	moto p30 play
 xt1942-1	moto P30 NOTE
 xt1943-1	moto p30
 xt1965-6	moto g(7) plus
-xt1970-5	p50
-xt2125-4	edge s
+xt1970-5	motorola p50
+xt2125-4	motorola edge s
 xt2137-2	moto g(50)
-xt2143-1	edge 붿奢版
-xt2153-1	edge s pro
+xt2143-1	motorola edge 붿奢版
+xt2153-1	motorola edge s pro
 xt2169-2	moto g82 5G
 xt2171-3	moto g51
-xt2175-2	edge S30
+xt2175-2	motorola edge S30
 xt2201-2	moto edge X30
 xt2201-6	moto X30 屏下摄뿯傽版
 xt2225-2	moto g82 5G
 xt2243-2	moto S30
-xt2251-1	razr 2022
+xt2251-1	motorola razr 2022
 xt2261-1	moto tab g62
 xt2261-2	moto tab g62 LTE
 xt2301-5	moto X40
@@ -7317,16 +7317,16 @@ yp-gi1	Galaxy Player 4.2
 yp-gi2	Galaxy 070
 yp-gp1	Galaxy Player 5.8
 yp-gs1	Galaxy Player 3.6
-z-ultra	Blade A5 2020
+z-ultra	ZTE Blade A5 2020
 z00d	ZenFone 2 (ZE500CL)
 z2_pro	Z2 Pro
 z3	Ukraine, Kazakhstan, Azerbaijan
 z3001s	sapphire lte
-z5156cc	Avid 579
-z5157v	Blade A3v
-z5157y	Blade A3v
-z558vl	ZFive C LTE
-z559dl	AVID 559
+z5156cc	ZTE Avid 579
+z5157v	ZTE Blade A3v
+z5157y	ZTE Blade A3v
+z558vl	ZTE ZFive C LTE
+z559dl	ZTE AVID 559
 z6103	Verve Connect
 z610dl	Sirius
 z61_2gb	Z61-2GB
@@ -7338,15 +7338,15 @@ z798bl	Majesty Pro LTE
 z799vl	Stack
 z815	Fanfare 2
 z831	Chapel
-z851	Overture 3
-z852	Fanfare 3
-z855	AVID 4
+z851	ZTE Overture 3
+z852	ZTE Fanfare 3
+z855	ZTE AVID 4
 z863dl	Lannister
 z965	Vesta
 z968	Uhura
 z978	Zmax 3
 z981	Zmax Pro
-z982	BLade Zmax
+z982	ZTE BLade Zmax
 z983	Blade X Max
 z986dl	Bolton
 z988	Grand X Max 2
@@ -7364,33 +7364,33 @@ zs661ks	ROG Phone 3
 zs672ks	Zenfone 8 Flip
 zs673ks	ROG Phone 5
 zs676ks	ROG Phone 5
-zte 8000	Blade V2020 Vita
-zte 8031	8030
+zte 8000	ZTE Blade V2020 Vita
+zte 8031	ZTE 8030
 zte 8045ru	Russia
-zte 9000	Blade V 2020
-zte 9000n	Axon 11 SE 5G
-zte 9000ru	Blade V 2020
-zte a2020 pro	Axon 10 Pro
-zte a2020 sp	Axon 10s Pro 5G
-zte a2020g pro	Axon 10 Pro
+zte 9000	ZTE Blade V 2020
+zte 9000n	ZTE Axon 11 SE 5G
+zte 9000ru	ZTE Blade V 2020
+zte a2020 pro	ZTE Axon 10 Pro
+zte a2020 sp	ZTE Axon 10s Pro 5G
+zte a2020g pro	ZTE Axon 10 Pro
 zte a2020n2 pro	Axon 10 Pro 5G
-zte a2020n3 pro	A2020N2 Pro
-zte a2020ru pro	Axon 10 Pro
-zte a2020u pro	Axon 10 Pro
-zte a2021	Axon 11 5G
-zte a2021e	Axon 11
-zte a2021g	Axon 11 5G
-zte a2021h	Axon 11 5G
-zte a2021l	Axon 11
+zte a2020n3 pro	ZTE A2020N2 Pro
+zte a2020ru pro	ZTE Axon 10 Pro
+zte a2020u pro	ZTE Axon 10 Pro
+zte a2021	ZTE Axon 11 5G
+zte a2021e	ZTE Axon 11
+zte a2021g	ZTE Axon 11 5G
+zte a2021h	ZTE Axon 11 5G
+zte a2021l	ZTE Axon 11
 zte a2022	ZTE Axon 30 5G
 zte a2022h	ZTE Axon 30 5G
-zte a2022p	Axon 30 Pro 5G
-zte a2022pg	Axon 30 Ultra 5G
-zte a2121	A20 5G
-zte a2121g	Axon 20 5G
-zte a2122h	 S30 Pro 5G
-zte a7020	Blade A7s 2020
-zte a7020ru	Blade A7s 2020
+zte a2022p	ZTE Axon 30 Pro 5G
+zte a2022pg	ZTE Axon 30 Ultra 5G
+zte a2121	ZTE A20 5G
+zte a2121g	ZTE Axon 20 5G
+zte a2122h	ZTE  S30 Pro 5G
+zte a7020	ZTE Blade A7s 2020
+zte a7020ru	ZTE Blade A7s 2020
 zte ba510	BA510
 zte ba520	BA520
 zte ba601	BA601
@@ -7406,7 +7406,7 @@ zte ba910t	BA910T
 zte blade a110	BLADE A110
 zte blade a112	BLADE A112
 zte blade a210	Blade A210
-zte blade a3 lite	Blade A3 2019
+zte blade a3 lite	ZTE Blade A3 2019
 zte blade a310	BLADE A310
 zte blade a315	Blade A315
 zte blade a320	BLADE A320
@@ -7430,7 +7430,7 @@ zte blade a515	Blade A515
 zte blade a520	BLADE A520
 zte blade a521	BLADE A521
 zte blade a570	Blade A570
-zte blade a6 max	BLADE A0605
+zte blade a6 max	ZTE BLADE A0605
 zte blade a601	BLADE A601
 zte blade a602	BLADE A602
 zte blade a610	BLADE A610
@@ -7440,7 +7440,7 @@ zte blade a910	BLADE A910
 zte blade apex	Blade Apex
 zte blade apex2	Blade Apex2
 zte blade apex3	Blade Apex3
-zte blade b111	BLADE L111
+zte blade b111	ZTE BLADE L111
 zte blade b112	BLADE B112
 zte blade b125	TE BLADE B125
 zte blade c312	Blade C312
@@ -7484,8 +7484,8 @@ zte blade v0730	BLADE V0730
 zte blade v0800	BLADE V0800
 zte blade v0820	BLADE V0820
 zte blade v0850	BLADE V0850
-zte blade v0900	BLADE V9
-zte blade v10	Blade V1000
+zte blade v0900	ZTE BLADE V9
+zte blade v10	ZTE Blade V1000
 zte blade v1000	ZTE_Blade_V1000
 zte blade v2	Blade V2
 zte blade v220	Avea inTouch 4
@@ -7549,8 +7549,8 @@ zte skate 2	Grand X Quad Lite
 zte star	STAR
 zte star 1	STAR
 zte switch x1	Switch X1
-zte t1002	Blade X10
-zte t1003	Blade X10 Pro
+zte t1002	ZTE Blade X10
+zte t1003	ZTE Blade X10 Pro
 zte t220	Blade C340
 zte t230	Blade Q3
 zte t311	Blade Q Lux
@@ -7558,10 +7558,10 @@ zte t610	Blade A460
 zte t660	Blade V6
 zte t663	Blade V6
 zte t912	Blade S6 Lite
-zte u791(open)	U791
-zte u808(open)	U808
+zte u791(open)	ZTE U791
+zte u808(open)	ZTE U808
 zte v0721	BV0701
-zte v0900	Blade V9
+zte v0900	ZTE Blade V9
 zte v6700	ZXY-ZTE_V6700
 zte v765m	LEO_Q1
 zte v796	Switch X1
