@@ -111,7 +111,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
     fun checked() { check = null; retry?.invoke(); retry = null }
     private fun act(i: Intent) = runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { say(L("لا يوجد تطبيق يفتح هذا"), true) }
     fun external(u: String) { if (u.contains("wa.me") || u.contains("whatsapp") || u.startsWith("geo:")) act(Intent(Intent.ACTION_VIEW, Uri.parse(u))) else runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(ctx, Uri.parse(u)) }.onFailure { act(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } }
-    fun share(t: String, u: String) = act(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t + "\n" + Net.abs(u)), L("مشاركة")))
+    fun share(t: String, u: String, tail: String = "") = act(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t + "\n" + Net.abs(u) + tail), L("مشاركة")))
 
     // ---------- الدخول عبر Google: المتصفح ثم رمز لمرة واحدة مربوط بسر لا يغادر التطبيق ----------
     var googleBusy by mutableStateOf(false)

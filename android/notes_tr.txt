@@ -1,1 +1,1 @@
-Yönetici için: ilanı bağlantıyla sahibine devretme, telefonların ticari adı
+İlan devir mesajına uygulama indirme bağlantısı eklendi
