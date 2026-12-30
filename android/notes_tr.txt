@@ -1,1 +1,1 @@
-Yeni profil sayfası ve yeni profil görselleri; kategorilerde şehirler, acil satılık, son 24 ve 48 saat; her ilan kendi para biriminde
+Yönetici için: uygulama kullanıcı sayısı

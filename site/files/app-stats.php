@@ -33,7 +33,8 @@ try {
         $out(['ok' => true]);
     }
     // العضو الذي دخل من جهازين يُحسب شخصاً واحداً
-    $people = function (string $w, array $p): int { return (int)val("SELECT COUNT(DISTINCT vid) FROM stat_visits WHERE uid = 0 AND $w", $p) + (int)val("SELECT COUNT(DISTINCT uid) FROM stat_visits WHERE uid > 0 AND $w", $p); };
+    // والجهاز الذي تصفح ضيفاً ثم دخل لا يُحسب مرتين
+    $people = function (string $w, array $p): int { return (int)val("SELECT COUNT(DISTINCT CASE WHEN t.u > 0 THEN t.u END) + COALESCE(SUM(CASE WHEN t.u = 0 THEN 1 ELSE 0 END), 0) FROM (SELECT vid, MAX(uid) AS u FROM stat_visits WHERE $w GROUP BY vid) t", $p); };
     $ago = fn(int $n): int => (int)date('Ymd', strtotime("-$n day", $now)); $days = [];
     for ($i = 13; $i >= 0; $i--) { $d = $ago($i); $days[] = ['d' => $d, 'n' => $people('day = ?', [$d])]; }
     // المتصفحات تحتفظ بالملف القديم، فنرفع رقم نسخته في القالب مرة واحدة
@@ -41,5 +42,8 @@ try {
     if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=4"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
         if ($good && @file_put_contents($f . '.new', $new) === strlen($new)) { @chmod($f . '.new', fileperms($f) & 0777); if (@rename($f . '.new', $f)) { if (function_exists('opcache_invalidate')) @opcache_invalidate($f, true); } } @unlink($f . '.new'); $code = (string)@file_get_contents($f); }
     $out(['ok' => true, 'today' => end($days)['n'], 'yesterday' => $days[12]['n'], 'week' => $people('day >= ?', [$ago(6)]), 'month' => $people('day >= ?', [$ago(29)]), 'online' => $people('last_at > ?', [$now - 420]),
+        // من فتحوا التطبيق نفسه
+        'apps' => ['total' => $people("src = 'app'", []), 'today' => $people("src = 'app' AND day = ?", [$day]), 'week' => $people("src = 'app' AND day >= ?", [$ago(6)]), 'month' => $people("src = 'app' AND day >= ?", [$ago(29)]),
+            'fresh' => $people("src = 'app' AND fresh = 1 AND day = ?", [$day]), 'members' => (int)val("SELECT COUNT(DISTINCT uid) FROM stat_visits WHERE src = 'app' AND uid > 0"), 'online' => $people("src = 'app' AND last_at > ?", [$now - 420])],
         'since' => (int)val('SELECT MIN(day) FROM stat_visits'), 'site' => str_contains($code, 'app-popup.js'), 'days' => $days]);
 } catch (Throwable $e) { error_log('app-stats: ' . $e->getMessage()); $out(['err' => 'تعذّر التنفيذ الآن'], 500); }

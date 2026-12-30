@@ -461,6 +461,7 @@ internal val TR: Map<String, String> = mapOf(
     "تحويل تقريبي. المس العملة ثانية لعرض السعر الأصلي" to "Yaklaşık çeviri. Asıl fiyat için tekrar dokunun",
     "لا" to "Hayır", "حفظ" to "Kaydet", "ل.ت" to "TL", "غيّر صورتك" to "Fotoğrafını değiştir", "ملفك مكتمل ✓" to "Profilin tamam ✓", "ملفك مكتمل %s" to "Profil doluluğu: %s", "تغيير" to "Değiştir", "أضفها الآن" to "Şimdi ekle", "تعذّر تجهيز الصورة" to "Fotoğraf hazırlanamadı",
     "ميداليات" to "Madalya", "شخصيات" to "Karakter", "أعلام" to "Bayrak", "من هاتفي" to "Telefondan", "اختر صورة" to "Fotoğraf seç", "اعتماد الصورة" to "Fotoğrafı kaydet", "حذف الصورة" to "Fotoğrafı sil",
+    "مستخدمو التطبيق" to "Uygulama kullanıcıları", "مستخدمو التطبيق: %s" to "Uygulama kullanıcıları: %s", "الآن: %s" to "Şu an: %s", "فتحوه اليوم" to "Bugün açan", "جدد اليوم" to "Bugün yeni", "أعضاء مسجلون" to "Üye", "بدون تسجيل" to "Üyeliksiz", "العد منذ %s" to "Sayım başlangıcı: %s", "المستخدمون والزوار" to "Kullanıcılar ve ziyaretçiler",
     "بيع عاجل" to "Acil satılık", "آخر 24 ساعة" to "Son 24 saat", "آخر 48 ساعة" to "Son 48 saat", "لا إعلانات عاجلة الآن. افتح إعلانك واضغط «بيع عاجل» ليظهر هنا." to "Şu an acil ilan yok. İlanını aç ve «Acil satılık» düğmesine dokun.",
     "إيقاف البيع العاجل" to "Acil satışı durdur", "⚡ اجعله بيعاً عاجلاً لمدة 3 أيام" to "⚡ 3 gün acil satılık yap", "إعلانك الآن في البيع العاجل ⚡" to "İlanın artık acil satılıklarda ⚡", "توقف البيع العاجل" to "Acil satış durduruldu",
     "أحدث الإعلانات" to "En yeni ilanlar")
