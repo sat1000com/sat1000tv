@@ -23,14 +23,21 @@ import org.json.JSONObject
 import java.io.IOException
 
 /** الزوار الفعليون. يرسل كل جهاز رقماً عشوائياً لا يدل على صاحبه، والأرقام لا يعطيها الموقع إلا للمدير */
-class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, val online: Int, val since: Int, val site: Boolean, val days: List<Pair<Int, Int>>, val apps: Apps? = null) {
+class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, val online: Int, val since: Int, val site: Boolean, val days: List<Pair<Int, Int>>, val apps: Apps? = null, val phones: List<Phone> = emptyList()) {
+    /** جهاز فتح التطبيق: طرازه، وصاحبه إن كان عضواً، ومنذ كم ثانية */
+    class Phone(val model: String, val uid: Int, val name: String, val ago: Long)
     /** مستخدمو التطبيق. null قبل تركيب ملف الموقع الجديد */
     class Apps(val total: Int, val today: Int, val week: Int, val month: Int, val fresh: Int, val members: Int, val online: Int)
     companion object {
         fun parse(s: String): Stats? = runCatching { val j = JSONObject(s); if (!j.optBoolean("ok")) return null; val a = j.getJSONArray("days"); fun n(k: String) = j.optInt(k)
-            Stats(n("today"), n("yesterday"), n("week"), n("month"), n("online"), n("since"), j.optBoolean("site"), (0 until a.length()).map { a.getJSONObject(it).let { d -> d.getInt("d") to d.getInt("n") } }, j.optJSONObject("apps")?.let { a -> fun m(k: String) = a.optInt(k); Apps(m("total"), m("today"), m("week"), m("month"), m("fresh"), m("members"), m("online")) }) }.getOrNull()
+            Stats(n("today"), n("yesterday"), n("week"), n("month"), n("online"), n("since"), j.optBoolean("site"), (0 until a.length()).map { a.getJSONObject(it).let { d -> d.getInt("d") to d.getInt("n") } }, j.optJSONObject("apps")?.let { a -> fun m(k: String) = a.optInt(k); Apps(m("total"), m("today"), m("week"), m("month"), m("fresh"), m("members"), m("online")) }, j.optJSONArray("phones")?.let { p -> (0 until p.length()).map { p.getJSONObject(it).let { o -> Phone(o.optString("m"), o.optInt("u"), o.optString("n"), o.optLong("at")) } } }.orEmpty()) }.getOrNull()
         suspend fun load(): Stats? = try { parse(Net.raw("app-stats.php")) } catch (e: IOException) { null }
-        suspend fun ping() { try { Net.postRaw("app-stats.php", listOf("v" to Store.visitor(), "s" to "app")) } catch (e: IOException) { } }
+        suspend fun ping() { try { Net.postRaw("app-stats.php", listOf("v" to Store.visitor(), "s" to "app", "m" to model)) } catch (e: IOException) { } }
+        /** الاسم التجاري إن كتبته الشركة في النظام، وإلا فالشركة والطراز */
+        val model: String by lazy { fun prop(k: String) = runCatching { Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, k) as? String }.getOrNull().orEmpty().trim()
+            name(android.os.Build.MANUFACTURER.orEmpty(), listOf("ro.config.marketing_name", "ro.product.marketname", "ro.vendor.oplus.market.name").firstNotNullOfOrNull { prop(it).ifBlank { null } } ?: android.os.Build.MODEL.orEmpty()) }
+        fun name(maker: String, m: String) = (if (m.startsWith(maker, true)) m else maker.replaceFirstChar { it.uppercase() } + " " + m).trim().take(60)
+        fun ago(s: Long) = when { s < 420 -> L("الآن"); s < 3600 -> L("قبل %s د").format(s / 60); s < 86400 -> L("قبل %s س").format(s / 3600); else -> L("قبل %s يوم").format(s / 86400) }
         /** 20261229 تصبح 12/29 */
         fun date(d: Int) = "${d % 100}/${d / 100 % 100}"
     }
@@ -51,6 +58,10 @@ class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, v
                 Row(Modifier.fillMaxWidth().height(150.dp), Arrangement.spacedBy(4.dp), Alignment.Bottom) { s.days.forEachIndexed { i, (d, n) -> val now = i == s.days.size - 1; Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Bottom, Alignment.CenterHorizontally) {
                     if (n > 0) FitT("$n", size = 11, w = FontWeight.Bold, c = if (now) pal.accent else pal.muted); Box(Modifier.fillMaxWidth().height((3 + 100 * n / top).dp).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).background(if (now) pal.accent else Color(0xFFD9B25C)))
                     T(if (i % 2 == 1) "${d % 100}" else " ", size = 11, c = pal.muted, max = 1) } } } } }
+            if (s.phones.isNotEmpty()) item { Panel(Modifier.fillMaxWidth()) { T(L("هواتف المستخدمين"), size = 17, w = FontWeight.ExtraBold, c = pal.accent); s.phones.forEachIndexed { i, x -> if (i > 0) HorizontalDivider(color = pal.line)
+                Row(Modifier.fillMaxWidth().clickable(enabled = x.uid > 0) { nav.open("app:member?id=${x.uid}") }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Outlined.PhoneAndroid, null, Modifier.size(28.dp), tint = pal.accent); Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f)) { T(x.model.ifBlank { L("طراز غير معروف بعد") }, size = 16, w = FontWeight.Bold, max = 1); T(x.name.ifBlank { L("ضيف بدون تسجيل") }, size = 13, c = pal.muted, max = 1) }
+                    T(Stats.ago(x.ago), size = 13, w = FontWeight.Medium, c = if (x.ago < 420) Color(0xFF157A3A) else pal.muted, max = 1) } } } }
             if (!s.site) item { Note(L("زوار المتصفح لا يُحسبون الآن، لأن بطاقة تحميل التطبيق متوقفة في الموقع"), "err") }
             item { T(L("كل جهاز يُحسب مرة واحدة في اليوم. لا تُحسب زياراتك أنت ولا محركات البحث."), Modifier.fillMaxWidth(), 13, c = pal.muted, align = TextAlign.Center) } } } }
 /** كم شخصاً يستخدم التطبيق */

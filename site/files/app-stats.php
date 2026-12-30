@@ -1,7 +1,7 @@
 <?php
 /* =========================================================
    عدّاد الزوار الفعليين: كل جهاز يُحسب مرة واحدة في اليوم
-   POST app-stats.php   v=رقم عشوائي للجهاز  s=app|web   (لا يُسجَّل اسم ولا رقم ولا عنوان إنترنت)
+   POST app-stats.php   v=رقم عشوائي للجهاز  s=app|web  m=طراز الجهاز (لا يُسجَّل رقم هاتف ولا عنوان إنترنت)
    GET  app-stats.php   الأرقام، للمدير العام فقط (JSON)
    لا يُحسب المدير ولا برامج محركات البحث
    ========================================================= */
@@ -16,6 +16,7 @@ if (!$post && !$boss) $out(['err' => 'للمدير العام فقط'], 403);
 try {
     $my = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
     db()->exec('CREATE TABLE IF NOT EXISTS stat_visits (day INT NOT NULL, vid CHAR(24) NOT NULL, src CHAR(3) NOT NULL, uid INT NOT NULL DEFAULT 0, fresh INT NOT NULL DEFAULT 0, first_at INT NOT NULL, last_at INT NOT NULL, PRIMARY KEY (day, vid))' . ($my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : ''));
+    try { q('SELECT dev FROM stat_visits LIMIT 1'); } catch (Throwable $e) { db()->exec("ALTER TABLE stat_visits ADD COLUMN dev VARCHAR(60) NOT NULL DEFAULT ''"); }
     $now = time(); $day = (int)date('Ymd');
     if ($post) {
         $v = is_string($_POST['v'] ?? null) ? $_POST['v'] : ''; $s = ($_POST['s'] ?? '') === 'app' ? 'app' : 'web';
@@ -23,11 +24,12 @@ try {
         if ($boss || !empty($_SESSION['imp']) || preg_match('/bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|python|curl|wget/i', (string)($_SERVER['HTTP_USER_AGENT'] ?? 'bot'))) $out(['ok' => true]);
         if (!rate_limit('stat', 600, 3600)) $out(['ok' => true]);
         $id = substr(hash('sha256', 'baladna-visit|' . $v), 0, 24); $u = !empty($_SESSION) ? user() : null; $uid = $u ? (int)$u['id'] : 0;
-        $row = q('SELECT uid FROM stat_visits WHERE day = ? AND vid = ?', [$day, $id])->fetch();
-        if ($row) q('UPDATE stat_visits SET last_at = ?, uid = ? WHERE day = ? AND vid = ?', [$now, $uid ?: (int)$row['uid'], $day, $id]);
+        $m = $s === 'app' && is_string($_POST['m'] ?? null) ? trim(mb_substr((string)preg_replace('/[^\p{L}\p{N} ._+()\-]/u', '', $_POST['m']), 0, 60)) : '';
+        $row = q('SELECT uid, dev FROM stat_visits WHERE day = ? AND vid = ?', [$day, $id])->fetch();
+        if ($row) q('UPDATE stat_visits SET last_at = ?, uid = ?, dev = ? WHERE day = ? AND vid = ?', [$now, $uid ?: (int)$row['uid'], $m !== '' ? $m : (string)$row['dev'], $day, $id]);
         else {
             $old = (int)val('SELECT COUNT(*) FROM stat_visits WHERE vid = ?', [$id]) > 0;
-            try { q('INSERT INTO stat_visits (day, vid, src, uid, fresh, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [$day, $id, $s, $uid, $old ? 0 : 1, $now, $now]); } catch (Throwable $e) {} // وصل الطلب نفسه مرتين معاً
+            try { q('INSERT INTO stat_visits (day, vid, src, uid, fresh, first_at, last_at, dev) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [$day, $id, $s, $uid, $old ? 0 : 1, $now, $now, $m]); } catch (Throwable $e) {} // وصل الطلب نفسه مرتين معاً
             if (random_int(1, 200) === 1) q('DELETE FROM stat_visits WHERE day < ?', [(int)date('Ymd', $now - 400 * 86400)]);
         }
         $out(['ok' => true]);
@@ -37,6 +39,9 @@ try {
     $people = function (string $w, array $p): int { return (int)val("SELECT COUNT(DISTINCT CASE WHEN t.u > 0 THEN t.u END) + COALESCE(SUM(CASE WHEN t.u = 0 THEN 1 ELSE 0 END), 0) FROM (SELECT vid, MAX(uid) AS u FROM stat_visits WHERE $w GROUP BY vid) t", $p); };
     $ago = fn(int $n): int => (int)date('Ymd', strtotime("-$n day", $now)); $days = [];
     for ($i = 13; $i >= 0; $i--) { $d = $ago($i); $days[] = ['d' => $d, 'n' => $people('day = ?', [$d])]; }
+    // آخر 100 جهاز فتح التطبيق
+    $phones = array_map(fn($r) => ['m' => (string)$r['m'], 'u' => (int)$r['u'], 'n' => (int)$r['u'] > 0 ? (string)val('SELECT name FROM users WHERE id = ?', [(int)$r['u']]) : '', 'at' => $now - (int)$r['at']],
+        q("SELECT vid, MAX(dev) AS m, MAX(uid) AS u, MAX(last_at) AS at FROM stat_visits WHERE src = 'app' GROUP BY vid ORDER BY MAX(last_at) DESC LIMIT 100")->fetchAll(PDO::FETCH_ASSOC));
     // المتصفحات تحتفظ بالملف القديم، فنرفع رقم نسخته في القالب مرة واحدة
     $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=[123]"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
     if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=4"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
@@ -44,6 +49,6 @@ try {
     $out(['ok' => true, 'today' => end($days)['n'], 'yesterday' => $days[12]['n'], 'week' => $people('day >= ?', [$ago(6)]), 'month' => $people('day >= ?', [$ago(29)]), 'online' => $people('last_at > ?', [$now - 420]),
         // من فتحوا التطبيق نفسه
         'apps' => ['total' => $people("src = 'app'", []), 'today' => $people("src = 'app' AND day = ?", [$day]), 'week' => $people("src = 'app' AND day >= ?", [$ago(6)]), 'month' => $people("src = 'app' AND day >= ?", [$ago(29)]),
-            'fresh' => $people("src = 'app' AND fresh = 1 AND day = ?", [$day]), 'members' => (int)val("SELECT COUNT(DISTINCT uid) FROM stat_visits WHERE src = 'app' AND uid > 0"), 'online' => $people("src = 'app' AND last_at > ?", [$now - 420])],
+            'fresh' => $people("src = 'app' AND fresh = 1 AND day = ?", [$day]), 'members' => (int)val("SELECT COUNT(DISTINCT uid) FROM stat_visits WHERE src = 'app' AND uid > 0"), 'online' => $people("src = 'app' AND last_at > ?", [$now - 420])], 'phones' => $phones,
         'since' => (int)val('SELECT MIN(day) FROM stat_visits'), 'site' => str_contains($code, 'app-popup.js'), 'days' => $days]);
 } catch (Throwable $e) { error_log('app-stats: ' . $e->getMessage()); $out(['err' => 'تعذّر التنفيذ الآن'], 500); }

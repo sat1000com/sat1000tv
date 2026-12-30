@@ -127,7 +127,8 @@ class SiteTest {
 
     @Test fun visitors() { assertNull(Stats.parse(Jsoup.connect("http://127.0.0.1:8080/app-stats.php").ignoreContentType(true).ignoreHttpErrors(true).execute().body())); assertNull(Stats.parse("<html>"))
         val s = Stats.parse("""{"ok":true,"today":5,"yesterday":3,"online":2,"app":4,"web":1,"site":true,"days":[{"d":20261228,"n":3},{"d":20261229,"n":5}]}""")!!; assertEquals(5, s.today); assertEquals("29/12", Stats.date(s.days.last().first)); assertNull(s.apps)
-        assertEquals(9, Stats.parse("""{"ok":true,"apps":{"total":9,"today":2},"days":[]}""")!!.apps!!.total) }
+        assertEquals(9, Stats.parse("""{"ok":true,"apps":{"total":9,"today":2},"days":[]}""")!!.apps!!.total); assertEquals("Samsung SM-A175F", Stats.name("samsung", "SM-A175F")); assertEquals("HUAWEI MatePad", Stats.name("HUAWEI", "HUAWEI MatePad"))
+        assertEquals("Oppo A5", Stats.parse("""{"ok":true,"days":[],"phones":[{"m":"Oppo A5","u":0,"n":"","at":5}]}""")!!.phones[0].model) }
 
     @Test fun currencies() { assertEquals(20000.0 to "USD", Money.parse("20,000 $")); assertEquals(1500.0 to "TRY", Money.parse("1,500 ₺")); assertEquals("SYP", Money.parse("60 ل.س")!!.second); assertNull(Money.parse("اتصل")); assertNull(Money.parse("50 €"))
         assertEquals(2840000.0, Money.convert(20000.0, "USD", "SYP"), 0.01); assertEquals(20000.0, Money.convert(1032000.0, "TRY", "USD"), 0.01); assertEquals("2,840,000 ل.س جديدة", Money.fmt(2840000.0, "SYP")); assertEquals("0.42 $", Money.fmt(0.4225, "USD"))
