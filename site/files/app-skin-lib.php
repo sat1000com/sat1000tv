@@ -1,6 +1,6 @@
 <?php
 /* تفعيل شكل التطبيق للموقع أو إيقافه: سطر واحد في app/layout.php، يُفحص الملف قبل حفظه */
-const BL_SKIN = '<link rel="stylesheet" href="assets/app-skin.css?v=1">';
+const BL_SKIN = '<link rel="stylesheet" href="assets/app-skin.css?v=2">';
 function bl_skin_code(string $code, bool $on): ?string {
     $code = (string)preg_replace('~<link rel="stylesheet" href="assets/app-skin\.css\?v=\d+">\n?~', '', $code); if (!$on) return $code;
     for ($at = 0; ($p = stripos($code, '</head>', $at)) !== false; $at = $p + 7) {

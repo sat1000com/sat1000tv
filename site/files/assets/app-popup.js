@@ -2,7 +2,7 @@
 /* دخل بحسابه بعد أن فتح رابط استلام إعلان: نعيده إلى صفحة الاستلام */
 (function () { try { if (/(?:^|; )bl_claim=[a-f0-9]{48}/.test(document.cookie) && !document.querySelector('a[href$="p=login"]') && ['login', 'register', 'google'].indexOf(new URLSearchParams(location.search).get('p') || '') < 0) location.replace('app-claim.php'); } catch (e) {} })();
 /* شكل التطبيق للموقع، إن فعّله المدير */
-(function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=1'; document.head.appendChild(s); })();
+(function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=2'; document.head.appendChild(s); })();
 /* عملة البائع في الأسعار */
 (function () { var m = document.createElement('script'); m.src = 'assets/app-money.js?v=2'; document.head.appendChild(m); })();
 /* عدّاد الزوار: رقم عشوائي للمتصفح لا يحمل أي معلومة عن صاحبه */
@@ -13,7 +13,7 @@
   sessionStorage.setItem('bl_vt', String(Date.now())); fetch('app-stats.php', {method: 'POST', credentials: 'same-origin', keepalive: true, body: new URLSearchParams({v: v, s: 'web'})}).catch(function () {});
 } catch (e) {} })();
 /* التعليقات والإعجابات في صفحة الإعلان (ملف مستقل) */
-if (new URLSearchParams(location.search).get('p') === 'ad') { var blSoc = document.createElement('script'); blSoc.src = 'assets/app-social.js?v=1'; document.head.appendChild(blSoc); }
+if (new URLSearchParams(location.search).get('p') === 'ad') { var blSoc = document.createElement('script'); blSoc.src = 'assets/app-social.js?v=2'; document.head.appendChild(blSoc); }
 (function () {
   var q = new URLSearchParams(location.search), test = q.get('app_popup') === '1', KEY = 'bl_app_card', DAY = 864e5;
   var ls = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };

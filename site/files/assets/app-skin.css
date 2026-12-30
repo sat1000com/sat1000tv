@@ -147,3 +147,4 @@ body:not(#_) .sk-ad .ad-head{margin-top:10px}body:not(#_) .sk-ad .sticky-cta{pos
 body:not(#_) .cookie-bar{bottom:20px}
 }
 
+body:not(#_) .filters{scrollbar-width:none}body:not(#_) .cards .card-b .meta{padding-bottom:2px}
