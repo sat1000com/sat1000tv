@@ -66,7 +66,7 @@ object Manage {
     LaunchedEffect(Unit) { f = runCatching { Manage.form(Net.get(url, false)) }.getOrNull(); err = f == null }
     Column { TitleBar(L("تعديل بيانات العضو"), nav) { BarIcon(Icons.Filled.Visibility, L("عرض صفحته")) { nav.open("index.php?p=seller&id=$id") } }
         val x = f; if (x == null) Box(Modifier.fillMaxSize(), Alignment.Center) { if (err) EmptyBox(L("تعذّر فتح بيانات العضو هنا"), Icons.Filled.PersonOff, L("افتح لوحة التحكم")) { nav.back(); nav.open(url) } else Loader() }
-        else { val st = remember(x) { FormState(x) }; Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { Panel(Modifier.fillMaxWidth()) { FormView(st, busy) { sub -> if (!busy) { busy = true; sc.launch {
+        else { val st = remember(x) { FormState(x) }; Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { MemberDevices(id); Spacer(Modifier.height(11.dp)); Panel(Modifier.fillMaxWidth()) { FormView(st, busy) { sub -> if (!busy) { busy = true; sc.launch {
             val r = runCatching { Net.post(x.action.ifBlank { url }, st.pairs(sub), st.uris()) }.getOrNull(); busy = false; val fl = r?.let { Parse.flash(it.doc) }
             if (r == null || r.code >= 400 || Manage.denied(r) || fl?.second == true) nav.say(fl?.first ?: L("لم يصل الطلب. تحقق من الإنترنت ثم أعد المحاولة."), true) else { Net.clearPages(); Store.tick++; nav.back(); nav.say(fl?.first ?: L("تم حفظ بيانات العضو ✅")) } } } } }; Spacer(Modifier.height(30.dp)) } } } }
 

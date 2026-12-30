@@ -25,12 +25,16 @@ import java.io.IOException
 /** الزوار الفعليون. يرسل كل جهاز رقماً عشوائياً لا يدل على صاحبه، والأرقام لا يعطيها الموقع إلا للمدير */
 class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, val online: Int, val since: Int, val site: Boolean, val days: List<Pair<Int, Int>>, val apps: Apps? = null, val phones: List<Phone> = emptyList()) {
     /** جهاز فتح التطبيق: طرازه، وصاحبه إن كان عضواً، ومنذ كم ثانية */
-    class Phone(val model: String, val uid: Int, val name: String, val ago: Long)
+    class Phone(val model: String, val uid: Int, val name: String, val ago: Long, val web: Boolean = false, val today: Boolean = false)
     /** مستخدمو التطبيق. null قبل تركيب ملف الموقع الجديد */
     class Apps(val total: Int, val today: Int, val week: Int, val month: Int, val fresh: Int, val members: Int, val online: Int)
     companion object {
         fun parse(s: String): Stats? = runCatching { val j = JSONObject(s); if (!j.optBoolean("ok")) return null; val a = j.getJSONArray("days"); fun n(k: String) = j.optInt(k)
-            Stats(n("today"), n("yesterday"), n("week"), n("month"), n("online"), n("since"), j.optBoolean("site"), (0 until a.length()).map { a.getJSONObject(it).let { d -> d.getInt("d") to d.getInt("n") } }, j.optJSONObject("apps")?.let { a -> val m = { k: String -> a.optInt(k) }; Apps(m("total"), m("today"), m("week"), m("month"), m("fresh"), m("members"), m("online")) }, j.optJSONArray("phones")?.let { p -> (0 until p.length()).map { p.getJSONObject(it).let { o -> Phone(o.optString("m"), o.optInt("u"), o.optString("n"), o.optLong("at")) } } }.orEmpty()) }.getOrNull()
+            Stats(n("today"), n("yesterday"), n("week"), n("month"), n("online"), n("since"), j.optBoolean("site"), (0 until a.length()).map { a.getJSONObject(it).let { d -> d.getInt("d") to d.getInt("n") } }, j.optJSONObject("apps")?.let { a -> val m = { k: String -> a.optInt(k) }; Apps(m("total"), m("today"), m("week"), m("month"), m("fresh"), m("members"), m("online")) }, phones(j.optJSONArray("phones"))) }.getOrNull()
+        private fun phones(p: org.json.JSONArray?): List<Phone> = if (p == null) emptyList() else (0 until p.length()).map { p.getJSONObject(it).let { o -> Phone(o.optString("m"), o.optInt("u"), o.optString("n"), o.optLong("at"), o.optString("s") == "web", o.optInt("t") == 1) } }
+        /** أجهزة عضو واحد. null إن لم يُركّب ملف الموقع الجديد */
+        fun devices(s: String): List<Phone>? = runCatching { phones(JSONObject(s).getJSONArray("devices")) }.getOrNull()
+        suspend fun of(uid: String): List<Phone>? = try { devices(Net.raw("app-stats.php?uid=$uid")) } catch (e: IOException) { null }
         suspend fun load(): Stats? = try { parse(Net.raw("app-stats.php")) } catch (e: IOException) { null }
         suspend fun ping() { try { Net.postRaw("app-stats.php", listOf("v" to Store.visitor(), "s" to "app", "m" to model)) } catch (e: IOException) { } }
         /** الاسم التجاري إن كتبته الشركة في النظام، وإلا فالشركة والطراز */
@@ -49,6 +53,7 @@ class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, v
         if (s == null) Box(Modifier.fillMaxSize(), Alignment.Center) { if (bad) EmptyBox(L("الأرقام تظهر للمدير العام بعد تركيب تحديث الموقع"), Icons.Filled.QueryStats) else Loader() }
         else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             s.apps?.let { a -> item { AppCard(a, s.since) } }
+            s.phones.filter { it.today }.takeIf { it.isNotEmpty() }?.let { l -> item { Devices(L("المتواجدون اليوم") + " (${l.size})", l, nav) } }
             item { val sh = RoundedCornerShape(24.dp); Column(Modifier.fillMaxWidth().clip(sh).brandBg().border(2.dp, GoldLine, sh).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 T(L("زوار اليوم"), size = 17, w = FontWeight.Bold, c = pal.onBrand); T("%,d".format(java.util.Locale.US, s.today), size = 54, w = FontWeight.ExtraBold, c = Color(0xFFF6DC93), max = 1)
                 val d = s.today - s.yesterday; T(if (s.since >= (s.days.lastOrNull()?.first ?: 0)) L("بدأ العد اليوم") else if (d == 0) L("مثل أمس") else if (d > 0) L("أكثر من أمس بـ %s").format(d) else L("أقل من أمس بـ %s حتى الآن").format(-d), size = 14, c = pal.onBrand)
@@ -58,10 +63,7 @@ class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, v
                 Row(Modifier.fillMaxWidth().height(150.dp), Arrangement.spacedBy(4.dp), Alignment.Bottom) { s.days.forEachIndexed { i, (d, n) -> val now = i == s.days.size - 1; Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Bottom, Alignment.CenterHorizontally) {
                     if (n > 0) FitT("$n", size = 11, w = FontWeight.Bold, c = if (now) pal.accent else pal.muted); Box(Modifier.fillMaxWidth().height((3 + 100 * n / top).dp).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).background(if (now) pal.accent else Color(0xFFD9B25C)))
                     T(if (i % 2 == 1) "${d % 100}" else " ", size = 11, c = pal.muted, max = 1) } } } } }
-            if (s.phones.isNotEmpty()) item { Panel(Modifier.fillMaxWidth()) { T(L("هواتف المستخدمين"), size = 17, w = FontWeight.ExtraBold, c = pal.accent); s.phones.forEachIndexed { i, x -> if (i > 0) HorizontalDivider(color = pal.line)
-                Row(Modifier.fillMaxWidth().clickable(enabled = x.uid > 0) { nav.open("app:member?id=${x.uid}") }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Outlined.PhoneAndroid, null, Modifier.size(28.dp), tint = pal.accent); Spacer(Modifier.width(11.dp))
-                    Column(Modifier.weight(1f)) { T(x.model.ifBlank { L("طراز غير معروف بعد") }, size = 16, w = FontWeight.Bold, max = 1); T(x.name.ifBlank { L("ضيف بدون تسجيل") }, size = 13, c = pal.muted, max = 1) }
-                    T(Stats.ago(x.ago), size = 13, w = FontWeight.Medium, c = if (x.ago < 420) Color(0xFF157A3A) else pal.muted, max = 1) } } } }
+            s.phones.filter { !it.today }.takeIf { it.isNotEmpty() }?.let { l -> item { Devices(L("أجهزة الأيام السابقة"), l, nav) } }
             if (!s.site) item { Note(L("زوار المتصفح لا يُحسبون الآن، لأن بطاقة تحميل التطبيق متوقفة في الموقع"), "err") }
             item { T(L("كل جهاز يُحسب مرة واحدة في اليوم. لا تُحسب زياراتك أنت ولا محركات البحث."), Modifier.fillMaxWidth(), 13, c = pal.muted, align = TextAlign.Center) } } } }
 /** كم شخصاً يستخدم التطبيق */
@@ -73,3 +75,13 @@ class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, v
     Spacer(Modifier.height(8.dp)); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num(L("جدد اليوم"), a.fresh, Icons.Outlined.PersonAdd); Num(L("أعضاء مسجلون"), a.members, Icons.Outlined.HowToReg); Num(L("بدون تسجيل"), (a.total - a.members).coerceAtLeast(0), Icons.Outlined.PersonOutline) }
     if (since > 0) T(L("العد منذ %s").format("\u2066" + Stats.date(since) + "\u2069"), Modifier.fillMaxWidth().padding(top = 9.dp), 13, c = pal.muted, align = TextAlign.Center) }
 @Composable private fun RowScope.Num(t: String, n: Int, i: ImageVector) { val sh = RoundedCornerShape(18.dp); Column(Modifier.weight(1f).clip(sh).background(pal.card).border(1.2.dp, Color(0xFFD9B25C), sh).padding(horizontal = 5.dp, vertical = 11.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(i, null, Modifier.size(25.dp), tint = pal.accent); FitT("%,d".format(java.util.Locale.US, n), size = 23, w = FontWeight.ExtraBold); FitT(t, size = 13, c = pal.muted) } }
+
+@Composable private fun Devices(t: String, l: List<Stats.Phone>, nav: Nav) = Panel(Modifier.fillMaxWidth()) { T(t, size = 17, w = FontWeight.ExtraBold, c = pal.accent); l.forEachIndexed { i, x -> if (i > 0) HorizontalDivider(color = pal.line); Device(x, x.name.ifBlank { L("ضيف بدون تسجيل") }, if (x.uid > 0) ({ nav.open("app:member?id=${x.uid}") }) else null) } }
+@Composable private fun Device(x: Stats.Phone, top: String?, tap: (() -> Unit)?) = Row(Modifier.fillMaxWidth().clickable(enabled = tap != null) { tap?.invoke() }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+    val dev = if (x.web) L("متصفح الموقع") else x.model.ifBlank { L("طراز غير معروف بعد") }
+    Icon(if (x.web) Icons.Outlined.Language else Icons.Outlined.PhoneAndroid, null, Modifier.size(28.dp), tint = pal.accent); Spacer(Modifier.width(11.dp))
+    Column(Modifier.weight(1f)) { T(top ?: dev, size = 16, w = FontWeight.Bold, max = 1); if (top != null) T(dev, size = 14, c = pal.muted, max = 1) }
+    if (x.ago < 420) T("● " + L("الآن"), size = 13, w = FontWeight.Bold, c = Color(0xFF157A3A), max = 1) else T(Stats.ago(x.ago), size = 13, w = FontWeight.Medium, c = pal.muted, max = 1) }
+/** في ملف العضو، للمدير فقط */
+@Composable fun MemberDevices(uid: String) { val l by produceState<List<Stats.Phone>?>(null, uid) { if (Store.admin && uid.isNotBlank()) value = Stats.of(uid) }; val x = l ?: return
+    Panel(Modifier.fillMaxWidth()) { T(L("جهاز العضو"), size = 17, w = FontWeight.ExtraBold, c = pal.accent); if (x.isEmpty()) T(L("لم يفتح التطبيق منذ بدء العد"), Modifier.padding(top = 6.dp), 15, c = pal.muted) else x.forEachIndexed { i, d -> if (i > 0) HorizontalDivider(color = pal.line); Device(d, null, null) } } }
