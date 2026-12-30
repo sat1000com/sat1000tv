@@ -1,1 +1,1 @@
-Yönetici için: bugün gelenler ve her üyenin cihazı
+Yönetici için: kendi cihazın da bugünkü listede

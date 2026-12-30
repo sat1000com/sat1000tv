@@ -53,7 +53,7 @@ class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, v
         if (s == null) Box(Modifier.fillMaxSize(), Alignment.Center) { if (bad) EmptyBox(L("الأرقام تظهر للمدير العام بعد تركيب تحديث الموقع"), Icons.Filled.QueryStats) else Loader() }
         else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             s.apps?.let { a -> item { AppCard(a, s.since) } }
-            s.phones.filter { it.today }.takeIf { it.isNotEmpty() }?.let { l -> item { Devices(L("المتواجدون اليوم") + " (${l.size})", l, nav) } }
+            if (s.apps != null) item { val l = s.phones.filter { it.today }; Devices(L("المتواجدون اليوم") + " (${l.size})", l, nav, true) }
             item { val sh = RoundedCornerShape(24.dp); Column(Modifier.fillMaxWidth().clip(sh).brandBg().border(2.dp, GoldLine, sh).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 T(L("زوار اليوم"), size = 17, w = FontWeight.Bold, c = pal.onBrand); T("%,d".format(java.util.Locale.US, s.today), size = 54, w = FontWeight.ExtraBold, c = Color(0xFFF6DC93), max = 1)
                 val d = s.today - s.yesterday; T(if (s.since >= (s.days.lastOrNull()?.first ?: 0)) L("بدأ العد اليوم") else if (d == 0) L("مثل أمس") else if (d > 0) L("أكثر من أمس بـ %s").format(d) else L("أقل من أمس بـ %s حتى الآن").format(-d), size = 14, c = pal.onBrand)
@@ -76,7 +76,7 @@ class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, v
     if (since > 0) T(L("العد منذ %s").format("\u2066" + Stats.date(since) + "\u2069"), Modifier.fillMaxWidth().padding(top = 9.dp), 13, c = pal.muted, align = TextAlign.Center) }
 @Composable private fun RowScope.Num(t: String, n: Int, i: ImageVector) { val sh = RoundedCornerShape(18.dp); Column(Modifier.weight(1f).clip(sh).background(pal.card).border(1.2.dp, Color(0xFFD9B25C), sh).padding(horizontal = 5.dp, vertical = 11.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(i, null, Modifier.size(25.dp), tint = pal.accent); FitT("%,d".format(java.util.Locale.US, n), size = 23, w = FontWeight.ExtraBold); FitT(t, size = 13, c = pal.muted) } }
 
-@Composable private fun Devices(t: String, l: List<Stats.Phone>, nav: Nav) = Panel(Modifier.fillMaxWidth()) { T(t, size = 17, w = FontWeight.ExtraBold, c = pal.accent); l.forEachIndexed { i, x -> if (i > 0) HorizontalDivider(color = pal.line); Device(x, x.name.ifBlank { L("ضيف بدون تسجيل") }, if (x.uid > 0) ({ nav.open("app:member?id=${x.uid}") }) else null) } }
+@Composable private fun Devices(t: String, l: List<Stats.Phone>, nav: Nav, me: Boolean = false) = Panel(Modifier.fillMaxWidth()) { T(t, size = 17, w = FontWeight.ExtraBold, c = pal.accent); if (me) Device(Stats.Phone(Stats.model, 0, "", 0), L("أنت (المدير، لا تُحسب)"), null); l.forEachIndexed { i, x -> if (i > 0 || me) HorizontalDivider(color = pal.line); Device(x, x.name.ifBlank { L("ضيف بدون تسجيل") }, if (x.uid > 0) ({ nav.open("app:member?id=${x.uid}") }) else null) } }
 @Composable private fun Device(x: Stats.Phone, top: String?, tap: (() -> Unit)?) = Row(Modifier.fillMaxWidth().clickable(enabled = tap != null) { tap?.invoke() }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
     val dev = if (x.web) L("متصفح الموقع") else x.model.ifBlank { L("طراز غير معروف بعد") }
     Icon(if (x.web) Icons.Outlined.Language else Icons.Outlined.PhoneAndroid, null, Modifier.size(28.dp), tint = pal.accent); Spacer(Modifier.width(11.dp))
