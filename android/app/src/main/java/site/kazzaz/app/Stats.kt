@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -80,7 +81,8 @@ class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, v
 @Composable private fun Device(x: Stats.Phone, top: String?, tap: (() -> Unit)?) = Row(Modifier.fillMaxWidth().clickable(enabled = tap != null) { tap?.invoke() }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
     val dev = if (x.web) L("متصفح الموقع") else x.model.ifBlank { L("طراز غير معروف بعد") }
     Icon(if (x.web) Icons.Outlined.Language else Icons.Outlined.PhoneAndroid, null, Modifier.size(28.dp), tint = pal.accent); Spacer(Modifier.width(11.dp))
-    Column(Modifier.weight(1f)) { T(top ?: dev, size = 16, w = FontWeight.Bold, max = 1); if (top != null) T(dev, size = 14, c = pal.muted, max = 1) }
+    val ctx = LocalContext.current; val sold by produceState("", x.model) { if (!x.web && x.model.isNotBlank()) { Phones.load(ctx); value = Phones.name(x.model) } }
+    Column(Modifier.weight(1f)) { val main = sold.ifBlank { dev }; if (top != null) T(top, size = 16, w = FontWeight.Bold, max = 1); T(main, size = if (top == null) 16 else 15, w = if (top == null) FontWeight.Bold else FontWeight.Medium, c = if (top == null) pal.ink else pal.accent, max = 1); if (sold.isNotBlank()) T(x.model.substringAfter(' '), size = 13, c = pal.muted, max = 1) }
     if (x.ago < 420) T("● " + L("الآن"), size = 13, w = FontWeight.Bold, c = Color(0xFF157A3A), max = 1) else T(Stats.ago(x.ago), size = 13, w = FontWeight.Medium, c = pal.muted, max = 1) }
 /** في ملف العضو، للمدير فقط */
 @Composable fun MemberDevices(uid: String) { val l by produceState<List<Stats.Phone>?>(null, uid) { if (Store.admin && uid.isNotBlank()) value = Stats.of(uid) }; val x = l ?: return

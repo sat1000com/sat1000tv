@@ -1,1 +1,1 @@
-Yönetici için: kendi cihazın da bugünkü listede
+Yönetici için: telefonların ticari adı (ör. Galaxy A22)
