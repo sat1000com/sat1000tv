@@ -69,7 +69,7 @@ class Stats(val today: Int, val yesterday: Int, val week: Int, val month: Int, v
 /** كم شخصاً يستخدم التطبيق */
 @Composable private fun AppCard(a: Stats.Apps, since: Int) = Panel(Modifier.fillMaxWidth()) {
     Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(62.dp).clip(RoundedCornerShape(20.dp)).brandBg().border(1.5.dp, GoldLine, RoundedCornerShape(20.dp)), Alignment.Center) { Icon(Icons.Filled.PhoneAndroid, null, Modifier.size(33.dp), tint = Color(0xFFF6DC93)) }
-        Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { T(L("مستخدمو التطبيق"), size = 17, w = FontWeight.Bold, c = pal.muted, max = 1); T("%,d".format(java.util.Locale.US, a.total), size = 42, w = FontWeight.ExtraBold, c = pal.accent, max = 1) }
+        Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { FitT(L("مستخدمو التطبيق"), size = 17, w = FontWeight.Bold, c = pal.muted); T("%,d".format(java.util.Locale.US, a.total), size = 42, w = FontWeight.ExtraBold, c = pal.accent, max = 1) }
         T("● " + L("الآن: %s").format(a.online), Modifier.clip(CircleShape).background(Color(0xFFE2F5E8)).padding(horizontal = 12.dp, vertical = 5.dp), 14, FontWeight.Bold, Color(0xFF157A3A), 1) }
     Spacer(Modifier.height(12.dp)); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num(L("فتحوه اليوم"), a.today, Icons.Outlined.Today); Num(L("آخر 7 أيام"), a.week, Icons.Outlined.DateRange); Num(L("آخر 30 يوماً"), a.month, Icons.Outlined.CalendarMonth) }
     Spacer(Modifier.height(8.dp)); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Num(L("جدد اليوم"), a.fresh, Icons.Outlined.PersonAdd); Num(L("أعضاء مسجلون"), a.members, Icons.Outlined.HowToReg); Num(L("بدون تسجيل"), (a.total - a.members).coerceAtLeast(0), Icons.Outlined.PersonOutline) }
