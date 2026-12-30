@@ -37,20 +37,29 @@ object Manage {
         val row = a.closest("tr, .row, .box, li"); val n = (a.selectFirst("b")?.text() ?: row?.selectFirst("b")?.text() ?: a.text()).replace("✔", "").trim(); if (n.isBlank()) null else id to n }.distinctBy { it.first }
     /** لم يقبلنا الموقع كمدير: عرض شاشة الدخول */
     fun denied(p: Page) = p.code == 403 || p.doc.selectFirst("input[type=password][name=password]") != null
+    /** لمن الإعلان الآن، وهل سُلّم لصاحبه عبر رابط. null إن لم يُركّب ملف الموقع */
+    class Owner(val name: String, val given: Boolean, val wait: Boolean)
+    fun owner(s: String): Owner? = runCatching { val j = org.json.JSONObject(s); if (!j.optBoolean("ok")) null else Owner(j.optString("owner"), j.optBoolean("given"), j.optBoolean("wait")) }.getOrNull()
+    suspend fun ownerOf(id: Int): Owner? = try { owner(Net.raw("app-claim.php?ad=$id")) } catch (e: java.io.IOException) { null }
+    /** رابط التسليم أو سبب الرفض */
+    suspend fun claim(id: Int, act: String): Pair<org.json.JSONObject?, String> = try { val j = runCatching { org.json.JSONObject(Net.postRaw("app-claim.php", listOf("_csrf" to Store.csrf, "do" to act, "ad" to "$id"))) }.getOrNull(); if (j?.optBoolean("ok") == true) j to "" else null to (j?.optString("err").orEmpty()) } catch (e: java.io.IOException) { null to L("لا يوجد اتصال بالإنترنت") }
     suspend fun ad(id: Int, act: String): Boolean { val r = Net.post("admin.php?s=ads", listOf("_csrf" to Store.csrf, "do" to act, "id" to "$id")); if (r.code >= 400 || denied(r)) return false
         if (act != "delete") return true; val c = Net.get("index.php?p=ad&id=$id", false); return Parse.dead(c.doc, c.code) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun AdTools(id: Int, title: String, nav: Nav, close: () -> Unit) { var ask by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }
+@Composable fun AdTools(id: Int, title: String, nav: Nav, close: () -> Unit) { var ask by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }; var own by remember { mutableStateOf<Manage.Owner?>(null) }; var undo by remember { mutableStateOf(false) }; LaunchedEffect(id) { own = Manage.ownerOf(id) }
     fun run(act: String) { if (busy) return; busy = true; nav.scope.launch { val ok = runCatching { Manage.ad(id, act) }.getOrDefault(false); busy = false; close()
         if (ok) { Store.drop(id); Net.clearPages(); Hub.reset(); Store.tick++; nav.back(); nav.say(if (act == "delete") L("تم حذف الإعلان نهائياً") else L("تم إخفاء الإعلان عن الزوار")) } else nav.say(L("لم يقبل الموقع الأمر. جرّب من لوحة التحكم."), true) } }
     ModalBottomSheet(close, containerColor = pal.bg) { Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         T(L("أدوات المدير"), size = 20, w = FontWeight.ExtraBold, c = pal.accent); T(title, size = 15, c = pal.muted, max = 1)
         Tool(Icons.Filled.Edit, L("تعديل الإعلان"), "", pal.accent) { close(); nav.open(Nav.POST + "&id=$id") }
+        own?.let { o -> if (o.given) Tool(Icons.Filled.Undo, L("إرجاع الإعلان إليك"), L("استلمه %s").format(o.name), Color(0xFF2B5FA8)) { undo = true }
+            else Tool(Icons.Filled.Share, L("تسليم الإعلان لصاحبه"), if (o.wait) L("أرسلت رابطاً ولم يستلمه بعد. رابط جديد يلغي القديم") else L("رابط ترسله له، يدخل بحسابه فيصبح الإعلان باسمه"), Color(0xFF1F7A52)) { if (!busy) { busy = true; nav.scope.launch { val (j, e) = Manage.claim(id, "new"); busy = false; if (j == null) nav.say(e.ifBlank { L("تعذّر الاتصال") }, true) else { close(); nav.share(L("مرحباً، نشرنا لك إعلان «%s» في بلدنا. افتح الرابط وادخل بحسابك ثم اضغط «استلام الإعلان» ليصبح باسمك وتصلك رسائل المهتمين. الرابط لك وحدك ويعمل مرة واحدة خلال 30 يوماً:").format(j.optString("title")), j.optString("link")) } } } } }
         Tool(Icons.Filled.VisibilityOff, L("إخفاء الإعلان"), L("يختفي عن الزوار ويبقى محفوظاً"), Color(0xFFA87414)) { ask = "reject" }
         Tool(Icons.Filled.DeleteForever, L("حذف نهائي"), L("لا يمكن استرجاعه"), Color(0xFFC4182C)) { ask = "delete" }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = pal.accent) } }
+    if (undo) Confirm(L("إرجاع «%s» من %s إليك؟").format(title, own?.name.orEmpty()), { undo = false }) { undo = false; busy = true; nav.scope.launch { val (j, e) = Manage.claim(id, "undo"); busy = false; close(); if (j == null) nav.say(e.ifBlank { L("تعذّر الاتصال") }, true) else { Net.clearPages(); Store.tick++; nav.say(L("عاد الإعلان إلى حساب %s").format(j.optString("owner"))) } } }
     ask?.let { a -> Confirm((if (a == "delete") L("حذف «%s» نهائياً مع صوره؟ لا يمكن التراجع.") else L("إخفاء «%s» عن الزوار؟")).format(title), { ask = null }) { ask = null; run(a) } } }
 @Composable private fun Tool(i: ImageVector, t: String, d: String, c: Color, onClick: () -> Unit) { val sh = RoundedCornerShape(18.dp)
     Row(Modifier.fillMaxWidth().clip(sh).background(pal.card).border(1.dp, pal.line, sh).clickable(onClick = onClick).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(44.dp).clip(CircleShape).background(c.copy(alpha = .12f)), Alignment.Center) { Icon(i, null, tint = c) }; Spacer(Modifier.width(13.dp)); Column { T(t, size = 17, w = FontWeight.Bold, c = c); if (d.isNotBlank()) T(d, size = 13, c = pal.muted) } } }

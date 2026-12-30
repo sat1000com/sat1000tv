@@ -1,1 +1,1 @@
-Yönetici için: telefonların ticari adı (ör. Galaxy A22)
+Yönetici için: ilanı bağlantıyla sahibine devretme, telefonların ticari adı
