@@ -270,10 +270,6 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
 // ======================== الإعلان ========================
 @Composable fun SpecRows(l: List<Pair<String, String>>) = Column { l.forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { T(k, Modifier.weight(1f), 14, c = pal.muted); T(v, Modifier.weight(1.3f), 15, FontWeight.Bold, align = TextAlign.End) }; HorizontalDivider(color = pal.line) } }
 @Composable fun Avatar(n: String, img: String? = null, size: Int = 48) = if (img != null) Pic(img, Modifier.size(size.dp).clip(CircleShape)) else Box(Modifier.size(size.dp).clip(CircleShape).background(pal.soft), Alignment.Center) { T(n.trim().take(1).ifBlank { "؟" }, size = size / 2 - 3, w = FontWeight.ExtraBold, c = pal.accent) }
-@Composable fun Gallery(l: List<String>, at: Int, close: () -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) { val ps = rememberPagerState(at) { l.size }
-    Box(Modifier.fillMaxSize().background(Color.Black)) { HorizontalPager(ps, Modifier.fillMaxSize()) { i -> var z by remember { mutableFloatStateOf(1f) }
-            coil.compose.AsyncImage(Net.abs(l[i]), null, Modifier.fillMaxSize().graphicsLayer { scaleX = z; scaleY = z }.combinedClickable(onDoubleClick = { z = if (z > 1f) 1f else 2.5f }, onClick = {}), contentScale = ContentScale.Fit) }
-        IconButton(close, Modifier.padding(10.dp).background(Color(0x66000000), CircleShape)) { Icon(Icons.Filled.Close, L("إغلاق"), tint = Color.White) } } }
 
 // ======================== المحادثات ========================
 @Composable private fun MessagesScreen(s: Screen, p: Page, nav: Nav) {

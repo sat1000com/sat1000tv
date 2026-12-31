@@ -1,2 +1,2 @@
-Acil satılık için yeni görünüm: ilan fotoğrafı, fiyatı ve geri sayım
-Kategorilerin üstünde son 24 ve 48 saatin ilan sayısı
+İlanda yeni fotoğraf galerisi: üstünde fiyat, altında küçük fotoğraflar, otomatik gösterim
+Fotoğrafları iki parmakla veya çift dokunarak 5 kata kadar yakınlaştır

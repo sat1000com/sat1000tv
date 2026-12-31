@@ -5,7 +5,7 @@ android {
     defaultConfig {
         applicationId = "site.kazzaz.app"
         minSdk = 23; targetSdk = 36
-        versionCode = 63 + ((findProperty("bump") as String?)?.toInt() ?: 0); versionName = "4.18.0"
+        versionCode = 64 + ((findProperty("bump") as String?)?.toInt() ?: 0); versionName = "4.19.0"
         resourceConfigurations += listOf("ar", "tr", "en")
     }
     // مفتاح بلدنا المستقل، وإلى أن يُضاف إلى أسرار المستودع نوقّع بالمفتاح القديم حتى تبقى التحديثات تعمل
