@@ -59,14 +59,15 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v5
         with: { gradle-version: '8.11.1' }
-      - run: touch /tmp/trfull; PHP_CLI_SERVER_WORKERS=4 nohup php -S 0.0.0.0:8080 fixture/router.php > /tmp/php.log 2>&1 &
+      - run: "[ -f fixture/shots_quick.sh ] || touch /tmp/trfull"
+      - run: PHP_CLI_SERVER_WORKERS=4 nohup php -S 0.0.0.0:8080 fixture/router.php > /tmp/php.log 2>&1 &
       - run: gradle assembleSiteDebug
         working-directory: android
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_5, disable-animations: true, script: bash fixture/shots_tr.sh }
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_5, disable-animations: true, script: if [ -f fixture/shots_quick.sh ]; then bash fixture/shots_quick.sh; else bash fixture/shots_tr.sh; fi }
       - name: Save screenshots
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
