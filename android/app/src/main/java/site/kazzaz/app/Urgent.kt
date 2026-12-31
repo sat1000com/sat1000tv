@@ -91,7 +91,7 @@ private val Cream = Color(0xFFFFE3A1)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FitT(a.price, Modifier.weight(1f), if (a.price.length > 11) 17 else 22, FontWeight.ExtraBold, Cream, if (a.price.length > 11) 2 else 1); ends[a.id]?.let { e -> key(a.id) { Timer(e) { gone = gone + a.id } } } } } } }
             Row(Modifier.fillMaxWidth().padding(10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Row(Modifier.clip(CircleShape).background(Color(0xFFE0262C)).clickable { nav.open("app:urgent") }.padding(start = 7.dp, end = 12.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Bolt, null, Modifier.size(21.dp), tint = Color(0xFFFFE9A8)); Num(L("بيع عاجل"), 15, Color.White) }
-                if (l.size > 1) Box(Modifier.clip(CircleShape).background(Color(0xCCFFF6DF)).clickable { nav.open("app:urgent") }.padding(horizontal = 11.dp, vertical = 4.dp)) { Num(L("الكل") + " ${l.size}", 13, Color(0xFF7A0710)) } } } } }
+                if (l.size > 1) Box(Modifier.clip(CircleShape).background(Color(0xCCFFF6DF)).clickable { nav.open("app:urgent") }.padding(horizontal = 11.dp, vertical = 4.dp)) { Num(L("الكل %s").format(l.size), 13, Color(0xFF7A0710)) } } } } }
 /** يتحرك وحده كل ثانية دون إعادة رسم الصفحة، والساعات يساراً دائماً */
 @Composable private fun Timer(end: Long, done: () -> Unit) { var left by remember(end) { mutableLongStateOf((end - SystemClock.elapsedRealtime() + 999) / 1000) }
     LaunchedEffect(end) { while (left > 0) { delay(1000); left = (end - SystemClock.elapsedRealtime() + 999) / 1000 }; done() }
