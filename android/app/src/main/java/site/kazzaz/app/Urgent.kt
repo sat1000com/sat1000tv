@@ -4,7 +4,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -12,12 +15,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import android.net.Uri
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,8 +41,16 @@ object Urgent {
     var list by mutableStateOf<List<AdCard>?>(null); private set; private var key = ""
     fun parse(s: String): List<AdCard>? = runCatching { val a = JSONObject(s).getJSONArray("items"); (0 until a.length()).map { i -> val o = a.getJSONObject(i); val land = Geo.ALL.firstOrNull { it.iso.equals(o.optString("cc"), true) }
         AdCard(o.getInt("id"), o.optString("t"), o.optString("p"), "", listOf(land?.name.orEmpty(), o.optString("c")).filter { it.isNotBlank() }.joinToString(" "), "", o.optString("i").ifBlank { null }) } }.getOrNull()
+    /** متى ينتهي كل إعلان بساعة الجهاز الداخلية، فلا يتأثر العدّاد بضبط وقت الهاتف */
+    var ends by mutableStateOf<Map<Int, Long>>(emptyMap()); private set
+    /** عدد إعلانات آخر 24 و48 ساعة، أو null قبل تحديث الموقع */
+    var fresh by mutableStateOf<Pair<Int, Int>?>(null); private set
+    fun lefts(s: String): Map<Int, Long> = runCatching { val a = JSONObject(s).getJSONArray("items"); (0 until a.length()).map { a.getJSONObject(it) }.filter { it.has("left") }.associate { it.getInt("id") to it.getLong("left") } }.getOrDefault(emptyMap())
+    fun counts(s: String): Pair<Int, Int>? = runCatching { val j = JSONObject(s); if (j.has("n24") && j.has("n48")) j.getInt("n24") to j.getInt("n48") else null }.getOrNull()
+    /** الساعات والدقائق والثواني الباقية */
+    fun clock(sec: Long): List<String> { val x = sec.coerceAtLeast(0); return listOf(x / 3600, x / 60 % 60, x % 60).map { "$it".padStart(2, '0') } }
     fun one(s: String): One? = runCatching { val j = JSONObject(s); if (!j.optBoolean("ok")) null else One(j.optLong("until"), j.optBoolean("can")) }.getOrNull()
-    suspend fun load() { val k = Geo.pick?.iso.orEmpty(); if (k != key) { list = null; key = k }; try { list = parse(Net.raw("app-urgent.php?list=1&cc=$k")) } catch (e: IOException) { } }
+    suspend fun load() { val k = Geo.pick?.iso.orEmpty(); if (k != key) { list = null; fresh = null; key = k }; try { val r = Net.raw("app-urgent.php?list=1&cc=$k"); val t = SystemClock.elapsedRealtime(); if (k == key) { ends = lefts(r).mapValues { t + it.value * 1000 }; fresh = counts(r); list = parse(r) } } catch (e: IOException) { } }
     suspend fun of(id: Int): One? = try { one(Net.raw("app-urgent.php?id=$id")) } catch (e: IOException) { null }
     /** الحالة الجديدة، أو سبب الرفض */
     suspend fun set(id: Int, on: Boolean): Pair<One?, String> = try { val r = Net.postRaw("app-urgent.php", listOf("_csrf" to Store.csrf, "id" to "$id", "do" to if (on) "on" else "off")); one(r) to runCatching { JSONObject(r).optString("err") }.getOrDefault("") } catch (e: IOException) { null to L("لا يوجد اتصال بالإنترنت") }
@@ -45,11 +63,41 @@ private val Hot1 = Brush.linearGradient(listOf(Color(0xFFE23A2E), Color(0xFF9E0F
         Net.saved(u)?.let { value = read(it.first.doc) }; runCatching { read(Net.get(u).doc) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { value = it } }
     LaunchedEffect(Geo.pick) { Urgent.load() }
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { if (Urgent.list != null || Store.admin) Big(L("بيع عاجل"), Icons.Filled.Bolt, Hot1, Urgent.list?.size ?: 0) { nav.open("app:urgent") }
-            Big(L("آخر 24 ساعة"), Icons.Filled.Schedule, Brush.linearGradient(listOf(Color(0xFF1F7A52), Color(0xFF0A3B26)))) { nav.open("index.php?p=search&hrs=24") }; Big(L("آخر 48 ساعة"), Icons.Filled.Update, Brush.linearGradient(listOf(Color(0xFF2B5FA8), Color(0xFF0F2A5A)))) { nav.open("index.php?p=search&hrs=48") } }
+        Deals(nav)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(7.dp)) { Town("📍 " + L("كل المحافظات"), 0, true) { if (land == null) nav.open("app:land") else nav.open("index.php?p=region&c=" + land.iso.lowercase()) }; towns.forEach { r -> Town(r.name, r.n, false) { nav.open("index.php?p=search&city=" + Uri.encode(r.value)) } } } } }
-@Composable private fun RowScope.Big(t: String, i: ImageVector, b: Brush, n: Int = 0, tap: () -> Unit) = Column(Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(b).border(1.3.dp, Color(0xFFE8C878), androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clickable(onClick = tap).padding(horizontal = 6.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Row(verticalAlignment = Alignment.CenterVertically) { Icon(i, null, Modifier.size(25.dp), tint = Color(0xFFFFE9AD)); if (n > 0) { Spacer(Modifier.width(5.dp)); T("$n", Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 8.dp), 13, FontWeight.ExtraBold, Color(0xFF9E0F1C), 1) } }; FitT(t, size = 15, w = FontWeight.ExtraBold, c = Color.White) }
+private val Edge = Color(0xFFE2B95F)
+private val Cream = Color(0xFFFFE3A1)
+/** حجم ثابت لا يكسر البطاقة مع الخط الكبير */
+@Composable private fun Num(t: String, size: Int, c: Color) { val fs = LocalDensity.current.fontScale; Text(t, color = c, fontFamily = Tajawal, fontWeight = FontWeight.ExtraBold, fontSize = (size * minOf(fs, 1.1f) / fs).sp, lineHeight = (size * 1.2f * minOf(fs, 1.1f) / fs).sp, maxLines = 1, softWrap = false) }
+
+/** بطاقة العاجل بعدّادها، وبجانبها عدد إعلانات 24 و48 ساعة */
+@Composable private fun Deals(nav: Nav) = Row(Modifier.fillMaxWidth().height(182.dp), Arrangement.spacedBy(9.dp)) {
+    Hot(nav, Modifier.weight(2.35f).fillMaxHeight())
+    Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(9.dp)) { val f = Urgent.fresh
+        Side(f?.first ?: 0, 24, Icons.Filled.Schedule, Brush.linearGradient(listOf(Color(0xFF1F7A52), Color(0xFF0B432C))), nav); Side(f?.second ?: 0, 48, Icons.Filled.Update, Brush.linearGradient(listOf(Color(0xFF2B5FA8), Color(0xFF10305F))), nav) } }
+@Composable private fun ColumnScope.Side(n: Int, h: Int, i: ImageVector, b: Brush, nav: Nav) { val sh = RoundedCornerShape(18.dp)
+    Column(Modifier.weight(1f).fillMaxWidth().clip(sh).background(b).border(1.3.dp, Color(0xFFE7C67C), sh).clickable { nav.open("index.php?p=search&hrs=$h") }.padding(horizontal = 6.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        if (n > 0) Num("$n", 30, Color(0xFFFFE9B5)) else Icon(i, null, Modifier.size(29.dp), tint = Color(0xFFFFE9B5))
+        FitT(if (n > 0) L("خلال %s ساعة").format(h) else L("آخر %s ساعة").format(h), size = 14, w = FontWeight.Bold, c = Color.White) } }
+@Composable private fun Hot(nav: Nav, m: Modifier) { val sh = RoundedCornerShape(21.dp); val ends = Urgent.ends; val raw = Urgent.list; var gone by remember(raw) { mutableStateOf(emptySet<Int>()) }
+    val l = raw.orEmpty().filter { it.id !in gone }; var at by remember(raw) { mutableIntStateOf(0) }
+    LaunchedEffect(raw, l.size) { while (l.size > 1) { delay(6000); at++ } }
+    Box(m.clip(sh).background(Brush.linearGradient(listOf(Color(0xFF7A0710), Color(0xFFC31822), Color(0xFF8E0912)))).border(1.6.dp, Edge, sh)) {
+        if (l.isEmpty()) Column(Modifier.fillMaxSize().drawBehind { stars(Color(0x22FFDF94)) }.clickable { nav.open("app:urgent") }.padding(14.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+            Box(Modifier.size(58.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFFFF3C4), Color(0xFFE4B04A)))), Alignment.Center) { Icon(Icons.Filled.Bolt, null, Modifier.size(38.dp), tint = Color(0xFF9E0F1C)) }
+            FitT(L("بيع عاجل"), Modifier.padding(top = 5.dp), 23, FontWeight.ExtraBold, Color.White); if (raw != null) FitT(L("كن أول من يعرض هنا"), size = 14, w = FontWeight.Medium, c = Color(0xFFFFE3B8)) }
+        else { Crossfade(l[at % l.size], animationSpec = tween(500), label = "") { a -> Box(Modifier.fillMaxSize().clickable { nav.open("index.php?p=ad&id=${a.id}") }) {
+                Pic(a.img, Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x226D0815), .42f to Color(0x996D0815), .72f to Color(0xF04B050E), 1f to Color(0xFF4B050E))))
+                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) { T(a.title, size = 14, w = FontWeight.Medium, c = Color.White, max = 1)
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FitT(a.price, Modifier.weight(1f), if (a.price.length > 11) 17 else 22, FontWeight.ExtraBold, Cream, if (a.price.length > 11) 2 else 1); ends[a.id]?.let { e -> key(a.id) { Timer(e) { gone = gone + a.id } } } } } } }
+            Row(Modifier.fillMaxWidth().padding(10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Row(Modifier.clip(CircleShape).background(Color(0xFFE0262C)).clickable { nav.open("app:urgent") }.padding(start = 7.dp, end = 12.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Bolt, null, Modifier.size(21.dp), tint = Color(0xFFFFE9A8)); Num(L("بيع عاجل"), 15, Color.White) }
+                if (l.size > 1) Box(Modifier.clip(CircleShape).background(Color(0xCCFFF6DF)).clickable { nav.open("app:urgent") }.padding(horizontal = 11.dp, vertical = 4.dp)) { Num(L("الكل") + " ${l.size}", 13, Color(0xFF7A0710)) } } } } }
+/** يتحرك وحده كل ثانية دون إعادة رسم الصفحة، والساعات يساراً دائماً */
+@Composable private fun Timer(end: Long, done: () -> Unit) { var left by remember(end) { mutableLongStateOf((end - SystemClock.elapsedRealtime() + 999) / 1000) }
+    LaunchedEffect(end) { while (left > 0) { delay(1000); left = (end - SystemClock.elapsedRealtime() + 999) / 1000 }; done() }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Urgent.clock(left).zip(listOf(L("ساعة"), L("دقيقة"), L("ثانية"))).forEach { (n, u) -> Column(horizontalAlignment = Alignment.CenterHorizontally) { val sh = RoundedCornerShape(8.dp)
+        Box(Modifier.size(35.dp, 36.dp).clip(sh).background(Brush.verticalGradient(0f to Color(0xFF3A0A11), .5f to Color(0xFF3A0A11), .5f to Color(0xFF24060B), 1f to Color(0xFF24060B))).border(1.dp, Color(0xFFD9AE55), sh), Alignment.Center) { Num(n, 20, Cream) }; Num(u, 10, Color(0xFFFFE3B8)) } } } } }
 @Composable private fun Town(t: String, n: Int, on: Boolean, tap: () -> Unit) = Row(Modifier.clip(CircleShape).background(if (on) pal.accent else pal.card).border(1.2.dp, Color(0xFFD9B25C), CircleShape).clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { T(t, size = 14, w = FontWeight.Bold, c = if (!on) pal.ink else if (pal === Gold) Color.Black else Color.White, max = 1); if (n > 0) { Spacer(Modifier.width(6.dp)); T("$n", size = 13, w = FontWeight.Bold, c = pal.accent, max = 1) } }
 
 @Composable fun UrgentScreen(nav: Nav) { LaunchedEffect(Geo.pick) { Urgent.load() }; val l = Urgent.list

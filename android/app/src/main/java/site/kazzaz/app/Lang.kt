@@ -524,6 +524,7 @@ internal val TR: Map<String, String> = mapOf(
     "وصلت حد النشر لرتبتك" to "Rütbenizin ilan sınırına ulaştınız",
     "بقي لك: اليوم %1\$s · الأسبوع %2\$s · الشهر %3\$s" to "Kalan: bugün %1\$s · hafta %2\$s · ay %3\$s",
     "صلاحية النشر" to "İlan yetkisi",
+    "خلال %s ساعة" to "%s saatte", "كن أول من يعرض هنا" to "İlk ilan senin olsun", "ساعة" to "saat", "دقيقة" to "dk", "ثانية" to "sn",
     "بيع عاجل" to "Acil satılık", "آخر 24 ساعة" to "Son 24 saat", "آخر 48 ساعة" to "Son 48 saat", "لا إعلانات عاجلة الآن. افتح إعلانك واضغط «بيع عاجل» ليظهر هنا." to "Şu an acil ilan yok. İlanını aç ve «Acil satılık» düğmesine dokun.",
     "إيقاف البيع العاجل" to "Acil satışı durdur", "⚡ اجعله بيعاً عاجلاً لمدة 3 أيام" to "⚡ 3 gün acil satılık yap", "إعلانك الآن في البيع العاجل ⚡" to "İlanın artık acil satılıklarda ⚡", "توقف البيع العاجل" to "Acil satış durduruldu",
     "أحدث الإعلانات" to "En yeni ilanlar")

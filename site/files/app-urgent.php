@@ -1,7 +1,7 @@
 <?php
 /* =========================================================
    البيع العاجل في بلدنا
-   GET  app-urgent.php?list=1&cc=SY   الإعلانات العاجلة الآن
+   GET  app-urgent.php?list=1&cc=SY   الإعلانات العاجلة الآن، والباقي من مدتها، وعدد إعلانات 24 و48 ساعة
    GET  app-urgent.php?id=5           حالة إعلان، وهل يحق لك تفعيله
    POST do=on|off id                  صاحب الإعلان أو المدير، لمدة 3 أيام
    للعضو إعلانان عاجلان معاً، ولا يعاد الإعلان نفسه قبل 7 أيام. المدير بلا حد.
@@ -37,12 +37,19 @@ try {
     }
     if (isset($_GET['list'])) {
         $cc = is_string($_GET['cc'] ?? null) ? strtolower(substr($_GET['cc'], 0, 2)) : ''; $l = [];
-        foreach (q("SELECT a.* FROM ad_urgent g JOIN ads a ON a.id = g.ad_id WHERE a.status = 'active' AND g.until_at > ? ORDER BY g.at DESC LIMIT 200", [$now])->fetchAll(PDO::FETCH_ASSOC) as $a) {
+        foreach (q("SELECT a.*, g.until_at AS u_end FROM ad_urgent g JOIN ads a ON a.id = g.ad_id WHERE a.status = 'active' AND g.until_at > ? ORDER BY g.at DESC LIMIT 200", [$now])->fetchAll(PDO::FETCH_ASSOC) as $a) {
             if ($cc !== '' && strtolower((string)$a['country']) !== $cc) continue; if (count($l) >= 40) break;
             $f = val('SELECT file FROM ad_images WHERE ad_id = ? ORDER BY sort, id LIMIT 1', [(int)$a['id']]);
-            $l[] = ['id' => (int)$a['id'], 't' => (string)$a['title'], 'p' => trim(html_entity_decode(strip_tags((string)money($a['price'] ?? null, $a['country'] ?? null)), ENT_QUOTES, 'UTF-8')), 'c' => (string)($a['city'] ?? ''), 'cc' => (string)($a['country'] ?? ''), 'i' => $f ? (string)img_url($f) : null];
+            $l[] = ['id' => (int)$a['id'], 't' => (string)$a['title'], 'p' => trim(html_entity_decode(strip_tags((string)money($a['price'] ?? null, $a['country'] ?? null)), ENT_QUOTES, 'UTF-8')), 'c' => (string)($a['city'] ?? ''), 'cc' => (string)($a['country'] ?? ''), 'i' => $f ? (string)img_url($f) : null, 'left' => max(0, (int)$a['u_end'] - $now)];
         }
-        $out(['ok' => true, 'items' => $l]);
+        $n = [0, 0];
+        try {
+            foreach (q("SELECT country, created_at FROM ads WHERE status = 'active' ORDER BY id DESC LIMIT 1000")->fetchAll(PDO::FETCH_ASSOC) as $a) {
+                if ($cc !== '' && strtolower((string)$a['country']) !== $cc) continue;
+                $t = is_numeric($a['created_at']) ? (int)$a['created_at'] : (int)strtotime((string)$a['created_at']); $n[0] += $t > $now - 86400 ? 1 : 0; $n[1] += $t > $now - 172800 ? 1 : 0;
+            }
+        } catch (Throwable $e) { error_log('app-urgent n: ' . $e->getMessage()); $n = null; }
+        $out(['ok' => true, 'items' => $l] + ($n ? ['n24' => $n[0], 'n48' => $n[1]] : []));
     }
     $a = one('SELECT id, user_id, status FROM ads WHERE id = ?', [$int($_GET['id'] ?? '')]); if (!$a) $out(['err' => 'لم أجد الإعلان'], 404);
     $can = false; if (!empty($_COOKIE)) { start_session(); $u = user(); $can = $u && empty($_SESSION['imp']) && $a['status'] === 'active' && ((int)$a['user_id'] === (int)$u['id'] || is_admin()); }
