@@ -12,9 +12,9 @@ P
 }
 adb shell settings put global hide_error_dialogs 1
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-touch /tmp/photos; adb shell am start -n $A; sleep 9; go "index.php?p=ad&id=3"; shot a1 7; tapt "عرض تلقائي"; shot a2-auto 5; adb shell input swipe 200 600 900 600 200; sleep 2; shot a3-swiped 1; adb shell input tap 540 1050; shot a4-thumb 2
-tapt "تكبير"; shot f1-full 3; adb shell "input tap 700 1000 & sleep 0.12; input tap 700 1000"; shot f2-dtap 2; adb shell input swipe 700 1100 300 1100 400; shot f3-pan 1; tapt "تصغير"; sleep 1; tapt "تصغير"; sleep 1; tapt "تصغير"; shot f4-out 1; tapt "تكبير"; shot f5-btn 1; tapt "تصغير"; sleep 1; adb shell input tap 80 1000; shot f6-next 2; adb shell input tap 540 1000; shot f7-nobars 2; adb shell input tap 540 1000; sleep 1; tapt "إغلاق"; shot f8-closed 3
-adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put system font_scale 1.5; adb shell am force-stop $P; sleep 2; go "index.php?p=ad&id=3"; shot c1-small 10; tapt "تكبير"; shot c2-full 3; adb shell input keyevent 4
-go "index.php?p=lang&to=tr"; sleep 7; go "index.php?p=ad&id=3"; shot e1-tr 7; tapt "Yakınlaştır"; shot e2-trfull 3; adb shell input keyevent 4
-adb shell settings put system font_scale 1.15; adb shell wm size 1200x1920; adb shell wm density 240; adb shell am force-stop $P; sleep 2; go "index.php?p=lang&to=ar"; sleep 8; go "index.php?p=ad&id=3"; shot t1-tablet 7; tapt "تكبير"; shot t2-full 3
+adb root; sleep 4; adb wait-for-device; adb push fixture/pinch.sh /data/local/tmp/p.sh
+touch /tmp/photos; adb shell am start -n $A; sleep 9; go "index.php?p=ad&id=3"; shot a1 7; adb shell input swipe 200 600 900 600 200; shot a2-right 2; adb shell input swipe 200 600 900 600 200; shot a3-right 2; adb shell input swipe 900 600 200 600 200; shot a4-left 2; adb shell input tap 250 1160; shot a5-thumb 2
+tapt "عرض تلقائي"; sleep 1; adb shell input swipe 200 600 900 600 200; shot a6-autoswipe 2; shot a7-stays 5
+(adb shell sh /data/local/tmp/p.sh 8400 hold > shots/pinch.txt 2>&1 &); shot b1-pinch 3; shot b2-released 5
+adb shell input tap 540 600; shot c0-full 3; adb shell sh /data/local/tmp/p.sh 16000; shot c1-pinch 2; adb shell input swipe 300 1100 800 1100 300; shot c2-pan 1; for i in 1 2 3; do adb shell input swipe 200 1100 900 1100 200; sleep 1; done; shot c3-edge 1; for i in 1 2 3 4; do tapt "تصغير"; sleep 1; done; adb shell input swipe 200 1100 900 1100 200; shot c4-swipe 2
 adb logcat -d | grep -iE "FATAL" -A12 | tail -30 > shots/crash.txt
