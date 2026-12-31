@@ -12,11 +12,8 @@ P
 }
 adb shell settings put global hide_error_dialogs 1
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-adb shell am start -n $A; sleep 9; go "index.php?p=cats"; shot a1 6; adb shell input tap 700 650; shot a2-open 5
-go "index.php?p=login"; sleep 5; tapt "تسجيل الدخول باستخدام Google"; sleep 6; adb shell am start -a android.intent.action.VIEW -d "baladna://auth?code=good" $P; sleep 8
-go "index.php?p=ad&id=3"; sleep 6; tapt "⚡ اجعله"; sleep 3; go "index.php?p=cats"; shot b1 2; shot b2 5; shot b3 25; shot b4 7
-adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put system font_scale 1.5; adb shell am force-stop $P; sleep 2; go "index.php?p=cats"; shot c1-small 9; shot c2-small 6
-touch /tmp/urg0; go "index.php?p=cats"; sleep 3; adb shell input swipe 350 500 350 1300 300; shot d1-empty 7; rm -f /tmp/urg0
-touch /tmp/trfull; go "index.php?p=lang&to=tr"; sleep 8; go "index.php?p=cats"; shot e1-tr 8; rm -f /tmp/trfull
-adb shell settings put system font_scale 1.15; adb shell wm size 1200x1920; adb shell wm density 240; adb shell am force-stop $P; sleep 2; go "index.php?p=lang&to=ar"; sleep 8; go "index.php?p=cats"; shot f1-tablet 8
-adb logcat -d | grep -iE "FATAL" -A12 | tail -30 > shots/crash.txt
+("$ADB" logcat -v time > shots/logcat.txt 2>&1 &)
+touch /tmp/urg0; adb shell am start -n $A; sleep 9; shot x0-home 1; go "index.php?p=cats"; shot x1-empty 6
+rm -f /tmp/urg0; touch /tmp/urg1; go "index.php"; sleep 4; go "index.php?p=cats"; shot x2-notimer 8
+rm -f /tmp/urg1; go "index.php"; sleep 4; go "index.php?p=cats"; shot x3-timer 8; shot x4-timer 8
+sudo dmesg | tail -25 > shots/dmesg.txt; free -m > shots/mem.txt; ls -laR /tmp/android-runner > shots/crashdb.txt 2>&1; tail -c 300000 shots/logcat.txt > shots/l; mv shots/l shots/logcat.txt
