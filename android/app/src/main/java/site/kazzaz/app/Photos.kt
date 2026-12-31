@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -75,7 +74,7 @@ private fun Modifier.zooming(z: Zoom, back: Boolean, done: () -> Unit = {}) = po
     Auto(play, ps, busy) { play = false }
     Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(pal.brand, pal.brandDark)))) {
         Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(sh).background(pal.brandDark)) {
-            HorizontalPager(ps, Modifier.fillMaxSize()) { i -> val z = zs[i]; Shot(l[i], z, Modifier.fillMaxSize().clipToBounds().clickable { open(i) }.zooming(z, true) { go.launch { z.to(1f) } }, false) }
+            Pages(ps, Modifier.fillMaxSize()) { i -> val z = zs[i]; Shot(l[i], z, Modifier.fillMaxSize().clipToBounds().clickable { open(i) }.zooming(z, true) { go.launch { z.to(1f) } }, false) }
             if (!busy) { if (l.size > 1) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.28f).background(Brush.verticalGradient(listOf(Color(0x001C0307), Color(0xB31C0307)))))
                 Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     if (l.size > 1) Row(Modifier.clip(CircleShape).background(Color(0xCC2A0A10)).border(1.dp, Color(0xFFE2BD6B), CircleShape).clickable { play = !play }.padding(start = 9.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) { Icon(if (play) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(22.dp), tint = Color(0xFFFFE9B8)); Spacer(Modifier.width(4.dp)); FitT(if (play) L("إيقاف") else L("عرض تلقائي"), size = 13, w = FontWeight.Bold, c = Color(0xFFFFE9B8)) } else Spacer(Modifier.width(1.dp))
@@ -93,7 +92,7 @@ private fun Modifier.zooming(z: Zoom, back: Boolean, done: () -> Unit = {}) = po
     Auto(play, ps, z.on) { play = false }; LaunchedEffect(ps.settledPage) { zs.forEachIndexed { i, x -> if (i != ps.settledPage) x.reset() } }
     fun move(d: Int) { val t = ps.currentPage + d; if (t in l.indices) go.launch { ps.animateScrollToPage(t) } }
     Box(Modifier.fillMaxSize().background(Color(0xFF12040A))) {
-        HorizontalPager(ps, Modifier.fillMaxSize()) { i -> val x = zs[i]; Box(Modifier.fillMaxSize().clipToBounds().pointerInput(x, rtl) { detectTapGestures(onDoubleTap = { p -> x.box = size; go.launch { if (x.on) x.to(1f) else x.to(2.6f, p) } }) { p -> when { x.on -> bars = !bars; p.x < size.width * .28f -> move(if (rtl) 1 else -1); p.x > size.width * .72f -> move(if (rtl) -1 else 1); else -> bars = !bars } } }.zooming(x, false)) { Shot(l[i], x, Modifier.fillMaxSize(), true) } }
+        Pages(ps, Modifier.fillMaxSize()) { i -> val x = zs[i]; Box(Modifier.fillMaxSize().clipToBounds().pointerInput(x, rtl) { detectTapGestures(onDoubleTap = { p -> x.box = size; go.launch { if (x.on) x.to(1f) else x.to(2.6f, p) } }) { p -> when { x.on -> bars = !bars; p.x < size.width * .28f -> move(if (rtl) 1 else -1); p.x > size.width * .72f -> move(if (rtl) -1 else 1); else -> bars = !bars } } }.zooming(x, false)) { Shot(l[i], x, Modifier.fillMaxSize(), true) } }
         if (bars) { Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xCC12040A), Color(0x0012040A)))).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 22.dp)) {
                 if (l.size > 1) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(if (l.size > 14) 2.dp else 4.dp)) { l.indices.forEach { i -> Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(if (i <= ps.currentPage) Color(0xFFF0CC78) else Color(0x4DFFFFFF))) } }
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { T(title, Modifier.weight(1f), 16, FontWeight.Bold, Color.White, 1); if (l.size > 1) Knob(if (play) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (play) L("إيقاف") else L("عرض تلقائي")) { play = !play }; Knob(Icons.Filled.Close, L("إغلاق")) { close(ps.currentPage) } } }

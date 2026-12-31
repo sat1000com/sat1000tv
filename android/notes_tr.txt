@@ -1,2 +1,3 @@
 İlanda yeni fotoğraf galerisi: altında küçük fotoğraflar, otomatik gösterim
 Fotoğrafları iki parmakla veya çift dokunarak 5 kata kadar yakınlaştır
+Arapça arayüzde fotoğraflar arasında kaydırma düzeltildi
