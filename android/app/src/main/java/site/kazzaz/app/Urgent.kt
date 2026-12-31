@@ -4,8 +4,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -86,8 +85,8 @@ private val Cream = Color(0xFFFFE3A1)
         if (l.isEmpty()) Column(Modifier.fillMaxSize().drawBehind { stars(Color(0x22FFDF94)) }.clickable { nav.open("app:urgent") }.padding(14.dp), Arrangement.Center, Alignment.CenterHorizontally) {
             Box(Modifier.size(58.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFFFF3C4), Color(0xFFE4B04A)))), Alignment.Center) { Icon(Icons.Filled.Bolt, null, Modifier.size(38.dp), tint = Color(0xFF9E0F1C)) }
             FitT(L("بيع عاجل"), Modifier.padding(top = 5.dp), 23, FontWeight.ExtraBold, Color.White); if (raw != null) FitT(L("كن أول من يعرض هنا"), size = 14, w = FontWeight.Medium, c = Color(0xFFFFE3B8)) }
-        else { Crossfade(l[at % l.size], animationSpec = tween(500), label = "") { a -> Box(Modifier.fillMaxSize().clickable { nav.open("index.php?p=ad&id=${a.id}") }) {
-                Pic(a.img, Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x226D0815), .42f to Color(0x996D0815), .72f to Color(0xF04B050E), 1f to Color(0xFF4B050E))))
+        else { l[at % l.size].let { a -> Box(Modifier.fillMaxSize().clickable { nav.open("index.php?p=ad&id=${a.id}") }) {
+                Pic(a.img, Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x226D0815), Color(0xA85C0712), Color(0xFF4B050E)))))
                 Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) { T(a.title, size = 14, w = FontWeight.Medium, c = Color.White, max = 1)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FitT(a.price, Modifier.weight(1f), if (a.price.length > 11) 17 else 22, FontWeight.ExtraBold, Cream, if (a.price.length > 11) 2 else 1); ends[a.id]?.let { e -> key(a.id) { Timer(e) { gone = gone + a.id } } } } } } }
             Row(Modifier.fillMaxWidth().padding(10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -97,7 +96,7 @@ private val Cream = Color(0xFFFFE3A1)
 @Composable private fun Timer(end: Long, done: () -> Unit) { var left by remember(end) { mutableLongStateOf((end - SystemClock.elapsedRealtime() + 999) / 1000) }
     LaunchedEffect(end) { while (left > 0) { delay(1000); left = (end - SystemClock.elapsedRealtime() + 999) / 1000 }; done() }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Urgent.clock(left).zip(listOf(L("ساعة"), L("دقيقة"), L("ثانية"))).forEach { (n, u) -> Column(horizontalAlignment = Alignment.CenterHorizontally) { val sh = RoundedCornerShape(8.dp)
-        Box(Modifier.size(35.dp, 36.dp).clip(sh).background(Brush.verticalGradient(0f to Color(0xFF3A0A11), .5f to Color(0xFF3A0A11), .5f to Color(0xFF24060B), 1f to Color(0xFF24060B))).border(1.dp, Color(0xFFD9AE55), sh), Alignment.Center) { Num(n, 20, Cream) }; Num(u, 10, Color(0xFFFFE3B8)) } } } } }
+        Box(Modifier.size(35.dp, 36.dp).clip(sh).background(Color(0xFF3A0A11)).drawBehind { drawRect(Color(0xFF24060B), Offset(0f, size.height / 2)) }.border(1.dp, Color(0xFFD9AE55), sh), Alignment.Center) { Num(n, 20, Cream) }; Num(u, 10, Color(0xFFFFE3B8)) } } } } }
 @Composable private fun Town(t: String, n: Int, on: Boolean, tap: () -> Unit) = Row(Modifier.clip(CircleShape).background(if (on) pal.accent else pal.card).border(1.2.dp, Color(0xFFD9B25C), CircleShape).clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { T(t, size = 14, w = FontWeight.Bold, c = if (!on) pal.ink else if (pal === Gold) Color.Black else Color.White, max = 1); if (n > 0) { Spacer(Modifier.width(6.dp)); T("$n", size = 13, w = FontWeight.Bold, c = pal.accent, max = 1) } }
 
 @Composable fun UrgentScreen(nav: Nav) { LaunchedEffect(Geo.pick) { Urgent.load() }; val l = Urgent.list
