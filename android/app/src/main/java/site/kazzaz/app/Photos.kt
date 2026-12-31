@@ -84,7 +84,7 @@ private fun Modifier.zooming(z: Zoom, back: Boolean, done: () -> Unit = {}) = po
         if (l.size > 1) Thumbs(l, ps, Modifier.padding(vertical = 10.dp)) { play = false; go.launch { ps.animateScrollToPage(it) } } } }
 @Composable private fun Thumbs(l: List<String>, ps: PagerState, m: Modifier, pick: (Int) -> Unit) { val st = rememberLazyListState(); LaunchedEffect(ps.currentPage) { st.animateScrollToItem((ps.currentPage - 1).coerceAtLeast(0)) }
     LazyRow(m.fillMaxWidth().height(60.dp), st, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { itemsIndexed(l) { i, u -> val me = i == ps.currentPage; val sh = RoundedCornerShape(12.dp)
-        Pic(u, Modifier.size(if (me) 80.dp else 66.dp, if (me) 58.dp else 48.dp).graphicsLayer { alpha = if (me) 1f else .72f }.clip(sh).border(if (me) 2.5.dp else 1.dp, if (me) Color(0xFFF0CC78) else Color(0x66FFFFFF), sh).clickable { pick(i) }) } } }
+        Box(Modifier.size(if (me) 80.dp else 66.dp, if (me) 58.dp else 48.dp).clip(sh).clickable { pick(i) }) { Pic(u, Modifier.fillMaxSize()); if (!me) Box(Modifier.fillMaxSize().background(Color(0x55200408))); Box(Modifier.fillMaxSize().border(if (me) 2.5.dp else 1.dp, if (me) Color(0xFFF0CC78) else Color(0x66FFFFFF), sh)) } } } }
 
 /** ملء الشاشة: تكبير حتى خمس مرات بالإصبعين أو بضغطتين أو بالزرين، والضغط على الجانب ينتقل */
 @Composable fun Gallery(l: List<String>, at: Int, title: String, tel: (() -> Unit)?, wa: (() -> Unit)?, close: (Int) -> Unit) { val ps = rememberPagerState(at) { l.size }; Dialog({ close(ps.currentPage) }, DialogProperties(usePlatformDefaultWidth = false)) {
