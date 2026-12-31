@@ -110,7 +110,7 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
             if (Store.admin && Parse.param(p.url, "id") != null) BarIcon(Icons.Filled.AdminPanelSettings, L("أدوات المدير"), Color(0xFFE2BD63)) { tools = true }
             if (Store.logged && a.favForm != null) BarIcon(if (a.isFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, L("المفضلة"), if (a.isFav) Color(0xFFFF6B6B) else pal.onBrand) { val f = a.favForm; nav.scope.launch { runCatching { val r = Net.post(f.action, f.hidden); nav.say(Parse.flash(r.doc)?.first ?: L("تم")) }.onFailure { nav.say(L("تعذّر الاتصال"), true) }; nav.load(s, true) } } }
         LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            item { if (a.images.isEmpty()) Pic(null, Modifier.fillMaxWidth().aspectRatio(1.9f)) else Photos(a.images, a.title, Money.rows(num, a.price).first, photoRatio(), ps) { full = it } }
+            item { if (a.images.isEmpty()) Pic(null, Modifier.fillMaxWidth().aspectRatio(1.9f)) else Photos(a.images, photoRatio(), ps) { full = it } }
             val m = Modifier.padding(horizontal = 14.dp).fillMaxWidth()
             if (a.alert.isNotBlank()) item { Box(m) { Note(a.alert) } }
             item { Panel(m) { if (trail.isNotEmpty()) { Trail(trail, nav); Spacer(Modifier.height(7.dp)) }; T(a.title, size = 19, w = FontWeight.ExtraBold); val (main, other) = Money.rows(num, a.price); FitT(main, size = 23, w = FontWeight.ExtraBold, c = pal.accent)
@@ -136,7 +136,7 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
         else if (!WindowInsets.isImeVisible && (a.tel != null || a.wa != null || a.chat != null)) Row(Modifier.fillMaxWidth().background(pal.card).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             a.tel?.let { t -> MainBtn(L("اتصال"), Modifier.weight(1f), Icons.Filled.Call) { nav.open(t) } }; a.wa?.let { w -> MainBtn(L("واتساب"), Modifier.weight(1f), Icons.Filled.Whatsapp, true) { nav.open(w) } }; a.chat?.let { c -> MainBtn(L("راسله"), Modifier.weight(1f), Icons.Filled.Chat, a.tel != null) { nav.open(c) } } }
     }
-    full?.let { f -> Gallery(a.images, f, a.title, Money.rows(num, a.price).first, a.tel?.let { t -> { nav.open(t) } }, a.wa?.let { w -> { nav.open(w) } }) { i -> full = null; nav.scope.launch { ps.scrollToPage(i) } } }
+    full?.let { f -> Gallery(a.images, f, a.title, a.tel?.let { t -> { nav.open(t) } }, a.wa?.let { w -> { nav.open(w) } }) { i -> full = null; nav.scope.launch { ps.scrollToPage(i) } } }
     if (rep && a.report != null) { val st = remember { FormState(a.report) }; Dialog({ rep = false }) { Column(Modifier.clip(RoundedCornerShape(22.dp)).background(pal.bg).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { T(L("إبلاغ عن الإعلان"), size = 18, w = FontWeight.ExtraBold); FormView(st, s.busy) { nav.send(s, st.spec, st.pairs(it)) { rep = false } } } } }
 }
 
