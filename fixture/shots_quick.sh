@@ -12,9 +12,10 @@ P
 }
 adb shell settings put global hide_error_dialogs 1
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-adb root; sleep 4; adb wait-for-device; adb push fixture/pinch.sh /data/local/tmp/p.sh
-touch /tmp/photos; adb shell am start -n $A; sleep 9; go "index.php?p=ad&id=3"; shot a1 7; adb shell input swipe 200 600 900 600 200; shot a2-right 2; adb shell input swipe 200 600 900 600 200; shot a3-right 2; adb shell input swipe 900 600 200 600 200; shot a4-left 2; adb shell input tap 250 1160; shot a5-thumb 2
-tapt "عرض تلقائي"; sleep 1; adb shell input swipe 200 600 900 600 200; shot a6-autoswipe 2; shot a7-stays 5
-(adb shell sh /data/local/tmp/p.sh 8400 hold > shots/pinch.txt 2>&1 &); shot b1-pinch 3; shot b2-released 5
-adb shell input tap 540 600; shot c0-full 3; adb shell sh /data/local/tmp/p.sh 16000; shot c1-pinch 2; adb shell input swipe 300 1100 800 1100 300; shot c2-pan 1; for i in 1 2 3; do adb shell input swipe 200 1100 900 1100 200; sleep 1; done; shot c3-edge 1; for i in 1 2 3 4; do tapt "تصغير"; sleep 1; done; adb shell input swipe 200 1100 900 1100 200; shot c4-swipe 2
+touch /tmp/photos; adb shell am start -n $A; sleep 9; go "index.php?p=ad&id=3"; sleep 7
+adb shell input swipe 200 600 900 600 600; shot a1-off-slow 2; go "index.php?p=ad&id=3"; sleep 5
+for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 1; done; adb shell am force-stop $P; sleep 2; adb shell am start -n $A; sleep 8; go "index.php?p=ad&id=3"; sleep 7
+adb shell input swipe 200 600 900 600 200; shot b1-right 2; adb shell input swipe 200 600 900 600 600; shot b2-right 2; adb shell input swipe 900 600 200 600 200; shot b3-left 2
+tapt "عرض تلقائي"; sleep 1; adb shell input swipe 200 600 900 600 200; shot b4-autoswipe 2; shot b5-stays 5
+adb shell input tap 540 600; sleep 3; adb shell input swipe 200 1100 900 1100 200; shot c1-full 2; adb shell input swipe 900 1100 200 1100 200; shot c2-fullback 2; tapt "إغلاق"; sleep 2; go "index.php?p=lang&to=tr"; sleep 7; go "index.php?p=ad&id=3"; sleep 6; adb shell input swipe 900 600 200 600 200; shot d1-tr 2
 adb logcat -d | grep -iE "FATAL" -A12 | tail -30 > shots/crash.txt
