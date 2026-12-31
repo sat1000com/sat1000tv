@@ -67,7 +67,7 @@ object Perms {
 @Composable private fun RankEdit(r: Perms.Rank, def: Boolean, busy: Boolean, no: () -> Unit, del: () -> Unit, all: () -> Unit, save: (String, String, String, String, String, Boolean) -> Unit) {
     fun t(i: Int) = if (i < 0) "" else "$i"
     var n by remember { mutableStateOf(r.name) }; var d by remember { mutableStateOf(t(r.d)) }; var w by remember { mutableStateOf(t(r.w)) }; var m by remember { mutableStateOf(t(r.m)) }; var c by remember { mutableStateOf(t(r.c)) }; var u by remember { mutableStateOf(r.u) }
-    fun v(s: String) = Money.num(s).filter { it in '0'..'9' }.take(4).ifBlank { "-1" }
+    fun v(s: String) = Wizard.digits(s).take(4).ifBlank { "-1" }
     AlertDialog(no, containerColor = pal.card, title = { T(if (r.id == 0) L("رتبة جديدة") else r.name, size = 19, w = FontWeight.ExtraBold) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { Field2(n, { n = it.take(30) }, L("اسم الرتبة")); T(L("اترك الخانة فارغة لتكون بلا حد. واكتب 0 للمنع."), size = 13, c = pal.muted)
             Field2(d, { d = it }, L("إعلانات في اليوم"), type = "number"); Field2(w, { w = it }, L("إعلانات في الأسبوع"), type = "number"); Field2(m, { m = it }, L("إعلانات في الشهر"), type = "number"); Field2(c, { c = it }, L("تعليقات في اليوم"), type = "number")
