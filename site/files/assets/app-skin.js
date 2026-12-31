@@ -5,6 +5,8 @@
   var el = function (t, c, h) { var e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; };
   var svg = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
   var CLK = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+  // في التركية يقع اسم الدولة تحت قائمة الأعلى على الكمبيوتر، وهو مكتوب أصلاً في زر الدولة
+  if (tr) document.head.appendChild(el('style', '', '@media(min-width:1000px){body:not(#_) .logo:not(.big) small{display:none}}'));
   // عدد الإعلانات رقماً في دائرة
   document.querySelectorAll('.tile .ct').forEach(function (e) { var n = (e.textContent.match(/[\d.,]+/) || [''])[0]; if (n) { e.title = e.textContent.trim(); e.textContent = n; if (n === '0') e.classList.add('z'); } });
   var grid = document.querySelector('.grid .ci-png'); grid = grid && grid.closest('.grid'); var home = !p || ['turkey', 'syria', 'germany', 'jordan', 'saudi', 'uae', 'kuwait', 'qatar', 'egypt', 'morocco', 'algeria', 'tunisia', 'lebanon', 'iraq', 'libya', 'home'].indexOf(p) >= 0;
@@ -12,7 +14,7 @@
     // لافتة وأزرار سريعة قبل الأقسام
     var top = el('div', 'sk-top'), quick = el('div', 'sk-q');
     quick.innerHTML = '<a href="index.php?p=search&sk=urgent">' + svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>') + (tr ? 'Acil satılık' : 'بيع عاجل') + '</a><a href="index.php?p=search&sk=24">' + CLK + (tr ? 'Son 24 saat' : 'آخر 24 ساعة') + '</a><a href="index.php?p=search&sk=48">' + CLK + (tr ? 'Son 48 saat' : 'آخر 48 ساعة') + '</a>';
-    if (!tr && !document.querySelector('.banners')) top.appendChild(el('a', 'sk-ban', '<img src="assets/skin/banner.webp" alt="مركبات بأفضل الأسعار">')).href = 'index.php?p=cats&id=1'; else top.style.display = 'block';
+    if (!document.querySelector('.banners')) top.appendChild(el('a', 'sk-ban', tr ? '<img src="assets/skin/banner-tr.webp" alt="En iyi fiyatlı araçlar">' : '<img src="assets/skin/banner.webp" alt="مركبات بأفضل الأسعار">')).href = 'index.php?p=cats&id=1'; else top.style.display = 'block';
     top.appendChild(quick); var t = grid.previousElementSibling; (t && t.classList.contains('sec-title') ? t : grid).before(top);
     // «عرض الكل» بجانب العنوانين
     var more = function (h, u) { if (h && h.classList.contains('sec-title') && !h.querySelector('a')) { var a = el('a', '', (tr ? 'Tümü' : 'عرض الكل') + ' ‹'); a.href = u; h.appendChild(a); } };

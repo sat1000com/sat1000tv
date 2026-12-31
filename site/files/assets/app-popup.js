@@ -2,7 +2,7 @@
 /* دخل بحسابه بعد أن فتح رابط استلام إعلان: نعيده إلى صفحة الاستلام */
 (function () { try { if (/(?:^|; )bl_claim=[a-f0-9]{48}/.test(document.cookie) && !document.querySelector('a[href$="p=login"]') && ['login', 'register', 'google'].indexOf(new URLSearchParams(location.search).get('p') || '') < 0) location.replace('app-claim.php'); } catch (e) {} })();
 /* شكل التطبيق للموقع، إن فعّله المدير */
-(function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=2'; document.head.appendChild(s); })();
+(function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=3'; document.head.appendChild(s); })();
 /* عملة البائع في الأسعار */
 (function () { var m = document.createElement('script'); m.src = 'assets/app-money.js?v=2'; document.head.appendChild(m); })();
 /* عدّاد الزوار: رقم عشوائي للمتصفح لا يحمل أي معلومة عن صاحبه */
