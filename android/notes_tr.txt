@@ -1,1 +1,2 @@
-İlan devir mesajına uygulama indirme bağlantısı eklendi
+Yönetici için: güncelleme merkezi, siteyi tek dokunuşla günceller ve geri alır
+Üye yetkileri: her üye günde, haftada ve ayda kaç ilan verebilir

@@ -155,7 +155,7 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
         item { MemberCover(m.name, m.img, online(m), listOf(prov?.value.orEmpty(), clash?.name ?: land?.value.orEmpty()).filter { x -> x.any { it.isLetter() } }.joinToString(if (Lang.tr) ", " else "، ") + (m.role.takeIf { it.isNotBlank() && it !in setOf("عضو", "Üye", m.name) }?.let { " · $it" } ?: ""), m.verified) }
         item { Panel(Modifier.fillMaxWidth(), pad = 8.dp) { Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) { Num("$nNow", L("معروض الآن")); if (nSold != null) { Bar(); Num("$nSold", L("مبيعات")) }; Bar(); Num(rate?.let { "★ $it" } ?: "—", if (rate == null) L("لا تقييمات بعد") else L("التقييم")) } } }
         val rows = m.rows.filter { it !in listOfNotNull(nRow, rRow, land, prov, st) }.map { Triple(if (it === since) L("عضو منذ") else it.label, if (it === since) it.value.substringBefore("،").substringBefore(",").trim() else it.value, false) }
-        if (Store.admin && id.isNotBlank()) item { MemberDevices(id) }
+        if (Store.admin && id.isNotBlank()) { item { PermRow(id, nav) }; item { MemberDevices(id) } }
         if (rows.isNotEmpty()) item { Panel(Modifier.fillMaxWidth(), pad = 0.dp) { Facts(rows) } }
         items(rest) { BlockView(it, s, p, nav) }
         item { if (nSold != null) Tabs(listOf(L("معروض الآن (%s)").format(nNow), L("مبيعاته (%s)").format(nSold)), tab) { tab = it } else Head(L("معروض الآن (%s)").format(nNow)) }

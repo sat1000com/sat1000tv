@@ -112,10 +112,12 @@ private val Ok = Color(0xFF1E9E4F)
         if (s.cur != null && !st.text["price"].isNullOrBlank() && Wizard.code(st) == null) { s.step = 2; st.error = L("هذه العملة غير متاحة لبلد إعلانك. المس العملة المختارة لإلغائها"); return }
         st.error = null; if (spec.confirm != null) ask = x else post(x) }
     val reload: (String) -> Unit = { u -> nav.refill(s, u, st.kept(), st.files.values.flatten()) }
+    val lim by produceState<Perms.Mine?>(null) { if (adId == 0 && Store.logged && !Store.admin) value = Perms.me()?.takeIf { it.on } }
     Column(Modifier.fillMaxSize().imePadding()) {
         Steps(title, names, k, { i -> if (i < k) true else if (i == 0) st.files.values.any { it.isNotEmpty() } else i == 1 && Wizard.cats(st).isNotEmpty() && st.missing(Wizard.of(spec, 1)) == null }, if (k > 0) ({ go(k - 1) }) else if (nav.canBack) ({ nav.back() }) else null) { go(it) }
         LazyColumn(Modifier.weight(1f), list, PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(alerts) { Note(it.text, it.kind) }
+            if (k == 0) lim?.let { m -> item { PermLeft(m) } }
             when (k) {
                 0 -> { item { SmartFill(s, nav) }; items(Wizard.of(spec, 0)) { f -> if (f.type == "file") PhotoBoard(f, st) else WCard(Icons.Outlined.PhotoLibrary, f.label.trim(' ', '*').ifBlank { L("الصور") }) { FormField(f.copy(label = ""), st, s.busy, null) } }
                     items(rest.filter { it !is Block.Alert && it !is Block.Head }) { BlockView(it, s, p, nav) } }

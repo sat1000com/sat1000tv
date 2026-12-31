@@ -10,3 +10,4 @@ function login_user($u){session_regenerate_id(true);$_SESSION['uid']=(int)$u['id
 function setting($k,$d=null){$v=val('SELECT v FROM settings WHERE k=?',[$k]);return $v===false?$d:$v;} function set_setting($k,$v){q('REPLACE INTO settings VALUES(?,?)',[$k,$v]);} function is_admin(){return user()&&user()['id']==1;}
 function site_base_url(){return 'http://127.0.0.1:8097';} $GLOBALS['CFG']=['fb_graph_base'=>'http://127.0.0.1:8098/graph.php'];
 function money($p,$c=null){return number_format((float)$p).' <span>$</span>';} function img_url($f){return 'uploads/'.$f;}
+require_once __DIR__.'/updater.php';

@@ -108,9 +108,9 @@ object Net {
         }
     }
 
-    suspend fun postRaw(href: String, fields: List<Pair<String, String>>): String = withContext(Dispatchers.IO) {
+    suspend fun postRaw(href: String, fields: List<Pair<String, String>>, wait: Long = 0): String = withContext(Dispatchers.IO) {
         val url = abs(href)
-        client.newCall(Request.Builder().url(url).header("Referer", BASE).post(FormBody.Builder().apply { fields.forEach { add(it.first, it.second) } }.build()).build()).execute().use { r -> r.body?.string().orEmpty().also { checked(url, it) } }
+        (if (wait > 0) client.newBuilder().readTimeout(wait, TimeUnit.SECONDS).build() else client).newCall(Request.Builder().url(url).header("Referer", BASE).post(FormBody.Builder().apply { fields.forEach { add(it.first, it.second) } }.build()).build()).execute().use { r -> r.body?.string().orEmpty().also { checked(url, it) } }
     }
 
     /** ختم صغير شفاف في الزاوية السفلى: الشعار الذهبي فوق ظل خفيف ليظهر على كل الألوان */

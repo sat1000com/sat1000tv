@@ -83,7 +83,8 @@ try {
             q('DELETE FROM soc_likes WHERE ad_id = ? AND user_id = ?', [$ad, $me]); if ($had !== $kind) q('INSERT INTO soc_likes (ad_id, user_id, kind, created_at) VALUES (?, ?, ?, ?)', [$ad, $me, $kind, time()]); }
         elseif ($do === 'rate') { $s = $num($_POST['stars'] ?? 0); if ($s < 1 || $s > 5) $json(['err' => 'اختر من نجمة إلى خمس'], 422); if ($owner === $me) $json(['err' => 'لا يمكنك تقييم إعلانك'], 422);
             q('DELETE FROM soc_rates WHERE ad_id = ? AND user_id = ?', [$ad, $me]); q('INSERT INTO soc_rates (ad_id, user_id, stars, created_at) VALUES (?, ?, ?, ?)', [$ad, $me, $s, time()]); }
-        elseif ($do === 'comment') { $t = is_string($_POST['text'] ?? null) ? trim((string)preg_replace(['/[^\P{C}\n]+/u', '/\n{3,}/'], ['', "\n\n"], str_replace("\r", '', $_POST['text']))) : '';
+        elseif ($do === 'comment') { if (is_file(__DIR__ . '/app-perms-lib.php')) { require_once __DIR__ . '/app-perms-lib.php'; if (($why = pm_block_comment($me)) !== '') $json(['err' => $why], 403); }
+            $t = is_string($_POST['text'] ?? null) ? trim((string)preg_replace(['/[^\P{C}\n]+/u', '/\n{3,}/'], ['', "\n\n"], str_replace("\r", '', $_POST['text']))) : '';
             if ($t === '') $json(['err' => 'اكتب تعليقك أولاً'], 422); if (mb_strlen($t) > 500) $json(['err' => 'التعليق طويل، الحد 500 حرف'], 422);
             if (preg_match('~https?://|www\.|t\.me/|wa\.me/~i', $t)) $json(['err' => 'الروابط غير مسموحة في التعليقات'], 422);
             $p = $num($_POST['parent'] ?? 0); if ($p > 0) { $x = one('SELECT id, parent_id FROM soc_comments WHERE id = ? AND ad_id = ?', [$p, $ad]); if (!$x) $json(['err' => 'التعليق لم يعد موجوداً'], 404); $p = (int)$x['parent_id'] ?: (int)$x['id']; }
