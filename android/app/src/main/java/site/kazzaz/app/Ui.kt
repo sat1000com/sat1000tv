@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.ui.graphics.graphicsLayer
 
 val Tajawal = FontFamily(Font(R.font.readex_regular), Font(R.font.readex_medium, FontWeight.Medium), Font(R.font.readex_bold, FontWeight.Bold), Font(R.font.readex_black, FontWeight.ExtraBold))
 
@@ -194,6 +195,6 @@ private val COND = listOf("مستعمل", "جديد", "كالجديد", "مجد�
 @Composable fun NewStrip(l: List<AdCard>, nav: Nav) { SideEffect { Known.add(l) }; LaunchedEffect(l.map { it.id }) { Money.ask(l.map { it.id }) }; val sh = RoundedCornerShape(16.dp)
     Row(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 3.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) { l.forEach { a -> Column(Modifier.width(136.dp).shadow(2.dp, sh).clip(sh).background(pal.card).border(1.dp, pal.line, sh).clickable { nav.open(a.url) }) { Pic(a.img, Modifier.fillMaxWidth().height(84.dp)); Column(Modifier.padding(horizontal = 9.dp, vertical = 5.dp)) { T(a.title, size = 13, w = FontWeight.Bold, max = 1); FitT(Money.show(a.id, a.price, LocalCur.current), size = 15, w = FontWeight.ExtraBold, c = pal.accent) } } } } }
 
-/** في هذه النسخة من Compose لا يقلّب السحب الصفحة إن كان الاتجاه عربياً، فنرتبها من اليمين بأنفسنا ونعيد الاتجاه داخل كل صفحة */
-@Composable fun Pages(ps: androidx.compose.foundation.pager.PagerState, m: Modifier = Modifier, pad: PaddingValues = PaddingValues(0.dp), gap: Dp = 0.dp, page: @Composable (Int) -> Unit) { val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
-    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { androidx.compose.foundation.pager.HorizontalPager(ps, m, contentPadding = pad, pageSpacing = gap, reverseLayout = dir == androidx.compose.ui.unit.LayoutDirection.Rtl) { i -> CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides dir) { page(i) } } } }
+/** في هذه النسخة من Compose لا يقلّب السحب الصفحة في الاتجاه العربي ولا المعكوس. نرتب الصفحات من اليسار، ثم نقلب الإطار كالمرآة ونقلب كل صفحة مرة ثانية فتعود سليمة، واللمس ينقلب معها */
+@Composable fun Pages(ps: androidx.compose.foundation.pager.PagerState, m: Modifier = Modifier, pad: PaddingValues = PaddingValues(0.dp), gap: Dp = 0.dp, page: @Composable (Int) -> Unit) { val way = androidx.compose.ui.platform.LocalLayoutDirection; val dir = way.current; val flip = if (dir == androidx.compose.ui.unit.LayoutDirection.Rtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier
+    CompositionLocalProvider(way provides androidx.compose.ui.unit.LayoutDirection.Ltr) { androidx.compose.foundation.pager.HorizontalPager(ps, m.then(flip), contentPadding = pad, pageSpacing = gap) { i -> Box(flip, propagateMinConstraints = true) { CompositionLocalProvider(way provides dir) { page(i) } } } } }
