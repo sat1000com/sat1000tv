@@ -79,9 +79,6 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
             if (sub.isNotBlank()) T(sub, size = 13, c = Color.White, max = if (small) 1 else 2) }
         if (onClick != null) Box(Modifier.size(30.dp).clip(CircleShape).background(Color(0x55000000)), Alignment.Center) { Icon(Fwd, null, Modifier.size(20.dp), tint = Color.White) } } }
 
-@Composable private fun Tabs(l: List<String>, at: Int, on: (Int) -> Unit) = Column { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { l.forEachIndexed { i, t -> val sh = RoundedCornerShape(topStart = 13.dp, topEnd = 13.dp); val me = i == at
-        Box(Modifier.weight(1f).height(46.dp).clip(sh).background(if (me) pal.brand else pal.card).border(1.dp, if (me) pal.brand else pal.line, sh).clickable { on(i) }.padding(horizontal = 5.dp), Alignment.Center) { FitT(t, size = 14, w = if (me) FontWeight.Bold else FontWeight.Medium, c = if (me) pal.onBrand else pal.ink) } } }
-    Box(Modifier.fillMaxWidth().height(2.dp).background(GoldLine)) }
 /** تبويبات تفاصيل الإعلان: لوح أبيض بإطار ذهبي، والمختار عنابي تحته خط ذهبي */
 @Composable private fun AdTabs(l: List<String>, at: Int, on: (Int) -> Unit) { val r = RoundedCornerShape(18.dp); val i2 = RoundedCornerShape(13.dp)
     Row(Modifier.fillMaxWidth().shadow(5.dp, r, ambientColor = pal.brandDark, spotColor = pal.brandDark).clip(r).background(pal.card).border(1.dp, GoldSoft, r).padding(6.dp), Arrangement.spacedBy(6.dp)) { l.forEachIndexed { i, t -> val me = i == at
@@ -165,18 +162,17 @@ internal fun factIcon(k: String): String { val n = k.trim(); fun has(vararg w: S
     val sold = sales?.items?.let { Store.here(it) }.orEmpty(); val nSold = sales?.let { if (sold.size == it.items.size) it.total else sold.size }; val nNow = if (now.size == all.size) nRow?.value?.filter { it.isDigit() }?.toIntOrNull() ?: now.size else now.size
     val clash = Geo.clash(land?.value.orEmpty(), prov?.value.orEmpty())
     val hasRate = bl.any { it is Block.Form && isRate(it.form) }; val rest = bl.filter { !(hasRate && it is Block.Txt && myRate(it.text) > 0) && it !is Block.Member && it !is Block.Cards && it !is Block.Head && it !is Block.Empty }
-    Column { TitleBar(L("بطاقة البائع"), nav) { if (Store.admin && id.isNotBlank()) BarIcon(Icons.Filled.Edit, L("تعديل بيانات العضو"), Color(0xFFE2BD63)) { nav.open("app:member?id=$id") } }; Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        item { MemberCover(m.name, m.img, online(m), listOf(prov?.value.orEmpty(), clash?.name ?: land?.value.orEmpty()).filter { x -> x.any { it.isLetter() } }.joinToString(if (Lang.tr) ", " else "، ") + (m.role.takeIf { it.isNotBlank() && it !in setOf("عضو", "Üye", m.name) }?.let { " · $it" } ?: ""), m.verified) }
-        item { Panel(Modifier.fillMaxWidth(), pad = 8.dp) { Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) { Num("$nNow", L("معروض الآن")); if (nSold != null) { Bar(); Num("$nSold", L("مبيعات")) }; Bar(); Num(rate?.let { "★ $it" } ?: "—", if (rate == null) L("لا تقييمات بعد") else L("التقييم")) } } }
-        val rows = m.rows.filter { it !in listOfNotNull(nRow, rRow, land, prov, st) }.map { Triple(if (it === since) L("عضو منذ") else it.label, if (it === since) it.value.substringBefore("،").substringBefore(",").trim() else it.value, false) }
-        if (Store.admin && id.isNotBlank()) { item { PermRow(id, nav) }; item { MemberDevices(id) } }
-        if (rows.isNotEmpty()) item { Panel(Modifier.fillMaxWidth(), pad = 0.dp) { Facts(rows) } }
-        items(rest) { BlockView(it, s, p, nav) }
-        item { if (nSold != null) Tabs(listOf(L("معروض الآن (%s)").format(nNow), L("مبيعاته (%s)").format(nSold)), tab) { tab = it } else Head(L("معروض الآن (%s)").format(nNow)) }
+    val num = v("رقم العضو", "Üye no", "Üye numarası"); val bio = v("نبذة", "نبذة عنك", "نبذة عني", "Hakkında", "Hakkımda"); var info by remember(id) { mutableStateOf<MemberInfo?>(null) }; LaunchedEffect(id, Store.tick) { if (id.isNotBlank()) { MemberInfo.see(id); info = MemberInfo.of(id) } }
+    val mine = Store.logged && Parse.param(ProfileSave.mine.ifBlank { Store.sp.getString("my_page", "").orEmpty() }, "id") == id; val iso = (clash ?: Geo.byName(land?.value.orEmpty()))?.iso.orEmpty(); val lname = clash?.name ?: land?.value.orEmpty(); val votes = now.firstNotNullOfOrNull { Extra.of(it.id) }?.n ?: rRow?.value?.let { Regex("\\((\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: 0; val m1 = Modifier.padding(horizontal = 14.dp)
+    Column { TitleBar(if (m.verified) L("بطاقة العضو المعتمد") else L("بطاقة العضو"), nav, L("الهوية والتوثيق الرقمي")) { if (mine || Store.admin && id.isNotBlank()) { val r = RoundedCornerShape(12.dp); Box(Modifier.padding(horizontal = 8.dp).size(44.dp).clip(r).background(Color(0x33FFFFFF)).border(1.5.dp, GoldLine, r).clickable { nav.open(if (mine) "index.php?p=profile" else "app:member?id=$id") }, Alignment.Center) { Icon(Icons.Filled.Edit, L("تعديل بيانات العضو"), Modifier.size(24.dp), tint = Color(0xFFF6DC93)) } } }; Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { MemberHero(m, num?.value ?: id, online(m), listOf(prov?.value.orEmpty(), lname).filter { x -> x.any { it.isLetter() } }.joinToString(if (Lang.tr) ", " else "، "), iso, info?.rank.orEmpty(), m.role.contains("المدير")) }
+        item { MemberStats(nNow, nSold, rate, votes, m1) }
+        if (mine) item { MyDevice(m1) } else if (Store.admin && id.isNotBlank()) { item { Box(m1) { PermRow(id, nav) } }; item { Box(m1) { MemberDevices(id) } } }
+        item { MemberFacts(m.rows.filter { it !in listOfNotNull(nRow, rRow, land, prov, st, num, bio, since) && it.value.isNotBlank() }, lname, iso, prov?.value.orEmpty(), num?.value ?: id, since?.value?.substringBefore("،")?.substringBefore(",")?.trim().orEmpty(), bio?.value.orEmpty(), info, mine, nav, m1) }
+        items(rest) { Box(m1) { BlockView(it, s, p, nav) } }
+        item { Column(m1, Arrangement.spacedBy(9.dp)) { T(L("عروض وإعلانات العضو"), size = 19, w = FontWeight.ExtraBold); MemberTabs(listOfNotNull(L("معروض الآن (%s)").format(nNow), nSold?.let { L("مبيعاته السابقة (%s)").format(it) }), if (nSold == null) 0 else tab, Modifier) { tab = it } } }
         val list = if (tab == 1 && nSold != null) sold else now
-        items(list, key = { "${tab}_${it.id}" }) { AdWide(it, nav, tab == 1 && nSold != null) }
-        if (list.isEmpty()) item { EmptyBox(if (tab == 1 && nSold != null) L("لم يبع شيئاً بعد") else L("لا إعلانات معروضة الآن"), Icons.Outlined.Sell) }
+        items(list, key = { "${tab}_${it.id}" }) { Box(m1) { AdWide(it, nav, tab == 1 && nSold != null) } }
+        if (list.isEmpty()) item { Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) { T("🏷️", size = 54, max = 1); T(if (tab == 1 && nSold != null) L("لم يبع شيئاً بعد") else L("لا توجد إعلانات معروضة حالياً"), size = 18, w = FontWeight.ExtraBold, align = TextAlign.Center); if (tab == 0) T(L("سيتم عرض إعلانات العضو هنا فور نشرها"), size = 14, c = pal.muted, align = TextAlign.Center) } }
     } } }
 }
-@Composable private fun RowScope.Num(n: String, t: String) = Column(Modifier.weight(1f).padding(vertical = 5.dp, horizontal = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) { FitT(n, size = 21, w = FontWeight.ExtraBold, c = pal.accent); FitT(t, size = 13, c = pal.muted) }
-@Composable private fun Bar() = Box(Modifier.width(1.dp).fillMaxHeight().background(pal.line))

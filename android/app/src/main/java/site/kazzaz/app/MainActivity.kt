@@ -37,6 +37,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -240,9 +243,10 @@ class MainActivity : ComponentActivity() {
     UpdateDialog(nav, scope, force && (want?.optInt("versionCode") ?: 0) > BuildConfig.VERSION_CODE)
 }
 
-/** شريط بزوايا علوية دائرية وانخفاض حول زر الإضافة. الأضلاع الجانبية والسفلية خارج الشاشة فلا يظهر إطارها */
-private class NotchShape(val r: Float, val n: Float) : androidx.compose.ui.graphics.Shape { override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline { val d = density.density; val r = r * d; val n = n * d; val o = 4 * d; val w = size.width; val c = w / 2; val dip = 17 * d; val e = 20 * d
-    return androidx.compose.ui.graphics.Outline.Generic(androidx.compose.ui.graphics.Path().apply { moveTo(-o, size.height + o); lineTo(-o, r); quadraticBezierTo(-o, 0f, r, 0f); lineTo(c - n - e, 0f); cubicTo(c - n - e * .2f, 0f, c - n + e * .1f, dip, c - n * .55f, dip * 1.25f); lineTo(c + n * .55f, dip * 1.25f); cubicTo(c + n - e * .1f, dip, c + n + e * .2f, 0f, c + n + e, 0f); lineTo(w - r, 0f); quadraticBezierTo(w + o, 0f, w + o, r); lineTo(w + o, size.height + o); close() }) } }
+/** شريط بزوايا علوية دائرية وانخفاض حول زر الإضافة. نرسمه مباشرة: إطار Compose لشكل حر يحجز صورة كاملة في كل رسم */
+private fun Modifier.notch(fill: Brush): Modifier = drawWithCache { val d = density; val r = 28 * d; val n = 38 * d; val o = 4 * d; val w = size.width; val h = size.height; val c = w / 2; val dip = 17 * d; val e = 20 * d; val t = 1.3f * d
+    val p = Path().apply { moveTo(-o, h + o); lineTo(-o, r); quadraticBezierTo(-o, t, r, t); lineTo(c - n - e, t); cubicTo(c - n - e * .2f, t, c - n + e * .1f, dip, c - n * .55f, dip * 1.25f); lineTo(c + n * .55f, dip * 1.25f); cubicTo(c + n - e * .1f, dip, c + n + e * .2f, t, c + n + e, t); lineTo(w - r, t); quadraticBezierTo(w + o, t, w + o, r); lineTo(w + o, h + o); close() }
+    val line = Stroke(2.5f * d); onDrawBehind { drawPath(p, fill); drawPath(p, GoldLine, style = line) } }
 @Composable private fun BottomBar(nav: Nav) {
     val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME; val p = pal; val g = Color(0xFFFFE3A0); val off = Color(0xFFE2BE72)
     @Composable fun RowScope.Item(i: ImageVector, on: ImageVector, t: String, sel: Boolean, badge: Int = 0, click: () -> Unit) = Box(Modifier.weight(1f).fillMaxHeight().then(if (sel) Modifier.background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x12FFFFFF), Color(0x55E2B252)))) else Modifier).clickable(onClick = click), Alignment.Center) {
@@ -251,8 +255,8 @@ private class NotchShape(val r: Float, val n: Float) : androidx.compose.ui.graph
             BadgedBox({ if (badge > 0) Badge(containerColor = Color(0xFFD9A63C), contentColor = Color(0xFF2A0A0D)) { Text("$badge") } }) { Icon(if (sel) on else i, t, Modifier.size(28.dp), tint = if (sel) g else off) }
             FitT(t, Modifier.padding(horizontal = 2.dp), 12, if (sel) FontWeight.ExtraBold else FontWeight.Medium, if (sel) g else off) }
     }
-    Box(Modifier.fillMaxWidth()) { val edge = remember { NotchShape(28f, 38f) }
-        Column(Modifier.padding(top = 16.dp).fillMaxWidth().clip(edge).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(2.5.dp, GoldLine, edge).navigationBarsPadding()) { Row(Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(top = 16.dp).fillMaxWidth().notch(Brush.verticalGradient(listOf(p.brand, p.brandDark))).navigationBarsPadding()) { Row(Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Item(Icons.Outlined.Home, Icons.Filled.Home, L("الرئيسية"), !nav.canBack) { nav.tab(Nav.HOME) }
             Item(Icons.Outlined.GridView, Icons.Filled.GridView, L("الأقسام"), u == Nav.CATS) { nav.tab(Nav.CATS) }
             Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { FitT(L("إضافة إعلان"), Modifier.padding(start = 2.dp, end = 2.dp, bottom = 7.dp), 12, FontWeight.Medium, off) }
