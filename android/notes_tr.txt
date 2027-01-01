@@ -1,2 +1,1 @@
-Yönetici için: ziyaretçi veya üye girince ses ve bildirim, uygulama kapalıyken de
-Yönetici için: en çok görülen ilanlar ve görenler
+Yönetici için: giriş uyarısının sesini telefonunuzdan seçin
