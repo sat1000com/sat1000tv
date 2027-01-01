@@ -74,13 +74,13 @@ object Voice {
 }
 
 /** شريط الصوت: تشغيل وإيقاف، واضغط على الموجة لتنتقل */
-@Composable fun VoiceBar(src: String, secs: Int, nav: Nav, m: Modifier = Modifier, end: @Composable () -> Unit = {}) { val c = LocalContext.current; val mine = Voice.now == src; val on = mine && Voice.on; val sh = RoundedCornerShape(16.dp); val bars = remember(src) { val r = java.util.Random(src.hashCode().toLong()); List(34) { .25f + r.nextFloat() * .75f } }
+@Composable fun VoiceBar(src: String, secs: Int, nav: Nav, m: Modifier = Modifier, end: @Composable () -> Unit = {}) { val c = LocalContext.current; val mine = Voice.now == src; val on = mine && Voice.on; val sh = RoundedCornerShape(16.dp); val bars = remember(src) { val r = java.util.Random(src.hashCode().toLong()); List(90) { .25f + r.nextFloat() * .75f } }
     LaunchedEffect(on) { while (on) { Voice.tick(); delay(120) } }
     Row(m.fillMaxWidth().clip(sh).background(pal.soft).border(1.dp, Color(0xFFE2C98C), sh).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(pal.brand, pal.brandDark))).border(2.dp, GoldLine, CircleShape).clickable { nav.scope.launch { if (!Voice.toggle(c, src)) nav.say(L("تعذّر تشغيل الصوت"), true) } }, Alignment.Center) { if (Voice.wait == src) CircularProgressIndicator(Modifier.size(22.dp), Color(0xFFF6DC93), 2.dp) else Icon(if (on) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (on) L("إيقاف الصوت") else L("تشغيل الصوت"), Modifier.size(27.dp), tint = Color(0xFFF6DC93)) }
         // الزمن يجري من اليسار في كل اللغات
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { val full = pal.accent; val rest = pal.muted.copy(alpha = .4f); val x = if (mine) Voice.at else 0f
-            Canvas(Modifier.padding(horizontal = 11.dp).weight(1f).height(36.dp).pointerInput(mine) { detectTapGestures { if (mine) Voice.seek(it.x / size.width) } }) { val w = size.width / bars.size; bars.forEachIndexed { i, h -> val y = size.height * h; drawRoundRect(if ((i + .5f) / bars.size <= x) full else rest, Offset(i * w + w * .2f, (size.height - y) / 2), Size(w * .6f, y), CornerRadius(w * .3f)) } } }
+            Canvas(Modifier.padding(horizontal = 11.dp).weight(1f).height(36.dp).pointerInput(mine) { detectTapGestures { if (mine) Voice.seek(it.x / size.width) } }) { val n = (size.width / 7.dp.toPx()).toInt().coerceIn(16, bars.size); val w = size.width / n; bars.take(n).forEachIndexed { i, h -> val y = size.height * h; drawRoundRect(if ((i + .5f) / n <= x) full else rest, Offset(i * w + w * .2f, (size.height - y) / 2), Size(w * .6f, y), CornerRadius(w * .3f)) } } }
         T(if (secs <= 0) "🎧" else Voice.clock(if (mine && Voice.at > 0) (secs * Voice.at).toInt() else secs), size = 14, w = FontWeight.Bold, c = pal.muted, max = 1); end() } }
 
 /** تسجيل أو اختيار ملف. يعيد الملف وطوله */

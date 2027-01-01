@@ -126,12 +126,12 @@ private fun titleOf(kind: String): String = when (kind) { "cats" -> L("الأق�
 /** رأس الرئيسية: الشعار يميناً، «وسيطك الخدمي» في الوسط، والدولة يساراً، والبحث على الحافة */
 @Composable fun HomeTop(nav: Nav) { if (pal === Green && !Lang.tr) return GreenTop(nav)
     val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    BoxWithConstraints(Modifier.fillMaxWidth()) { val lh = (maxWidth * .108f).coerceIn(44.dp, 72.dp); val sch = (maxWidth * .08f).coerceIn(46.dp, 56.dp); val h = bar + lh + 24.dp; val big = maxWidth > 520.dp
+    BoxWithConstraints(Modifier.fillMaxWidth()) { val lh = (maxWidth * .108f).coerceIn(44.dp, 72.dp); val sch = (maxWidth * .08f).coerceIn(46.dp, 56.dp); val h = bar + lh + 24.dp; val big = maxWidth > 520.dp; val maxW = maxWidth
         Box(Modifier.fillMaxWidth().height(h).brandBg())
         Row(Modifier.fillMaxWidth().padding(top = bar + 4.dp, start = 12.dp, end = 12.dp).height(lh), verticalAlignment = Alignment.CenterVertically) {
             if (Lang.tr) { Image(painterResource(R.drawable.st_mark), "Baladna", Modifier.fillMaxHeight(), contentScale = ContentScale.FillHeight); Spacer(Modifier.width(6.dp)); Text("Baladna", style = TextStyle(brush = GoldText, fontFamily = Tajawal, fontWeight = FontWeight.ExtraBold, fontSize = if (big) 27.sp else 19.sp), maxLines = 1) }
             else Image(painterResource(R.drawable.st_logo), L("بلدنا"), Modifier.fillMaxHeight(), contentScale = ContentScale.FillHeight)
-            FitT(L("وسيطك الخدمي"), Modifier.weight(1f).padding(horizontal = 6.dp), if (Lang.tr) (if (big) 17 else 11) else if (big) 22 else 14, FontWeight.Bold, align = TextAlign.Center, brush = GoldText)
+            if (maxW < 345.dp) Spacer(Modifier.weight(1f)) else FitT(L("وسيطك الخدمي"), Modifier.weight(1f).padding(horizontal = 6.dp), if (Lang.tr) (if (big) 17 else 11) else if (big) 22 else 14, FontWeight.Bold, align = TextAlign.Center, brush = GoldText)
             Row(Modifier.height(if (big) 38.dp else 32.dp).clip(CircleShape).background(Color(0xE6EFEDEB)).border(1.5.dp, GoldLine, CircleShape).clickable { nav.open("app:land") }.padding(horizontal = if (big) 11.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val fl = Geo.pick?.flag; if (fl != null) coil.compose.AsyncImage(Net.abs(fl), null, Modifier.size(if (big) 26.dp else 21.dp, if (big) 18.dp else 14.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop) else T("🌍", size = if (big) 17 else 14)
                 FitT(if (Lang.tr && !big && Geo.pick == null) L("الكل") else Geo.pickName, Modifier.widthIn(max = 84.dp), if (big) 16 else 13, FontWeight.Bold, Color(0xFF1A1414)); Icon(Icons.Filled.KeyboardArrowDown, L("الدولة"), Modifier.size(19.dp), tint = Color(0xFF7A0C1A)) } }

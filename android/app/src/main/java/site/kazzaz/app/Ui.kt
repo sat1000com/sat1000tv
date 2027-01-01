@@ -98,7 +98,7 @@ private fun show(s: String) = lira(s).let { if (Lang.en && it != "Türkçe") En.
     Text(show(s), modifier.drawWithContent { if (ok) drawContent() }, style = TextStyle(brush = brush, fontFamily = Tajawal, fontSize = z.sp, fontWeight = w, lineHeight = (z * 1.4f).sp, textAlign = align ?: TextAlign.Unspecified).let { if (brush == null) it.copy(color = if (c == Color.Unspecified) pal.ink else c) else it },
         maxLines = max, softWrap = max > 1, overflow = TextOverflow.Clip, onTextLayout = { r ->
             val broken = (0 until r.lineCount - 1).any { i -> val e = r.getLineEnd(i); val z2 = r.layoutInput.text; e in 1 until z2.length && !z2[e - 1].isWhitespace() && !z2[e].isWhitespace() }
-            if ((r.hasVisualOverflow || r.didOverflowWidth || broken) && k > .55f) k *= .93f else ok = true })
+            if ((r.hasVisualOverflow || r.didOverflowWidth || broken) && k > .46f) k *= .93f else ok = true })
 }
 @Composable fun Pic(url: String?, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
     val p = pal
@@ -194,7 +194,7 @@ private val COND = listOf("مستعمل", "جديد", "كالجديد", "مجد�
 
 @Composable fun TitleBar(title: String, nav: Nav, sub: String = "", actions: @Composable RowScope.() -> Unit = {}) = Column(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) { Row(Modifier.fillMaxWidth().height(if (sub.isBlank()) 56.dp else 66.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
     if (nav.canBack) IconButton({ nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("رجوع"), tint = pal.onBrand) } else Spacer(Modifier.width(12.dp))
-    if (sub.isBlank()) T(title, Modifier.weight(1f), 19, FontWeight.ExtraBold, pal.onBrand, 1) else Column(Modifier.weight(1f)) { T(title, size = 20, w = FontWeight.ExtraBold, c = Color(0xFFF6DC93), max = 1); FitT(sub, size = 13, w = FontWeight.Medium, c = Color(0xFFE9CF98)) }; actions()
+    if (sub.isBlank()) { if (title.length < 24) FitT(title, Modifier.weight(1f), 19, FontWeight.ExtraBold, pal.onBrand) else T(title, Modifier.weight(1f), 19, FontWeight.ExtraBold, pal.onBrand, 1) } else Column(Modifier.weight(1f)) { FitT(title, size = 20, w = FontWeight.ExtraBold, c = Color(0xFFF6DC93)); FitT(sub, size = 13, w = FontWeight.Medium, c = Color(0xFFE9CF98)) }; actions()
 }; Box(Modifier.fillMaxWidth().height(2.dp).background(GoldLine)) }
 @Composable fun BarIcon(i: ImageVector, d: String, tint: Color = pal.onBrand, onClick: () -> Unit) = IconButton(onClick) { Icon(i, d, tint = tint) }
 

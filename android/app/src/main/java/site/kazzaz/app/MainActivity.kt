@@ -223,13 +223,20 @@ class MainActivity : ComponentActivity() {
     val barDark = pal.brandDark; val bg = pal.bg; val light = pal !== Gold; val act = ctx as? ComponentActivity
     SideEffect { act?.window?.let { w -> WindowCompat.getInsetsController(w, w.decorView).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = light && Parse.page(s.url) == "chat" }; w.navigationBarColor = if (Build.VERSION.SDK_INT >= 26) (if (Parse.page(s.url) == "chat") bg else barDark).toArgb() else 0xFF000000.toInt() } }
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0; val chat = Parse.page(s.url) == "chat"
-    Column(Modifier.fillMaxSize().background(bg).imePadding().then(if (chat) Modifier.navigationBarsPadding() else Modifier)) {
-        Box(Modifier.weight(1f)) {
-            if (cfg?.optBoolean("maintenance") == true) EmptyBox(cfg?.optString("maintenanceText") ?: "", Icons.Filled.Build)
-            else holder.SaveableStateProvider(s.id) { ScreenView(s, nav) }
-            nav.toast?.let { (t, e) -> Box(Modifier.align(Alignment.BottomCenter).padding(start = 20.dp, end = 20.dp, bottom = 34.dp).shadow(6.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(if (e) Color(0xFFB3261E) else Color(0xFF1E7A46)).clickable { nav.toast = null }.padding(horizontal = 20.dp, vertical = 11.dp)) { T(t, c = Color.White, w = FontWeight.Medium) } }
+    // مقاس واحد لكل الأجهزة: المحتوى لا يتمدد أكثر من عرض مريح، والهاتف العرضي تنتقل أزراره إلى الجانب
+    val real = LocalConfiguration.current; val low = real.screenHeightDp < 500 && real.screenWidthDp > real.screenHeightDp + 100; val rail = low && !chat
+    val room = real.screenWidthDp - if (rail) RAIL else 0; val fit = remember(real, room) { android.content.res.Configuration(real).apply { screenWidthDp = minOf(room, WIDE) } }
+    Row(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).imePadding()) {
+        Column(Modifier.weight(1f).fillMaxHeight().then(if (chat || low) Modifier.navigationBarsPadding() else Modifier)) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (room > WIDE) Modifier.brandBg() else Modifier), Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = WIDE.dp).fillMaxSize().background(bg)) { CompositionLocalProvider(LocalConfiguration provides fit) {
+                    if (cfg?.optBoolean("maintenance") == true) EmptyBox(cfg?.optString("maintenanceText") ?: "", Icons.Filled.Build)
+                    else holder.SaveableStateProvider(s.id) { ScreenView(s, nav) } } }
+                nav.toast?.let { (t, e) -> Box(Modifier.align(Alignment.BottomCenter).padding(start = 20.dp, end = 20.dp, bottom = 34.dp).shadow(6.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(if (e) Color(0xFFB3261E) else Color(0xFF1E7A46)).clickable { nav.toast = null }.padding(horizontal = 20.dp, vertical = 11.dp)) { T(t, c = Color.White, w = FontWeight.Medium) } }
+            }
+            if (!chat && !typing && !rail) BottomBar(nav)
         }
-        if (!chat && !typing) BottomBar(nav)
+        if (rail) SideBar(nav)
     }
     Over.Host()
     nav.check?.let { HostCheckDialog(it, nav) }
@@ -242,6 +249,17 @@ class MainActivity : ComponentActivity() {
     UpdateDialog(nav, scope, force && (want?.optInt("versionCode") ?: 0) > BuildConfig.VERSION_CODE)
 }
 
+private const val WIDE = 900; private const val RAIL = 82
+/** أزرار التنقل على الجانب حين يكون الهاتف بالعرض */
+@Composable private fun SideBar(nav: Nav) { val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME; val g = Color(0xFFFFE3A0); val off = Color(0xFFE2BE72)
+    Row(Modifier.width(RAIL.dp).fillMaxHeight()) { Box(Modifier.width(2.dp).fillMaxHeight().background(GoldLine)); Column(Modifier.weight(1f).fillMaxHeight().brandBg().statusBarsPadding().navigationBarsPadding()) {
+        @Composable fun ColumnScope.Item(i: ImageVector, t: String, sel: Boolean, badge: Int = 0, click: () -> Unit) = Column(Modifier.weight(1f).fillMaxWidth().then(if (sel) Modifier.background(Color(0x33FFFFFF)) else Modifier).clickable(onClick = click), Arrangement.Center, Alignment.CenterHorizontally) {
+            BadgedBox({ if (badge > 0) Badge(containerColor = Color(0xFFD9A63C), contentColor = Color(0xFF2A0A0D)) { Text("$badge") } }) { Icon(i, t, Modifier.size(24.dp), tint = if (sel) g else off) }; FitT(t, Modifier.padding(horizontal = 3.dp), 11, if (sel) FontWeight.ExtraBold else FontWeight.Medium, if (sel) g else off) }
+        Item(if (!nav.canBack) Icons.Filled.Home else Icons.Outlined.Home, L("الرئيسية"), !nav.canBack) { nav.tab(Nav.HOME) }
+        Item(Icons.Outlined.EmojiEmotions, L("مزاج"), u.startsWith(Nav.MOOD), Mood.req + Mood.fresh) { nav.tab(Nav.MOOD) }
+        Item(Icons.Filled.AddCircle, L("إضافة إعلان"), false) { nav.post() }
+        Item(Icons.Outlined.Sms, L("المحادثات"), u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
+        Item(Icons.Outlined.Person, if (Store.logged) L("حسابي") else L("دخول"), u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) } } } }
 /** شريط بزوايا علوية دائرية وانخفاض حول زر الإضافة. نرسمه مباشرة: إطار Compose لشكل حر يحجز صورة كاملة في كل رسم */
 private fun Modifier.notch(fill: Brush): Modifier = drawnOnce { val d = density; val r = 28 * d; val n = 38 * d; val o = 4 * d; val w = size.width; val h = size.height; val c = w / 2; val dip = 17 * d; val e = 20 * d; val t = 1.3f * d
     val p = Path().apply { moveTo(-o, h + o); lineTo(-o, r); quadraticBezierTo(-o, t, r, t); lineTo(c - n - e, t); cubicTo(c - n - e * .2f, t, c - n + e * .1f, dip, c - n * .55f, dip * 1.25f); lineTo(c + n * .55f, dip * 1.25f); cubicTo(c + n - e * .1f, dip, c + n + e * .2f, t, c + n + e, t); lineTo(w - r, t); quadraticBezierTo(w + o, t, w + o, r); lineTo(w + o, h + o); close() }
@@ -255,7 +273,7 @@ private fun Modifier.notch(fill: Brush): Modifier = drawnOnce { val d = density;
             FitT(t, Modifier.padding(horizontal = 2.dp), 12, if (sel) FontWeight.ExtraBold else FontWeight.Medium, if (sel) g else off) }
     }
     Box(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(top = 16.dp).fillMaxWidth().notch(Brush.verticalGradient(listOf(p.brand, p.brandDark))).navigationBarsPadding()) { Row(Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(top = 16.dp).fillMaxWidth().notch(Brush.verticalGradient(listOf(p.brand, p.brandDark))).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) { Row(Modifier.widthIn(max = WIDE.dp).fillMaxWidth().height(66.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Item(Icons.Outlined.Home, Icons.Filled.Home, L("الرئيسية"), !nav.canBack) { nav.tab(Nav.HOME) }
             Item(Icons.Outlined.EmojiEmotions, Icons.Filled.EmojiEmotions, L("مزاج"), u.startsWith(Nav.MOOD), Mood.req + Mood.fresh) { nav.tab(Nav.MOOD) }
             Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { FitT(L("إضافة إعلان"), Modifier.padding(start = 2.dp, end = 2.dp, bottom = 7.dp), 12, FontWeight.Medium, off) }

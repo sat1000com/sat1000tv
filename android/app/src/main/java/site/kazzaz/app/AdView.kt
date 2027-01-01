@@ -95,7 +95,8 @@ internal fun factIcon(k: String): String { val n = k.trim(); fun has(vararg w: S
 @Composable private fun Facts(l: List<Triple<String, String, Boolean>>, flag: String = "", link: (String) -> (@Composable () -> Unit)? = { null }) = Column(Modifier.padding(horizontal = 14.dp, vertical = 5.dp)) { l.forEachIndexed { i, (k, v, hot) -> if (i > 0) HorizontalDivider(color = Color(0x40D4AF37)); Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) { Emo(if (k == L("المحافظة") && flag.isNotEmpty()) flag else factIcon(k), 16); Spacer(Modifier.width(8.dp)); T(k, Modifier.weight(1f), 14, FontWeight.Medium, pal.muted); Spacer(Modifier.width(8.dp)); link(k)?.let { x -> Box(Modifier.weight(1.7f), Alignment.CenterEnd) { x() } } ?: T(v, Modifier.weight(1.35f), if (hot) 19 else 15, if (hot) FontWeight.ExtraBold else FontWeight.Bold, if (hot) pal.accent else pal.ink, align = TextAlign.End) } } }
 
 // ======================== الإعلان ========================
-@Composable private fun photoRatio() = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 520) 1.8f else 1.45f
+/** الصورة لا تأخذ أكثر من نصف ارتفاع الشاشة تقريباً، فيبقى السعر ظاهراً في الوضع العرضي */
+@Composable private fun photoRatio(): Float { val c = androidx.compose.ui.platform.LocalConfiguration.current; return maxOf(if (c.screenWidthDp >= 520) 1.8f else 1.45f, c.screenWidthDp / (c.screenHeightDp * .56f)) }
 /** الصورة والعنوان والسعر من البطاقة، ريثما تصل بقية التفاصيل */
 @Composable fun AdPeek(c: AdCard, nav: Nav) = Column { TitleBar(L("تفاصيل الإعلان"), nav); Pic(c.img, Modifier.fillMaxWidth().aspectRatio(photoRatio()))
     LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = pal.gold, trackColor = pal.line)
