@@ -226,6 +226,7 @@ class MainActivity : ComponentActivity() {
         }
         if (!chat && !typing) BottomBar(nav)
     }
+    Over.Host()
     nav.check?.let { HostCheckDialog(it, nav) }
     // التحديث متوقف ما لم يُطلب من اللوحة (رقم أعلى من المثبّت) أو من الإعدادات، ويتوقف من نفسه بعد التثبيت
     val want = cfg?.optJSONObject("update"); val force = want?.optBoolean("force") == true

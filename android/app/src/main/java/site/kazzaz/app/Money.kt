@@ -63,8 +63,8 @@ object Money {
 
 /** سؤال أول دخول: بأي عملة تريد الأسعار؟ يظهر مرة واحدة، ثم يتغيّر من الإعدادات */
 @Composable fun MoneyAsk() { if (Money.answered) return; var sel by remember { mutableStateOf(Money.guess()) }; LaunchedEffect(Unit) { Money.ask(emptyList()) }
-    androidx.compose.ui.window.Dialog({ Money.pick("") }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) { Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
-        val sh = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp); Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(sh).background(pal.bg).border(2.dp, GoldLine, sh).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Full({ Money.pick("") }) { Box(Modifier.fillMaxSize().background(Color(0x99000000)).statusBarsPadding(), Alignment.BottomCenter) {
+        val sh = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp); Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(sh).background(pal.bg).border(2.dp, GoldLine, sh).navigationBarsPadding().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             FitT(L("بأي عملة تريد الأسعار؟"), size = 23, w = FontWeight.ExtraBold, c = pal.accent); T(L("نسألك مرة واحدة فقط، وتظهر بها كل الإعلانات"), size = 14, c = pal.muted, align = TextAlign.Center)
             listOf(Triple("SYP", "ل.س", L("ليرة سورية جديدة")), Triple("TRY", "₺", L("ليرة تركية")), Triple("USD", "$", L("دولار أمريكي"))).forEach { (c, g, t) -> val me = sel == c; val r = RoundedCornerShape(18.dp)
                 Row(Modifier.fillMaxWidth().clip(r).background(if (me) pal.soft else pal.card).border(if (me) 2.5.dp else 1.dp, if (me) pal.accent else pal.line, r).clickable { sel = c }.padding(11.dp), verticalAlignment = Alignment.CenterVertically) {

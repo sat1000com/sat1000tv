@@ -1,2 +1,2 @@
-Para biriminizi bir kez seçin, tüm ilan fiyatları onunla görünsün
-İstediğiniz zaman ayarlardan değiştirin
+Fotoğraf galerisinin altındaki kesik düğmeler düzeltildi
+Para birimi sorusu tüm telefonlarda tam görünür
