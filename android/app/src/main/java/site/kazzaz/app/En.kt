@@ -10,14 +10,15 @@ import java.util.concurrent.ConcurrentHashMap
 /** الإنكليزية. الموقع يعرف العربية والتركية، فنطلب منه التركية ونترجم ما يصل من أقسام ومدن ومواصفات.
  *  ما كتبه الناس في إعلاناتهم يبقى كما هو. والمدير يعدّل أي كلمة من لوحته، فتصل للجميع */
 object En {
-    private var ui: Map<String, String> = emptyMap(); var words: Map<String, String> = emptyMap(); private set
+    private var ui: Map<String, String> = emptyMap()
+    var words: Map<String, String> = emptyMap(); private set
     /** تعديلات المدير */
     var mine: Map<String, String> = emptyMap(); private set
     var on = true; private set
     private var csrf = ""
     private var rev by mutableIntStateOf(0); private val memo = ConcurrentHashMap<String, String>()
     val source: Map<String, String> get() = ui
-    fun load(s: String) { if (ui.isNotEmpty()) return; val j = JSONObject(s); fun m(k: String) = j.getJSONObject(k).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }; words = m("w"); ui = m("ui"); memo.clear() }
+    fun load(s: String) { if (ui.isNotEmpty()) return; val j = JSONObject(s); val m = { k: String -> j.getJSONObject(k).let { o -> o.keys().asSequence().associateWith { o.getString(it) } } }; words = m("w"); ui = m("ui"); memo.clear() }
     fun change(s: String): Boolean = runCatching { val j = JSONObject(s); if (!j.optBoolean("ok")) return false; j.optString("csrf").let { if (it.isNotBlank()) csrf = it }; val o = j.optJSONObject("w") ?: JSONObject(); val n = o.keys().asSequence().associateWith { o.getString(it) }; on = j.optInt("on", 1) == 1; if (n != mine) { mine = n; memo.clear(); rev++ }; true }.getOrDefault(false)
     private fun keep() = Store.sp.edit().putString("en_mine", JSONObject().put("ok", true).put("on", if (on) 1 else 0).put("w", JSONObject(mine)).toString()).apply()
     suspend fun fetch() { try { val s = Net.raw("app-lang.php"); if (change(s)) { keep(); Lang.follow() } } catch (e: IOException) { } }
