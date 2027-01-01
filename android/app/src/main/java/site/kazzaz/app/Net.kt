@@ -116,9 +116,12 @@ object Net {
         (if (wait > 0) client.newBuilder().readTimeout(wait, TimeUnit.SECONDS).build() else client).newCall(Request.Builder().url(url).header("Referer", BASE).post(FormBody.Builder().apply { fields.forEach { add(it.first, it.second) } }.build()).build()).execute().use { r -> r.body?.string().orEmpty().also { checked(url, it) } }
     }
 
-    /** نموذج مع صور، والرد كما هو */
-    suspend fun postFiles(href: String, fields: List<Pair<String, String>>, files: List<Pair<String, Uri>>): String = if (files.isEmpty()) postRaw(href, fields) else withContext(Dispatchers.IO) { val url = abs(href)
-        val b = MultipartBody.Builder().setType(MultipartBody.FORM).apply { fields.forEach { addFormDataPart(it.first, it.second) }; files.forEach { (n, u) -> jpeg(u, false)?.let { addFormDataPart(n, "photo.jpg", it.toRequestBody("image/jpeg".toMediaType())) } } }.build()
+    /** ينزّل ملفاً من الموقع إلى الجهاز */
+    fun toFile(href: String, f: java.io.File, max: Long): Boolean = client.newCall(Request.Builder().url(abs(href)).header("Referer", BASE).build()).execute().use { r -> val b = r.body; if (!r.isSuccessful || b == null || b.contentLength() > max || (b.contentType()?.type == "text")) false else { f.outputStream().use { o -> b.byteStream().copyTo(o) }; f.length() > 0 } }
+
+    /** نموذج مع صور وصوت، والرد كما هو */
+    suspend fun postFiles(href: String, fields: List<Pair<String, String>>, files: List<Pair<String, Uri>>, sound: java.io.File? = null): String = if (files.isEmpty() && sound == null) postRaw(href, fields) else withContext(Dispatchers.IO) { val url = abs(href)
+        val b = MultipartBody.Builder().setType(MultipartBody.FORM).apply { fields.forEach { addFormDataPart(it.first, it.second) }; files.forEach { (n, u) -> jpeg(u, false)?.let { addFormDataPart(n, "photo.jpg", it.toRequestBody("image/jpeg".toMediaType())) } }; sound?.let { addFormDataPart("snd", "voice.m4a", it.readBytes().toRequestBody("audio/mp4".toMediaType())) } }.build()
         client.newCall(Request.Builder().url(url).header("Referer", BASE).post(b).build()).execute().use { r -> r.body?.string().orEmpty().also { checked(url, it) } } }
 
     /** ختم صغير شفاف في الزاوية السفلى: الشعار الذهبي فوق ظل خفيف ليظهر على كل الألوان */

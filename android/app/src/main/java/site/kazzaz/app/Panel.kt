@@ -48,7 +48,7 @@ import androidx.compose.ui.viewinterop.AndroidView
             setDownloadListener { u, _, cd, mime, _ -> if (Net.own(u)) { save(c, u, URLUtil.guessFileName(u, cd, mime), mime); nav.say(L("بدأ التنزيل")) } else nav.external(u) }
             Net.toWeb(); loadUrl(url) } }, Modifier.fillMaxWidth().weight(1f)) } }
 
-private fun save(c: Context, u: String, name: String, mime: String?) { runCatching { val r = DownloadManager.Request(Uri.parse(u)).setTitle(name).setMimeType(mime).addRequestHeader("User-Agent", Net.ua).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+fun save(c: Context, u: String, name: String, mime: String?) { runCatching { val r = DownloadManager.Request(Uri.parse(u)).setTitle(name).setMimeType(mime).addRequestHeader("User-Agent", Net.ua).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
     CookieManager.getInstance().getCookie(u)?.let { r.addRequestHeader("Cookie", it) }
     if (Build.VERSION.SDK_INT >= 29) r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name) else r.setDestinationInExternalFilesDir(c, Environment.DIRECTORY_DOWNLOADS, name)
     (c.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(r) } }
