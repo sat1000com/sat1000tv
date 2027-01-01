@@ -13,7 +13,8 @@ object En {
     private var ui: Map<String, String> = emptyMap(); var words: Map<String, String> = emptyMap(); private set
     /** تعديلات المدير */
     var mine: Map<String, String> = emptyMap(); private set
-    var on = true; private set; private var csrf = ""
+    var on = true; private set
+    private var csrf = ""
     private var rev by mutableIntStateOf(0); private val memo = ConcurrentHashMap<String, String>()
     val source: Map<String, String> get() = ui
     fun load(s: String) { if (ui.isNotEmpty()) return; val j = JSONObject(s); fun m(k: String) = j.getJSONObject(k).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }; words = m("w"); ui = m("ui"); memo.clear() }
