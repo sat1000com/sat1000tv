@@ -13,7 +13,7 @@ P
 adb shell settings put global hide_error_dialogs 1
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 echo 3 > /tmp/enter; adb shell am start -n $A; sleep 8; go "index.php?p=login"; sleep 5; tapt "تسجيل الدخول باستخدام Google"; sleep 6; adb shell am start -a android.intent.action.VIEW -d "baladna://auth?code=good" $P; sleep 9; go "index.php"; sleep 6; tapt "لاحقاً"
-go "app:bell"; shot a1 5; tapt "اختر من أصوات هاتفي"; shot a2-picker 5; adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml shots/pick.xml; adb shell input tap 400 1100; shot a3-picked 2; tapt "OK"; shot a4-back 3
+go "app:bell"; shot a1 5; tapt "اختر من أصوات هاتفي"; shot a2-picker 5; adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml shots/pick.xml; tapt "Pixel Sounds"; sleep 3; adb shell input tap 480 1075; shot a3-picked 3; adb shell input tap 1009 212; sleep 2; shot a3b 1; adb shell input keyevent 4; shot a4-back 2; go "app:bell"; sleep 3
 echo 4 > /tmp/enter; shot a5-enter 13; adb shell dumpsys notification --noredact | grep -oE "mId='enter[^}]{0,260}" > shots/ch.txt
 adb shell am force-stop $P; sleep 2; go "app:bell"; shot a6-after 7; tapt "جرس"; sleep 1; tapt "جرّب التنبيه الآن"; shot a7-bell3 2; adb shell dumpsys notification --noredact | grep -oE "mId='enter[^}]{0,260}" > shots/ch2.txt
 adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put system font_scale 1.5; adb shell am force-stop $P; sleep 2; go "index.php"; sleep 9; tapt "لاحقاً"; go "app:bell"; sleep 3; adb shell input swipe 350 1200 350 700 300; shot c1-small 3
