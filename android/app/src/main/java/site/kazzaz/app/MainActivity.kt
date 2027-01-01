@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -244,9 +243,9 @@ class MainActivity : ComponentActivity() {
 }
 
 /** شريط بزوايا علوية دائرية وانخفاض حول زر الإضافة. نرسمه مباشرة: إطار Compose لشكل حر يحجز صورة كاملة في كل رسم */
-private fun Modifier.notch(fill: Brush): Modifier = drawWithCache { val d = density; val r = 28 * d; val n = 38 * d; val o = 4 * d; val w = size.width; val h = size.height; val c = w / 2; val dip = 17 * d; val e = 20 * d; val t = 1.3f * d
+private fun Modifier.notch(fill: Brush): Modifier = drawnOnce { val d = density; val r = 28 * d; val n = 38 * d; val o = 4 * d; val w = size.width; val h = size.height; val c = w / 2; val dip = 17 * d; val e = 20 * d; val t = 1.3f * d
     val p = Path().apply { moveTo(-o, h + o); lineTo(-o, r); quadraticBezierTo(-o, t, r, t); lineTo(c - n - e, t); cubicTo(c - n - e * .2f, t, c - n + e * .1f, dip, c - n * .55f, dip * 1.25f); lineTo(c + n * .55f, dip * 1.25f); cubicTo(c + n - e * .1f, dip, c + n + e * .2f, t, c + n + e, t); lineTo(w - r, t); quadraticBezierTo(w + o, t, w + o, r); lineTo(w + o, h + o); close() }
-    val line = Stroke(2.5f * d); onDrawBehind { drawPath(p, fill); drawPath(p, GoldLine, style = line) } }
+    drawPath(p, fill); drawPath(p, GoldLine, style = Stroke(2.5f * d)) }
 @Composable private fun BottomBar(nav: Nav) {
     val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME; val p = pal; val g = Color(0xFFFFE3A0); val off = Color(0xFFE2BE72)
     @Composable fun RowScope.Item(i: ImageVector, on: ImageVector, t: String, sel: Boolean, badge: Int = 0, click: () -> Unit) = Box(Modifier.weight(1f).fillMaxHeight().then(if (sel) Modifier.background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x12FFFFFF), Color(0x55E2B252)))) else Modifier).clickable(onClick = click), Alignment.Center) {

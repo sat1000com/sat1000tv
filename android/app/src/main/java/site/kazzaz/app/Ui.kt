@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -63,6 +64,9 @@ val pal: Pal @Composable get() = LocalPal.current
     }
 }
 
+/** يرسم الشكل الحر مرة واحدة في صورة محفوظة، ثم يعرضها كما هي: أخف على الهواتف القديمة من رسم المنحنيات في كل لقطة */
+fun Modifier.drawnOnce(paint: DrawScope.() -> Unit): Modifier = this.then(Modifier.drawWithCache { val w = size.width.toInt(); val h = size.height.toInt(); val img = if (w > 0 && h > 0) androidx.compose.ui.graphics.ImageBitmap(w, h) else null
+    if (img != null) androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(img), size, paint); onDrawBehind { if (img != null) drawImage(img) } })
 /** زخرفة النجمة الثمانية كما في الموقع */
 fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
     val s = step.toPx(); val r = s * .2f; var y = 0f; var row = 0
