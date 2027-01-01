@@ -3,6 +3,7 @@
    عدّاد الزوار الفعليين: كل جهاز يُحسب مرة واحدة في اليوم
    POST app-stats.php   v=رقم عشوائي للجهاز  s=app|web  m=طراز الجهاز (لا يُسجَّل رقم هاتف ولا عنوان إنترنت)
    GET  app-stats.php   الأرقام، للمدير العام فقط (JSON)   ?uid=5 أجهزة عضو
+   GET  app-stats.php?live=5  من دخل بعد السجل رقم 5، لتنبيه المدير. الدخول يُسجّل عند أول زيارة أو بعد غياب نصف ساعة
    لا يُحسب المدير ولا برامج محركات البحث
    ========================================================= */
 require __DIR__ . '/app/bootstrap.php';
@@ -17,7 +18,14 @@ try {
     $my = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
     db()->exec('CREATE TABLE IF NOT EXISTS stat_visits (day INT NOT NULL, vid CHAR(24) NOT NULL, src CHAR(3) NOT NULL, uid INT NOT NULL DEFAULT 0, fresh INT NOT NULL DEFAULT 0, first_at INT NOT NULL, last_at INT NOT NULL, PRIMARY KEY (day, vid))' . ($my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : ''));
     try { q('SELECT dev FROM stat_visits LIMIT 1'); } catch (Throwable $e) { db()->exec("ALTER TABLE stat_visits ADD COLUMN dev VARCHAR(60) NOT NULL DEFAULT ''"); }
+    try { q('SELECT id FROM stat_enter LIMIT 1'); } catch (Throwable $e) { db()->exec('CREATE TABLE IF NOT EXISTS stat_enter (id INTEGER PRIMARY KEY ' . ($my ? 'AUTO_INCREMENT' : 'AUTOINCREMENT') . ", at INT NOT NULL, vid CHAR(24) NOT NULL, uid INT NOT NULL DEFAULT 0, src CHAR(3) NOT NULL, dev VARCHAR(60) NOT NULL DEFAULT '', fresh INT NOT NULL DEFAULT 0)" . ($my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '')); }
     $now = time(); $day = (int)date('Ymd');
+    if (!$post && isset($_GET['live'])) {
+        $at = is_string($_GET['live']) && preg_match('/^\d{1,9}$/', $_GET['live']) ? (int)$_GET['live'] : 0;
+        $l = array_map(fn($r) => ['id' => (int)$r['id'], 'at' => max(0, $now - (int)$r['at']), 'u' => (int)$r['uid'], 'n' => (int)$r['uid'] > 0 ? (string)val('SELECT name FROM users WHERE id = ?', [(int)$r['uid']]) : '', 's' => (string)$r['src'], 'm' => (string)$r['dev'], 'f' => (int)$r['fresh']],
+            q('SELECT * FROM stat_enter WHERE id > ? ORDER BY id DESC LIMIT 40', [$at])->fetchAll(PDO::FETCH_ASSOC));
+        $out(['ok' => true, 'max' => (int)val('SELECT MAX(id) FROM stat_enter'), 'online' => (int)val('SELECT COUNT(*) FROM stat_visits WHERE day >= ? AND last_at > ?', [(int)date('Ymd', $now - 86400), $now - 420]), 'items' => $l]);
+    }
     if ($post) {
         $v = is_string($_POST['v'] ?? null) ? $_POST['v'] : ''; $s = ($_POST['s'] ?? '') === 'app' ? 'app' : 'web';
         if (!preg_match('/^[a-f0-9]{32}$/', $v)) $out(['err' => 'bad'], 422);
@@ -25,12 +33,16 @@ try {
         if (!rate_limit('stat', 600, 3600)) $out(['ok' => true]);
         $id = substr(hash('sha256', 'baladna-visit|' . $v), 0, 24); $u = !empty($_SESSION) ? user() : null; $uid = $u ? (int)$u['id'] : 0;
         $m = $s === 'app' && is_string($_POST['m'] ?? null) ? trim(mb_substr((string)preg_replace('/[^\p{L}\p{N} ._+()\-]/u', '', $_POST['m']), 0, 60)) : '';
-        $row = q('SELECT uid, dev FROM stat_visits WHERE day = ? AND vid = ?', [$day, $id])->fetch();
+        $row = q('SELECT uid, dev FROM stat_visits WHERE day = ? AND vid = ?', [$day, $id])->fetch(); $last = (int)val('SELECT MAX(last_at) FROM stat_visits WHERE vid = ?', [$id]);
         if ($row) q('UPDATE stat_visits SET last_at = ?, uid = ?, dev = ? WHERE day = ? AND vid = ?', [$now, $uid ?: (int)$row['uid'], $m !== '' ? $m : (string)$row['dev'], $day, $id]);
         else {
             $old = (int)val('SELECT COUNT(*) FROM stat_visits WHERE vid = ?', [$id]) > 0;
             try { q('INSERT INTO stat_visits (day, vid, src, uid, fresh, first_at, last_at, dev) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [$day, $id, $s, $uid, $old ? 0 : 1, $now, $now, $m]); } catch (Throwable $e) {} // وصل الطلب نفسه مرتين معاً
             if (random_int(1, 200) === 1) q('DELETE FROM stat_visits WHERE day < ?', [(int)date('Ymd', $now - 400 * 86400)]);
+        }
+        if ($now - $last > 1800 && rate_limit('enter', 120, 3600)) {
+            q('INSERT INTO stat_enter (at, vid, uid, src, dev, fresh) VALUES (?, ?, ?, ?, ?, ?)', [$now, $id, $uid ?: (int)($row['uid'] ?? 0), $s, $m, $last === 0 ? 1 : 0]);
+            if (random_int(1, 50) === 1) q('DELETE FROM stat_enter WHERE at < ?', [$now - 7 * 86400]);
         }
         $out(['ok' => true]);
     }
