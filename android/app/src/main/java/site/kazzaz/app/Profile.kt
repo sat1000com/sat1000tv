@@ -80,7 +80,8 @@ private val Edge = Color(0xFFCDA75A)
                 if (u != null && file != null) { st.files[file.key] = listOf(u); st.text[pic.key] = "" } else if (x is Opt) st.text[pic.key] = x.value else { nav.say(L("تعذّر تجهيز الصورة"), true); return@launch } } }
         val m = st.missing(); if (m != null) { nav.say(L("أكمل الحقل: ") + m.label.trimEnd('*', ' '), true); return@launch }
         nav.send(s, spec, st.pairs(spec.submits.firstOrNull { !it.danger }), st.uris()) { s.photos = emptyList() } } }
-    SideEffect { ProfileSave.go = { save() }; ProfileSave.busy = s.busy }; DisposableEffect(Unit) { onDispose { ProfileSave.go = null } }
+    // الزر يُوضع مرة واحدة: لو تغيّر مع كل رسم لأعاد رسم الصفحة بلا نهاية
+    val act by rememberUpdatedState({ save() }); DisposableEffect(Unit) { ProfileSave.go = { act() }; onDispose { ProfileSave.go = null } }; LaunchedEffect(s.busy) { ProfileSave.busy = s.busy }
     val one = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) { sel = u; del = false } }; fun pick() = one.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     val sh = RoundedCornerShape(18.dp); val dark = pal === Gold; val paper = if (dark) Brush.verticalGradient(listOf(pal.card, pal.card)) else Brush.verticalGradient(listOf(Color.White, Color(0xFFFAF4E8)))
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
