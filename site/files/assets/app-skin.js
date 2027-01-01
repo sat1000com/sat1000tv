@@ -50,6 +50,8 @@
     kids[i].before(wrap); wrap.append(a, b); b.appendChild(hd);
     for (; i < kids.length; i++) { var k = kids[i]; if (k === hd) continue; if (k.classList.contains('sec-title') && kids[i + 1] && kids[i + 1].classList.contains('cards')) { i++; continue; } if (k.classList.contains('sticky-cta')) { hd.after(k); continue; } if (/^(SCRIPT|STYLE)$/.test(k.tagName)) continue; (k.querySelector('.seller') ? b : a).appendChild(k); }
   }
+  // البريد لا يظهر في بطاقات الأعضاء
+  if (p !== 'profile') document.querySelectorAll('.pinfo .pi, .pcard .pi').forEach(function (e) { var v = e.querySelector('.pi-v'); if (v && (v.querySelector('[data-cfemail], .__cf_email__') || /\S@\S+\.\S/.test(v.textContent))) e.remove(); });
   // تصميم صفحة الإعلان: بعد ترتيب العمودين
   if (hd && p === 'ad') { var ad = document.createElement('script'); ad.src = 'app-ad.php'; document.head.appendChild(ad); }
 })();

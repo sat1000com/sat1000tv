@@ -43,7 +43,7 @@ function mz_drop(int $id): void { mz_rm((string)val('SELECT img FROM mz_posts WH
 /** صورة العضو: ما أرسله جهازه عن نفسه، أو نفس قالب المسار الذي تعلّمناه من غيره إن كان الملف موجوداً */
 function mz_face(array $u): string { static $tpl = null; if ((string)($u['src'] ?? '') !== '') return (string)$u['src']; $tpl ??= json_decode((string)setting('mz_tpl', '[]'), true) ?: []; $v = (string)($u['avatar'] ?? ''); if ($v === '' || str_contains($v, '..') || !preg_match('~^[\w./-]{1,150}$~', $v)) return '';
     foreach ($tpl as $t) { $f = str_replace('{v}', $v, (string)$t); if (is_file(__DIR__ . '/' . $f)) return $f; } return ''; }
-function mz_user(array $u): array { return ['id' => (int)$u['id'], 'n' => (string)$u['name'], 'i' => mz_face($u), 'c' => (string)($u['city'] ?? ''), 'ok' => !empty($u['verified'])]; }
+function mz_user(array $u): array { return ['id' => (int)$u['id'], 'n' => (string)preg_replace('/^([^@\s]+)@\S+$/', '$1', trim((string)$u['name'])), 'i' => mz_face($u), 'c' => (string)($u['city'] ?? ''), 'ok' => !empty($u['verified'])]; }
 function mz_people(array $ids): array { $ids = array_values(array_unique(array_filter(array_map('intval', $ids)))); $o = []; if (!$ids) return $o;
     foreach (array_chunk($ids, 200) as $x) foreach (mz_all("SELECT u.*, f.src FROM users u LEFT JOIN mz_face f ON f.user_id = u.id WHERE u.status = 'active' AND u.id IN (" . implode(',', $x) . ')') as $u) $o[(int)$u['id']] = mz_user($u); return $o; }
 function mz_friends(int $me): array { $o = []; if ($me) foreach (mz_all('SELECT a, b FROM mz_friend WHERE st = 1 AND (a = ? OR b = ?)', [$me, $me]) as $r) $o[] = (int)$r['a'] === $me ? (int)$r['b'] : (int)$r['a']; return $o; }

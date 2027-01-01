@@ -101,7 +101,7 @@ private fun panelOf(r: Block.Row) = r.url.substringAfter("admin.php", "x").let {
                 val clash = Geo.clash(v("البلد", "Ülke"), v("المحافظة", "İl", "Şehir", "Vilayet"))
                 listOf(clash?.name ?: v("البلد", "Ülke"), v("المحافظة", "İl", "Şehir", "Vilayet")).filter { it.isNotBlank() }.joinToString(" - ").let { if (it.isNotBlank()) T("📍 $it", size = 15, c = soft) }
                 if (clash != null) T(L("البلد المسجّل في ملفك «%s» لا يطابق مدينتك. اضغط لتصحيحه").format(v("البلد", "Ülke")), Modifier.clickable { nav.open("index.php?p=profile") }, 13, FontWeight.Medium, Color(0xFFFFD08A))
-                v("اسم الدخول", "Kullanıcı", "Giriş adı", "E-posta").let { if (it.isNotBlank()) FitT(it, size = 15, c = soft) } } }
+            } }
         Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) { @Composable fun RowScope.B(i: ImageVector, t: String, u: String) { val b = RoundedCornerShape(12.dp); Row(Modifier.weight(1f).height(48.dp).shadow(4.dp, b).clip(b).background(Brush.verticalGradient(listOf(Color(0xFFE9D3D0), Color(0xFFFFFBF6)))).border(2.dp, GoldLine, b).clickable { nav.open(u) }.padding(horizontal = 6.dp), Arrangement.Center, Alignment.CenterVertically) { Icon(i, null, Modifier.size(22.dp), tint = Color(0xFF7E1020)); Spacer(Modifier.width(7.dp)); FitT(t, Modifier.weight(1f, false), 16, FontWeight.Bold, Color(0xFF2A1216)) } }
             if (page != null) B(Icons.Outlined.Visibility, L("عرض صفحتي"), page); B(Icons.Outlined.Edit, L("تعديل بياناتي"), "index.php?p=profile") } }
 }

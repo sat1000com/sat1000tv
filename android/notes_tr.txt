@@ -1,5 +1,3 @@
-Yeni: düşünce ve ruh halini paylaşmak, arkadaş eklemek için «Baladna Ruh Hali»
-Tepkiler, yorumlar ve fotoğraflar; herkese veya arkadaşlara paylaşım
-Gizleme, engelleme ve bildirme
-Yönetici için: üye düzenleme yeni tasarımda
-Altın çerçevelerin çiziminde düzeltme
+Baladna Ruh Hali: ses kaydedin veya ses dosyası ekleyin, 4 fotoğrafa kadar
+Gönderideki fotoğraf ve sesi cihazınıza kaydedin
+E-posta adresi artık üye kartlarında görünmüyor

@@ -308,15 +308,20 @@ object Parse {
         val ls = lines(c).lines().map { it.trim(' ', '‹', '›') }.filter { it.isNotBlank() }
         return Block.Row(a.attr("href"), ls.ifEmpty { listOf(a.attr("title").ifBlank { a.select("img").attr("alt") }) }, badge, imgOf(a.selectFirst("img")), em)
     }
+    /** من كان اسمه بريداً نعرض ما قبل @ */
+    fun person(s: String) = MAIL.replace(s) { it.value.substringBefore('@') }
+    private val MAIL = Regex("[\\w.+%-]+@[\\w-]+(?:\\.[\\w-]+)+")
+    /** البريد لا يظهر في أي بطاقة عضو، حتى لو وضعه الموقع فيها */
+    fun noMail(s: String) = if ('@' in s) s.replace(MAIL, "").trim(' ', '·', '-', '\n', '|') else s
     /** بطاقة العضو: صورة مصغرة واسم وجدول مرتب */
     private fun member(n: Element, out: MutableList<Block>) {
         val nm = n.selectFirst(".pc-name")!!; val ok = nm.text().contains("✔")
         val rows = n.select(".pi-v").mapNotNull { v -> val l = v.previousElementSibling()?.text().orEmpty()
-            v.text().trim().takeIf { it.isNotEmpty() && l.isNotBlank() }?.let { MRow(l, it, v.selectFirst("img")?.attr("src")) } }
+            noMail(v.text().trim()).takeIf { it.isNotEmpty() && l.isNotBlank() }?.let { MRow(l, it, v.selectFirst("img")?.attr("src")) } }
         val c = n.clone(); c.select(".pc-name, img, svg, form, a, button, .av").remove(); c.select(".pi-v").forEach { v -> v.previousElementSibling()?.remove(); v.remove() }
         val bio = n.selectFirst(".pc-bio")?.text()?.trim().orEmpty(); c.select(".pc-bio, .pc-stars").remove()
         val role = n.selectFirst(".pc-role")?.text()?.substringBefore("·")?.trim()?.ifBlank { null } ?: lines(c).lines().map { it.trim() }.firstOrNull { l -> l.length > 1 && l.any { it.isLetter() } }.orEmpty()
-        out += Block.Member(nm.text().replace("✔", "").trim(), role, n.select("img").firstOrNull { !isFlag(it) }?.let { imgOf(it) }, rows + (if (bio.isBlank()) emptyList() else listOf(MRow(L("نبذة"), bio, null))), ok)
+        out += Block.Member(person(nm.text().replace("✔", "").trim()), noMail(role), n.select("img").firstOrNull { !isFlag(it) }?.let { imgOf(it) }, rows + (if (bio.isBlank()) emptyList() else listOf(MRow(L("نبذة"), noMail(bio).ifBlank { "—" }, null))), ok)
         n.select("a.btn[href]").forEach { out += Block.Btn(it.attr("href"), it.text()) }
         n.select("form").forEach { form(it).let { f -> if (f.fields.isNotEmpty() || f.submits.any { s -> s.label.any { c2 -> c2.isLetter() } }) out += Block.Form(f) } }
     }
@@ -343,7 +348,7 @@ object Parse {
                 n.hasAttr("data-post") || t == "article" -> post(n)?.let { out += Block.Post(it) } ?: walk(n, out)
                 "chips" in cls || "tabs" in cls -> out += Block.Chips(n.select("a[href]").map { Link(it.attr("href"), it.text(), it.hasClass("on") || it.hasClass("active")) })
                 "user-card" in cls -> { val c = n.clone(); c.select("form, .av, a.btn").remove(); val ls = lines(c).lines().filter { it.isNotBlank() }
-                    out += Block.User(ls.firstOrNull().orEmpty(), ls.drop(1).joinToString("\n"), imgOf(n.selectFirst(".av img"))); n.select("form").forEach { out += Block.Form(form(it)) } }
+                    out += Block.User(person(ls.firstOrNull().orEmpty()), noMail(ls.drop(1).joinToString("\n")), imgOf(n.selectFirst(".av img"))); n.select("form").forEach { out += Block.Form(form(it)) } }
                 t == "dl" -> out += Block.Specs(n.select("dt").map { it.text() to (it.nextElementSibling()?.text() ?: "") })
                 t == "table" -> out += Block.Specs(n.select("tr").map { r -> val c = r.select("th,td").map { it.text() }; (c.firstOrNull() ?: "") to c.drop(1).joinToString(" · ") })
                 t == "a" -> {

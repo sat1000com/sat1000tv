@@ -1,5 +1,3 @@
-New: Baladna Mood, to share thoughts and moods and add friends
-Reactions, comments and photos, for everyone or friends only
-Hide, block and report
-For the manager: member editing in the new design
-Fixed a drawing fault in the gold frames
+Baladna Mood: record your voice or attach an audio file, and up to 4 photos
+Save photos and audio from a post to your device
+Email addresses no longer appear on member cards
