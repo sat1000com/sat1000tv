@@ -72,9 +72,11 @@ object Money {
 
 /** أقرب ثلاث عملات، ثم «المزيد» لكل العملات. form: عملة سعر الإعلان الذي يكتبه البائع */
 @Composable fun MoneyBar(sel: String?, form: Boolean = false, on: (String) -> Unit) { var all by remember { mutableStateOf(false) }; if (all) MoneyPick(sel, form, { all = false }) { all = false; on(it) }
+    // على الهاتف الضيق أو الخط الكبير يكفي الرمز، والاسم كاملاً في «المزيد»
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / it.fontScale } >= (if (Lang.tr) 480 else 340)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(pal.soft).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Money.few(sel).forEach { c -> val me = c == sel; val fg = if (!me) pal.ink else if (pal === Gold) Color.Black else Color.White; val a = Money.sign(c); val b = L(Money.cur(c)!!.short)
-            Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(13.dp)).background(if (me) pal.accent else Color.Transparent).clickable { on(c) }.padding(horizontal = 3.dp), Arrangement.Center, Alignment.CenterVertically) { T(a, Modifier.clip(RoundedCornerShape(8.dp)).background(if (me) Color(0xFFF6DC93) else pal.card).padding(horizontal = 6.dp), 13, FontWeight.ExtraBold, if (me) Color(0xFF6B0A1A) else pal.accent, 1); Spacer(Modifier.width(5.dp)); FitT(b, Modifier.weight(1f, false), 14, FontWeight.Bold, fg) } }
+            Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(13.dp)).background(if (me) pal.accent else Color.Transparent).clickable { on(c) }.padding(horizontal = 3.dp), Arrangement.Center, Alignment.CenterVertically) { T(a, Modifier.clip(RoundedCornerShape(8.dp)).background(if (me) Color(0xFFF6DC93) else pal.card).padding(horizontal = 6.dp), 13, FontWeight.ExtraBold, if (me) Color(0xFF6B0A1A) else pal.accent, 1); if (wide) { Spacer(Modifier.width(5.dp)); FitT(b, Modifier.weight(1f, false), 14, FontWeight.Bold, fg) } } }
         Row(Modifier.height(44.dp).clip(RoundedCornerShape(13.dp)).clickable { all = true }.padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) { T(L("المزيد") + " ▾", size = 14, w = FontWeight.Bold, c = pal.accent, max = 1) } } }
 
 /** كل العملات. التلقائي أولاً: عملة البلد الذي فيه الزائر */
