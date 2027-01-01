@@ -56,6 +56,7 @@ object Manage {
         Tool(Icons.Filled.Edit, L("تعديل الإعلان"), "", pal.accent) { close(); nav.open(Nav.POST + "&id=$id") }
         own?.let { o -> if (o.given) Tool(Icons.Filled.Undo, L("إرجاع الإعلان إليك"), L("استلمه %s").format(o.name), Color(0xFF2B5FA8)) { undo = true }
             else Tool(Icons.Filled.Share, L("تسليم الإعلان لصاحبه"), if (o.wait) L("أرسلت رابطاً ولم يستلمه بعد. رابط جديد يلغي القديم") else L("رابط ترسله له، يدخل بحسابه فيصبح الإعلان باسمه"), Color(0xFF1F7A52)) { if (!busy) { busy = true; nav.scope.launch { val (j, e) = Manage.claim(id, "new"); busy = false; if (j == null) nav.say(e.ifBlank { L("تعذّر الاتصال") }, true) else { close(); nav.share(L("مرحباً، نشرنا لك إعلان «%s» في بلدنا. افتح الرابط وادخل بحسابك ثم اضغط «استلام الإعلان» ليصبح باسمك وتصلك رسائل المهتمين. الرابط لك وحدك ويعمل مرة واحدة خلال 30 يوماً:").format(j.optString("title")), j.optString("link"), "\n\n" + L("ولتحميل تطبيق بلدنا مجاناً (أندرويد):") + "\n" + Net.abs("app-popup.php?dl=1")) } } } } }
+        Tool(Icons.Filled.Visibility, L("من شاهد الإعلان"), L("الأعضاء بأسمائهم، ووقت المشاهدة"), Color(0xFF2B5FA8)) { close(); nav.open("app:seen?ad=$id") }
         Tool(Icons.Filled.VisibilityOff, L("إخفاء الإعلان"), L("يختفي عن الزوار ويبقى محفوظاً"), Color(0xFFA87414)) { ask = "reject" }
         Tool(Icons.Filled.DeleteForever, L("حذف نهائي"), L("لا يمكن استرجاعه"), Color(0xFFC4182C)) { ask = "delete" }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = pal.accent) } }

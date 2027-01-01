@@ -37,7 +37,7 @@ class Social(val me: Boolean, val own: Boolean, val likes: Int, val kind: Int, v
         fun parse(s: String): Social? = runCatching { val j = JSONObject(s); if (!j.optBoolean("ok")) return null; val a = j.getJSONArray("items"); val k = j.optJSONArray("kinds")
             Social(j.optInt("me") > 0, j.optBoolean("own"), j.optInt("likes"), j.optInt("kind"), (0 until (k?.length() ?: 0)).map { k!!.getJSONArray(it).getInt(0) }, j.optString("who"), j.optInt("rn"), j.optDouble("ra", 0.0), j.optInt("mine"),
                 (0 until a.length()).map { i -> val o = a.getJSONObject(i); Remark(o.getInt("id"), o.optInt("p"), o.optString("u"), o.optString("t"), o.optLong("s"), o.optInt("n"), o.optBoolean("liked"), o.optBoolean("owner"), o.optBoolean("del")) }, j.optString("tok")) }.getOrNull()
-        suspend fun of(ad: Int): Social? = try { parse(Net.raw("app-social.php?ad=$ad")) } catch (e: IOException) { null }
+        suspend fun of(ad: Int): Social? = try { parse(Net.raw("app-social.php?ad=$ad&v=" + Store.visitor())) } catch (e: IOException) { null }
         /** يعيد الحالة الجديدة، أو سبب الرفض كما كتبه الموقع */
         suspend fun send(ad: Int, tok: String, vararg f: Pair<String, String>): Pair<Social?, String> { val r = Net.postRaw("app-social.php", listOf("ad" to "$ad", "_csrf" to tok) + f); return parse(r) to runCatching { JSONObject(r).optString("err") }.getOrDefault("") }
         fun ago(s: Long): String = when { s < 60 -> L("الآن"); s < 3600 -> L("قبل %s د").format(s / 60); s < 86400 -> L("قبل %s س").format(s / 3600); else -> L("قبل %s يوم").format(s / 86400) }

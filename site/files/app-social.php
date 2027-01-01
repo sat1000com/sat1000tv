@@ -55,6 +55,8 @@ if (isset($_GET['admin'])) {
 <?php endif ?></main></body></html><?php exit;
 }
 
+// من شاهد الإعلان، للمدير وحده
+if (!$post && isset($_GET['ad']) && is_file(__DIR__ . '/app-seen-lib.php')) { require_once __DIR__ . '/app-seen-lib.php'; seen_add($num($_GET['ad']), is_string($_GET['v'] ?? null) ? $_GET['v'] : '', $me, (bool)$boss); }
 if (!$on) $json(['off' => true]);
 try {
     soc_db();
