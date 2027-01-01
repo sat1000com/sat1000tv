@@ -136,7 +136,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
             try {
                 val j = JSONObject(Net.postRaw("app-login.php", listOf("do" to "exchange", "code" to code, "v" to v)))
                 Store.sp.edit().remove("g_v").apply()
-                if (j.optBoolean("ok")) { Net.clearPages(); val nx = stack.mapNotNull { Parse.param(it.page?.url ?: it.url, "next") }.lastOrNull { Parse.page(it) == "post" }; val p = Net.get(ACCOUNT, false).let { Store.session(it); Geo.align(it, ACCOUNT) }; fresh(); if (nx != null) open(nx) else stack += new(ACCOUNT).also { it.page = p }; say(L("أهلاً بك ") + j.optString("msg") + " 👋") }
+                if (j.optBoolean("ok")) { Net.clearPages(); val nx = stack.mapNotNull { Parse.param(it.page?.url ?: it.url, "next") }.lastOrNull { Parse.page(it) == "post" } ?: Gate.wait?.let { "index.php?p=ad&id=$it" }; Gate.wait = null; val p = Net.get(ACCOUNT, false).let { Store.session(it); Geo.align(it, ACCOUNT) }; fresh(); if (nx != null) open(nx) else stack += new(ACCOUNT).also { it.page = p }; say(L("أهلاً بك ") + j.optString("msg") + " 👋") }
                 else say(j.optString("msg").ifBlank { L("تعذّر الدخول") }, true)
             } catch (e: HostCheck) { ask(e.url) { googleBack(u) } } catch (e: IOException) { say(L("تعذّر الاتصال بالموقع"), true) } catch (e: org.json.JSONException) { say(L("تعذّر الدخول، حاول مجدداً"), true) }
             googleBusy = false } }
@@ -164,12 +164,13 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
     fun send(s: Screen, f: FormSpec, pairs: List<Pair<String, String>>, files: List<Pair<String, Uri>> = emptyList(), done: () -> Unit = {}) { scope.launch {
         if (s.busy) return@launch; s.busy = true; s.keep = emptyMap(); if (files.isNotEmpty()) s.photos = files.map { it.second }
         try {
-            val target = f.action.ifBlank { s.page?.url ?: s.url }
+            val target = f.action.ifBlank { s.page?.url ?: s.url }; if (Parse.page(target) == "logout") Stay.drop() else if (f.post && target.contains("session", true)) Stay.drop(true)
+            val pairs = if (f.post) Stay.fresh(pairs) else pairs
             val q = if (pairs.any { it.first == "p" }) pairs else listOf("p" to Parse.page(target)) + pairs
             val p = if (f.post) Net.post(target, pairs, files, Store.stamp && Parse.page(target) == "post") else Net.get(target.substringBefore("?") + "?" + q.filter { it.second.isNotBlank() }.joinToString("&") { Uri.encode(it.first) + "=" + Uri.encode(it.second) })
             val was = Store.logged; Store.session(p)
             if (was != Store.logged) { Net.clearPages(); val pg = Parse.page(p.url); val p = if (pg in setOf("account", "post", "messages")) Geo.align(p, p.url) else p; fresh()
-                if (pg !in setOf("", "login", "register") ) stack += new(p.url).also { it.page = p }; say(Parse.flash(p.doc)?.first ?: if (Store.logged) L("أهلاً بك 👋") else L("تم تسجيل الخروج")) }
+                val ad = Gate.wait?.takeIf { Store.logged }; if (ad != null) { Gate.wait = null; open("index.php?p=ad&id=$ad") } else if (pg !in setOf("", "login", "register") ) stack += new(p.url).also { it.page = p }; say(Parse.flash(p.doc)?.first ?: if (Store.logged) L("أهلاً بك 👋") else L("تم تسجيل الخروج")) }
             else { arrive(s, p, true); if (f.post && Parse.page(target) !in QUIET) changed(s, target, pairs, p) }; done()
         } catch (e: HostCheck) { ask(e.url) { send(s, f, pairs, files, done) } } catch (e: IOException) { say(L("لم يصل الطلب. تحقق من الإنترنت ثم أعد المحاولة."), true) }
         s.busy = false } }
@@ -207,7 +208,8 @@ class MainActivity : ComponentActivity() {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val nav = remember { Nav(ctx, scope) }; val holder = rememberSaveableStateHolder()
     var cfg by remember { mutableStateOf<JSONObject?>(null) }
     LaunchedEffect(Unit) { delay(1500); Geo.detect(ctx) }
-    LaunchedEffect(Unit) { delay(2500); En.fetch() }
+    LaunchedEffect(Unit) { delay(2500); En.fetch(); Gate.fetch() }
+    LaunchedEffect(Store.logged) { if (Store.logged) { delay(1800); Stay.keep() } }
     // عدّ الزائر ما دام التطبيق مفتوحاً أمامه
     LaunchedEffect(Unit) { (ctx as? ComponentActivity)?.let { a -> a.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { delay(3000); Stats.ping(); delay(240_000) } } } }
     LaunchedEffect(Unit) { runCatching { cfg = JSONObject(Net.raw("tatbiq/config.json")) } }
@@ -238,16 +240,19 @@ class MainActivity : ComponentActivity() {
     UpdateDialog(nav, scope, force && (want?.optInt("versionCode") ?: 0) > BuildConfig.VERSION_CODE)
 }
 
+/** شريط بزوايا علوية دائرية وانخفاض حول زر الإضافة. الأضلاع الجانبية والسفلية خارج الشاشة فلا يظهر إطارها */
+private class NotchShape(val r: Float, val n: Float) : androidx.compose.ui.graphics.Shape { override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline { val d = density.density; val r = r * d; val n = n * d; val o = 4 * d; val w = size.width; val c = w / 2; val dip = 17 * d; val e = 20 * d
+    return androidx.compose.ui.graphics.Outline.Generic(androidx.compose.ui.graphics.Path().apply { moveTo(-o, size.height + o); lineTo(-o, r); quadraticBezierTo(-o, 0f, r, 0f); lineTo(c - n - e, 0f); cubicTo(c - n - e * .2f, 0f, c - n + e * .1f, dip, c - n * .55f, dip * 1.25f); lineTo(c + n * .55f, dip * 1.25f); cubicTo(c + n - e * .1f, dip, c + n + e * .2f, 0f, c + n + e, 0f); lineTo(w - r, 0f); quadraticBezierTo(w + o, 0f, w + o, r); lineTo(w + o, size.height + o); close() }) } }
 @Composable private fun BottomBar(nav: Nav) {
-    val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME; val p = pal; val sh = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp); val g = Color(0xFFF3CF7E); val off = Color(0xFFE3C3C0)
-    @Composable fun RowScope.Item(i: ImageVector, on: ImageVector, t: String, sel: Boolean, badge: Int = 0, click: () -> Unit) = Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = click), Alignment.Center) {
-        if (sel) Box(Modifier.align(Alignment.TopCenter).size(48.dp, 3.dp).background(g))
+    val u = nav.stack.getOrNull(1)?.url ?: Nav.HOME; val p = pal; val g = Color(0xFFFFE3A0); val off = Color(0xFFE2BE72)
+    @Composable fun RowScope.Item(i: ImageVector, on: ImageVector, t: String, sel: Boolean, badge: Int = 0, click: () -> Unit) = Box(Modifier.weight(1f).fillMaxHeight().then(if (sel) Modifier.background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x12FFFFFF), Color(0x55E2B252)))) else Modifier).clickable(onClick = click), Alignment.Center) {
+        if (sel) { Box(Modifier.align(Alignment.TopCenter).fillMaxWidth(.6f).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFFFF3C4), Color.Transparent)))); Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.8f).height(3.dp).background(GoldLine)) }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BadgedBox({ if (badge > 0) Badge(containerColor = Color(0xFFD9A63C), contentColor = Color(0xFF2A0A0D)) { Text("$badge") } }) { Icon(if (sel) on else i, t, Modifier.size(27.dp), tint = if (sel) g else off) }
+            BadgedBox({ if (badge > 0) Badge(containerColor = Color(0xFFD9A63C), contentColor = Color(0xFF2A0A0D)) { Text("$badge") } }) { Icon(if (sel) on else i, t, Modifier.size(28.dp), tint = if (sel) g else off) }
             FitT(t, Modifier.padding(horizontal = 2.dp), 12, if (sel) FontWeight.ExtraBold else FontWeight.Medium, if (sel) g else off) }
     }
-    Box(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(top = 16.dp).fillMaxWidth().clip(sh).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(1.dp, g.copy(alpha = .35f), sh).navigationBarsPadding()) { Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.fillMaxWidth()) { val edge = remember { NotchShape(28f, 38f) }
+        Column(Modifier.padding(top = 16.dp).fillMaxWidth().clip(edge).background(Brush.verticalGradient(listOf(p.brand, p.brandDark))).border(2.5.dp, GoldLine, edge).navigationBarsPadding()) { Row(Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Item(Icons.Outlined.Home, Icons.Filled.Home, L("الرئيسية"), !nav.canBack) { nav.tab(Nav.HOME) }
             Item(Icons.Outlined.GridView, Icons.Filled.GridView, L("الأقسام"), u == Nav.CATS) { nav.tab(Nav.CATS) }
             Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { FitT(L("إضافة إعلان"), Modifier.padding(start = 2.dp, end = 2.dp, bottom = 7.dp), 12, FontWeight.Medium, off) }

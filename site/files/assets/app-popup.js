@@ -6,6 +6,17 @@
   var id = new URLSearchParams(location.search).get('id'), j = {'@context': 'https://schema.org', '@type': 'Product', name: t.textContent.trim(), sku: String(id), description: (d ? d.textContent : t.textContent).replace(/\s+/g, ' ').trim().slice(0, 500), offers: {'@type': 'Offer', price: n, priceCurrency: cur, availability: 'https://schema.org/InStock', url: location.origin + location.pathname + '?p=ad&id=' + id}}; if (im.length) j.image = im;
   var e = document.createElement('script'); e.type = 'application/ld+json'; e.textContent = JSON.stringify(j); document.head.appendChild(e); } catch (e) {} })();
 (function () { var l = document.createElement('link'); l.rel = 'alternate'; l.type = 'application/rss+xml'; l.title = 'بلدنا'; l.href = 'app-seo.php?feed=1'; document.head.appendChild(l); })();
+/* البقاء مسجّلاً: إن مسحت الاستضافة الجلسة نعيدها بهدوء، ولا يبطل ذلك إلا حين يخرج العضو بنفسه */
+(function () { try { if (/BaladnaApp|bot|crawl|spider/i.test(navigator.userAgent)) return;
+  var has = /(?:^|; )bl_in=1/.test(document.cookie), call = function (o) { o.web = '1'; return fetch('app-stay.php', {method: 'POST', credentials: 'same-origin', keepalive: true, body: new URLSearchParams(o)}).then(function (r) { return r.json(); }); };
+  var outs = document.querySelectorAll('form[action*="p=logout"],a[href*="p=logout"]'), guest = !outs.length && document.querySelector('a[href$="p=login"]'), tok = document.querySelector('input[name="_csrf"]');
+  if (guest && has) { var last = parseInt(sessionStorage.getItem('bl_back') || '0', 10); if (Date.now() - last < 6e4) return; sessionStorage.setItem('bl_back', String(Date.now())); call({do: 'back'}).then(function (j) { if (j.ok) location.reload(); }).catch(function () {}); return; }
+  if (!outs.length) return;
+  if (tok && (!has || Date.now() - parseInt(localStorage.getItem('bl_kept') || '0', 10) > 6048e5)) call({do: 'keep', _csrf: tok.value}).then(function (j) { if (j.ok) localStorage.setItem('bl_kept', String(Date.now())); }).catch(function () {});
+  var free = false, leave = function (what, then) { var t = setTimeout(go, 2500), d = false; function go() { if (d) return; d = true; clearTimeout(t); free = true; then(); } call(what).then(go, go); };
+  outs.forEach(function (e) { if (e.tagName === 'A') e.addEventListener('click', function (v) { if (free) return; v.preventDefault(); leave({do: 'drop'}, function () { location.href = e.href; }); }); });
+  document.addEventListener('submit', function (v) { var f = v.target, a = f.getAttribute('action') || '', by = v.submitter; if (free) return; var all = /session/i.test(a + location.search) && /خروج|إنهاء|إلغاء|Çıkış|Kapat|Sonlandır/i.test((by || f).textContent); if (!/p=logout/.test(a) && !all) return; v.preventDefault(); leave(all && tok ? {do: 'dropall', _csrf: tok.value} : {do: 'drop'}, function () { if (f.requestSubmit) f.requestSubmit(by || undefined); else f.submit(); }); }, true);
+} catch (e) {} })();
 /* دخل بحسابه بعد أن فتح رابط استلام إعلان: نعيده إلى صفحة الاستلام */
 (function () { try { if (/(?:^|; )bl_claim=[a-f0-9]{48}/.test(document.cookie) && !document.querySelector('a[href$="p=login"]') && ['login', 'register', 'google'].indexOf(new URLSearchParams(location.search).get('p') || '') < 0) location.replace('app-claim.php'); } catch (e) {} })();
 /* الإنكليزية: لمن لغة جهازه إنكليزية، أو اختارها من القائمة. صفحات الموقع تُطلب بالتركية وتُترجم هنا */

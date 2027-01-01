@@ -80,7 +80,10 @@ object Net {
 
     private fun checked(url: String, body: String) { if (body.length < 60_000 && (body.contains("wsidchk") || body.contains("being verified"))) throw HostCheck(url) }
 
-    suspend fun get(href: String, cache: Boolean = true): Page = withContext(Dispatchers.IO) {
+    /** إن وصلت الصفحة كزائر والعضو لم يخرج بنفسه، نعيد جلسته ونطلبها مرة ثانية */
+    suspend fun get(href: String, cache: Boolean = true): Page { val g = Stay.gen; val p = get1(href, cache); if (p.offline) return p
+        return when (Parse.loggedIn(p.doc)) { true -> { Stay.ok(); p }; false -> if (Stay.on && internal(href) && Parse.page(href) != "logout" && Stay.back(g)) get1(href, cache) else p; else -> p } }
+    private suspend fun get1(href: String, cache: Boolean): Page = withContext(Dispatchers.IO) {
         val url = abs(href); val f = cacheFile(url)
         try {
             client.newCall(Request.Builder().url(url).build()).execute().use { r ->

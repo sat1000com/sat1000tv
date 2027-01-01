@@ -12,7 +12,16 @@ P
 }
 adb shell settings put global hide_error_dialogs 1
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-echo JOD > /tmp/mine; adb shell am start -n $A; sleep 12; go "index.php?p=lang&to=ar"; sleep 9; go "index.php?p=search"; shot a1-list 7; tapt "المزيد"; shot a2-pick 3; tapt "ريال سعودي"; shot a3-sar 3; go "index.php?p=ad&id=3"; shot a4-ad 7; adb shell input swipe 500 1700 500 700 400; shot a5-ad2 2; go "app:settings"; sleep 3; adb shell input swipe 500 1500 500 900 400; shot a6-set 2; tapt "تلقائي"; shot a7-auto 2
-go "index.php?p=login"; sleep 4; adb shell input tap 540 1415; sleep 1; adb shell input text a@b.co; adb shell input keyevent 61; adb shell input text test1234; adb shell input keyevent 4; sleep 1; tapt "تسجيل الدخول" 0; sleep 1; tapt "دخول" 0; sleep 4; go "app:rates"; shot b1-rates 5
-adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put system font_scale 1.5; go "index.php?p=search"; shot c1-small 7; tapt "المزيد"; shot c2-smallpick 3; adb shell input keyevent 4; go "app:settings"; sleep 3; adb shell input swipe 300 1300 300 500 400; shot c3-smallset 2; adb shell settings put system font_scale 1.0; go "index.php?p=lang&to=en"; sleep 9; go "index.php?p=search"; shot d1-en 7; tapt "More"; shot d2-enpick 3; adb shell input keyevent 4
+LOGIN(){ go "index.php?p=login"; sleep 5; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null; python3 - <<'P'
+import re,subprocess,time
+s=open('/tmp/u.xml',encoding='utf8').read(); e=[list(map(int,re.findall(r'\d+',b))) for b in re.findall(r'class="android.widget.EditText"[^>]*bounds="([^"]*)"',s)]
+for b,t in zip(e[:2],('a@b.co','test1234')): subprocess.run(['adb','shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2)]); time.sleep(1); subprocess.run(['adb','shell','input','text',t])
+P
+adb shell input keyevent 66; sleep 1; adb shell input keyevent 4; sleep 2; tapt "دخول" 0; sleep 4; }
+adb shell am start -n $A; sleep 12; go "index.php?p=lang&to=ar"; sleep 9; echo 2 > /tmp/gate; adb shell am force-stop $P; adb shell am start -n $A; sleep 9; go "index.php?p=ad&id=3"; sleep 5; go "index.php?p=ad&id=5"; sleep 5; go "index.php?p=ad&id=3"; shot a1-again 4; go "index.php?p=ad&id=7"; shot a2-gate 5; go "index.php?p=login"; shot a3-login 5
+LOGIN; shot a4-after 3; go "index.php?p=account"; shot b1-acc 7; adb shell input swipe 500 1600 500 700 400; shot b2-acc2 2; adb shell input swipe 500 1600 500 600 400; adb shell input swipe 500 1600 500 600 400; shot b3-acc3 2; go "app:gate"; shot b4-gateset 4
+touch /tmp/kill_sessions; go "index.php?p=favorites"; shot c1-killed 7; go "index.php?p=account"; shot c2-still 6; echo "BACKS $(cat /tmp/stay_backs)"; ls -la /tmp/stay_key
+adb shell wm size 1200x1920; adb shell wm density 240; sleep 2; go "index.php?p=account"; shot d1-tab 8; adb shell input swipe 500 1600 500 500 400; shot d2-tab2 2
+adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put system font_scale 1.5; sleep 2; go "index.php?p=account"; shot e1-small 8; adb shell input swipe 300 1300 300 300 400; shot e2-small2 2; adb shell input swipe 300 1300 300 300 400; shot e3-small3 2
+adb shell settings put system font_scale 1.0; go "index.php?p=lang&to=en"; sleep 9; go "index.php?p=account"; shot f1-en 7; go "index.php"; shot f2-home 5
 adb logcat -d | grep -iE "FATAL" -A12 | tail -30 > shots/crash.txt

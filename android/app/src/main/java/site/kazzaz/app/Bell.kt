@@ -69,13 +69,13 @@ object Bell {
     fun start(c: Context) { if (BuildConfig.SELF_UPDATE && wanted && !BellService.live) runCatching { androidx.core.content.ContextCompat.startForegroundService(c, Intent(c, BellService::class.java)) } }
     fun stop(c: Context) { runCatching { c.stopService(Intent(c, BellService::class.java)) } }
 
-    private val one = Mutex(); private var next = 0L; private val seen = ArrayDeque<Guest>()
+    private val one = Mutex(); private var next = 0L; private var revived = -400_000L; private val seen = ArrayDeque<Guest>()
     /** يسأل الموقع مرة واحدة، ويرجع كم ننتظر قبل السؤال التالي */
     suspend fun tick(c: Context): Long { if (!one.tryLock()) return 5000
         try { val wait = next - SystemClock.elapsedRealtime(); if (wait > 0) return wait
             val at = sp.getInt("bell_at", -1)
             val r = try { Net.raw("app-stats.php?live=" + at.coerceAtLeast(0)) } catch (e: IOException) { state = State.OFFLINE; return later(40_000) }
-            val l = parse(r); if (l == null) { val no = r.contains("للمدير العام"); state = if (no) State.LOGIN else if (r.contains("\"today\"")) State.OLD else State.OFFLINE; return later(if (state == State.OFFLINE) 60_000 else 300_000) }
+            val l = parse(r); if (l == null) { val no = r.contains("للمدير العام"); if (no && Store.admin && Stay.on && SystemClock.elapsedRealtime() - revived > 300_000) { revived = SystemClock.elapsedRealtime(); if (Stay.back(Stay.gen)) return later(1000) }; state = if (no) State.LOGIN else if (r.contains("\"today\"")) State.OLD else State.OFFLINE; return later(if (state == State.OFFLINE) 60_000 else 300_000) }
             state = State.OK; online = l.online; if (l.max != at) sp.edit().putInt("bell_at", l.max).apply()
             val n = ring(l, at, members); if (n.isNotEmpty() && wanted) { Phones.load(c); show(c, n) }
             return later(if (c.getSystemService(PowerManager::class.java).isInteractive) 10_000 else 20_000)
