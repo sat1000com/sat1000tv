@@ -44,7 +44,8 @@ val Tajawal = FontFamily(Font(R.font.readex_regular), Font(R.font.readex_medium,
 class Pal(val bg: Color, val card: Color, val ink: Color, val muted: Color, val line: Color, val brand: Color, val brandDark: Color, val onBrand: Color, val accent: Color, val gold: Color, val soft: Color)
 val Crimson = Pal(Color(0xFFFAF7F1), Color.White, Color(0xFF1C1214), Color(0xFF756A69), Color(0xFFECE4DC), Color(0xFF7E1020), Color(0xFF480610), Color.White, Color(0xFF7A0C1A), Color(0xFFB98A2C), Color(0xFFF6ECE8))
 val Green = Pal(Color(0xFFF1F5F2), Color(0xFFFEFDF9), Color(0xFF14201A), Color(0xFF66736B), Color(0xFFDFE5DD), Color(0xFF0E5230), Color(0xFF04301B), Color(0xFFF9EBC4), Color(0xFF0B4A2B), Color(0xFFB9902F), Color(0xFFE9F1EB))
-val GoldLine = Brush.linearGradient(listOf(Color(0xFF9C7626), Color(0xFFF3DC93), Color(0xFFB98F37), Color(0xFFF3DC93), Color(0xFF9C7626)))
+object Lab { var off = "" }
+val GoldLine get() = if (Lab.off == "gold") Brush.linearGradient(listOf(Color(0xFFD9B25C), Color(0xFFD9B25C))) else Brush.linearGradient(listOf(Color(0xFF9C7626), Color(0xFFF3DC93), Color(0xFFB98F37), Color(0xFFF3DC93), Color(0xFF9C7626)))
 val GoldText = Brush.verticalGradient(listOf(Color(0xFFF8E6A6), Color(0xFFD9AF4F), Color(0xFFBF9034)))
 val Gold = Pal(Color(0xFF0E0D0B), Color(0xFF1B1916), Color(0xFFF5EEDF), Color(0xFFA79C88), Color(0xFF332E26), Color(0xFF2A241A), Color(0xFF000000), Color(0xFFE9C876), Color(0xFFE2BD63), Color(0xFFE2BD63), Color(0xFF2A251C))
 val LocalPal = staticCompositionLocalOf { Green }
@@ -87,7 +88,7 @@ fun lira(s: String) = if (s.contains('₺')) s.replace("₺", L("ل.ت")) else s
 /** ما يُعرض: اسم الليرة، وترجمة نصوص الموقع في الواجهة الإنكليزية */
 private fun show(s: String) = lira(s).let { if (Lang.en && it != "Türkçe") En.t(it) else it }
 @Composable fun T(s: String, modifier: Modifier = Modifier, size: Int = 15, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified, max: Int = Int.MAX_VALUE, align: TextAlign? = null) =
-    Text(show(s), modifier, fontSize = size.sp, fontWeight = w, color = if (c == Color.Unspecified) pal.ink else c, maxLines = max, overflow = TextOverflow.Ellipsis, textAlign = align, lineHeight = (size * 1.5).sp, fontFamily = Tajawal)
+    Text(if (Lab.off == "emoji") show(s).filter { !it.isSurrogate() && it !in '\u2600'..'\u27ff' && it != '\ufe0f' } else show(s), modifier, fontSize = size.sp, fontWeight = w, color = if (c == Color.Unspecified) pal.ink else c, maxLines = max, overflow = TextOverflow.Ellipsis, textAlign = align, lineHeight = (size * 1.5).sp, fontFamily = Tajawal)
 
 /** نص في مساحة ثابتة: يصغر حتى يظهر كاملاً، ولا تنكسر الكلمة في وسطها ولا تُقصّ بنقاط */
 @Composable fun FitT(s: String, modifier: Modifier = Modifier, size: Int = 15, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified, max: Int = 1, align: TextAlign? = null, brush: Brush? = null) {

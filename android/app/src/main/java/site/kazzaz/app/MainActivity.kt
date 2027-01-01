@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
             val den = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(den.density, den.fontScale.coerceAtMost(1.2f)), LocalLayoutDirection provides if (Lang.tr) LayoutDirection.Ltr else LayoutDirection.Rtl) { AppTheme { key(Lang.key) { Root(link) { link = null } } } } }
     }
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); link = i.dataString ?: i.getStringExtra("go") }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("lab")?.let { Lab.off = it }; link = i.dataString ?: i.getStringExtra("go") }
 }
 
 @Composable fun Root(link: String?, used: () -> Unit) {
