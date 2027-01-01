@@ -1,5 +1,5 @@
-Hesabım, üye kartı ve bilgi düzenleme yeni tasarımda
-Otomatik çıkış yok: siz çıkana kadar oturum açık kalır
-Tek dokunuşla Google ile giriş
-Profil için 21 yeni yüz
-Yönetici için: listeden her para biriminin kuru
+Yeni: düşünce ve ruh halini paylaşmak, arkadaş eklemek için «Baladna Ruh Hali»
+Tepkiler, yorumlar ve fotoğraflar; herkese veya arkadaşlara paylaşım
+Gizleme, engelleme ve bildirme
+Yönetici için: üye düzenleme yeni tasarımda
+Altın çerçevelerin çiziminde düzeltme

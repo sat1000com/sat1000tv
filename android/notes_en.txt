@@ -1,5 +1,5 @@
-New design for My account, the member card and profile editing
-No more automatic sign-out: you stay signed in until you sign out
-One-tap Google sign-in
-21 new faces for your profile
-For the manager: an exchange rate for every currency
+New: Baladna Mood, to share thoughts and moods and add friends
+Reactions, comments and photos, for everyone or friends only
+Hide, block and report
+For the manager: member editing in the new design
+Fixed a drawing fault in the gold frames
