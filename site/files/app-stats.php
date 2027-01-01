@@ -53,6 +53,7 @@ try {
             q('INSERT INTO stat_enter (at, vid, uid, src, dev, fresh) VALUES (?, ?, ?, ?, ?, ?)', [$now, $id, $uid ?: (int)($row['uid'] ?? 0), $s, $m, $last === 0 ? 1 : 0]);
             if (random_int(1, 50) === 1) q('DELETE FROM stat_enter WHERE at < ?', [$now - 7 * 86400]);
         }
+        if (is_file(__DIR__ . '/app-seo-lib.php')) { require_once __DIR__ . '/app-seo-lib.php'; seo_tick(); }
         $out(['ok' => true]);
     }
     // العضو الذي دخل من جهازين يُحسب شخصاً واحداً
@@ -67,8 +68,8 @@ try {
     if (isset($_GET['uid'])) $out(['ok' => true, 'devices' => is_string($_GET['uid']) && preg_match('/^[1-9]\d{0,8}$/', $_GET['uid']) ? $devices('MAX(uid) = ' . (int)$_GET['uid']) : []]);
     $phones = array_merge($devices("MIN(src) = 'app'"), $devices("MIN(src) = 'web' AND MAX(day) = $day"));
     // المتصفحات تحتفظ بالملف القديم، فنرفع رقم نسخته في القالب مرة واحدة
-    $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=[1-9]"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
-    if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=10"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
+    $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=(?:[1-9]|10)"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
+    if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=11"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
         if ($good && @file_put_contents($f . '.new', $new) === strlen($new)) { @chmod($f . '.new', fileperms($f) & 0777); if (@rename($f . '.new', $f)) { if (function_exists('opcache_invalidate')) @opcache_invalidate($f, true); } } @unlink($f . '.new'); $code = (string)@file_get_contents($f); }
     // شكل التطبيق للموقع: يُفعّل مرة واحدة، ولا يعود إن أوقفه المدير من app-skin.php
     if (setting('app_skin', '') !== '0' && is_file(__DIR__ . '/app-skin-lib.php')) { require_once __DIR__ . '/app-skin-lib.php'; if (!bl_skin_on() && bl_skin_set(true)) set_setting('app_skin', '1'); }
