@@ -10,11 +10,12 @@ jobs:
         include:
           - { v: control, emu: "" }
           - { v: gold, emu: "" }
-          - { v: emoji, emu: "" }
           - { v: shadow, emu: "" }
-          - { v: img, emu: "" }
-          - { v: emuA, emu: "12414864" }
-          - { v: emuB, emu: "11237101" }
+          - { v: face, emu: "" }
+          - { v: g2, emu: "" }
+          - { v: g3, emu: "" }
+          - { v: g4, emu: "" }
+          - { v: gmirror, emu: "" }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
