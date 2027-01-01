@@ -34,6 +34,7 @@ private class Entry(val icon: ImageVector, val label: String, val n: String, val
     val all = remember(p) { Parse.flat(Parse.blocks(Parse.main(p.doc))) }; val rows = remember(p) { all.filterIsInstance<Block.Row>() + all.filterIsInstance<Block.Btn>().map { Block.Row(it.url, listOf(it.label), "", null, "") } }
     val m = remember(p) { all.filterIsInstance<Block.Member>().firstOrNull() ?: all.filterIsInstance<Block.User>().firstOrNull()?.let { Block.Member(it.name, "", it.img, emptyList()) } } ?: return PageScreen(s, p, "account", nav)
     LaunchedEffect(rows) { rows.firstOrNull { Parse.page(it.url) == "seller" }?.url?.let { ProfileSave.mine = it; Store.sp.edit().putString("my_page", it).apply() } }
+    LaunchedEffect(m.img) { Mood.face(m.img) }
     val out = remember(p) { all.filterIsInstance<Block.Form>().firstOrNull { it.form.action.contains("p=logout") }?.form }
     fun row(pg: String, t: String? = null) = rows.firstOrNull { Parse.page(it.url) == pg && Parse.param(it.url, "t") == t }
     fun num(pg: String) = row(pg)?.badge?.filter { it.isDigit() }?.ifBlank { null }

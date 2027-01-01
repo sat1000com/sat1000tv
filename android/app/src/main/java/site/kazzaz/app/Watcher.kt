@@ -34,6 +34,8 @@ class Watcher(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
             if (l != null) { if (at >= 0) for (i in l.length() - 1 downTo 0) { val o = l.getJSONObject(i); if (o.getInt("id") > at) notify(c, 700000 + o.getInt("id"), "💬 " + L("%1\$s علّق على: %2\$s").format(o.optString("u"), o.optString("title")), o.optString("t"), Net.BASE + "index.php?p=ad&id=" + o.getInt("ad")) }
                 if (max > at) sp.edit().putInt("soc_at", max).apply() }
         }
+        // جديد «مزاج»: إعجاب وتعليق وطلب صداقة
+        if (Store.logged) runCatching { val at = sp.getInt("mz_at", -1); val j = Mood.get("do=notes"); if (j.optBoolean("ok")) { val l = readNotes(j); val max = l.maxOfOrNull { it.id } ?: 0; if (at >= 0) l.filter { it.id > at && it.fresh }.take(4).reversed().forEach { n -> notify(c, 760000 + n.id % 10000, "😊 " + L("مزاج بلدنا"), moodNote(n), if (n.kind == 4) "app:mood-friends" else if (n.post > 0) "app:mood?post=${n.post}" else "app:mood-notes") }; if (max > at) sp.edit().putInt("mz_at", max).apply() } }
         // تحديث جديد للموقع، للمدير وحده
         if (Store.logged && Store.admin) runCatching { val n = Center.parse(Net.raw("app-update.php?state=1"))?.new; if (n != null && sp.getString("uc_note", "") != n.v) { sp.edit().putString("uc_note", n.v).apply(); notify(c, 690001, L("تحديث جديد للموقع %s").format(n.v), n.notes.joinToString("\n"), "app:center") } }
         for (a in Store.alarms.filter { val x = Geo.byName(it.country); Geo.pick == null || x == null || x === Geo.pick }) runCatching {

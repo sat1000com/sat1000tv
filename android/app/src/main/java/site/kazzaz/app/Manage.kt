@@ -74,11 +74,12 @@ object Manage {
         if (l == null) item { Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { Loader() } } else if (l!!.isEmpty()) item { EmptyBox(if (bad) L("لم يقبل الموقع الأمر. جرّب من لوحة التحكم.") else L("لا عضو بهذا الاسم"), Icons.Filled.PersonSearch) } } } }
 @Composable fun MemberScreen(s: Screen, nav: Nav) { val id = Parse.param(s.url.replace("app:member", "x"), "id").orEmpty(); val url = Manage.memberUrl(id); var f by remember { mutableStateOf<FormSpec?>(null) }; var err by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }; val sc = nav.scope
     LaunchedEffect(Unit) { f = runCatching { Manage.form(Net.get(url, false)) }.getOrNull(); err = f == null }
-    Column { TitleBar(L("تعديل بيانات العضو"), nav) { BarIcon(Icons.Filled.Visibility, L("عرض صفحته")) { nav.open("index.php?p=seller&id=$id") } }
+    Column { TitleBar(L("تعديل بيانات العضو"), nav, L("تغيير الصورة الرمزية وتحديث الملف الشخصي")) { BarIcon(Icons.Filled.Visibility, L("عرض صفحته")) { nav.open("index.php?p=seller&id=$id") } }
         val x = f; if (x == null) Box(Modifier.fillMaxSize(), Alignment.Center) { if (err) EmptyBox(L("تعذّر فتح بيانات العضو هنا"), Icons.Filled.PersonOff, L("افتح لوحة التحكم")) { nav.back(); nav.open(url) } else Loader() }
-        else { val st = remember(x) { FormState(x) }; Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { PermRow(id, nav); Spacer(Modifier.height(11.dp)); MemberDevices(id); Spacer(Modifier.height(11.dp)); Panel(Modifier.fillMaxWidth()) { FormView(st, busy) { sub -> if (!busy) { busy = true; sc.launch {
-            val r = runCatching { Net.post(x.action.ifBlank { url }, st.pairs(sub), st.uris()) }.getOrNull(); busy = false; val fl = r?.let { Parse.flash(it.doc) }
-            if (r == null || r.code >= 400 || Manage.denied(r) || fl?.second == true) nav.say(fl?.first ?: L("لم يصل الطلب. تحقق من الإنترنت ثم أعد المحاولة."), true) else { Net.clearPages(); Store.tick++; nav.back(); nav.say(fl?.first ?: L("تم حفظ بيانات العضو ✅")) } } } } }; Spacer(Modifier.height(30.dp)) } } } }
+        else { fun send(l: List<Pair<String, String>>, u: List<Pair<String, Uri>>) { if (busy) return; busy = true; sc.launch {
+                val r = runCatching { Net.post(x.action.ifBlank { url }, l, u) }.getOrNull(); busy = false; val fl = r?.let { Parse.flash(it.doc) }
+                if (r == null || r.code >= 400 || Manage.denied(r) || fl?.second == true) nav.say(fl?.first ?: L("لم يصل الطلب. تحقق من الإنترنت ثم أعد المحاولة."), true) else { Net.clearPages(); Store.tick++; nav.back(); nav.say(fl?.first ?: L("تم حفظ بيانات العضو ✅")) } } }
+            Box(Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(14.dp), Arrangement.spacedBy(12.dp)) { FaceForm(x, nav, id, busy, { send(FormState(x).pairs(it), emptyList()) }) { l, u -> send(l, u) }; PermRow(id, nav); MemberDevices(id); Spacer(Modifier.height(60.dp)) }; SaveFloat(Modifier.align(Alignment.BottomCenter).imePadding()) } } } }
 
 /** تقييم من خمس نجوم في صف واحد */
 fun isRate(f: FormSpec) = f.fields.isEmpty() && f.submits.size == 5 && f.submits.all { it.label.trim() == "★" && it.value.toIntOrNull() in 1..5 }

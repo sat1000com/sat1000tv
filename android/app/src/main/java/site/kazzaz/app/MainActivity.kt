@@ -187,7 +187,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
         Store.verify(Store.recent.filter { it.id in ids }, force = true)
     }
 
-    companion object { val QUIET = setOf("chat", "fav", "messages", "login", "register", "logout", "lang", "theme"); const val HOME = "index.php"; const val ACCOUNT = "index.php?p=account"; const val MESSAGES = "index.php?p=messages"; const val CATS = "index.php?p=cats"; const val POST = "index.php?p=post" }
+    companion object { val QUIET = setOf("chat", "fav", "messages", "login", "register", "logout", "lang", "theme"); const val HOME = "index.php"; const val MOOD = "app:mood"; const val ACCOUNT = "index.php?p=account"; const val MESSAGES = "index.php?p=messages"; const val CATS = "index.php?p=cats"; const val POST = "index.php?p=post" }
 }
 
 class MainActivity : ComponentActivity() {
@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
     var cfg by remember { mutableStateOf<JSONObject?>(null) }
     LaunchedEffect(Unit) { delay(1500); Geo.detect(ctx) }
     LaunchedEffect(Unit) { delay(2500); En.fetch(); Gate.fetch() }
-    LaunchedEffect(Store.logged) { if (Store.logged) { delay(1800); Stay.keep() } }
+    LaunchedEffect(Store.logged) { if (Store.logged) { delay(1800); Stay.keep(); Mood.state() } else Mood.forget() }
     // عدّ الزائر ما دام التطبيق مفتوحاً أمامه
     LaunchedEffect(Unit) { (ctx as? ComponentActivity)?.let { a -> a.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { delay(3000); Stats.ping(); delay(240_000) } } } }
     LaunchedEffect(Unit) { runCatching { cfg = JSONObject(Net.raw("tatbiq/config.json")) } }
@@ -257,7 +257,7 @@ private fun Modifier.notch(fill: Brush): Modifier = drawnOnce { val d = density;
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(top = 16.dp).fillMaxWidth().notch(Brush.verticalGradient(listOf(p.brand, p.brandDark))).navigationBarsPadding()) { Row(Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Item(Icons.Outlined.Home, Icons.Filled.Home, L("الرئيسية"), !nav.canBack) { nav.tab(Nav.HOME) }
-            Item(Icons.Outlined.GridView, Icons.Filled.GridView, L("الأقسام"), u == Nav.CATS) { nav.tab(Nav.CATS) }
+            Item(Icons.Outlined.EmojiEmotions, Icons.Filled.EmojiEmotions, L("مزاج"), u.startsWith(Nav.MOOD), Mood.req + Mood.fresh) { nav.tab(Nav.MOOD) }
             Box(Modifier.weight(1.15f).fillMaxHeight().clickable { nav.post() }, Alignment.BottomCenter) { FitT(L("إضافة إعلان"), Modifier.padding(start = 2.dp, end = 2.dp, bottom = 7.dp), 12, FontWeight.Medium, off) }
             Item(Icons.Outlined.Sms, Icons.Filled.Sms, L("المحادثات"), u == Nav.MESSAGES, Store.unread) { nav.tab(Nav.MESSAGES) }
             Item(Icons.Outlined.Person, Icons.Filled.Person, if (Store.logged) L("حسابي") else L("دخول"), u == Nav.ACCOUNT) { nav.tab(Nav.ACCOUNT) }
