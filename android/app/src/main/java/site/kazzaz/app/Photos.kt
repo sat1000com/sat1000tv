@@ -62,7 +62,11 @@ private fun Modifier.zooming(z: Zoom, back: Boolean, done: () -> Unit = {}) = po
     if (two && back) done() } }
 @Composable private fun Shot(url: String, z: Zoom, m: Modifier, fit: Boolean) { val cx = LocalContext.current
     val r = remember(url, fit) { coil.request.ImageRequest.Builder(cx).data(Net.abs(url)).apply { if (fit) size(2200, 2200) }.build() }
-    coil.compose.AsyncImage(r, null, m.graphicsLayer { scaleX = z.k; scaleY = z.k; translationX = z.at.x; translationY = z.at.y }, contentScale = if (fit) ContentScale.Fit else ContentScale.Crop) }
+    if (fit) { coil.compose.AsyncImage(r, null, m.graphicsLayer { scaleX = z.k; scaleY = z.k; translationX = z.at.x; translationY = z.at.y }, contentScale = ContentScale.Fit); return }
+    // الصورة كاملة بلا قص في الإطار نفسه، وخلفها نسخة صغيرة جداً منها تملأ الفراغ فتبدو ضبابية
+    val back = remember(url) { coil.request.ImageRequest.Builder(cx).data(Net.abs(url)).size(28, 28).scale(coil.size.Scale.FILL).build() }
+    Box(m) { coil.compose.AsyncImage(back, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop); Box(Modifier.fillMaxSize().background(Color(0x66180408)))
+        coil.compose.AsyncImage(r, null, Modifier.fillMaxSize().graphicsLayer { scaleX = z.k; scaleY = z.k; translationX = z.at.x; translationY = z.at.y }, contentScale = ContentScale.Fit) } }
 @Composable private fun Knob(i: ImageVector, t: String, m: Modifier = Modifier, tap: () -> Unit) = Box(m.size(42.dp).clip(CircleShape).background(Color(0xCC2A0A10)).border(1.dp, Color(0xFFE2BD6B), CircleShape).clickable(onClick = tap), Alignment.Center) { Icon(i, t, Modifier.size(23.dp), tint = Color(0xFFFFE9B8)) }
 /** تقليب الصور وحده كل 3 ثوانٍ، ويتوقف إن سحب الزائر بيده */
 @Composable private fun Auto(on: Boolean, ps: PagerState, busy: Boolean, stop: () -> Unit) { val drag by ps.interactionSource.collectIsDraggedAsState(); LaunchedEffect(drag, busy) { if (on && (drag || busy)) stop() }
