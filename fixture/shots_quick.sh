@@ -21,8 +21,7 @@ P
 sleep 2; adb shell input text a@b.co; adb shell input keyevent 61; sleep 1; adb shell input text test1234; sleep 1; adb shell input keyevent 66; sleep 1; adb shell input keyevent 4; sleep 2; tapt "دخول" 0; sleep 4; }
 sleep 25; tapt "Wait"; sleep 2; tapt "Close app"; adb shell am start -n $A; sleep 12; tapt "Wait"; sleep 1; go "index.php?p=lang&to=ar"; sleep 9; echo 2 > /tmp/gate; adb shell am force-stop $P; adb shell am start -n $A; sleep 9; go "index.php?p=ad&id=3"; sleep 5; go "index.php?p=ad&id=5"; sleep 5; go "index.php?p=ad&id=3"; shot a1-again 4; go "index.php?p=ad&id=7"; shot a2-gate 5; go "index.php?p=login"; shot a3-login 5
 alive(){ echo "ALIVE $1: $(adb shell getprop sys.boot_completed 2>&1 | tr -d '\r') free=$(free -m | awk 'NR==2{print $7}')"; }
-adb shell pm grant $P android.permission.RECORD_AUDIO; LOGIN; go "app:mood"; shot s1-feed 7; tapt "تشغيل الصوت"; shot s2-playing 1; sleep 7; shot s2b-ended 1; for k in 1 2; do adb shell input swipe 500 1600 500 800 400; sleep 1; done; shot s3-grid 2; tapt "خيارات المنشور"; shot s4-menu 2; adb shell input keyevent 4; sleep 1
-go "app:mood?post=3"; sleep 4; go "app:mood"; sleep 5; tapt "🎙"; shot s5-rec 1; tapt "إنهاء التسجيل"; shot s6-recorded 2; tapt "تشغيل الصوت"; shot s7-own 1; tapt "نشر"; shot s8-posted 5; alive sound
-tapt "🖼"; shot s9-pick 5; adb shell input keyevent 4; shot s9b-sheet 2; adb shell input keyevent 4; go "app:mood-admin"; shot t1-admin 5
-adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put system font_scale 1.5; sleep 2; go "app:mood"; shot t2-small 7; tapt "🎙"; shot t3-smallrec 3; adb shell settings put system font_scale 1.0; alive end
+LOGIN; go "index.php?p=account"; sleep 6; tapt "لاحقاً"
+sz(){ N=$1; adb shell wm size $2; adb shell wm density $3; adb shell settings put system font_scale $4; sleep 3; go "index.php"; shot $N-home 5; go "app:mood"; shot $N-mood 5; go "index.php?p=ad&id=3"; shot $N-ad 5; go "index.php?p=account"; shot $N-acc 6; go "app:member?id=13"; shot $N-edit 6; go "index.php?p=seller&id=7"; shot $N-seller 5; go "app:mood"; sleep 3; tapt "🎙"; shot $N-write 2; adb shell input keyevent 4; sleep 1; alive $N; }
+sz a 640x1136 320 1.3; sz b 1080x2520 420 1.0; sz c 1768x2208 420 1.0; sz d 1200x1920 240 1.0; sz e 1920x1200 240 1.0; sz f 2400x1080 420 1.0
 adb logcat -d | grep -iE "FATAL" -A12 | tail -30 > shots/crash.txt
