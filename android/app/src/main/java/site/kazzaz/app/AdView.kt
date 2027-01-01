@@ -90,7 +90,7 @@ fun online(m: Block.Member?): Boolean? { val v = m?.rows?.firstOrNull { Smart.no
 private val GoldSoft = Color(0x80D4AF37)
 /** رمز صغير قبل كل معلومة */
 internal fun factIcon(k: String): String { val n = k.trim(); fun has(vararg w: String) = w.any { n.contains(it, true) }
-    return when { has("السورية", "القديمة", "Suriye") -> "🇸🇾"; has("التركية", "Türk") -> "🇹🇷"; has("بالدولار", "Dolar") -> "💵"; has("كتبه البائع", "Satıcının") -> "✍️"; has("السعر", "Fiyat") -> "💰"
+    Money.LIST.firstOrNull { L(it.full) == n }?.let { return Money.flag(it.code) }; return when { has("السورية", "القديمة", "Suriye") -> "🇸🇾"; has("التركية", "Türk") -> "🇹🇷"; has("بالدولار", "Dolar") -> "💵"; has("كتبه البائع", "Satıcının") -> "✍️"; has("السعر", "Fiyat") -> "💰"
         has("تاريخ الإعلان", "İlan tarihi") -> "📅"; has("رقم", "İlan no") -> "🔢"; has("القسم", "Kategori") -> "📂"; n == "İl" || has("المحافظة", "المدينة", "Şehir") -> "🏙️"; has("المشاهدات", "Görüntü") -> "👁️"
         has("سنة", "Yıl") -> "🗓️"; has("كيلومتر", "المسافة", "العداد", "Kilometre", "km") -> "🛣️"; has("الماركة", "الشركة", "Marka") -> "🏷️"; has("الموديل", "Model") -> "🚘"; has("الوقود", "Yakıt") -> "⛽"; has("ناقل", "القير", "Vites") -> "⚙️"; has("الهيكل", "Kasa") -> "🚗"; has("اللون", "Renk") -> "🎨"; has("المحرك", "Motor") -> "🔧"
         has("المساحة", "Alan", "m²") -> "📐"; has("غرف", "Oda") -> "🛏️"; has("حمام", "Banyo") -> "🛁"; has("الطابق", "Kat") -> "🏢"; has("الذاكرة", "التخزين", "السعة", "Depolama", "Hafıza") -> "💾"; has("البطارية", "Pil") -> "🔋"; has("الحالة", "Durum") -> "✨"; has("الضمان", "Garanti") -> "🛡️"; has("الراتب", "Maaş") -> "💵"; has("الدوام", "Çalışma") -> "🕘"; else -> "🔸" } }

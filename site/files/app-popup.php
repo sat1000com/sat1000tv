@@ -6,8 +6,8 @@
    لا يستبدل أي ملف من ملفات الموقع، بل يضيف سطراً واحداً ويزيله عند الإيقاف
    ========================================================= */
 const APK = 'https://github.com/sat1000com/sat1000tv/releases/download/baladna-native/Baladna.apk';
-const TAG = '<script src="assets/app-popup.js?v=12" defer></script>';
-const OLD = ['<script src="assets/app-popup.js?v=1" defer></script>', '<script src="assets/app-popup.js?v=2" defer></script>', '<script src="assets/app-popup.js?v=3" defer></script>', '<script src="assets/app-popup.js?v=4" defer></script>', '<script src="assets/app-popup.js?v=5" defer></script>', '<script src="assets/app-popup.js?v=6" defer></script>', '<script src="assets/app-popup.js?v=7" defer></script>', '<script src="assets/app-popup.js?v=8" defer></script>', '<script src="assets/app-popup.js?v=9" defer></script>', '<script src="assets/app-popup.js?v=10" defer></script>', '<script src="assets/app-popup.js?v=11" defer></script>'];
+const TAG = '<script src="assets/app-popup.js?v=13" defer></script>';
+const OLD = ['<script src="assets/app-popup.js?v=12" defer></script>', '<script src="assets/app-popup.js?v=1" defer></script>', '<script src="assets/app-popup.js?v=2" defer></script>', '<script src="assets/app-popup.js?v=3" defer></script>', '<script src="assets/app-popup.js?v=4" defer></script>', '<script src="assets/app-popup.js?v=5" defer></script>', '<script src="assets/app-popup.js?v=6" defer></script>', '<script src="assets/app-popup.js?v=7" defer></script>', '<script src="assets/app-popup.js?v=8" defer></script>', '<script src="assets/app-popup.js?v=9" defer></script>', '<script src="assets/app-popup.js?v=10" defer></script>', '<script src="assets/app-popup.js?v=11" defer></script>'];
 require __DIR__ . '/app/bootstrap.php';
 header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store');
 if (isset($_GET['dl'])) {

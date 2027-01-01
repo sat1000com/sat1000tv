@@ -1,18 +1,39 @@
 <?php
 /* =========================================================
-   عملات الأسعار في بلدنا: ليرة سورية جديدة، ليرة تركية، دولار
-   GET  app-money.php?ids=1,2   سعر الصرف والعملة التي اختارها البائع
+   عملات الأسعار في بلدنا: عملة كل دولة في الموقع، والدولار
+   GET  app-money.php?ids=1,2&v=2   سعر الصرف، وعملة بلد الزائر، والعملة التي اختارها البائع
    POST do=save ad cur amount base title   صاحب الإعلان أو المدير
    POST do=rates syp try                   سعر الصرف: المدير فقط
    الموقع يحفظ السعر بعملته المعتادة، وهنا نحفظ ما كتبه البائع بعملته.
+   سعر السوري والتركي يكتبهما المدير، والباقي يتحدّث وحده مرة في اليوم (currency-api برخصة CC0).
    إن تغيّر السعر في الموقع بعد ذلك يُهمل المحفوظ هنا، فلا يظهر سعر قديم.
    ========================================================= */
+const CUR_RATES = ['SYP' => 142, 'TRY' => 51.6, 'USD' => 1, 'EUR' => 0.9486, 'JOD' => 0.709, 'SAR' => 3.75, 'AED' => 3.6725, 'KWD' => 0.3116, 'QAR' => 3.64, 'EGP' => 53.31, 'MAD' => 10.3, 'DZD' => 140.47, 'TND' => 3.137, 'LBP' => 88565, 'IQD' => 1516, 'LYD' => 6.566];
+const CUR_LAND = ['TR' => 'TRY', 'SY' => 'SYP', 'JO' => 'JOD', 'SA' => 'SAR', 'AE' => 'AED', 'KW' => 'KWD', 'QA' => 'QAR', 'EG' => 'EGP', 'MA' => 'MAD', 'DZ' => 'DZD', 'TN' => 'TND', 'LB' => 'LBP', 'IQ' => 'IQD', 'LY' => 'LYD'];
+const CUR_EURO = ['DE', 'AT', 'BE', 'BG', 'HR', 'CY', 'EE', 'FI', 'FR', 'GR', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PT', 'SK', 'SI', 'ES'];
 require __DIR__ . '/app/bootstrap.php';
 security_headers(); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex, nofollow'); header('Content-Type: application/json; charset=utf-8');
 if (!is_installed()) { http_response_code(503); exit('{}'); }
 $out = function (array $o, int $c = 200): never { http_response_code($c); echo json_encode($o, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE); exit; };
 $int = fn($v): int => is_string($v) && preg_match('/^\d{1,15}$/', $v) ? (int)$v : 0;
-$rates = fn(): array => ['SYP' => (float)setting('rate_syp', '142'), 'TRY' => (float)setting('rate_try', '51.6'), 'at' => (int)setting('rate_at', '0')];
+$rates = function (): array {
+    $w = json_decode((string)setting('bl_rates', ''), true); $r = CUR_RATES; if (is_array($w)) foreach ($r as $k => $v) if (isset($w[$k]) && is_numeric($w[$k]) && $w[$k] > 0) $r[$k] = (float)$w[$k];
+    $r['USD'] = 1; $r['SYP'] = (float)setting('rate_syp', '142'); $at = (int)setting('rate_at', '0'); if ($at) $r['TRY'] = (float)setting('rate_try', '51.6'); return $r + ['at' => $at];
+};
+/* مرة في اليوم، وبعد أن يصل الرد إلى الزائر. الرقم البعيد عن المعقول يُهمل */
+$daily = function () use (&$rates): void {
+    if ((int)setting('bl_rates_try', '0') > time() - 86400) return; set_setting('bl_rates_try', (string)time());
+    foreach (['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json', 'https://latest.currency-api.pages.dev/v1/currencies/usd.min.json'] as $url) {
+        $b = ''; if (function_exists('curl_init')) { $c = curl_init($url); curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_FOLLOWLOCATION => false]); $b = (string)curl_exec($c); if ((int)curl_getinfo($c, CURLINFO_RESPONSE_CODE) !== 200) $b = ''; }
+        elseif (ini_get('allow_url_fopen')) $b = (string)@file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 6]]));
+        $new = bl_rates_read($b); if ($new) { set_setting('bl_rates', json_encode($new)); return; }
+    }
+    set_setting('bl_rates_try', (string)(time() - 79200)); // تعذّر: محاولة أخرى بعد ساعتين
+};
+function bl_rates_read(string $b): array { $j = json_decode($b, true); $u = is_array($j) ? ($j['usd'] ?? null) : null; if (!is_array($u)) return []; $o = [];
+    foreach (CUR_RATES as $k => $v) { $x = $u[strtolower($k)] ?? null; if ($k !== 'SYP' && $k !== 'USD' && is_numeric($x) && $x > $v / 3 && $x < $v * 3) $o[$k] = round((float)$x, 6); } return count($o) > 9 ? $o : []; }
+$mine = function (): array { require_once __DIR__ . '/app-geo-lib.php'; $cc = bl_geo((string)client_ip());
+    return [$cc, CUR_LAND[$cc] ?? (in_array($cc, CUR_EURO, true) ? 'EUR' : 'USD')]; };
 try {
     $my = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
     db()->exec('CREATE TABLE IF NOT EXISTS ad_money (ad_id INT NOT NULL PRIMARY KEY, cur CHAR(3) NOT NULL, amount BIGINT NOT NULL, base BIGINT NOT NULL, at INT NOT NULL)' . ($my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : ''));
@@ -25,7 +46,7 @@ try {
             foreach ($new as $k => $v) set_setting('rate_' . $k, $v); set_setting('rate_at', (string)time()); $out(['ok' => true, 'rates' => $rates()]);
         }
         $cur = is_string($_POST['cur'] ?? null) ? $_POST['cur'] : ''; $amount = $int($_POST['amount'] ?? ''); $base = $int($_POST['base'] ?? ''); $ad = $int($_POST['ad'] ?? '');
-        if (!in_array($cur, ['SYP', 'TRY', 'USD'], true) || $amount < 1) $out(['err' => 'بيانات ناقصة'], 422);
+        if (!isset(CUR_RATES[$cur]) || $amount < 1) $out(['err' => 'بيانات ناقصة'], 422);
         // الإعلان الجديد لا يعرف التطبيق رقمه: نأخذ أحدث إعلان للعضو نفسه بالعنوان نفسه
         if (!$ad) { $a = one('SELECT id, user_id, title, price FROM ads WHERE user_id = ? ORDER BY id DESC LIMIT 1', [(int)$u['id']]); $sp = fn($s) => preg_replace('/\s+/u', '', (string)$s); if ($a && $sp($a['title']) !== $sp($_POST['title'] ?? '')) $a = null; }
         else $a = one('SELECT id, user_id, title, price FROM ads WHERE id = ?', [$ad]);
@@ -38,7 +59,11 @@ try {
     $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', is_string($_GET['ids'] ?? null) ? $_GET['ids'] : ''))))), 0, 80); $o = [];
     if ($ids) foreach (q('SELECT m.*, a.price FROM ad_money m JOIN ads a ON a.id = m.ad_id WHERE m.ad_id IN (' . implode(',', $ids) . ')')->fetchAll(PDO::FETCH_ASSOC) as $r)
         if ((int)round((float)$r['price']) === (int)$r['base']) $o[(string)$r['ad_id']] = [(string)$r['cur'], (int)$r['amount']];
+    // نسخ التطبيق القديمة تعرف ثلاث عملات فقط: نعطيها المبلغ بالدولار بدل أن تكتب عملة خاطئة
+    $r = $rates(); if (($_GET['v'] ?? '') !== '2') foreach ($o as $k => $x) if (!in_array($x[0], ['SYP', 'TRY', 'USD'], true)) $o[$k] = ['USD', max(1, (int)round($x[1] / ($r[$x[0]] ?? 1)))];
     // رمز الحماية لنموذج الموقع، لمن له جلسة عضو فقط
     $tok = ''; if (isset($_GET['form']) && !empty($_COOKIE)) { start_session(); if (user() && preg_match('/value="([^"]+)"/', csrf_field(), $k)) $tok = html_entity_decode($k[1]); }
-    $out(['ok' => true, 'rates' => $rates(), 'ads' => (object)$o] + ($tok !== '' ? ['tok' => $tok] : []));
+    [$cc, $my1] = $mine(); http_response_code(200); echo json_encode(['ok' => true, 'rates' => $r, 'ads' => (object)$o, 'cc' => $cc, 'mine' => $my1] + ($tok !== '' ? ['tok' => $tok] : []), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    ignore_user_abort(true); if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+    try { $daily(); } catch (Throwable $e) { error_log('app-money rates: ' . $e->getMessage()); } exit;
 } catch (Throwable $e) { error_log('app-money: ' . $e->getMessage()); $out(['err' => 'تعذّر التنفيذ الآن'], 500); }

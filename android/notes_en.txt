@@ -1,4 +1,4 @@
-The whole photo, uncropped, in ad details
-English, following your device language
-Country flag on every ad photo
-For the manager: search engines are told about every new ad
+The currency of every country on the site: 16 currencies
+Prices appear automatically in the currency of the country you are in
+Sellers write the price in their own currency
+Exchange rates update every day
