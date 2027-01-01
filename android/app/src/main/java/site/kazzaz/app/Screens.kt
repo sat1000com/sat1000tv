@@ -335,7 +335,8 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
     val hasGoogle = remember(p) { kind in setOf("login", "register") && Parse.main(p.doc).selectFirst("a[href*='p=google']") != null }
     var hasFb by remember { mutableStateOf(Store.sp.getBoolean("fb", false)) }
     if (kind == "login" || kind == "register") LaunchedEffect(Unit) { runCatching { hasFb = Net.raw("oauth-facebook.php?ping=1").trim() == "baladna-fb-1"; Store.sp.edit().putBoolean("fb", hasFb).apply() } }
-    Column(Modifier.imePadding()) { TitleBar(title.ifBlank { L("بلدنا") }, nav); Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+    val prof = kind == "profile" && ProfileSave.go != null
+    Box { Column(Modifier.imePadding()) { if (prof) TitleBar(L("تعديل بيانات العضو"), nav, L("تغيير الصورة الرمزية وتحديث الملف الشخصي")) { if (ProfileSave.mine.isNotBlank()) Box(Modifier.padding(horizontal = 8.dp).size(44.dp).clip(CircleShape).background(Color(0x33FFFFFF)).border(2.dp, GoldLine, CircleShape).clickable { nav.open(ProfileSave.mine) }, Alignment.Center) { Icon(Icons.Filled.Visibility, L("عرض صفحتي"), Modifier.size(25.dp), tint = Color(0xFFF6DC93)) } } else TitleBar(title.ifBlank { L("بلدنا") }, nav); Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         if (kind == "login") item { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Image(painterResource(R.drawable.st_icon), null, Modifier.size(104.dp)); T(L("أهلاً بك في بلدنا"), size = 20, w = FontWeight.ExtraBold); T(L("سجّل الدخول لتنشر وتراسل وتحفظ مفضلتك"), size = 14, c = pal.muted) } }
         if (hasGoogle) item { GoogleBtn(kind, nav) }
         if (hasFb && kind in setOf("login", "register")) item { FacebookBtn(kind, nav) }
@@ -344,7 +345,7 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
         items(bl) { BlockView(it, s, p, nav) }
         if (kind == "login") item { RowItem(Block.Row("app:settings", listOf(L("المظهر واللغة وإعدادات التطبيق")), "", null, "⚙️"), nav) }
         if (home) { item { Head(L("التطبيق")) }; item { RowItem(Block.Row("app:alarms", listOf(L("تنبيهات البحث")), if (Store.alarms.isEmpty()) "" else "${Store.alarms.size}", null, "🔔"), nav) }; item { RowItem(Block.Row("app:recent", listOf(L("شاهدتها مؤخراً")), "", null, "🕘"), nav) }; item { RowItem(Block.Row("app:settings", listOf(L("إعدادات التطبيق")), "", null, "⚙️"), nav) } }
-    } } }
+    } } }; if (prof) SaveFloat(Modifier.align(Alignment.BottomCenter).imePadding()) }
 }
 @Composable fun FacebookBtn(kind: String, nav: Nav) = Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1877F2)).clickable(enabled = !nav.fbBusy) { nav.facebook() }.padding(horizontal = 14.dp), Arrangement.Center, Alignment.CenterVertically) {
     if (nav.fbBusy) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp) else { Icon(Icons.Filled.Facebook, null, Modifier.size(26.dp), tint = Color.White); Spacer(Modifier.width(9.dp)); T(if (kind == "login") L("تسجيل الدخول باستخدام فيسبوك") else L("التسجيل باستخدام فيسبوك"), size = 16, w = FontWeight.Bold, c = Color.White, max = 1) } }

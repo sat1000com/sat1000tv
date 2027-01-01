@@ -3,7 +3,8 @@
    عملات الأسعار في بلدنا: عملة كل دولة في الموقع، والدولار
    GET  app-money.php?ids=1,2&v=2   سعر الصرف، وعملة بلد الزائر، والعملة التي اختارها البائع
    POST do=save ad cur amount base title   صاحب الإعلان أو المدير
-   POST do=rates syp try                   سعر الصرف: المدير فقط
+   POST do=rate cur val                    سعر صرف عملة واحدة: المدير فقط، وفارغ = تلقائي
+   POST do=rates syp try                   كما كانت ترسله نسخ التطبيق القديمة
    الموقع يحفظ السعر بعملته المعتادة، وهنا نحفظ ما كتبه البائع بعملته.
    سعر السوري والتركي يكتبهما المدير، والباقي يتحدّث وحده مرة في اليوم (currency-api برخصة CC0).
    إن تغيّر السعر في الموقع بعد ذلك يُهمل المحفوظ هنا، فلا يظهر سعر قديم.
@@ -18,7 +19,10 @@ $out = function (array $o, int $c = 200): never { http_response_code($c); echo j
 $int = fn($v): int => is_string($v) && preg_match('/^\d{1,15}$/', $v) ? (int)$v : 0;
 $rates = function (): array {
     $w = json_decode((string)setting('bl_rates', ''), true); $r = CUR_RATES; if (is_array($w)) foreach ($r as $k => $v) if (isset($w[$k]) && is_numeric($w[$k]) && $w[$k] > 0) $r[$k] = (float)$w[$k];
-    $r['USD'] = 1; $r['SYP'] = (float)setting('rate_syp', '142'); $at = (int)setting('rate_at', '0'); if ($at) $r['TRY'] = (float)setting('rate_try', '51.6'); return $r + ['at' => $at];
+    $at = (int)setting('rate_at', '0'); $r['SYP'] = (float)setting('rate_syp', '142'); if ($at) $r['TRY'] = (float)setting('rate_try', '51.6');
+    // ما كتبه المدير لعملة يغلب سعر اليوم، و0 تعني: تلقائي
+    foreach (bl_own() as $k => $v) if (isset(CUR_RATES[$k])) { if ($v > 0) $r[$k] = (float)$v; elseif ($k === 'TRY') $r[$k] = is_array($w) && !empty($w['TRY']) ? (float)$w['TRY'] : CUR_RATES['TRY']; }
+    $r['USD'] = 1; return $r + ['at' => $at];
 };
 /* مرة في اليوم، وبعد أن يصل الرد إلى الزائر. الرقم البعيد عن المعقول يُهمل */
 $daily = function () use (&$rates): void {
@@ -30,6 +34,9 @@ $daily = function () use (&$rates): void {
     }
     set_setting('bl_rates_try', (string)(time() - 79200)); // تعذّر: محاولة أخرى بعد ساعتين
 };
+function bl_own(): array { $o = json_decode((string)setting('bl_rates_own', ''), true); return is_array($o) ? array_map('floatval', $o) : []; }
+/* العملات التي حدّد المدير سعرها بنفسه */
+$manual = function (): array { $o = bl_own(); $l = ['SYP']; if ((int)setting('rate_at', '0') && !isset($o['TRY'])) $l[] = 'TRY'; foreach ($o as $k => $v) if ($v > 0 && !in_array($k, $l, true)) $l[] = $k; return $l; };
 function bl_rates_read(string $b): array { $j = json_decode($b, true); $u = is_array($j) ? ($j['usd'] ?? null) : null; if (!is_array($u)) return []; $o = [];
     foreach (CUR_RATES as $k => $v) { $x = $u[strtolower($k)] ?? null; if ($k !== 'SYP' && $k !== 'USD' && is_numeric($x) && $x > $v / 3 && $x < $v * 3) $o[$k] = round((float)$x, 6); } return count($o) > 9 ? $o : []; }
 $mine = function (): array { require_once __DIR__ . '/app-geo-lib.php'; $cc = bl_geo((string)client_ip());
@@ -43,7 +50,17 @@ try {
         if (($_POST['do'] ?? '') === 'rates') {
             if (!$boss) $out(['err' => 'للمدير العام فقط'], 403);
             $new = []; foreach (['syp', 'try'] as $k) { $v = is_string($_POST[$k] ?? null) ? $_POST[$k] : ''; if (!preg_match('/^\d{1,7}(\.\d{1,4})?$/', $v) || (float)$v <= 0) $out(['err' => 'اكتب سعر الصرف رقماً صحيحاً'], 422); $new[$k] = $v; }
-            foreach ($new as $k => $v) set_setting('rate_' . $k, $v); set_setting('rate_at', (string)time()); $out(['ok' => true, 'rates' => $rates()]);
+            foreach ($new as $k => $v) set_setting('rate_' . $k, $v); $o = bl_own(); unset($o['SYP'], $o['TRY']); set_setting('bl_rates_own', json_encode($o ?: new stdClass)); set_setting('rate_at', (string)time()); $out(['ok' => true, 'rates' => $rates()]);
+        }
+        // سعر عملة واحدة من القائمة. فارغ = يعود تلقائياً
+        if (($_POST['do'] ?? '') === 'rate') {
+            if (!$boss) $out(['err' => 'للمدير العام فقط'], 403);
+            $k = is_string($_POST['cur'] ?? null) ? $_POST['cur'] : ''; $v = is_string($_POST['val'] ?? null) ? trim($_POST['val']) : ''; if (!isset(CUR_RATES[$k]) || $k === 'USD') $out(['err' => 'بيانات ناقصة'], 422);
+            if ($v === '' && $k === 'SYP') $out(['err' => 'الليرة السورية بلا سعر تلقائي. اكتب سعرها بنفسك'], 422);
+            if ($v !== '' && (!preg_match('/^\d{1,7}(\.\d{1,6})?$/', $v) || (float)$v <= 0)) $out(['err' => 'اكتب سعر الصرف رقماً صحيحاً'], 422);
+            if ($v !== '' && ((float)$v > CUR_RATES[$k] * 50 || (float)$v < CUR_RATES[$k] / 50)) $out(['err' => 'الرقم بعيد جداً عن السعر المعروف. تأكد منه'], 422);
+            $o = bl_own(); if (!(int)setting('rate_at', '0') && !isset($o['TRY'])) $o['TRY'] = 0; $o[$k] = $v === '' ? 0 : (float)$v; set_setting('bl_rates_own', json_encode($o)); if ($k === 'SYP') set_setting('rate_syp', $v); set_setting('rate_at', (string)time());
+            $out(['ok' => true, 'rates' => $rates(), 'own' => $manual()]);
         }
         $cur = is_string($_POST['cur'] ?? null) ? $_POST['cur'] : ''; $amount = $int($_POST['amount'] ?? ''); $base = $int($_POST['base'] ?? ''); $ad = $int($_POST['ad'] ?? '');
         if (!isset(CUR_RATES[$cur]) || $amount < 1) $out(['err' => 'بيانات ناقصة'], 422);
@@ -63,7 +80,7 @@ try {
     $r = $rates(); if (($_GET['v'] ?? '') !== '2') foreach ($o as $k => $x) if (!in_array($x[0], ['SYP', 'TRY', 'USD'], true)) $o[$k] = ['USD', max(1, (int)round($x[1] / ($r[$x[0]] ?? 1)))];
     // رمز الحماية لنموذج الموقع، لمن له جلسة عضو فقط
     $tok = ''; if (isset($_GET['form']) && !empty($_COOKIE)) { start_session(); if (user() && preg_match('/value="([^"]+)"/', csrf_field(), $k)) $tok = html_entity_decode($k[1]); }
-    [$cc, $my1] = $mine(); http_response_code(200); echo json_encode(['ok' => true, 'rates' => $r, 'ads' => (object)$o, 'cc' => $cc, 'mine' => $my1] + ($tok !== '' ? ['tok' => $tok] : []), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    [$cc, $my1] = $mine(); http_response_code(200); echo json_encode(['ok' => true, 'rates' => $r, 'ads' => (object)$o, 'cc' => $cc, 'mine' => $my1, 'own' => $manual()] + ($tok !== '' ? ['tok' => $tok] : []), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     ignore_user_abort(true); if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
     try { $daily(); } catch (Throwable $e) { error_log('app-money rates: ' . $e->getMessage()); } exit;
 } catch (Throwable $e) { error_log('app-money: ' . $e->getMessage()); $out(['err' => 'تعذّر التنفيذ الآن'], 500); }
