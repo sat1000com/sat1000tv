@@ -99,6 +99,8 @@ object Born {
     fun read(ad: Int, s: String) { runCatching { JSONObject(s).optLong("born") }.getOrDefault(0L).let { if (it > 0) at[ad] = it } }
     private val AR = listOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"); private val TR = listOf("Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi")
     /** بتوقيت الهاتف: الخميس 31/12/2026، الساعة 21:40 */
-    fun full(sec: Long, tr: Boolean = Lang.tr, z: java.util.TimeZone = java.util.TimeZone.getDefault()): String { if (sec <= 0) return ""; val c = java.util.Calendar.getInstance(z, java.util.Locale.US).apply { timeInMillis = sec * 1000 }; fun g(f: Int) = c.get(f); fun p(n: Int) = "$n".padStart(2, '0')
+    fun full(sec: Long, tr: Boolean = Lang.tr, z: java.util.TimeZone = java.util.TimeZone.getDefault()): String { if (sec <= 0) return ""; val c = java.util.Calendar.getInstance(z, java.util.Locale.US).apply { timeInMillis = sec * 1000 }
+        fun g(f: Int) = c.get(f)
+        fun p(n: Int) = "$n".padStart(2, '0')
         val day = (if (tr) TR else AR)[g(java.util.Calendar.DAY_OF_WEEK) - 1]; val d = "${g(java.util.Calendar.DAY_OF_MONTH)}/${g(java.util.Calendar.MONTH) + 1}/${g(java.util.Calendar.YEAR)}"; val t = p(g(java.util.Calendar.HOUR_OF_DAY)) + ":" + p(g(java.util.Calendar.MINUTE)); return if (tr) "$day $d, $t" else "$day $d، الساعة $t" }
 }
