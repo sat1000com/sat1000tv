@@ -57,8 +57,8 @@ try {
     if (isset($_GET['uid'])) $out(['ok' => true, 'devices' => is_string($_GET['uid']) && preg_match('/^[1-9]\d{0,8}$/', $_GET['uid']) ? $devices('MAX(uid) = ' . (int)$_GET['uid']) : []]);
     $phones = $devices("MIN(src) = 'app' OR MAX(day) = $day");
     // المتصفحات تحتفظ بالملف القديم، فنرفع رقم نسخته في القالب مرة واحدة
-    $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=[1-7]"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
-    if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=8"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
+    $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=[1-8]"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
+    if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=9"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
         if ($good && @file_put_contents($f . '.new', $new) === strlen($new)) { @chmod($f . '.new', fileperms($f) & 0777); if (@rename($f . '.new', $f)) { if (function_exists('opcache_invalidate')) @opcache_invalidate($f, true); } } @unlink($f . '.new'); $code = (string)@file_get_contents($f); }
     // شكل التطبيق للموقع: يُفعّل مرة واحدة، ولا يعود إن أوقفه المدير من app-skin.php
     if (setting('app_skin', '') !== '0' && is_file(__DIR__ . '/app-skin-lib.php')) { require_once __DIR__ . '/app-skin-lib.php'; if (!bl_skin_on() && bl_skin_set(true)) set_setting('app_skin', '1'); }

@@ -230,6 +230,7 @@ class MainActivity : ComponentActivity() {
     // التحديث متوقف ما لم يُطلب من اللوحة (رقم أعلى من المثبّت) أو من الإعدادات، ويتوقف من نفسه بعد التثبيت
     val want = cfg?.optJSONObject("update"); val force = want?.optBoolean("force") == true
     LaunchedEffect(cfg) { if (want != null && want.optInt("versionCode") > BuildConfig.VERSION_CODE) Updater.start(ctx, scope, true) { t, e -> nav.say(t, e) } else if (Updater.phase == Updater.Phase.OFF) Updater.stop(ctx) }
+    MoneyAsk()
     BellWatch()
     CenterAsk(nav)
     UpdateDialog(nav, scope, force && (want?.optInt("versionCode") ?: 0) > BuildConfig.VERSION_CODE)

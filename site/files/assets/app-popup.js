@@ -4,7 +4,7 @@
 /* شكل التطبيق للموقع، إن فعّله المدير */
 (function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=3'; document.head.appendChild(s); })();
 /* عملة البائع في الأسعار */
-(function () { var m = document.createElement('script'); m.src = 'assets/app-money.js?v=2'; document.head.appendChild(m); })();
+(function () { var m = document.createElement('script'); m.src = 'assets/app-money.js?v=3'; document.head.appendChild(m); })();
 /* عدّاد الزوار: رقم عشوائي للمتصفح لا يحمل أي معلومة عن صاحبه */
 (function () { try {
   if (navigator.webdriver || /bot|crawl|spider|lighthouse|BaladnaApp/i.test(navigator.userAgent)) return;
@@ -60,6 +60,7 @@ if (new URLSearchParams(location.search).get('p') === 'ad') { var blSoc = docume
   // ننتظر إغلاق رسالة الكوكيز وأي نافذة مفتوحة، وألا يكون الزائر يكتب
   var ready = 0, wait = setInterval(function () {
     var a = document.activeElement, busy = document.body.classList.contains('ck-open') || document.body.classList.contains('sheet-open') || document.hidden || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName));
+    if (window.blCurAsked && !test) { clearInterval(wait); return; } // سُئل عن العملة في هذه الصفحة، فننتظر الصفحة التالية
     ready = busy ? 0 : ready + 1; if (ready >= (test ? 1 : 5)) { clearInterval(wait); show(); }
   }, 1000);
 })();
