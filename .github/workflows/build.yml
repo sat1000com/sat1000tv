@@ -47,8 +47,10 @@ jobs:
       - name: Publish APK
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete baladna-native -y --cleanup-tag -R ${{ github.repository }} || true
-          gh release create baladna-native Baladna.apk version.json $(ls Baladna.aab 2>/dev/null) --prerelease --target ${{ github.sha }} -t "بلدنا — تطبيق أصلي" -n "تطبيق أندرويد أصلي لموقع kazzaz.site" -R ${{ github.repository }}
+          # لا نحذف الإصدار أبداً: نستبدل ملفاته فقط، فيبقى رابط التحميل يعمل حتى لو فشل النشر
+          R=${{ github.repository }}; F="Baladna.apk $(ls Baladna.aab 2>/dev/null)"
+          gh release view baladna-native -R $R >/dev/null 2>&1 || gh release create baladna-native --prerelease -t "بلدنا — تطبيق أصلي" -n "تطبيق أندرويد أصلي لموقع kazzaz.site" -R $R
+          for i in 1 2 3; do gh release upload baladna-native $F version.json --clobber -R $R && exit 0; sleep 10; done; exit 1
   tr-shots:
     if: "contains(github.event.head_commit.message || '', '[tr-shots]')"
     runs-on: ubuntu-latest

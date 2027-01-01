@@ -87,6 +87,7 @@ private val Cream = Color(0xFFFFE3A1)
             FitT(L("بيع عاجل"), Modifier.padding(top = 5.dp), 23, FontWeight.ExtraBold, Color.White); if (raw != null) FitT(L("كن أول من يعرض هنا"), size = 14, w = FontWeight.Medium, c = Color(0xFFFFE3B8)) }
         else { l[at % l.size].let { a -> Box(Modifier.fillMaxSize().clickable { nav.open("index.php?p=ad&id=${a.id}") }) {
                 Pic(a.img, Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x226D0815), Color(0xA85C0712), Color(0xFF4B050E)))))
+                FlagOn(a.city, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 47.dp), 19)
                 Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) { T(a.title, size = 14, w = FontWeight.Medium, c = Color.White, max = 1)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { val pr = Money.show(a.id, a.price); FitT(pr, Modifier.weight(1f), if (pr.length > 11) 17 else 22, FontWeight.ExtraBold, Cream, if (pr.length > 11) 2 else 1); ends[a.id]?.let { e -> key(a.id) { Timer(e) { gone = gone + a.id } } } } } } }
             Row(Modifier.fillMaxWidth().padding(10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {

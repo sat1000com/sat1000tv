@@ -36,6 +36,11 @@
       a.href = 'index.php?p=ad&id=' + parseInt(x.id, 10); a.querySelector('img').src = x.i || 'assets/noimg.svg'; a.querySelector('.ct').textContent = x.t; a.querySelector('.pr').textContent = x.p; a.querySelector('.meta span').textContent = x.c; box.appendChild(a); });
       if (!box.children.length) empty(tr ? 'Şu an acil ilan yok' : 'لا إعلانات عاجلة الآن'); }).catch(function () { empty(tr ? 'Bağlantı kurulamadı' : 'تعذّر الاتصال'); });
   }
+  // علم دولة الإعلان فوق صورته
+  document.head.appendChild(el('style', '', '.card .thumb,main .gallery{position:relative}.sk-fl{position:absolute;z-index:3;bottom:8px;inset-inline-start:8px;width:34px;height:23px;object-fit:cover;border:2px solid #fff;border-radius:6px;box-shadow:0 2px 7px #0006;background:#fff;pointer-events:none}.gallery>.sk-fl{top:12px;bottom:auto;width:44px;height:30px}'));
+  var flags = function () { document.querySelectorAll('.card').forEach(function (c) { var f = c.querySelector('.meta img.flag'), t = c.querySelector('.thumb'); if (f && t && !t.querySelector('.sk-fl')) { var n = el('img', 'sk-fl'); n.src = f.src; n.alt = ''; t.appendChild(n); } });
+    var g = document.querySelector('main .gallery'), f = document.querySelector('.ad-head .meta img.flag'); if (g && f && !g.querySelector(':scope>.sk-fl')) { var n = el('img', 'sk-fl'); n.src = f.src; n.alt = f.alt; g.appendChild(n); } };
+  flags(); new MutationObserver(flags).observe(document.querySelector('main') || document.body, {childList: true, subtree: true});
   // صفحة الإعلان على الحاسوب: عمودان
   var hd = document.querySelector('main .ad-head');
   if (hd && matchMedia('(min-width:1000px)').matches) {

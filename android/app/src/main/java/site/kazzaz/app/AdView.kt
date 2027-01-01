@@ -122,7 +122,7 @@ internal fun factIcon(k: String): String { val n = k.trim(); fun has(vararg w: S
             if (Store.admin && Parse.param(p.url, "id") != null) BarIcon(Icons.Filled.AdminPanelSettings, L("أدوات المدير"), Color(0xFFE2BD63)) { tools = true }
             if (Store.logged && a.favForm != null) BarIcon(if (a.isFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, L("المفضلة"), if (a.isFav) Color(0xFFFF6B6B) else pal.onBrand) { val f = a.favForm; nav.scope.launch { runCatching { val r = Net.post(f.action, f.hidden); nav.say(Parse.flash(r.doc)?.first ?: L("تم")) }.onFailure { nav.say(L("تعذّر الاتصال"), true) }; nav.load(s, true) } } }
         LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            item { if (a.images.isEmpty()) Pic(null, Modifier.fillMaxWidth().aspectRatio(1.9f)) else Photos(a.images, photoRatio(), ps) { full = it } }
+            item { if (a.images.isEmpty()) Pic(null, Modifier.fillMaxWidth().aspectRatio(1.9f)) else Box { Photos(a.images, photoRatio(), ps) { full = it }; FlagOn(spot, Modifier.align(Alignment.TopCenter).padding(top = 13.dp), 25) } }
             val m = Modifier.padding(horizontal = 14.dp).fillMaxWidth()
             if (a.alert.isNotBlank()) item { Box(m) { Note(a.alert) } }
             item { Panel(m) { if (trail.isNotEmpty()) { Trail(trail, nav); Spacer(Modifier.height(7.dp)) }; T(a.title, size = 19, w = FontWeight.ExtraBold); val (main, other) = Money.rows(num, a.price); FitT(main, size = 23, w = FontWeight.ExtraBold, c = pal.accent); other.firstOrNull { it.first == L("كتبه البائع") }?.let { T(it.first + ": " + it.second, size = 14, w = FontWeight.Medium, c = pal.muted) }
