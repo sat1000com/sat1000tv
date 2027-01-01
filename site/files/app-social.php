@@ -57,7 +57,9 @@ if (isset($_GET['admin'])) {
 
 // من شاهد الإعلان، للمدير وحده
 if (!$post && isset($_GET['ad']) && is_file(__DIR__ . '/app-seen-lib.php')) { require_once __DIR__ . '/app-seen-lib.php'; seen_add($num($_GET['ad']), is_string($_GET['v'] ?? null) ? $_GET['v'] : '', $me, (bool)$boss); }
-if (!$on) $json(['off' => true]);
+// وقت نشر الإعلان بالثواني، ليكتبه التطبيق تاريخاً كاملاً
+$born = function (int $ad): int { try { $t = val("SELECT created_at FROM ads WHERE id = ? AND status IN ('active','sold')", [$ad]); return is_numeric($t) ? (int)$t : (int)strtotime((string)$t); } catch (Throwable $e) { return 0; } };
+if (!$on) $json(['off' => true, 'born' => $post ? 0 : $born($num($_GET['ad'] ?? 0))]);
 try {
     soc_db();
     // ---------- جديد العضو ----------
@@ -104,6 +106,6 @@ try {
         array_unshift($items, ['id' => (int)$x['id'], 'p' => (int)$x['parent_id'], 'u' => (string)$x['name'], 'uid' => (int)$x['user_id'], 't' => (string)$x['body'], 's' => max(0, time() - (int)$x['created_at']), 'n' => (int)$x['likes'], 'liked' => (int)$x['mine'] > 0, 'owner' => (int)$x['user_id'] === $owner, 'del' => $me > 0 && ((int)$x['user_id'] === $me || $boss)]);
     $kinds = []; foreach (soc_all('SELECT kind, COUNT(*) AS n FROM soc_likes WHERE ad_id = ? GROUP BY kind ORDER BY n DESC, kind', [$ad]) as $x) $kinds[] = [(int)$x['kind'], (int)$x['n']];
     $tok = $me && preg_match('/value="([^"]+)"/', csrf_field(), $k) ? html_entity_decode($k[1]) : '';
-    $json(['ok' => true, 'me' => $me, 'own' => $me === $owner && $me > 0, 'likes' => soc_n('SELECT COUNT(*) FROM soc_likes WHERE ad_id = ?', [$ad]), 'kind' => $me > 0 ? soc_n('SELECT kind FROM soc_likes WHERE ad_id = ? AND user_id = ?', [$ad, $me]) : 0, 'kinds' => $kinds, 'who' => $who === false || $who === null ? '' : (string)$who,
+    $json(['ok' => true, 'born' => $born($ad), 'me' => $me, 'own' => $me === $owner && $me > 0, 'likes' => soc_n('SELECT COUNT(*) FROM soc_likes WHERE ad_id = ?', [$ad]), 'kind' => $me > 0 ? soc_n('SELECT kind FROM soc_likes WHERE ad_id = ? AND user_id = ?', [$ad, $me]) : 0, 'kinds' => $kinds, 'who' => $who === false || $who === null ? '' : (string)$who,
         'rn' => (int)$r['n'], 'ra' => round((float)$r['a'], 1), 'mine' => $me ? soc_n('SELECT stars FROM soc_rates WHERE ad_id = ? AND user_id = ?', [$ad, $me]) : 0, 'items' => $items, 'tok' => $tok]);
 } catch (Throwable $e) { error_log('app-social: ' . $e->getMessage()); $json(['err' => 'تعذّر التنفيذ الآن'], 500); }

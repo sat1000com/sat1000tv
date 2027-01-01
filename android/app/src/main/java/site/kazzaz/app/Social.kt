@@ -37,7 +37,7 @@ class Social(val me: Boolean, val own: Boolean, val likes: Int, val kind: Int, v
         fun parse(s: String): Social? = runCatching { val j = JSONObject(s); if (!j.optBoolean("ok")) return null; val a = j.getJSONArray("items"); val k = j.optJSONArray("kinds")
             Social(j.optInt("me") > 0, j.optBoolean("own"), j.optInt("likes"), j.optInt("kind"), (0 until (k?.length() ?: 0)).map { k!!.getJSONArray(it).getInt(0) }, j.optString("who"), j.optInt("rn"), j.optDouble("ra", 0.0), j.optInt("mine"),
                 (0 until a.length()).map { i -> val o = a.getJSONObject(i); Remark(o.getInt("id"), o.optInt("p"), o.optString("u"), o.optString("t"), o.optLong("s"), o.optInt("n"), o.optBoolean("liked"), o.optBoolean("owner"), o.optBoolean("del")) }, j.optString("tok")) }.getOrNull()
-        suspend fun of(ad: Int): Social? = try { parse(Net.raw("app-social.php?ad=$ad&v=" + Store.visitor())) } catch (e: IOException) { null }
+        suspend fun of(ad: Int): Social? = try { val r = Net.raw("app-social.php?ad=$ad&v=" + Store.visitor()); Born.read(ad, r); parse(r) } catch (e: IOException) { null }
         /** يعيد الحالة الجديدة، أو سبب الرفض كما كتبه الموقع */
         suspend fun send(ad: Int, tok: String, vararg f: Pair<String, String>): Pair<Social?, String> { val r = Net.postRaw("app-social.php", listOf("ad" to "$ad", "_csrf" to tok) + f); return parse(r) to runCatching { JSONObject(r).optString("err") }.getOrDefault("") }
         fun ago(s: Long): String = when { s < 60 -> L("الآن"); s < 3600 -> L("قبل %s د").format(s / 60); s < 86400 -> L("قبل %s س").format(s / 3600); else -> L("قبل %s يوم").format(s / 86400) }
@@ -92,3 +92,13 @@ class Social(val me: Boolean, val own: Boolean, val likes: Int, val kind: Int, v
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp)) { Social.SMILES.forEach { e -> Box(Modifier.size(43.dp).clip(CircleShape).clickable { if (text.length + e.length <= 500) text += e }, Alignment.Center) { T(e, size = 24, max = 1) } } }
         Row(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) { Field2(text, { text = it.take(500) }, "", Modifier.weight(1f).focusRequester(focus), hint = L("اكتب تعليقاً..."), lines = if (text.length > 34 || text.contains('\n')) 3 else 1); Spacer(Modifier.width(8.dp))
             Box(Modifier.size(50.dp).clip(CircleShape).background(if (text.isBlank()) pal.muted else pal.brand).clickable(enabled = text.isNotBlank() && !busy) { send() }, Alignment.Center) { if (busy) CircularProgressIndicator(Modifier.size(22.dp), Color.White, 2.dp) else Icon(Icons.AutoMirrored.Filled.Send, L("إرسال"), tint = Color.White) } } } }
+
+/** تاريخ نشر الإعلان كاملاً. صفحة الموقع تكتب «قبل 3 أيام» فقط */
+object Born {
+    val at = androidx.compose.runtime.mutableStateMapOf<Int, Long>()
+    fun read(ad: Int, s: String) { runCatching { JSONObject(s).optLong("born") }.getOrDefault(0L).let { if (it > 0) at[ad] = it } }
+    private val AR = listOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"); private val TR = listOf("Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi")
+    /** بتوقيت الهاتف: الخميس 31/12/2026، الساعة 21:40 */
+    fun full(sec: Long, tr: Boolean = Lang.tr, z: java.util.TimeZone = java.util.TimeZone.getDefault()): String { if (sec <= 0) return ""; val c = java.util.Calendar.getInstance(z, java.util.Locale.US).apply { timeInMillis = sec * 1000 }; fun g(f: Int) = c.get(f); fun p(n: Int) = "$n".padStart(2, '0')
+        val day = (if (tr) TR else AR)[g(java.util.Calendar.DAY_OF_WEEK) - 1]; val d = "${g(java.util.Calendar.DAY_OF_MONTH)}/${g(java.util.Calendar.MONTH) + 1}/${g(java.util.Calendar.YEAR)}"; val t = p(g(java.util.Calendar.HOUR_OF_DAY)) + ":" + p(g(java.util.Calendar.MINUTE)); return if (tr) "$day $d, $t" else "$day $d، الساعة $t" }
+}
