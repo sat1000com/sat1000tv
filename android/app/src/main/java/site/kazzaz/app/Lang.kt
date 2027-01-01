@@ -6,21 +6,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** لغة التطبيق: تتبع لغة الجهاز (تركي ← تركي، وغيره ← عربي) ما لم يخترها المستخدم */
+/** لغة التطبيق: تتبع لغة الجهاز (تركي أو إنكليزي، وغيرهما ← عربي) ما لم يخترها المستخدم.
+ *  tr صحيحة مع الإنكليزية أيضاً: الاتجاه من اليسار، ولغة الموقع نفسها تركية. و en تميّز الإنكليزية */
 object Lang {
     var tr by mutableStateOf(false); private set
+    var en by mutableStateOf(false); private set
     var mode by mutableStateOf("auto"); private set
     val code: String get() = if (tr) "tr" else "ar"
-    fun resolve(mode: String, device: String) = when (mode) { "tr" -> true; "ar" -> false; else -> device == "tr" }
+    /** مفتاح إعادة رسم الواجهة عند تبدّل اللغة */
+    val key: String get() = if (en) "en" else code
+    fun resolve(mode: String, device: String, english: Boolean = true) = when (mode) { "tr", "ar" -> mode; "en" -> if (english) "en" else "ar"; else -> if (device == "tr") "tr" else if (device == "en" && english) "en" else "ar" }
     @Suppress("DEPRECATION") private fun device(c: Configuration) = (if (android.os.Build.VERSION.SDK_INT >= 24) c.locales[0] else c.locale)?.language ?: "ar"
-    fun init() { mode = Store.sp.getString("lang", "auto")!!; tr = resolve(mode, device(Resources.getSystem().configuration)) }
+    private fun now() = resolve(mode, device(Resources.getSystem().configuration), En.on)
+    private fun set(x: String) { if (x == "en") runCatching { En.load(ctx!!.assets.open("en.json").bufferedReader().use { it.readText() }) }; en = x == "en"; tr = x != "ar" }
+    private var ctx: android.content.Context? = null
+    fun init(c: android.content.Context) { ctx = c.applicationContext; mode = Store.sp.getString("lang", "auto")!!; Store.sp.getString("en_mine", null)?.let { En.change(it) }; set(now()) }
     /** يُستدعى عند تغيّر لغة الجهاز والتطبيق مفتوح */
-    fun follow() { val x = resolve(mode, device(Resources.getSystem().configuration)); if (x != tr) { tr = x; changed() } }
+    fun follow() { val x = now(); if (x != key) { set(x); changed() } }
     fun choose(m: String) { mode = m; Store.sp.edit().putString("lang", m).apply(); follow() }
     private fun changed() { Net.clearPages(); Hub.reset(); Geo.retry() }
 }
 /** النص بلغة التطبيق */
-fun L(s: String): String = if (Lang.tr) TR[s] ?: s else s
+fun L(s: String): String = if (Lang.en) En.label(s) else if (Lang.tr) TR[s] ?: s else s
 
 internal val TR: Map<String, String> = mapOf(
     "✓ تم البيع" to "✓ Satıldı",
@@ -36,6 +43,23 @@ internal val TR: Map<String, String> = mapOf(
     "الموقع تقريبي حفاظاً على خصوصية المعلن" to "Gizlilik için konum yaklaşıktır",
     "لم يكتب المعلن وصفاً" to "Açıklama yazılmamış",
     "القسم" to "Kategori",
+    "اللغة الإنكليزية" to "İngilizce dili",
+    "تعديل ترجمة الموقع والتطبيق" to "Site ve uygulama çevirisini düzenle",
+    "الإنكليزية مفعّلة" to "İngilizce açık",
+    "من لغة جهازه إنكليزية يرى الموقع والتطبيق بالإنكليزية" to "Cihaz dili İngilizce olan, siteyi ve uygulamayı İngilizce görür",
+    "متوقفة. يظهر الموقع والتطبيق بالعربية والتركية فقط" to "Kapalı. Site ve uygulama yalnızca Arapça ve Türkçe görünür",
+    "ابحث عن كلمة لتعديلها" to "Düzeltmek için kelime ara",
+    "اضغط على أي كلمة لتغيير ترجمتها، فتصل للجميع فوراً" to "Çevirisini değiştirmek için bir kelimeye dokunun, herkese ulaşır",
+    "كلمات عدّلتها (%s)" to "Değiştirdikleriniz (%s)",
+    "كل الكلمات (%s)" to "Tüm kelimeler (%s)",
+    "الترجمة الإنكليزية" to "İngilizce çeviri",
+    "اتركه فارغاً لتعود الترجمة الأصلية" to "Asıl çeviriye dönmek için boş bırakın",
+    "كلمة جديدة من الموقع" to "Siteden yeni kelime",
+    "اكتبها كما تظهر في الموقع بالعربية أو التركية" to "Sitede göründüğü gibi Arapça veya Türkçe yazın",
+    "إضافة كلمة" to "Kelime ekle",
+    "ثبّت تحديث الموقع أولاً" to "Önce site güncellemesini kurun",
+    "لا اتصال بالموقع" to "Siteye bağlantı yok",
+    "حُفظت الترجمة ✅" to "Çeviri kaydedildi ✅",
     "المظهر واللغة والعملة وتحديث التطبيق" to "Görünüm, dil, para birimi ve güncelleme",
     "إعلان: %s" to "İlan: %s",
     "صفحة بائع" to "Satıcı sayfası",

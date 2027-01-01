@@ -30,7 +30,7 @@ object Money {
     fun choose(c: String) = pick(if (view == c) "" else c)
     fun pick(c: String) { view = if (c in ALL) c else ""; answered = true; Store.sp.edit().putString("m_view", view).putBoolean("m_asked", true).apply() }
     /** اقتراح أولي حسب الدولة، والزائر يغيّره */
-    fun guess(): String = when (Geo.pick?.iso?.uppercase() ?: if (Lang.tr) "TR" else "SY") { "TR" -> "TRY"; "SY" -> "SYP"; else -> "USD" }
+    fun guess(): String = when (Geo.pick?.iso?.uppercase() ?: if (Lang.en) "US" else if (Lang.tr) "TR" else "SY") { "TR" -> "TRY"; "SY" -> "SYP"; else -> "USD" }
     fun sym(c: String) = when (c) { "SYP" -> L("ل.س جديدة"); "TRY" -> "₺"; else -> "$" }
     fun code(u: String): String? { val x = u.trim(); return when { x == "$" || x.equals("USD", true) -> "USD"; x == "₺" || x.startsWith("ل.ت") || x.equals("TL", true) || x.equals("TRY", true) -> "TRY"; x.startsWith("ل.س") || x.equals("SYP", true) || x.endsWith("SYP") -> "SYP"; else -> null } }
     private fun per(c: String) = when (c) { "SYP" -> syp; "TRY" -> tl; else -> 1.0 }

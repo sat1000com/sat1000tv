@@ -1,6 +1,23 @@
 /* بطاقة «حمّل التطبيق» لزوار أندرويد. تنتظر رسالة الكوكيز، ولا تقاطع الدخول أو النشر أو المحادثة */
 /* دخل بحسابه بعد أن فتح رابط استلام إعلان: نعيده إلى صفحة الاستلام */
 (function () { try { if (/(?:^|; )bl_claim=[a-f0-9]{48}/.test(document.cookie) && !document.querySelector('a[href$="p=login"]') && ['login', 'register', 'google'].indexOf(new URLSearchParams(location.search).get('p') || '') < 0) location.replace('app-claim.php'); } catch (e) {} })();
+/* الإنكليزية: لمن لغة جهازه إنكليزية، أو اختارها من القائمة. صفحات الموقع تُطلب بالتركية وتُترجم هنا */
+(function () { try {
+  var ua = navigator.userAgent; if (/bot|crawl|spider|lighthouse|slurp|preview|BaladnaApp/i.test(ua) || (navigator.webdriver && !window.blTest)) return;
+  var get = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, put = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var mode = get('bl_lang'), want = mode === 'en' || (!mode && /^en\b/i.test(navigator.language || '')), root = document.documentElement, to = function (l) { return fetch('index.php?p=lang&to=' + l, {credentials: 'same-origin'}); };
+  var start = function (o) { if (!o.on) return;
+    // «English» بجانب رابط اللغة، وعند تشغيلها رابطا العربية والتركية
+    document.querySelectorAll('a[href*="p=lang"]').forEach(function (a) { var en = a.cloneNode(false), other = /to=tr/.test(a.href) ? 'tr' : 'ar'; en.removeAttribute('id'); en.href = '#'; en.setAttribute('translate', 'no');
+      if (!want) { en.textContent = '🌐 English'; en.onclick = function (e) { e.preventDefault(); put('bl_lang', 'en'); (root.lang === 'tr' ? Promise.resolve() : to('tr')).then(function () { location.reload(); }); }; a.addEventListener('click', function () { put('bl_lang', other); }); }
+      else { a.addEventListener('click', function () { put('bl_lang', other); }); en.textContent = other === 'ar' ? '🌐 Türkçe' : '🌐 العربية'; en.onclick = function (e) { e.preventDefault(); var l = other === 'ar' ? 'tr' : 'ar'; put('bl_lang', l); to(l).then(function () { location.reload(); }); }; }
+      a.parentNode.insertBefore(en, a.nextSibling); });
+    if (!want) return;
+    if (root.lang !== 'tr') { if (sessionStorage.getItem('bl_sw')) return; sessionStorage.setItem('bl_sw', '1'); to('tr').then(function () { location.reload(); }); return; }
+    sessionStorage.removeItem('bl_sw'); window.blEnMine = o.w || {}; var j = document.createElement('script'); j.src = 'assets/app-en.js?v=1'; document.head.appendChild(j); };
+  var c = null; try { c = JSON.parse(sessionStorage.getItem('bl_en') || 'null'); } catch (e) {} if (c && Date.now() - c.at < 6e5) return start(c);
+  fetch('app-lang.php', {credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (o) { if (!o.ok) return; try { sessionStorage.setItem('bl_en', JSON.stringify({at: Date.now(), on: o.on, w: o.w})); } catch (e) {} start(o); }).catch(function () {});
+} catch (e) {} })();
 /* شكل التطبيق للموقع، إن فعّله المدير */
 (function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=3'; document.head.appendChild(s); })();
 /* عملة البائع في الأسعار */

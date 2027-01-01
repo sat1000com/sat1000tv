@@ -84,7 +84,7 @@ object Hub {
 }
 
 @Composable fun ScreenView(s: Screen, nav: Nav) {
-    if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:regions" -> PickRegion(s, nav); "app:land" -> LandScreen(nav); "app:panel" -> PanelScreen(s, nav); "app:members" -> MembersScreen(nav); "app:stats" -> StatsScreen(nav); "app:center" -> CenterScreen(s, nav); "app:perms" -> PermsScreen(nav); "app:bell" -> BellScreen(nav); "app:seen" -> SeenScreen(s, nav); "app:perm" -> PermScreen(s, nav); "app:rates" -> RatesScreen(nav); "app:urgent" -> UrgentScreen(nav); "app:member" -> MemberScreen(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
+    if (s.url.startsWith("app:")) { when (s.url.substringBefore("?")) { "app:smart" -> SmartScreen(s, nav); "app:regions" -> PickRegion(s, nav); "app:land" -> LandScreen(nav); "app:panel" -> PanelScreen(s, nav); "app:members" -> MembersScreen(nav); "app:lang" -> WordsScreen(nav); "app:stats" -> StatsScreen(nav); "app:center" -> CenterScreen(s, nav); "app:perms" -> PermsScreen(nav); "app:bell" -> BellScreen(nav); "app:seen" -> SeenScreen(s, nav); "app:perm" -> PermScreen(s, nav); "app:rates" -> RatesScreen(nav); "app:urgent" -> UrgentScreen(nav); "app:member" -> MemberScreen(s, nav); "app:alarms" -> AlarmsScreen(nav); "app:recent" -> RecentScreen(nav); else -> SettingsScreen(nav) }; return }
     val p = s.page; val kind = Parse.page(p?.url ?: s.url)
     if (p == null && s.error == null && kind == "ad") Known.of(Parse.param(s.url, "id"))?.let { return AdPeek(it, nav) }
     if (p == null) { Column { if (s.url != Nav.HOME) TitleBar(titleOf(kind), nav) else HomeTop(nav)
@@ -133,7 +133,7 @@ private fun titleOf(kind: String): String = when (kind) { "cats" -> L("الأق�
             FitT(L("وسيطك الخدمي"), Modifier.weight(1f).padding(horizontal = 6.dp), if (Lang.tr) (if (big) 17 else 11) else if (big) 22 else 14, FontWeight.Bold, align = TextAlign.Center, brush = GoldText)
             Row(Modifier.height(if (big) 38.dp else 32.dp).clip(CircleShape).background(Color(0xE6EFEDEB)).border(1.5.dp, GoldLine, CircleShape).clickable { nav.open("app:land") }.padding(horizontal = if (big) 11.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val fl = Geo.pick?.flag; if (fl != null) coil.compose.AsyncImage(Net.abs(fl), null, Modifier.size(if (big) 26.dp else 21.dp, if (big) 18.dp else 14.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop) else T("🌍", size = if (big) 17 else 14)
-                FitT(if (Lang.tr && !big && Geo.pick == null) "Tümü" else Geo.pickName, Modifier.widthIn(max = 84.dp), if (big) 16 else 13, FontWeight.Bold, Color(0xFF1A1414)); Icon(Icons.Filled.KeyboardArrowDown, L("الدولة"), Modifier.size(19.dp), tint = Color(0xFF7A0C1A)) } }
+                FitT(if (Lang.tr && !big && Geo.pick == null) L("الكل") else Geo.pickName, Modifier.widthIn(max = 84.dp), if (big) 16 else 13, FontWeight.Bold, Color(0xFF1A1414)); Icon(Icons.Filled.KeyboardArrowDown, L("الدولة"), Modifier.size(19.dp), tint = Color(0xFF7A0C1A)) } }
         SearchBar(nav, Modifier.padding(top = h - 12.dp, start = 10.dp, end = 10.dp).height(sch), big) }
 }
 @Composable private fun SearchBar(nav: Nav, m: Modifier, big: Boolean) { val sh = CircleShape
@@ -206,7 +206,7 @@ private fun catId(u: String) = Parse.param(u, "id") ?: Parse.param(u, "cat").orE
         item { HomeTop(nav) }
         val side = Modifier.padding(horizontal = 14.dp)
         item { val ps = rememberPagerState { ban.size + 1 }; Pages(ps, pad = PaddingValues(horizontal = 10.dp), gap = 8.dp) { i -> val sh = RoundedCornerShape(20.dp); val m = Modifier.fillMaxWidth().aspectRatio(5.18f).shadow(4.dp, sh).clip(sh).border(2.dp, GoldLine, sh)
-            if (i == 0) Image(painterResource(if (Lang.tr) R.drawable.st_banner_tr else R.drawable.st_banner), L("مركبات بأفضل الأسعار، تصفح الآن"), m.clickable { cats.firstOrNull { art(it.name).rank == 1 }?.let { nav.open(it.url) } ?: nav.tab(Nav.CATS) }, contentScale = ContentScale.FillBounds)
+            if (i == 0) Image(painterResource(if (Lang.en) R.drawable.st_banner_en else if (Lang.tr) R.drawable.st_banner_tr else R.drawable.st_banner), L("مركبات بأفضل الأسعار، تصفح الآن"), m.clickable { cats.firstOrNull { art(it.name).rank == 1 }?.let { nav.open(it.url) } ?: nav.tab(Nav.CATS) }, contentScale = ContentScale.FillBounds)
             else Pic(ban[i - 1].first, m.clickable { if (ban[i - 1].second != "#") nav.open(ban[i - 1].second) }) } }
         item { Row(side.fillMaxWidth(), Arrangement.End) { Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { nav.tab(Nav.CATS) }.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) { FitT(L("عرض الكل"), size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Fwd, null, tint = Color(0xFFC79A3C)) } } }
         items(catRows(cats)) { r -> CatRow(r, Modifier.padding(horizontal = 10.dp), nav) }

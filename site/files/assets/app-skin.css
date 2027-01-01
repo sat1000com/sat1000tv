@@ -148,3 +148,6 @@ body:not(#_) .cookie-bar{bottom:20px}
 }
 
 body:not(#_) .filters{scrollbar-width:none}body:not(#_) .cards .card-b .meta{padding-bottom:2px}
+
+/* علم دولة الإعلان واضحاً مكان علامة الموقع */
+body:not(#_) .card .meta .flag{width:25px;height:auto;border-radius:3px;box-shadow:0 0 0 1px #0002;vertical-align:-3px;margin-inline-end:4px}body:not(#_) .card .meta span:has(>.flag)>svg,body:not(#_) .ad-head .meta a:has(>.flag)>svg{display:none}body:not(#_) .ad-head .meta .flag{width:30px;height:auto;border-radius:3px;box-shadow:0 0 0 1px #0002;vertical-align:-4px;margin-inline-end:5px}

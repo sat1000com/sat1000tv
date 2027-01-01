@@ -59,7 +59,7 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
 
 @Composable fun Field2(v: String, on: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = "", type: String = "text", lines: Int = 1, trailing: @Composable (() -> Unit)? = null) {
     var show by remember { mutableStateOf(false) }
-    OutlinedTextField(v, on, modifier.fillMaxWidth(), label = if (label.isBlank()) null else ({ Text(label, fontFamily = Tajawal) }), placeholder = if (hint.isBlank()) null else ({ Text(hint, fontFamily = Tajawal, fontSize = 13.sp, color = pal.muted) }),
+    OutlinedTextField(v, on, modifier.fillMaxWidth(), label = if (label.isBlank()) null else ({ Text(if (Lang.en) En.t(label) else label, fontFamily = Tajawal) }), placeholder = if (hint.isBlank()) null else ({ Text(hint, fontFamily = Tajawal, fontSize = 13.sp, color = pal.muted) }),
         shape = RoundedCornerShape(14.dp), singleLine = lines == 1, minLines = lines, textStyle = TextStyle(fontFamily = Tajawal, fontSize = 16.sp, color = pal.ink),
         visualTransformation = if (type == "password" && !show) PasswordVisualTransformation() else VisualTransformation.None,
         trailingIcon = if (type == "password") ({ IconButton({ show = !show }) { Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, L("إظهار"), tint = pal.muted) } }) else trailing,
@@ -79,7 +79,7 @@ class FormState(val spec: FormSpec, keep: Map<String, String> = emptyMap()) {
     // قائمة فيها محافظات أكثر من دولة: نختار الدولة أولاً
     val lands = remember(options) { options.map { it.group }.filter { it.isNotBlank() && Geo.byName(it) != null }.distinct().takeIf { it.size > 1 }.orEmpty() }
     var land by remember(options) { mutableStateOf(options.firstOrNull { it.value == selected && it.value.isNotBlank() }?.group?.takeIf { it in lands } ?: lands.firstOrNull { Geo.byName(it) === Geo.land } ?: lands.firstOrNull()) }
-    val l = remember(q, options, land) { val n = Smart.norm(q); if (n.isNotBlank()) options.filter { Smart.norm(it.label).contains(n) } else if (land != null) options.filter { it.group == land || it.value.isBlank() } else options }
+    val l = remember(q, options, land) { val n = Smart.norm(q); if (n.isNotBlank()) options.filter { Smart.norm(it.label).contains(n) || Lang.en && Smart.norm(En.t(it.label)).contains(n) } else if (land != null) options.filter { it.group == land || it.value.isBlank() } else options }
     Column(Modifier.fillMaxWidth(.92f).fillMaxHeight(if (options.size > 8) .85f else .6f).clip(RoundedCornerShape(22.dp)).background(pal.bg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { T(title.ifBlank { L("اختر") }, Modifier.weight(1f), 18, FontWeight.ExtraBold, pal.accent); IconButton(onClose) { Icon(Icons.Filled.Close, L("إغلاق"), tint = pal.muted) } }
         if (options.size > 8) Field2(q, { q = it }, "", hint = L("ابحث في القائمة…"), trailing = { Icon(Icons.Filled.Search, null, tint = pal.muted) })

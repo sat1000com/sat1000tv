@@ -38,7 +38,7 @@ object Updater {
     private fun file(c: Context) = File(File(c.cacheDir, "update").apply { mkdirs() }, "Baladna.apk")
 
     class Info(val code: Int, val name: String, val url: String, val sha: String, val notes: String)
-    fun parse(s: String): Info? = runCatching { val j = JSONObject(s); Info(j.getInt("code"), j.getString("name"), j.getString("url"), j.getString("sha256").lowercase(), if (Lang.tr) j.optString("notes_tr") else j.optString("notes")) }.getOrNull()?.takeIf { it.sha.matches(Regex("[a-f0-9]{64}")) && it.url.startsWith(BuildConfig.UPDATE_URL.substringBeforeLast("/") + "/") }
+    fun parse(s: String): Info? = runCatching { val j = JSONObject(s); Info(j.getInt("code"), j.getString("name"), j.getString("url"), j.getString("sha256").lowercase(), if (Lang.en) j.optString("notes_en").ifBlank { j.optString("notes_tr") } else if (Lang.tr) j.optString("notes_tr") else j.optString("notes")) }.getOrNull()?.takeIf { it.sha.matches(Regex("[a-f0-9]{64}")) && it.url.startsWith(BuildConfig.UPDATE_URL.substringBeforeLast("/") + "/") }
 
     fun stop(c: Context) { job?.cancel(); job = null; phase = Phase.OFF; progress = 0f; runCatching { file(c).delete() } }
     /** silent: طلب من لوحة التحكم، فلا نُزعج المستخدم إن لم يوجد جديد */

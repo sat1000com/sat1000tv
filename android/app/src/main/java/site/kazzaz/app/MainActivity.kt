@@ -86,7 +86,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
             p == "logout" -> say(L("استخدم زر تسجيل الخروج من حسابي"), true)
             p == "country" -> stack += new("app:land")
             p in Parse.COUNTRY || Parse.param(u, "site") != null -> land(Geo.ofLink(u))
-            p == "lang" -> Lang.choose(if (Parse.param(u, "to") == "tr") "tr" else "ar")
+            p == "lang" -> Lang.choose(Parse.param(u, "to")?.takeIf { it == "tr" || it == "en" } ?: "ar")
             p == "theme" -> Store.setTheme2(Parse.param(u, "to") ?: "crimson")
             p == "" && Parse.param(u, "q") == null -> tab(HOME)
             p in setOf("messages", "account", "cats") && Parse.param(u, "id") == null -> { if (stack.any { it.url == "index.php?p=$p" } && p != "cats") tab("index.php?p=$p") else stack += new("index.php?p=$p") }
@@ -198,7 +198,7 @@ class MainActivity : ComponentActivity() {
         setContent { val conf = androidx.compose.ui.platform.LocalConfiguration.current; LaunchedEffect(conf) { Lang.follow() }
             // الخط الكبير في النظام يكبّر التطبيق أيضاً، لكن إلى حد يبقى فيه التصميم سليماً
             val den = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(den.density, den.fontScale.coerceAtMost(1.2f)), LocalLayoutDirection provides if (Lang.tr) LayoutDirection.Ltr else LayoutDirection.Rtl) { AppTheme { key(Lang.tr) { Root(link) { link = null } } } } }
+            CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(den.density, den.fontScale.coerceAtMost(1.2f)), LocalLayoutDirection provides if (Lang.tr) LayoutDirection.Ltr else LayoutDirection.Rtl) { AppTheme { key(Lang.key) { Root(link) { link = null } } } } }
     }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); link = i.dataString ?: i.getStringExtra("go") }
 }
@@ -207,6 +207,7 @@ class MainActivity : ComponentActivity() {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val nav = remember { Nav(ctx, scope) }; val holder = rememberSaveableStateHolder()
     var cfg by remember { mutableStateOf<JSONObject?>(null) }
     LaunchedEffect(Unit) { delay(1500); Geo.detect(ctx) }
+    LaunchedEffect(Unit) { delay(2500); En.fetch() }
     // عدّ الزائر ما دام التطبيق مفتوحاً أمامه
     LaunchedEffect(Unit) { (ctx as? ComponentActivity)?.let { a -> a.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { delay(3000); Stats.ping(); delay(240_000) } } } }
     LaunchedEffect(Unit) { runCatching { cfg = JSONObject(Net.raw("tatbiq/config.json")) } }

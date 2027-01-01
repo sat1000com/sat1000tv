@@ -80,17 +80,19 @@ fun DrawScope.stars(c: Color, step: Dp = 64.dp) {
 
 /** رمز ₺ يظهر في الخط كحرف t، فنكتب اسم العملة */
 fun lira(s: String) = if (s.contains('₺')) s.replace("₺", L("ل.ت")) else s
+/** ما يُعرض: اسم الليرة، وترجمة نصوص الموقع في الواجهة الإنكليزية */
+private fun show(s: String) = lira(s).let { if (Lang.en) En.t(it) else it }
 @Composable fun T(s: String, modifier: Modifier = Modifier, size: Int = 15, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified, max: Int = Int.MAX_VALUE, align: TextAlign? = null) =
-    Text(lira(s), modifier, fontSize = size.sp, fontWeight = w, color = if (c == Color.Unspecified) pal.ink else c, maxLines = max, overflow = TextOverflow.Ellipsis, textAlign = align, lineHeight = (size * 1.5).sp, fontFamily = Tajawal)
+    Text(show(s), modifier, fontSize = size.sp, fontWeight = w, color = if (c == Color.Unspecified) pal.ink else c, maxLines = max, overflow = TextOverflow.Ellipsis, textAlign = align, lineHeight = (size * 1.5).sp, fontFamily = Tajawal)
 
 /** نص في مساحة ثابتة: يصغر حتى يظهر كاملاً، ولا تنكسر الكلمة في وسطها ولا تُقصّ بنقاط */
 @Composable fun FitT(s: String, modifier: Modifier = Modifier, size: Int = 15, w: FontWeight = FontWeight.Normal, c: Color = Color.Unspecified, max: Int = 1, align: TextAlign? = null, brush: Brush? = null) {
     val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale; val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     var k by remember(s, size, fs, cfg.screenWidthDp) { mutableStateOf(1f) }; var ok by remember(s, size, fs, cfg.screenWidthDp) { mutableStateOf(false) }
     val z = size * k * minOf(fs, 1.1f) / fs
-    Text(lira(s), modifier.drawWithContent { if (ok) drawContent() }, style = TextStyle(brush = brush, fontFamily = Tajawal, fontSize = z.sp, fontWeight = w, lineHeight = (z * 1.4f).sp, textAlign = align ?: TextAlign.Unspecified).let { if (brush == null) it.copy(color = if (c == Color.Unspecified) pal.ink else c) else it },
+    Text(show(s), modifier.drawWithContent { if (ok) drawContent() }, style = TextStyle(brush = brush, fontFamily = Tajawal, fontSize = z.sp, fontWeight = w, lineHeight = (z * 1.4f).sp, textAlign = align ?: TextAlign.Unspecified).let { if (brush == null) it.copy(color = if (c == Color.Unspecified) pal.ink else c) else it },
         maxLines = max, softWrap = max > 1, overflow = TextOverflow.Clip, onTextLayout = { r ->
-            val broken = (0 until r.lineCount - 1).any { i -> val e = r.getLineEnd(i); e in 1 until s.length && !s[e - 1].isWhitespace() && !s[e].isWhitespace() }
+            val broken = (0 until r.lineCount - 1).any { i -> val e = r.getLineEnd(i); val z2 = r.layoutInput.text; e in 1 until z2.length && !z2[e - 1].isWhitespace() && !z2[e].isWhitespace() }
             if ((r.hasVisualOverflow || r.didOverflowWidth || broken) && k > .55f) k *= .93f else ok = true })
 }
 @Composable fun Pic(url: String?, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
@@ -138,6 +140,8 @@ val Back: ImageVector get() = if (Lang.tr) Icons.Filled.ChevronLeft else Icons.F
     T(s, size = 16, c = pal.muted, align = TextAlign.Center); if (btn != null) MainBtn(btn, onClick = onBtn)
 }
 
+/** علم دولة الإعلان، أو علامة المكان إن لم نعرف الدولة */
+@Composable fun Flag(place: String, size: Int) { val c = Geo.startOf(place)?.iso ?: Geo.pick?.iso; if (c != null) Emo(flagOf(c), size) else Icon(Icons.Filled.LocationOn, null, Modifier.size(size.dp), tint = pal.muted) }
 /** «سوريا حلب» ← «حلب، سوريا» */
 fun placeOf(s: String): String { val l = Geo.startOf(s) ?: return s; val c = listOf(l.ar, l.tr).firstOrNull { s.startsWith(it) }?.let { s.removePrefix(it).trim() } ?: return s; return if (c.isBlank()) l.name else c + (if (Lang.tr) ", " else "، ") + l.name }
 @Composable private fun Round(i: ImageVector, d: String, tint: Color, m: Modifier, big: Boolean, onClick: () -> Unit) = Box(m.padding(if (big) 8.dp else 6.dp).size(if (big) 38.dp else 32.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color(0xF2FFFFFF)).clickable(onClick = onClick), Alignment.Center) { Icon(i, d, Modifier.size(if (big) 23.dp else 19.dp), tint = tint) }
@@ -156,7 +160,7 @@ private val COND = listOf("مستعمل", "جديد", "كالجديد", "مجد�
                 if (specs.isNotEmpty()) @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { specs.take(if (wide) 4 else 3).forEach { Tag(it, p.soft) } }
                 if (a.nego) Tag(L("قابل للتفاوض"), Color(0xFFFBE6CF), fg = Color(0xFF4A2F10)) }
             if (a.price.isNotBlank()) FitT(Money.show(a.id, a.price), size = if (wide) 22 else 18, w = FontWeight.ExtraBold, c = p.accent)
-            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Icon(Icons.Filled.LocationOn, null, Modifier.size(16.dp), tint = p.muted); Spacer(Modifier.width(3.dp)) }; if (Geo.pick == null && a.city.isNotBlank()) { FitT(placeOf(a.city), Modifier.weight(1f, false), if (wide) 14 else 12, FontWeight.Bold, p.accent); if (a.date.isNotBlank()) T(" • " + a.date, size = if (wide) 13 else 12, c = p.muted, max = 1) }
+            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Flag(a.city, 16); Spacer(Modifier.width(6.dp)) }; if (Geo.pick == null && a.city.isNotBlank()) { FitT(placeOf(a.city), Modifier.weight(1f, false), if (wide) 14 else 12, FontWeight.Bold, p.accent); if (a.date.isNotBlank()) T(" • " + a.date, size = if (wide) 13 else 12, c = p.muted, max = 1) }
                 else T(listOf(placeOf(a.city).let { if (wide || a.date.isBlank()) it else it.substringBefore("،").substringBefore(",") }, a.date).filter { it.isNotBlank() }.joinToString(" • "), size = if (wide) 13 else 12, c = p.muted, max = 1) }
             if (x != null && !sold) Column { HorizontalDivider(Modifier.padding(vertical = 5.dp), color = p.line); Row(verticalAlignment = Alignment.CenterVertically) {
                 if (x.n > 0) { Icon(Icons.Filled.Star, null, Modifier.size(17.dp), tint = Color(0xFFF2A52B)); Spacer(Modifier.width(3.dp)); T("${x.avg}", size = 13, w = FontWeight.Bold); Spacer(Modifier.width(3.dp)); T(if (Lang.tr) "(${x.n})" else L("(%s تقييم)").format(x.n), Modifier.weight(1f), 12, c = p.muted, max = 1) } else Spacer(Modifier.weight(1f))
@@ -173,7 +177,7 @@ private val COND = listOf("مستعمل", "جديد", "كالجديد", "مجد�
 /** سطر مختصر: العنوان والمكان، والسعر، والصورة */
 @Composable private fun AdLine(a: AdCard, nav: Nav) { val sh = RoundedCornerShape(16.dp); val p = pal; val fav = a.id in Favs.ids; val sw = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp; val wide = sw >= 520
     Row(Modifier.fillMaxWidth().shadow(2.dp, sh).clip(sh).background(p.card).border(1.dp, p.line, sh).clickable { nav.open(a.url) }.height(if (wide) 118.dp else 96.dp).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        @Composable fun Place() = Row(verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Icon(Icons.Filled.LocationOn, null, Modifier.size(15.dp), tint = p.muted); Spacer(Modifier.width(3.dp)); if (Geo.pick == null) FitT(placeOf(a.city), size = 13, w = FontWeight.Medium, c = p.accent) else T(placeOf(a.city).substringBefore("،").substringBefore(","), size = 13, c = p.muted, max = 1) } }
+        @Composable fun Place() = Row(verticalAlignment = Alignment.CenterVertically) { if (a.city.isNotBlank()) { Flag(a.city, 15); Spacer(Modifier.width(6.dp)); if (Geo.pick == null) FitT(placeOf(a.city), size = 13, w = FontWeight.Medium, c = p.accent) else T(placeOf(a.city).substringBefore("،").substringBefore(","), size = 13, c = p.muted, max = 1) } }
         Column(Modifier.weight(1f).padding(horizontal = 9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { T(a.title, size = if (wide) 17 else 15, w = FontWeight.Bold, max = if (wide) 2 else 1); if (!wide) FitT(Money.show(a.id, a.price), size = 16, w = FontWeight.ExtraBold, c = p.accent); Place() }
         if (wide) FitT(Money.show(a.id, a.price), Modifier.widthIn(max = 150.dp).padding(horizontal = 10.dp), 18, FontWeight.ExtraBold, p.accent)
         Box(Modifier.width((sw * .3f).dp.coerceIn(108.dp, 210.dp)).fillMaxHeight().clip(RoundedCornerShape(12.dp))) { Pic(a.img, Modifier.fillMaxSize()); Round(if (fav) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, L("المفضلة"), if (fav) p.accent else Color(0xFF7A5C4A), Modifier.align(Alignment.TopStart), false) { Favs.toggle(a.id, nav) } } } }

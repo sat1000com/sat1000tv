@@ -100,11 +100,11 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
 @Composable fun SmartScreen(s: Screen, nav: Nav) { val o = s.opt
     var t by rememberSaveable { mutableStateOf(Parse.param(s.url.replace("app:smart", "x"), "t").orEmpty()) }; var ix by remember { mutableStateOf<SmartIndex?>(null) }; var failed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { ix = Hub.index(); failed = ix == null }
-    val u = remember(t, ix) { ix?.takeIf { t.isNotBlank() }?.let { Smart.understand(t, it) } }
+    val u = remember(t, ix) { ix?.takeIf { t.isNotBlank() }?.let { Smart.understand(En.query(t), it) } }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == Activity.RESULT_OK) r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { t = it } }
-    fun speak() { runCatching { voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (Lang.tr) "tr-TR" else "ar-SY").putExtra(RecognizerIntent.EXTRA_PROMPT, L("ماذا تريد؟"))) }.onFailure { nav.say(L("البحث الصوتي غير متاح على هذا الجهاز"), true) } }
+    fun speak() { runCatching { voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (Lang.en) "en-US" else if (Lang.tr) "tr-TR" else "ar-SY").putExtra(RecognizerIntent.EXTRA_PROMPT, L("ماذا تريد؟"))) }.onFailure { nav.say(L("البحث الصوتي غير متاح على هذا الجهاز"), true) } }
     var asked by rememberSaveable { mutableStateOf(false) }; LaunchedEffect(Unit) { if (s.url.contains("voice=1") && !asked) { asked = true; speak() } }
-    fun go() { if (t.isNotBlank()) Store.addHistory(t.trim()); nav.open(Hub.link(o.over(u ?: t.trim().takeIf { it.isNotBlank() }?.let { Understood(it, null, null, null, null, null, null) }), ix ?: Smart.PLAIN, o.hrs)) }
+    fun go() { if (t.isNotBlank()) Store.addHistory(t.trim()); nav.open(Hub.link(o.over(u ?: En.query(t).trim().takeIf { it.isNotBlank() }?.let { Understood(it, null, null, null, null, null, null) }), ix ?: Smart.PLAIN, o.hrs)) }
     val city = o.city ?: u?.city
     Column { TitleBar(L("البحث"), nav)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
