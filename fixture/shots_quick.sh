@@ -18,11 +18,14 @@ s=open('/tmp/u.xml',encoding='utf8').read(); e=[list(map(int,re.findall(r'\d+',b
 b=e[0]; subprocess.run(['adb','shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2)])
 P
 sleep 2; adb shell input text a@b.co; adb shell input keyevent 61; sleep 1; adb shell input text test1234; sleep 1; adb shell input keyevent 66; sleep 1; adb shell input keyevent 4; sleep 2; tapt "دخول" 0; sleep 4; }
-ok(){ [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
-up(){ ok && return; pkill -9 -f qemu-system; sleep 3; ("$ANDROID_HOME/emulator/emulator" -port 5554 -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim >/tmp/emu.log 2>&1 &); for i in $(seq 1 40); do sleep 4; ok && break; done; sleep 15; adb install -r android/app/build/outputs/apk/site/debug/*.apk; adb shell settings put global hide_error_dialogs 1; adb shell am start -n $A; sleep 12; go "index.php?p=lang&to=ar"; sleep 8; }
-sleep 15; up; adb shell am start -n $A; sleep 10; go "index.php?p=lang&to=ar"; sleep 8
-say(){ sleep 2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; if ok; then echo "RESULT $1 alive"; else echo "RESULT $1 DEAD"; tail -3 /tmp/emu.log; fi; }
-up; go "app:lab?n=10"; sleep 8; say lab10; up; go "app:lab?n=11"; sleep 8; say lab11
-up; LOGIN; sleep 20; say login-only; go "app:settings"; sleep 9; say login-settings; up; go "app:lab?n=8"; sleep 8; say login-lab8; go "index.php?p=notifications"; sleep 9; say login-notif
-up; go "index.php?p=account"; sleep 10; say account; up; go "index.php?p=login"; sleep 10; say loginpage; up; go "index.php?p=profile"; sleep 12; say profile; up; go "index.php?p=seller&id=1"; sleep 10; say member; up; go "index.php?p=my-ads"; sleep 9; say myads
-up; adb shell input keyevent 3; LOGIN; adb shell am force-stop $P; adb shell am start -n $A; sleep 20; say cold-home; go "index.php?p=account"; sleep 2; adb exec-out screencap -p > shots/acc-2s.png; sleep 3; adb exec-out screencap -p > shots/acc-5s.png; say account2
+sleep 25; tapt "Wait"; sleep 2; tapt "Close app"; adb shell am start -n $A; sleep 12; tapt "Wait"; sleep 1; go "index.php?p=lang&to=ar"; sleep 9; echo 2 > /tmp/gate; adb shell am force-stop $P; adb shell am start -n $A; sleep 9; go "index.php?p=ad&id=3"; sleep 5; go "index.php?p=ad&id=5"; sleep 5; go "index.php?p=ad&id=3"; shot a1-again 4; go "index.php?p=ad&id=7"; shot a2-gate 5; go "index.php?p=login"; shot a3-login 5
+alive(){ echo "ALIVE $1: $(adb shell getprop sys.boot_completed 2>&1 | tr -d '\r') free=$(free -m | awk 'NR==2{print $7}')"; }
+LOGIN; go "index.php?p=account"; sleep 9; tapt "لاحقاً"; shot b1-acc 2; alive acc; adb shell input swipe 500 1600 500 900 500; shot b2-acc2 2; alive sc1; adb shell input swipe 500 1600 500 900 500; shot b3-acc3 2; adb shell input swipe 500 1600 500 700 400; adb shell input swipe 500 1600 500 700 400; shot b5-acc4 2; alive sc2
+go "app:rates"; sleep 4; adb shell input tap 540 520; sleep 2; tapt "دينار كويتي"; sleep 2; tapt "أحدده بنفسي"; sleep 1; tapt "حفظ سعر الصرف"; shot g4-saved 2; alive rates
+go "index.php?p=seller&id=1"; shot h1-member 8; adb shell input swipe 500 1600 500 800 500; shot h2-member2 2; go "index.php?p=seller&id=8"; shot h3-other 7; alive member
+touch /tmp/kill_sessions; go "index.php?p=favorites"; shot c1-killed 7; alive killed; go "index.php?p=account"; shot c2-still 6; alive still; echo "BACKS $(cat /tmp/stay_backs)"
+go "index.php?p=profile"; sleep 7; alive prof; adb shell wm size 1200x1920; adb shell wm density 240; sleep 2; alive size; go "index.php?p=account"; shot d1-tab 8; alive tab; adb shell input swipe 500 1600 500 500 400; shot d2-tab2 2; go "index.php?p=profile"; shot d3-tabprof 8; go "index.php?p=seller&id=1"; shot d4-tabmember 7; alive tabprof
+adb shell wm size 720x1600; adb shell wm density 320; adb shell settings put system font_scale 1.5; sleep 2; go "index.php?p=account"; shot e1-small 8; adb shell input swipe 300 1300 300 300 400; shot e2-small2 2; adb shell input swipe 300 1300 300 300 400; shot e3-small3 2; go "index.php?p=profile"; shot e4-smallprof 7; alive small
+adb shell settings put system font_scale 1.0; go "index.php?p=lang&to=en"; sleep 9; go "index.php?p=account"; shot f1-en 7; go "index.php"; shot f2-home 5; alive en
+sudo dmesg 2>/dev/null | tail -5
+adb logcat -d | grep -iE "FATAL" -A12 | tail -30 > shots/crash.txt

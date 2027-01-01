@@ -114,18 +114,3 @@ private fun panelOf(r: Block.Row) = r.url.substringAfter("admin.php", "x").let {
         r.forEach { e -> Row(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(11.dp)).clickable { nav.open(e.url) }.heightIn(min = 50.dp).padding(horizontal = 7.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Icon(e.icon, null, Modifier.size(24.dp), tint = pal.accent); Spacer(Modifier.width(9.dp)); T(e.label, Modifier.weight(1f), 15, FontWeight.Medium, max = 3)
             if (e.n.isNotBlank() && e.n != "0") T(e.n, Modifier.clip(CircleShape).background(Color(0xFFD8202A)).padding(horizontal = 7.dp), 12, FontWeight.Bold, Color.White, 1); Icon(Fwd, null, Modifier.size(20.dp), tint = pal.muted) } }
         repeat(n - r.size) { Spacer(Modifier.weight(1f)) } } } } }
-
-@Composable fun LabScreen(n: Int, nav: Nav) { val m = Block.Member("أبو محمد", "المدير العام", "img/9.svg", listOf(MRow("رقم العضو", "1", null), MRow("البلد", "سوريا", null)), true); val l = listOf(Entry(Icons.Outlined.Settings, "لوحة التحكم", "", "x"), Entry(Icons.Outlined.Shield, "صلاحيات", "1", "x"), Entry(Icons.Outlined.Lock, "أسعار الصرف", "", "x"))
-    Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(12.dp)) { T("lab $n"); when (n) {
-        1 -> GoldBtn("زر", Icons.Filled.Add, Modifier, true) {}
-        2 -> GoldBtn("زر", Icons.Filled.Add, Modifier, false) {}
-        3 -> Group("مجموعة", Modifier) { T("نص", Modifier.padding(14.dp)) }
-        4 -> Column { Grid(nav, l + l) }
-        5 -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat(Icons.Outlined.Sms, "رسائل", "3", G) {}; Stat(Icons.Outlined.Sms, "رسائل", "3", G) {} }
-        6 -> FitT("حسابي", size = 25, w = FontWeight.ExtraBold, brush = GoldText)
-        7 -> Box(Modifier.size(120.dp).shadow(8.dp, CircleShape, ambientColor = G, spotColor = G).clip(CircleShape).background(pal.brandDark).border(4.dp, GoldLine, CircleShape))
-        8 -> MemberCard(m, "index.php?p=seller&id=1", nav)
-        9 -> Group("مجموعة", Modifier) { Grid(nav, l + l + l + l + l + l) }
-        10 -> Box(Modifier.fillMaxWidth().height(430.dp).drawnOnce { val h = size.height * .66f; val c = 22.dp.toPx(); drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width, h - c); quadraticBezierTo(size.width / 2, h + c, 0f, h - c); close() }, Brush.verticalGradient(listOf(Color.Red, Color.Black), 0f, h)) })
-        11 -> androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(13.dp)) { item { MemberCard(m, "index.php?p=seller&id=1", nav) }; items(4) { Group("مجموعة $it", Modifier) { Grid(nav, l + l + l + l + l + l); GoldBtn("زر", Icons.Filled.Add, Modifier, true) {} } } }
-        else -> T("فارغ") } } }
