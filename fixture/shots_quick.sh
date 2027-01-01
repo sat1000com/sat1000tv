@@ -15,9 +15,9 @@ adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm gr
 LOGIN(){ go "index.php?p=login"; sleep 5; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null; python3 - <<'P'
 import re,subprocess,time
 s=open('/tmp/u.xml',encoding='utf8').read(); e=[list(map(int,re.findall(r'\d+',b))) for b in re.findall(r'class="android.widget.EditText"[^>]*bounds="([^"]*)"',s)]
-for b,t in zip(e[:2],('a@b.co','test1234')): subprocess.run(['adb','shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2)]); time.sleep(1); subprocess.run(['adb','shell','input','text',t])
+b=e[0]; subprocess.run(['adb','shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2)])
 P
-adb shell input keyevent 66; sleep 1; adb shell input keyevent 4; sleep 2; tapt "دخول" 0; sleep 4; }
+sleep 2; adb shell input text a@b.co; adb shell input keyevent 61; sleep 1; adb shell input text test1234; sleep 1; adb shell input keyevent 66; sleep 1; adb shell input keyevent 4; sleep 2; tapt "دخول" 0; sleep 4; }
 sleep 25; tapt "Wait"; sleep 2; tapt "Close app"; adb shell am start -n $A; sleep 12; tapt "Wait"; sleep 1; go "index.php?p=lang&to=ar"; sleep 9; echo 2 > /tmp/gate; adb shell am force-stop $P; adb shell am start -n $A; sleep 9; go "index.php?p=ad&id=3"; sleep 5; go "index.php?p=ad&id=5"; sleep 5; go "index.php?p=ad&id=3"; shot a1-again 4; go "index.php?p=ad&id=7"; shot a2-gate 5; go "index.php?p=login"; shot a3-login 5
 LOGIN; shot a4-after 3; go "index.php?p=account"; shot b1-acc 7; adb shell input swipe 500 1600 500 700 400; shot b2-acc2 2; adb shell input swipe 500 1600 500 600 400; adb shell input swipe 500 1600 500 600 400; shot b3-acc3 2; go "app:gate"; shot b4-gateset 4
 go "app:rates"; shot g1-rates 5; adb shell input tap 540 520; shot g2-drop 3; tapt "دينار كويتي"; sleep 2; tapt "أحدده بنفسي"; shot g3-kwd 2; tapt "حفظ سعر الصرف"; shot g4-saved 2; go "index.php?p=profile"; shot p1-prof 8; adb shell input tap 300 1500; sleep 1; adb shell input swipe 500 1600 500 700 400; shot p2-prof2 2; for i in 1 2 3; do adb shell input swipe 500 1600 500 500 300; done; shot p3-prof3 2; tapt "حفظ ومتابعة التغييرات"; shot p4-saved 5
