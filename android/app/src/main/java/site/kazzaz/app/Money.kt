@@ -25,10 +25,10 @@ object Money {
     var syp by mutableDoubleStateOf(142.0); var tl by mutableDoubleStateOf(51.6); var at by mutableLongStateOf(0L)
     /** عملة الزائر في كل الصفحات، يختارها مرة عند أول دخول. فارغة = كما كتبها البائع */
     var view by mutableStateOf(""); private set
-    fun init() { val s = Store.sp; syp = s.getFloat("m_syp", 142f).toDouble(); tl = s.getFloat("m_try", 51.6f).toDouble(); view = s.getString("m_view", "")!!.let { if (it in ALL) it else "" }; asked = s.getBoolean("m_asked", false) }
-    var asked by mutableStateOf(true); private set
+    fun init() { val s = Store.sp; syp = s.getFloat("m_syp", 142f).toDouble(); tl = s.getFloat("m_try", 51.6f).toDouble(); view = s.getString("m_view", "")!!.let { if (it in ALL) it else "" }; answered = s.getBoolean("m_asked", false) }
+    var answered by mutableStateOf(true); private set
     fun choose(c: String) = pick(if (view == c) "" else c)
-    fun pick(c: String) { view = if (c in ALL) c else ""; asked = true; Store.sp.edit().putString("m_view", view).putBoolean("m_asked", true).apply() }
+    fun pick(c: String) { view = if (c in ALL) c else ""; answered = true; Store.sp.edit().putString("m_view", view).putBoolean("m_asked", true).apply() }
     /** اقتراح أولي حسب الدولة، والزائر يغيّره */
     fun guess(): String = when (Geo.pick?.iso?.uppercase() ?: if (Lang.tr) "TR" else "SY") { "TR" -> "TRY"; "SY" -> "SYP"; else -> "USD" }
     fun sym(c: String) = when (c) { "SYP" -> L("ل.س جديدة"); "TRY" -> "₺"; else -> "$" }
@@ -62,7 +62,7 @@ object Money {
         Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(13.dp)).background(if (me) pal.accent else Color.Transparent).clickable { on(c) }, Arrangement.Center, Alignment.CenterVertically) { T(x.first, Modifier.clip(RoundedCornerShape(8.dp)).background(if (me) Color(0xFFF6DC93) else pal.card).padding(horizontal = 8.dp), 14, FontWeight.ExtraBold, if (me) Color(0xFF6B0A1A) else pal.accent, 1); Spacer(Modifier.width(7.dp)); T(x.second, size = 15, w = FontWeight.Bold, c = fg, max = 1) } } }
 
 /** سؤال أول دخول: بأي عملة تريد الأسعار؟ يظهر مرة واحدة، ثم يتغيّر من الإعدادات */
-@Composable fun MoneyAsk() { if (Money.asked) return; var sel by remember { mutableStateOf(Money.guess()) }; LaunchedEffect(Unit) { Money.ask(emptyList()) }
+@Composable fun MoneyAsk() { if (Money.answered) return; var sel by remember { mutableStateOf(Money.guess()) }; LaunchedEffect(Unit) { Money.ask(emptyList()) }
     androidx.compose.ui.window.Dialog({ Money.pick("") }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) { Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
         val sh = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp); Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(sh).background(pal.bg).border(2.dp, GoldLine, sh).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             FitT(L("بأي عملة تريد الأسعار؟"), size = 23, w = FontWeight.ExtraBold, c = pal.accent); T(L("نسألك مرة واحدة فقط، وتظهر بها كل الإعلانات"), size = 14, c = pal.muted, align = TextAlign.Center)
