@@ -44,13 +44,24 @@ jobs:
         run: |
           mkdir -p shots; cd shots; git init -q; git checkout -q -b baladna-shots; git config user.name bot; git config user.email bot@users.noreply.github.com
           git add -A; git commit -q --allow-empty -m shots; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" baladna-shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          retention-days: 90
+          path: |
+            Baladna.a*
+            version.json
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with: { name: app }
       - name: Publish APK
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          # لا نحذف الإصدار أبداً: نستبدل ملفاته فقط، فيبقى رابط التحميل يعمل حتى لو فشل النشر
-          R=${{ github.repository }}; F="Baladna.apk $(ls Baladna.aab 2>/dev/null)"
-          gh release view baladna-native -R $R >/dev/null 2>&1 || gh release create baladna-native --prerelease -t "بلدنا — تطبيق أصلي" -n "تطبيق أندرويد أصلي لموقع kazzaz.site" -R $R
-          for i in 1 2 3; do gh release upload baladna-native $F version.json --clobber -R $R && exit 0; sleep 10; done; exit 1
+        run: bash fixture/publish.sh "${{ github.repository }}"
   tr-shots:
     if: "contains(github.event.head_commit.message || '', '[tr-shots]')"
     runs-on: ubuntu-latest
