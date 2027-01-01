@@ -82,8 +82,8 @@ try {
         if (val('SELECT COUNT(*) FROM ip_bans WHERE ip = ?', [client_ip()])) $json(['err' => 'غير مسموح'], 403);
         $do = (string)($_POST['do'] ?? ''); $id = $num($_POST['id'] ?? 0); $c = $id > 0 ? one('SELECT * FROM soc_comments WHERE id = ? AND ad_id = ?', [$id, $ad]) : null;
         if (!rate_limit($do === 'comment' ? 'soc_c' : 'soc_t', $do === 'comment' ? 15 : 80, 600)) $json(['err' => 'محاولات كثيرة، حاول بعد قليل'], 429);
-        // التفاعل: 1 👍  2 ❤️  3 😂  4 😮  5 😢  6 😡 — نفس التفاعل مرة ثانية يلغيه
-        if ($do === 'like') { $kind = $num($_POST['kind'] ?? 1); if ($kind < 1 || $kind > 6) $kind = 1; $had = soc_n('SELECT kind FROM soc_likes WHERE ad_id = ? AND user_id = ?', [$ad, $me]);
+        // التفاعل: 1 👍  2 ❤️  3 ملغى (كان 😂 ويُستعمل للاستهزاء)  4 😮  5 😢  6 😡 — نفس التفاعل مرة ثانية يلغيه
+        if ($do === 'like') { $kind = $num($_POST['kind'] ?? 1); if ($kind < 1 || $kind > 6 || $kind === 3) $kind = 1; $had = soc_n('SELECT kind FROM soc_likes WHERE ad_id = ? AND user_id = ?', [$ad, $me]);
             q('DELETE FROM soc_likes WHERE ad_id = ? AND user_id = ?', [$ad, $me]); if ($had !== $kind) q('INSERT INTO soc_likes (ad_id, user_id, kind, created_at) VALUES (?, ?, ?, ?)', [$ad, $me, $kind, time()]); }
         elseif ($do === 'rate') { $s = $num($_POST['stars'] ?? 0); if ($s < 1 || $s > 5) $json(['err' => 'اختر من نجمة إلى خمس'], 422); if ($owner === $me) $json(['err' => 'لا يمكنك تقييم إعلانك'], 422);
             q('DELETE FROM soc_rates WHERE ad_id = ? AND user_id = ?', [$ad, $me]); q('INSERT INTO soc_rates (ad_id, user_id, stars, created_at) VALUES (?, ?, ?, ?)', [$ad, $me, $s, time()]); }
@@ -104,6 +104,7 @@ try {
     $r = one('SELECT COUNT(*) AS n, AVG(stars) AS a FROM soc_rates WHERE ad_id = ?', [$ad]); $who = val("SELECT u.name FROM soc_likes l JOIN users u ON u.id = l.user_id WHERE l.ad_id = ? AND u.status = 'active' ORDER BY l.created_at DESC LIMIT 1", [$ad]); $items = [];
     foreach (soc_all("SELECT c.*, u.name, (SELECT COUNT(*) FROM soc_clikes k WHERE k.comment_id = c.id) AS likes, (SELECT COUNT(*) FROM soc_clikes k WHERE k.comment_id = c.id AND k.user_id = ?) AS mine FROM soc_comments c JOIN users u ON u.id = c.user_id WHERE c.ad_id = ? AND u.status = 'active' ORDER BY c.id DESC LIMIT 300", [$me, $ad]) as $x)
         array_unshift($items, ['id' => (int)$x['id'], 'p' => (int)$x['parent_id'], 'u' => (string)$x['name'], 'uid' => (int)$x['user_id'], 't' => (string)$x['body'], 's' => max(0, time() - (int)$x['created_at']), 'n' => (int)$x['likes'], 'liked' => (int)$x['mine'] > 0, 'owner' => (int)$x['user_id'] === $owner, 'del' => $me > 0 && ((int)$x['user_id'] === $me || $boss)]);
+    if (setting('soc_nolaugh', '') !== '1') { q('UPDATE soc_likes SET kind = 1 WHERE kind = 3'); set_setting('soc_nolaugh', '1'); }
     $kinds = []; foreach (soc_all('SELECT kind, COUNT(*) AS n FROM soc_likes WHERE ad_id = ? GROUP BY kind ORDER BY n DESC, kind', [$ad]) as $x) $kinds[] = [(int)$x['kind'], (int)$x['n']];
     $tok = $me && preg_match('/value="([^"]+)"/', csrf_field(), $k) ? html_entity_decode($k[1]) : '';
     $json(['ok' => true, 'born' => $born($ad), 'me' => $me, 'own' => $me === $owner && $me > 0, 'likes' => soc_n('SELECT COUNT(*) FROM soc_likes WHERE ad_id = ?', [$ad]), 'kind' => $me > 0 ? soc_n('SELECT kind FROM soc_likes WHERE ad_id = ? AND user_id = ?', [$ad, $me]) : 0, 'kinds' => $kinds, 'who' => $who === false || $who === null ? '' : (string)$who,

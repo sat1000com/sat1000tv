@@ -1,2 +1,3 @@
-Fotoğraf galerisinin altındaki kesik düğmeler düzeltildi
-Para birimi sorusu tüm telefonlarda tam görünür
+İlan ayrıntıları ve ayarlara yeni görünüm
+Yönetici için: uygulama kullanıcıları ve web ziyaretçileri ayrı, ülke ve sayfa bilgisiyle
+Gülme tepkisi kaldırıldı

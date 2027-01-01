@@ -8,12 +8,14 @@
 /* عدّاد الزوار: رقم عشوائي للمتصفح لا يحمل أي معلومة عن صاحبه */
 (function () { try {
   if (navigator.webdriver || /bot|crawl|spider|lighthouse|BaladnaApp/i.test(navigator.userAgent)) return;
-  var last = parseInt(sessionStorage.getItem('bl_vt') || '0', 10), v = localStorage.getItem('bl_vid') || ''; if (Date.now() - last < 18e4) return;
-  if (!/^[a-f0-9]{32}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); localStorage.setItem('bl_vid', v); }
-  sessionStorage.setItem('bl_vt', String(Date.now())); fetch('app-stats.php', {method: 'POST', credentials: 'same-origin', keepalive: true, body: new URLSearchParams({v: v, s: 'web'})}).catch(function () {});
+  var v = localStorage.getItem('bl_vid') || ''; if (!/^[a-f0-9]{32}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); localStorage.setItem('bl_vid', v); }
+  var q = new URLSearchParams(location.search), g = q.get('p') || (/\/(index\.php)?$/.test(location.pathname) ? 'home' : ''), i = q.get('id') || q.get('cat') || '';
+  function hit() { try { var now = g + i, last = parseInt(sessionStorage.getItem('bl_vt') || '0', 10); if (document.hidden || (sessionStorage.getItem('bl_vp') === now && Date.now() - last < 18e4)) return;
+    sessionStorage.setItem('bl_vt', String(Date.now())); sessionStorage.setItem('bl_vp', now); fetch('app-stats.php', {method: 'POST', credentials: 'same-origin', keepalive: true, body: new URLSearchParams({v: v, s: 'web', g: g, i: i, t: document.title})}).catch(function () {}); } catch (e) {} }
+  hit(); setInterval(hit, 24e4); document.addEventListener('visibilitychange', hit);
 } catch (e) {} })();
 /* التعليقات والإعجابات في صفحة الإعلان (ملف مستقل) */
-if (new URLSearchParams(location.search).get('p') === 'ad') { var blSoc = document.createElement('script'); blSoc.src = 'assets/app-social.js?v=2'; document.head.appendChild(blSoc); }
+if (new URLSearchParams(location.search).get('p') === 'ad') { var blSoc = document.createElement('script'); blSoc.src = 'assets/app-social.js?v=3'; document.head.appendChild(blSoc); }
 (function () {
   var q = new URLSearchParams(location.search), test = q.get('app_popup') === '1', KEY = 'bl_app_card', DAY = 864e5;
   var ls = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };

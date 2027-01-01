@@ -183,9 +183,9 @@ private val COND = listOf("مستعمل", "جديد", "كالجديد", "مجد�
 @Composable fun CardStrip(cards: List<AdCard>, nav: Nav) { SideEffect { Known.add(cards) }; LaunchedEffect(Unit) { Favs.load() }
     Column(Modifier.padding(top = 5.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { cards.take(4).forEach { AdLine(it, nav) } } }
 
-@Composable fun TitleBar(title: String, nav: Nav, actions: @Composable RowScope.() -> Unit = {}) = Column(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) { Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable fun TitleBar(title: String, nav: Nav, sub: String = "", actions: @Composable RowScope.() -> Unit = {}) = Column(Modifier.fillMaxWidth().brandBg().statusBarsPadding()) { Row(Modifier.fillMaxWidth().height(if (sub.isBlank()) 56.dp else 66.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
     if (nav.canBack) IconButton({ nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("رجوع"), tint = pal.onBrand) } else Spacer(Modifier.width(12.dp))
-    T(title, Modifier.weight(1f), 19, FontWeight.ExtraBold, pal.onBrand, 1); actions()
+    if (sub.isBlank()) T(title, Modifier.weight(1f), 19, FontWeight.ExtraBold, pal.onBrand, 1) else Column(Modifier.weight(1f)) { T(title, size = 20, w = FontWeight.ExtraBold, c = Color(0xFFF6DC93), max = 1); FitT(sub, size = 13, w = FontWeight.Medium, c = Color(0xFFE9CF98)) }; actions()
 }; Box(Modifier.fillMaxWidth().height(2.dp).background(GoldLine)) }
 @Composable fun BarIcon(i: ImageVector, d: String, tint: Color = pal.onBrand, onClick: () -> Unit) = IconButton(onClick) { Icon(i, d, tint = tint) }
 
