@@ -1,2 +1,3 @@
 Cihaz diline göre İngilizce
-Her ilanda ülke bayrağı
+Her ilan fotoğrafında ülke bayrağı
+Yönetici için: her yeni ilan arama motorlarına bildirilir

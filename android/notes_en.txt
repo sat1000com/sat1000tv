@@ -1,2 +1,3 @@
 English, following your device language
-Country flag on every ad
+Country flag on every ad photo
+For the manager: search engines are told about every new ad
