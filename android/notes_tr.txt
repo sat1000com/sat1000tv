@@ -1,2 +1,2 @@
 Yönetici için: ziyaretçi veya üye girince ses ve bildirim, uygulama kapalıyken de
-Fotoğraf galerisi kaydırırken daha hafif
+Yönetici için: en çok görülen ilanlar ve görenler
