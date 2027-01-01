@@ -4,7 +4,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CurrencyExchange
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,7 +97,7 @@ object Money {
     fun num(s: String) = s.map { x -> if (x in '٠'..'٩') '0' + (x - '٠') else if (x == ',' || x == '٫') '.' else x }.filter { it.isDigit() || it == '.' }.joinToString("").take(12)
     Column { TitleBar(L("أسعار الصرف"), nav, L("سعر كل عملة مقابل الدولار")); Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Panel(Modifier.fillMaxWidth()) { T(L("اختر العملة"), size = 17, w = FontWeight.ExtraBold, c = pal.accent); Spacer(Modifier.height(8.dp)); val r = RoundedCornerShape(14.dp)
-            Box { Row(Modifier.fillMaxWidth().clip(r).background(pal.card).border(2.dp, GoldLine, r).clickable { open = true }.heightIn(min = 58.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) { Emo(Money.flag(c), 24); Spacer(Modifier.width(11.dp)); FitT(name, Modifier.weight(1f), 18, FontWeight.ExtraBold); T(Money.sign(c), size = 16, w = FontWeight.Bold, c = pal.accent, max = 1); Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(32.dp), tint = Color(0xFFB98A2C)) }
+            Box { Row(Modifier.fillMaxWidth().clip(r).background(pal.card).border(2.dp, GoldLine, r).clickable { open = true }.heightIn(min = 58.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) { Emo(Money.flag(c), 24); Spacer(Modifier.width(11.dp)); FitT(name, Modifier.weight(1f), 18, FontWeight.ExtraBold); T(Money.sign(c), size = 16, w = FontWeight.Bold, c = pal.accent, max = 1); androidx.compose.material3.Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(32.dp), tint = Color(0xFFB98A2C)) }
                 androidx.compose.material3.DropdownMenu(open, { open = false }, Modifier.widthIn(min = 290.dp).heightIn(max = 460.dp).background(pal.card)) { Money.LIST.filter { it.code != "USD" }.forEach { x -> androidx.compose.material3.DropdownMenuItem({ Row(verticalAlignment = Alignment.CenterVertically) { Emo(Money.flag(x.code), 20); Spacer(Modifier.width(10.dp)); T(L(x.full), Modifier.weight(1f), 16, if (x.code == c) FontWeight.ExtraBold else FontWeight.Medium, if (x.code == c) pal.accent else pal.ink); T(plain(Money.rateOf(x.code)), size = 14, c = pal.muted, max = 1) } }, { c = x.code; open = false }) } } }
             Spacer(Modifier.height(14.dp)); if (c != "SYP") { Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) { PickPill(L("تلقائي كل يوم"), !hand) { hand = false }; PickPill(L("أحدده بنفسي"), hand) { hand = true } }; Spacer(Modifier.height(13.dp)) }
             T(L("1 دولار يساوي"), size = 16, w = FontWeight.Bold); Spacer(Modifier.height(6.dp)); if (hand || c == "SYP") Field2(v, { v = num(it) }, name, type = "number") else T("${plain(Money.rateOf(c))} ${Money.sym(c)}", size = 22, w = FontWeight.ExtraBold, c = pal.accent)
