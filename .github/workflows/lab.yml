@@ -2,20 +2,28 @@ name: lab
 on: { push: { branches: [lab] } }
 jobs:
   lab:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { v: control, emu: "" }
-          - { v: gold, emu: "" }
-          - { v: shadow, emu: "" }
-          - { v: face, emu: "" }
-          - { v: g2, emu: "" }
-          - { v: g3, emu: "" }
-          - { v: g4, emu: "" }
-          - { v: gmirror, emu: "" }
+          - { v: g3, os: ubuntu-latest, k: 0, emu: "" }
+          - { v: g3, os: ubuntu-latest, k: 1, emu: "" }
+          - { v: g3, os: ubuntu-latest, k: 2, emu: "" }
+          - { v: g3, os: ubuntu-latest, k: 3, emu: "" }
+          - { v: control, os: ubuntu-24.04, k: 0, emu: "" }
+          - { v: control, os: ubuntu-24.04, k: 1, emu: "" }
+          - { v: control, os: ubuntu-24.04, k: 2, emu: "" }
+          - { v: control, os: ubuntu-24.04, k: 3, emu: "" }
+          - { v: both, os: ubuntu-latest, k: 0, emu: "" }
+          - { v: both, os: ubuntu-latest, k: 1, emu: "" }
+          - { v: both, os: ubuntu-latest, k: 2, emu: "" }
+          - { v: both, os: ubuntu-latest, k: 3, emu: "" }
+          - { v: border, os: ubuntu-latest, k: 0, emu: "" }
+          - { v: border, os: ubuntu-latest, k: 1, emu: "" }
+          - { v: border, os: ubuntu-latest, k: 2, emu: "" }
+          - { v: border, os: ubuntu-latest, k: 3, emu: "" }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -30,6 +38,3 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_5, disable-animations: true, emulator-build: "${{ matrix.emu }}", script: "bash fixture/lab.sh ${{ matrix.v }}" }
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "lab-${{ matrix.v }}", path: shots, retention-days: 2 }

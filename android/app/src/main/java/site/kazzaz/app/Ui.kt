@@ -46,7 +46,7 @@ val Crimson = Pal(Color(0xFFFAF7F1), Color.White, Color(0xFF1C1214), Color(0xFF7
 val Green = Pal(Color(0xFFF1F5F2), Color(0xFFFEFDF9), Color(0xFF14201A), Color(0xFF66736B), Color(0xFFDFE5DD), Color(0xFF0E5230), Color(0xFF04301B), Color(0xFFF9EBC4), Color(0xFF0B4A2B), Color(0xFFB9902F), Color(0xFFE9F1EB))
 object Lab { var off = "" }
 private val GA = Color(0xFF9C7626); private val GB = Color(0xFFF3DC93)
-val GoldLine get() = when (Lab.off) { "g2" -> Brush.linearGradient(listOf(GA, GB)); "g3" -> Brush.linearGradient(listOf(GA, GB, GA)); "g4" -> Brush.linearGradient(listOf(GA, GB, Color(0xFFB98F37), GB)); "gmirror" -> Brush.linearGradient(listOf(GA, GB), androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(260f, 260f), androidx.compose.ui.graphics.TileMode.Mirror); else -> Brush.linearGradient(listOf(GA, GB, Color(0xFFB98F37), GB, GA)) }
+val GoldLine get() = when (Lab.off) { "both" -> Brush.linearGradient(listOf(GB, GB)); "g2" -> Brush.linearGradient(listOf(GA, GB)); "g3" -> Brush.linearGradient(listOf(GA, GB, GA)); "g4" -> Brush.linearGradient(listOf(GA, GB, Color(0xFFB98F37), GB)); "gmirror" -> Brush.linearGradient(listOf(GA, GB), androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(260f, 260f), androidx.compose.ui.graphics.TileMode.Mirror); else -> Brush.linearGradient(listOf(GA, GB, Color(0xFFB98F37), GB, GA)) }
 val GoldText = Brush.verticalGradient(listOf(Color(0xFFF8E6A6), Color(0xFFD9AF4F), Color(0xFFBF9034)))
 val Gold = Pal(Color(0xFF0E0D0B), Color(0xFF1B1916), Color(0xFFF5EEDF), Color(0xFFA79C88), Color(0xFF332E26), Color(0xFF2A241A), Color(0xFF000000), Color(0xFFE9C876), Color(0xFFE2BD63), Color(0xFFE2BD63), Color(0xFF2A251C))
 val LocalPal = staticCompositionLocalOf { Green }
