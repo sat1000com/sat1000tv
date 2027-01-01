@@ -37,9 +37,11 @@
       if (!box.children.length) empty(tr ? 'Şu an acil ilan yok' : 'لا إعلانات عاجلة الآن'); }).catch(function () { empty(tr ? 'Bağlantı kurulamadı' : 'تعذّر الاتصال'); });
   }
   // علم دولة الإعلان فوق صورته
-  document.head.appendChild(el('style', '', '.card .thumb,main .gallery{position:relative}.sk-fl{position:absolute;z-index:3;bottom:8px;inset-inline-start:8px;width:34px;height:23px;object-fit:cover;border:2px solid #fff;border-radius:6px;box-shadow:0 2px 7px #0006;background:#fff;pointer-events:none}.gallery>.sk-fl{top:12px;bottom:auto;width:44px;height:30px}'));
-  var flags = function () { document.querySelectorAll('.card').forEach(function (c) { var f = c.querySelector('.meta img.flag'), t = c.querySelector('.thumb'); if (f && t && !t.querySelector('.sk-fl')) { var n = el('img', 'sk-fl'); n.src = f.src; n.alt = ''; t.appendChild(n); } });
-    var g = document.querySelector('main .gallery'), f = document.querySelector('.ad-head .meta img.flag'); if (g && f && !g.querySelector(':scope>.sk-fl')) { var n = el('img', 'sk-fl'); n.src = f.src; n.alt = f.alt; g.appendChild(n); } };
+  // عنصر عادي لا صورة، وكل قياساته مثبّتة عليه: تنسيق الموقع يكبّر كل صورة داخل البطاقة
+  var flag = function (box, src, big) { var n = document.createElement('i'), st = {position: 'absolute', display: 'block', width: big ? '44px' : '32px', height: big ? '30px' : '22px', 'min-width': '0', 'max-width': 'none', 'min-height': '0', margin: '0', padding: '0', 'box-sizing': 'border-box', border: '2px solid #fff', 'border-radius': '6px', background: '#fff center/100% 100% no-repeat', 'background-image': 'url("' + src.replace(/["\\]/g, '') + '")', 'box-shadow': '0 2px 7px rgba(0,0,0,.4)', 'z-index': '3', 'pointer-events': 'none', transform: 'none', 'inset-inline-start': '8px', 'inset-inline-end': 'auto', top: big ? '12px' : 'auto', bottom: big ? 'auto' : '8px'};
+    for (var k in st) n.style.setProperty(k, st[k], 'important'); n.className = 'sk-fl'; n.setAttribute('aria-hidden', 'true'); if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.appendChild(n); };
+  var flags = function () { document.querySelectorAll('.card').forEach(function (c) { var f = c.querySelector('.meta img.flag'), t = c.querySelector('.thumb'); if (f && t && !t.querySelector('.sk-fl')) flag(t, f.src, false); });
+    var g = document.querySelector('main .gallery'), f = document.querySelector('.ad-head .meta img.flag'); if (g && f && !g.querySelector('.sk-fl')) flag(g, f.src, true); };
   flags(); new MutationObserver(flags).observe(document.querySelector('main') || document.body, {childList: true, subtree: true});
   // صفحة الإعلان على الحاسوب: عمودان
   var hd = document.querySelector('main .ad-head');

@@ -14,6 +14,11 @@ $out = function (array $o, int $c = 200): never { http_response_code($c); echo j
 if (!empty($_COOKIE)) start_session(); // لا ننشئ جلسة لزائر ليس له جلسة
 $boss = !empty($_SESSION) && is_admin();
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
+// المتصفحات تحتفظ بالملف القديم، فنرفع رقم نسخته في القالب مرة واحدة. يكفي أن يدخل أي زائر بعد التحديث
+$fresh = function (): string { $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=(?:[1-9]|1[01])"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
+    if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=12"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; } $t = $f . '.' . bin2hex(random_bytes(4)) . '.new';
+        if ($good && @file_put_contents($t, $new) === strlen($new)) { @chmod($t, fileperms($f) & 0777); if (@rename($t, $f)) { if (function_exists('opcache_invalidate')) @opcache_invalidate($f, true); } } @unlink($t); $code = (string)@file_get_contents($f); }
+    return $code; };
 if (!$post && !$boss) $out(['err' => 'للمدير العام فقط'], 403);
 try {
     $my = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
@@ -29,6 +34,7 @@ try {
         $out(['ok' => true, 'max' => (int)val('SELECT MAX(id) FROM stat_enter'), 'online' => (int)val('SELECT COUNT(*) FROM stat_visits WHERE day >= ? AND last_at > ?', [(int)date('Ymd', $now - 86400), $now - 420]), 'items' => $l]);
     }
     if ($post) {
+        if (setting('bl_tag', '') !== '12') { set_setting('bl_tag', '12'); $fresh(); }
         $v = is_string($_POST['v'] ?? null) ? $_POST['v'] : ''; $s = ($_POST['s'] ?? '') === 'app' ? 'app' : 'web';
         if (!preg_match('/^[a-f0-9]{32}$/', $v)) $out(['err' => 'bad'], 422);
         if ($boss || !empty($_SESSION['imp']) || preg_match('/bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|python|curl|wget/i', (string)($_SERVER['HTTP_USER_AGENT'] ?? 'bot'))) $out(['ok' => true]);
@@ -67,10 +73,7 @@ try {
         q("SELECT vid, MAX(dev) AS m, MAX(uid) AS u, MAX(last_at) AS at, MIN(src) AS s, MAX(day) AS d FROM stat_visits GROUP BY vid HAVING $w ORDER BY MAX(last_at) DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC));
     if (isset($_GET['uid'])) $out(['ok' => true, 'devices' => is_string($_GET['uid']) && preg_match('/^[1-9]\d{0,8}$/', $_GET['uid']) ? $devices('MAX(uid) = ' . (int)$_GET['uid']) : []]);
     $phones = array_merge($devices("MIN(src) = 'app'"), $devices("MIN(src) = 'web' AND MAX(day) = $day"));
-    // المتصفحات تحتفظ بالملف القديم، فنرفع رقم نسخته في القالب مرة واحدة
-    $f = __DIR__ . '/app/layout.php'; $a = '~assets/app-popup\.js\?v=(?:[1-9]|10)"~'; $code = is_file($f) ? (string)file_get_contents($f) : '';
-    if (preg_match($a, $code)) { $new = (string)preg_replace($a, 'assets/app-popup.js?v=11"', $code); $good = true; try { token_get_all($new, TOKEN_PARSE); } catch (Throwable $e) { $good = false; }
-        if ($good && @file_put_contents($f . '.new', $new) === strlen($new)) { @chmod($f . '.new', fileperms($f) & 0777); if (@rename($f . '.new', $f)) { if (function_exists('opcache_invalidate')) @opcache_invalidate($f, true); } } @unlink($f . '.new'); $code = (string)@file_get_contents($f); }
+    $code = $fresh();
     // شكل التطبيق للموقع: يُفعّل مرة واحدة، ولا يعود إن أوقفه المدير من app-skin.php
     if (setting('app_skin', '') !== '0' && is_file(__DIR__ . '/app-skin-lib.php')) { require_once __DIR__ . '/app-skin-lib.php'; if (!bl_skin_on() && bl_skin_set(true)) set_setting('app_skin', '1'); }
     $out(['ok' => true, 'today' => end($days)['n'], 'yesterday' => $days[12]['n'], 'week' => $people('day >= ?', [$ago(6)]), 'month' => $people('day >= ?', [$ago(29)]), 'online' => $people('last_at > ?', [$now - 420]),

@@ -2,7 +2,7 @@
 /* بيانات الإعلان لمحركات البحث: السعر والصورة والتوفر، فيظهر السعر في نتيجة البحث. تعمل لبرامج المحركات أيضاً */
 (function () { try { if (new URLSearchParams(location.search).get('p') !== 'ad') return; var old = Array.prototype.map.call(document.querySelectorAll('script[type="application/ld+json"]'), function (e) { return e.textContent; }).join(''); if (/"(Product|Vehicle|Car|Offer)"/.test(old)) return;
   var h = document.querySelector('.ad-head h1'), p = document.querySelector('.ad-head .pr'); if (!h || !p) return; var raw = p.textContent, n = (raw.match(/\d[\d.,]*/) || [''])[0].replace(/,/g, ''), cur = /\$/.test(raw) ? 'USD' : /₺|TL|ل\.ت/.test(raw) ? 'TRY' : /€/.test(raw) ? 'EUR' : /ل\.س|SYP/.test(raw) ? 'SYP' : '';
-  if (!(parseFloat(n) > 0) || !cur) return; var im = []; document.querySelectorAll('.gallery img:not(.sk-fl)').forEach(function (e) { if (e.src && im.indexOf(e.src) < 0 && im.length < 6) im.push(e.src); }); var d = document.querySelector('main .desc'), t = h.cloneNode(true); t.querySelectorAll('.pill').forEach(function (e) { e.remove(); });
+  if (!(parseFloat(n) > 0) || !cur) return; var im = []; document.querySelectorAll('.gallery img').forEach(function (e) { if (e.src && im.indexOf(e.src) < 0 && im.length < 6) im.push(e.src); }); var d = document.querySelector('main .desc'), t = h.cloneNode(true); t.querySelectorAll('.pill').forEach(function (e) { e.remove(); });
   var id = new URLSearchParams(location.search).get('id'), j = {'@context': 'https://schema.org', '@type': 'Product', name: t.textContent.trim(), sku: String(id), description: (d ? d.textContent : t.textContent).replace(/\s+/g, ' ').trim().slice(0, 500), offers: {'@type': 'Offer', price: n, priceCurrency: cur, availability: 'https://schema.org/InStock', url: location.origin + location.pathname + '?p=ad&id=' + id}}; if (im.length) j.image = im;
   var e = document.createElement('script'); e.type = 'application/ld+json'; e.textContent = JSON.stringify(j); document.head.appendChild(e); } catch (e) {} })();
 (function () { var l = document.createElement('link'); l.rel = 'alternate'; l.type = 'application/rss+xml'; l.title = 'بلدنا'; l.href = 'app-seo.php?feed=1'; document.head.appendChild(l); })();
@@ -26,7 +26,7 @@
   fetch('app-lang.php', {credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (o) { if (!o.ok) return; try { sessionStorage.setItem('bl_en', JSON.stringify({at: Date.now(), on: o.on, w: o.w})); } catch (e) {} start(o); }).catch(function () {});
 } catch (e) {} })();
 /* شكل التطبيق للموقع، إن فعّله المدير */
-(function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=4'; document.head.appendChild(s); })();
+(function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=5'; document.head.appendChild(s); })();
 /* عملة البائع في الأسعار */
 (function () { var m = document.createElement('script'); m.src = 'assets/app-money.js?v=3'; document.head.appendChild(m); })();
 /* عدّاد الزوار: رقم عشوائي للمتصفح لا يحمل أي معلومة عن صاحبه */
