@@ -126,4 +126,6 @@ private fun panelOf(r: Block.Row) = r.url.substringAfter("admin.php", "x").let {
         7 -> Box(Modifier.size(120.dp).shadow(8.dp, CircleShape, ambientColor = G, spotColor = G).clip(CircleShape).background(pal.brandDark).border(4.dp, GoldLine, CircleShape))
         8 -> MemberCard(m, "index.php?p=seller&id=1", nav)
         9 -> Group("مجموعة", Modifier) { Grid(nav, l + l + l + l + l + l) }
+        10 -> Box(Modifier.fillMaxWidth().height(430.dp).drawnOnce { val h = size.height * .66f; val c = 22.dp.toPx(); drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width, h - c); quadraticBezierTo(size.width / 2, h + c, 0f, h - c); close() }, Brush.verticalGradient(listOf(Color.Red, Color.Black), 0f, h)) })
+        11 -> androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(13.dp)) { item { MemberCard(m, "index.php?p=seller&id=1", nav) }; items(4) { Group("مجموعة $it", Modifier) { Grid(nav, l + l + l + l + l + l); GoldBtn("زر", Icons.Filled.Add, Modifier, true) {} } } }
         else -> T("فارغ") } } }

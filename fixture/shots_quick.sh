@@ -21,4 +21,8 @@ sleep 2; adb shell input text a@b.co; adb shell input keyevent 61; sleep 1; adb 
 ok(){ [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
 up(){ ok && return; pkill -9 -f qemu-system; sleep 3; ("$ANDROID_HOME/emulator/emulator" -port 5554 -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim >/tmp/emu.log 2>&1 &); for i in $(seq 1 40); do sleep 4; ok && break; done; sleep 15; adb install -r android/app/build/outputs/apk/site/debug/*.apk; adb shell settings put global hide_error_dialogs 1; adb shell am start -n $A; sleep 12; go "index.php?p=lang&to=ar"; sleep 8; }
 sleep 15; up; adb shell am start -n $A; sleep 10; go "index.php?p=lang&to=ar"; sleep 8
-for n in 1 2 3 4 5 6 7 8 9; do up; go "app:lab?n=$n"; sleep 7; adb exec-out screencap -p > shots/lab$n.png; sleep 1; if ok; then echo "RESULT $n alive"; else echo "RESULT $n DEAD"; tail -4 /tmp/emu.log; fi; done
+say(){ sleep 2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; if ok; then echo "RESULT $1 alive"; else echo "RESULT $1 DEAD"; tail -3 /tmp/emu.log; fi; }
+up; go "app:lab?n=10"; sleep 8; say lab10; up; go "app:lab?n=11"; sleep 8; say lab11
+up; LOGIN; sleep 20; say login-only; go "app:settings"; sleep 9; say login-settings; up; go "app:lab?n=8"; sleep 8; say login-lab8; go "index.php?p=notifications"; sleep 9; say login-notif
+up; go "index.php?p=account"; sleep 10; say account; up; go "index.php?p=login"; sleep 10; say loginpage; up; go "index.php?p=profile"; sleep 12; say profile; up; go "index.php?p=seller&id=1"; sleep 10; say member; up; go "index.php?p=my-ads"; sleep 9; say myads
+up; adb shell input keyevent 3; LOGIN; adb shell am force-stop $P; adb shell am start -n $A; sleep 20; say cold-home; go "index.php?p=account"; sleep 2; adb exec-out screencap -p > shots/acc-2s.png; sleep 3; adb exec-out screencap -p > shots/acc-5s.png; say account2
