@@ -227,7 +227,7 @@ class MainActivity : ComponentActivity() {
     // مقاس واحد لكل الأجهزة: المحتوى لا يتمدد أكثر من عرض مريح، والهاتف العرضي تنتقل أزراره إلى الجانب
     val real = LocalConfiguration.current; val low = real.screenHeightDp < 500 && real.screenWidthDp > real.screenHeightDp + 100; val rail = low && !chat
     val room = real.screenWidthDp - if (rail) RAIL else 0; val fit = remember(real, room) { android.content.res.Configuration(real).apply { screenWidthDp = minOf(room, WIDE) } }
-    Row(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).imePadding()) {
+    Row(Modifier.fillMaxSize().background(if (room > WIDE) barDark else bg).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).imePadding()) {
         Column(Modifier.weight(1f).fillMaxHeight().then(if (chat || low) Modifier.navigationBarsPadding() else Modifier)) {
             Box(Modifier.weight(1f).fillMaxWidth().then(if (room > WIDE) Modifier.brandBg() else Modifier), Alignment.TopCenter) {
                 Box(Modifier.widthIn(max = WIDE.dp).fillMaxSize().background(bg)) { CompositionLocalProvider(LocalConfiguration provides fit) {

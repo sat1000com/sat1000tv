@@ -1,3 +1,2 @@
-Baladna Ruh Hali: ses kaydedin veya ses dosyası ekleyin, 4 fotoğrafa kadar
-Gönderideki fotoğraf ve sesi cihazınıza kaydedin
-E-posta adresi artık üye kartlarında görünmüyor
+Her ekrana otomatik uyum: küçük ve büyük telefon, katlanabilir ve tablet
+Telefon yatay çevrildiğinde düğmeler yana geçer, sayfa genişler
