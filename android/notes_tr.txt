@@ -1,4 +1,5 @@
-Sitedeki her ülkenin para birimi: 16 para birimi
-Fiyatlar bulunduğunuz ülkenin para biriminde otomatik görünür
-Satıcı fiyatı kendi para biriminde yazar
-Kurlar her gün güncellenir
+Hesabım, üye kartı ve bilgi düzenleme yeni tasarımda
+Otomatik çıkış yok: siz çıkana kadar oturum açık kalır
+Tek dokunuşla Google ile giriş
+Profil için 21 yeni yüz
+Yönetici için: listeden her para biriminin kuru

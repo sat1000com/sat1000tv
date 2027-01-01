@@ -1,4 +1,5 @@
-The currency of every country on the site: 16 currencies
-Prices appear automatically in the currency of the country you are in
-Sellers write the price in their own currency
-Exchange rates update every day
+New design for My account, the member card and profile editing
+No more automatic sign-out: you stay signed in until you sign out
+One-tap Google sign-in
+21 new faces for your profile
+For the manager: an exchange rate for every currency
