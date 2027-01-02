@@ -256,7 +256,7 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
     val hot by produceState(emptyList<AdCard>(), p, Geo.pick) { if (root) { fun of(x: Page) = Store.here(Parse.sections(x.doc).flatMap { it.cards }).distinctBy { it.id }.sortedByDescending { it.id }.take(10)
         Net.saved("index.php")?.let { value = of(it.first) }; if (!p.offline) runCatching { value = of(Net.get("index.php")) } } }
     val hits = remember(q, ix) { val n = Smart.norm(q); if (n.isBlank()) emptyList() else ix?.cats.orEmpty().filter { Smart.norm(it.name).contains(n) }.sortedBy { it.path.size }.take(30) }
-    val crumbs = remember(p) { Parse.main(p.doc).select(".crumbs a[href]").only { Parse.param(it.attr("href"), "id") != null }.map { it.text().trim() } }; val style = !root && Store.subs
+    val crumbs = remember(p) { Parse.main(p.doc).select(".crumbs a[href]").mapNotNull { a -> a.text().trim().takeIf { Parse.param(a.attr("href"), "id") != null } } }; val style = !root && Store.subs
     val rank = remember(p) { (crumbs + title).map { art(it).rank }.firstOrNull { it < 20 } ?: 20 }; val up = remember(p) { (crumbs + title).reversed().filter { art(it).rank == 20 || it != (crumbs + title).first() } }
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
     Column { TitleBar(title, nav, gold = style) { BarIcon(Icons.Filled.AutoAwesome, L("بحث ذكي")) { nav.open("app:smart") } }
