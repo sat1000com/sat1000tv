@@ -40,7 +40,7 @@
   fetch('app-lang.php', {credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (o) { if (!o.ok) return; try { sessionStorage.setItem('bl_en', JSON.stringify({at: Date.now(), on: o.on, w: o.w})); } catch (e) {} start(o); }).catch(function () {});
 } catch (e) {} })();
 /* شكل التطبيق للموقع، إن فعّله المدير */
-(function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=7'; document.head.appendChild(s); })();
+(function () { if (!document.querySelector('link[href*="app-skin.css"]')) return; var s = document.createElement('script'); s.src = 'assets/app-skin.js?v=8'; document.head.appendChild(s); })();
 /* عملة البائع في الأسعار */
 (function () { var m = document.createElement('script'); m.src = 'assets/app-money.js?v=4'; document.head.appendChild(m); })();
 /* عدّاد الزوار: رقم عشوائي للمتصفح لا يحمل أي معلومة عن صاحبه */
