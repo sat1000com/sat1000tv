@@ -198,6 +198,10 @@ private val COND = listOf("مستعمل", "جديد", "كالجديد", "مجد�
 }; Box(Modifier.fillMaxWidth().height(2.dp).background(GoldLine)) }
 @Composable fun BarIcon(i: ImageVector, d: String, tint: Color = pal.onBrand, onClick: () -> Unit) = IconButton(onClick) { Icon(i, d, tint = tint) }
 
+/** شارة صغيرة فوق زاوية القسم. لا تأخذ مكاناً من محتواه */
+@Composable fun NewTag(url: String, m: Modifier = Modifier) { if (!Hot.isNew(url)) return; val r = RoundedCornerShape(7.dp); val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    Text("NEW", m.clip(r).background(Brush.verticalGradient(listOf(Color(0xFFF0304E), Color(0xFFB80F2B)))).border(1.dp, Color(0xFFF6DC93), r).padding(horizontal = 5.dp, vertical = 1.dp), fontSize = (9 / fs).sp, lineHeight = (12 / fs).sp, fontWeight = FontWeight.ExtraBold, color = Color.White, fontFamily = Tajawal, maxLines = 1) }
+
 /** الأقسام الفرعية التي وصلها إعلان جديد */
 @Composable fun SubStrip(l: List<Hot.Sub>, nav: Nav) = Row(Modifier.fillMaxWidth().padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) { l.forEach { c -> Row(Modifier.clip(CircleShape).background(pal.card).border(1.2.dp, Color(0xFFD9B25C), CircleShape).clickable { nav.open("index.php?p=search&cat=" + c.id) }.padding(horizontal = 13.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFE0245E))); Spacer(Modifier.width(7.dp)); T(c.name, size = 14, w = FontWeight.Bold, c = pal.accent, max = 1); if (c.up.isNotBlank()) { Spacer(Modifier.width(6.dp)); T(c.up, size = 12, c = pal.muted, max = 1) } } } }
 /** الإعلانات الجديدة تنزلق أفقياً، فتبقى الأقسام ظاهرة تحتها */

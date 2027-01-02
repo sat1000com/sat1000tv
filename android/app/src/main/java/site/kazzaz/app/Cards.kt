@@ -47,10 +47,16 @@ object Hot {
     var now by mutableStateOf<Info?>(null); private set; private var at = 0L; private var key = ""
     fun parse(s: String): Info? = runCatching { val j = JSONObject(s); val a = j.getJSONArray("list"); val o = j.optJSONObject("order") ?: JSONObject()
         Info((0 until a.length()).map { i -> val x = a.getJSONObject(i); Sub(x.getInt("id").toString(), x.optString("ar"), x.optString("tr"), x.optString("uar"), x.optString("utr")) }, o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { it.getInt(0) to it.getInt(1) } }) }.getOrNull()
-    suspend fun load() { val k = Geo.pick?.iso.orEmpty(); val t = System.currentTimeMillis(); if (k == key && t - at < 60_000) return; if (k != key) now = null
+    suspend fun load() { if (!read) { read = true; Store.sp.getString("hot_seen", "").orEmpty().split(",").forEach { x -> x.split(":").let { if (it.size == 2) seen[it[0]] = it[1].toIntOrNull() ?: 0 } } }; val k = Geo.pick?.iso.orEmpty(); val t = System.currentTimeMillis(); if (k == key && t - at < 60_000) return; if (k != key) now = null
         try { val i = parse(Net.raw("app-cards.php?hot=1&cc=$k")); key = k; at = t; now = i } catch (e: IOException) { } }
     private fun id(t: Tile) = Parse.param(t.url, "id") ?: Parse.param(t.url, "cat")
     fun fresh(t: Tile): Int = now?.order?.get(id(t))?.second ?: 0
+    /** NEW: نزل في القسم أو فروعه إعلان خلال يومين ولم يفتحه صاحب الجهاز بعد */
+    private val seen = androidx.compose.runtime.mutableStateMapOf<String, Int>(); private var read = false
+    fun catOf(u: String): String? = if (Parse.page(u) == "cats") Parse.param(u, "id") else if (Parse.page(u) == "search") Parse.param(u, "cat") else null
+    fun isNew(o: Pair<Int, Int>?, seen: Int) = o != null && o.second > 0 && o.first > seen
+    fun isNew(u: String): Boolean { val c = catOf(u) ?: return false; return isNew(now?.order?.get(c), seen[c] ?: 0) }
+    fun open(u: String) { val c = catOf(u) ?: return; if (!isNew(u)) return; seen[c] = now!!.order[c]!!.first; Store.sp.edit().putString("hot_seen", seen.entries.joinToString(",") { it.key + ":" + it.value }).apply() }
     /** ما فيه أحدث إعلان يصعد، والباقي على ترتيبه */
     fun sort(l: List<Tile>, i: Info? = now): List<Tile> = if (i == null) l else l.sortedByDescending { i.order[id(it)]?.first ?: 0 }
 }

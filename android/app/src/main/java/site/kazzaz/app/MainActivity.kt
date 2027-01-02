@@ -76,6 +76,7 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
     private fun fresh() { stack.clear(); new(HOME).let { home = it; stack += it } }
 
     fun open(h: String) {
+        Hot.open(h)
         if (h.startsWith("app:")) { stack += new(h); return }
         // رابط منشور من «مزاج» يفتح داخل التطبيق
         if (Regex("^(?:https?://(?:www\\.)?kazzaz\\.site/)?mood\\.php").containsMatchIn(h)) { stack += new(Nav.MOOD + (Regex("#post=(\\d+)").find(h)?.let { "?post=" + it.groupValues[1] } ?: "")); return }
