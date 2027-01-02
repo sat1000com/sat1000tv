@@ -166,4 +166,9 @@ class SiteTest {
     @Test fun urgent() { val l = Urgent.parse("""{"ok":true,"items":[{"id":5,"t":"كيا","p":"20,000 $","c":"حلب","cc":"SY","i":null}]}""")!!; assertEquals("سوريا حلب", l[0].city); assertNull(Urgent.parse("<html>")); assertTrue(Urgent.one("""{"ok":true,"until":4102444800,"can":true}""")!!.on); assertNull(Urgent.one("<html>")) }
     @Test fun phones() { val m = Phones.read(java.io.File("src/main/assets/phones.txt").readLines().asSequence()); assertEquals("Samsung Galaxy A22", Phones.name("Samsung SM-A225F", m)); assertEquals("Samsung Galaxy A17", Phones.name("Samsung SM-A175F", m)); assertEquals("Xiaomi Redmi Note 11", Phones.name("Xiaomi 2201117TG", m)); assertEquals("", Phones.name("Samsung SM-ZZZZ", m)); assertEquals("", Phones.name("", m)) }
     @Test fun claim() { val o = Manage.owner("""{"ok":true,"owner":"x","given":true}""")!!; assertTrue(o.given && o.name == "x"); assertNull(Manage.owner("<html>")); assertNull(Manage.owner("""{"err":"x"}""")) }
+
+    @Test fun subMarks() { fun k(r: Int, vararg p: String) = Subs.keyOf(r, p.toList())
+        assertEquals("@phone", k(0, "موبايلات")); assertEquals("@tab", k(0, "تابلت")); assertEquals("@watch", k(0, "ساعات ذكية")); assertEquals("@buds", k(0, "إكسسوارات موبايل")); assertEquals("@sim", k(0, "أرقام مميزة")); assertEquals("@head", k(0, "سماعات")); assertEquals("@tool", k(0, "قطع وصيانة موبايل"))
+        assertEquals("@phone", k(0, "سامسونج", "موبايلات")); assertEquals("@tab", k(0, "هواوي", "تابلت")); assertEquals("@car 🇰🇷", k(1, "سيارات كورية")); assertEquals("@car", k(1, "كيا", "سيارات كورية")); assertEquals("🏍️", k(1, "دراجات نارية")); assertEquals("🏢", k(2, "شقق", "للبيع"))
+        assertEquals("@phone", k(0, "Cep Telefonları")); assertEquals("@tool", k(0, "Telefon Yedek Parça")); assertEquals("@car 🇨🇳", k(1, "سيارات كهربائية صينية")); assertEquals("⚙️", k(1, "قطع غيار وإكسسوارات")); assertEquals("@tool", k(7, "صيانة")) }
 }
