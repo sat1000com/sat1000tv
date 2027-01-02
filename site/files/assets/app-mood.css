@@ -61,4 +61,4 @@
 #mz .ph{border:1.5px solid var(--gl);border-radius:16px}
 #mz .ac{gap:9px;border-top:1px solid #e6dccb;margin-top:12px;padding-top:11px}[data-theme=gold] #mz .ac{border-color:var(--ed)}#mz .ph ~ .ac{border-top:0;padding-top:0}
 #mz .ac>button{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--pe);border:1px solid #efe6d6;border-radius:13px;color:var(--wi);min-width:0;padding:9px 3px;box-shadow:0 2px 6px rgba(90,60,20,.13)}#mz .ac>button:hover{background:#fdf3d9}#mz .ac>button svg{width:20px;height:20px;color:var(--ic);flex:none}#mz .ac .me{color:#c2183c}#mz .pop{bottom:52px}[data-theme=gold] #mz .ac>button,[data-theme=gold] #mz .ms button{border-color:var(--ed)}
-@media(max-width:360px){#mz .ac>button{font-size:13px;gap:4px}#mz .tabs button{font-size:12.5px}#mz .cb{width:40px;height:40px}#mz .top p{display:none}}
+@media(max-width:360px){#mz .ac>button{font-size:13px;gap:4px}#mz .tabs{gap:3px;padding:4px}#mz .tabs button{font-size:11px;padding:8px 1px;letter-spacing:-.2px}#mz .cb{width:40px;height:40px}#mz .top p{display:none}}

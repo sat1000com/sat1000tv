@@ -1,2 +1,3 @@
-Fits every screen: small and large phones, foldables and tablets
-In landscape the buttons move to the side, so the page gets more room
+Baladna Mood has a new look: pearl cards with gold frames and clearer buttons
+Member search at the top, and today's mood stands out
+Share a post with a link that opens in the browser or the app

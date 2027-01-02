@@ -77,6 +77,8 @@ class Nav(val ctx: Context, val scope: CoroutineScope) {
 
     fun open(h: String) {
         if (h.startsWith("app:")) { stack += new(h); return }
+        // رابط منشور من «مزاج» يفتح داخل التطبيق
+        if (Regex("^(?:https?://(?:www\\.)?kazzaz\\.site/)?mood\\.php").containsMatchIn(h)) { stack += new(Nav.MOOD + (Regex("#post=(\\d+)").find(h)?.let { "?post=" + it.groupValues[1] } ?: "")); return }
         if (h.startsWith("baladna://auth")) { googleBack(h); return }
         if (h.startsWith("tel:")) { act(Intent(Intent.ACTION_DIAL, Uri.parse(h))); return }
         if (h.startsWith("mailto:")) { act(Intent(Intent.ACTION_SENDTO, Uri.parse(h))); return }
