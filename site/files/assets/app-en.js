@@ -37,5 +37,5 @@
   function run() { document.body.setAttribute('lang', 'en'); walk(document.body); var r = T(document.title); if (r) document.title = r;
     new MutationObserver(function (l) { l.forEach(function (m) { if (m.type === 'characterData') one(m.target); else if (m.type === 'attributes') attrs(m.target); else m.addedNodes.forEach(walk); }); }).observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title']}); document.documentElement.style.visibility = ''; }
   var box = window.blEnMine || {}; window.blEnT = T;
-  fetch('assets/app-en.json?v=2').then(function (r) { return r.json(); }).then(function (j) { W = j; for (var k in box) W[k] = box[k]; run(); }).catch(function () { document.documentElement.style.visibility = ''; });
+  fetch('assets/app-en.json?v=3').then(function (r) { return r.json(); }).then(function (j) { W = j; for (var k in box) W[k] = box[k]; run(); }).catch(function () { document.documentElement.style.visibility = ''; });
 })();

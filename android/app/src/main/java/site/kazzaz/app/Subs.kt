@@ -32,6 +32,8 @@ object Subs {
         4 to listOf("ستاير,perde" to R.drawable.art_de_curt, "ادوات مطبخ,mutfak gerec" to R.drawable.art_de_pots, "مستلزمات منزلي,ev gerec" to R.drawable.art_de_towel, "ادوات ديكور,dekorasyon" to R.drawable.art_de_deco, "اناره,اضاءه,aydinlat" to R.drawable.art_de_lamp, "ساعات,saat" to R.drawable.art_de_watch, "لوحات,tablo" to R.drawable.art_de_paint, "مرايا,ayna" to R.drawable.art_de_mirror, "اخري,diger" to R.drawable.art_de_gift))
     /** رسمة العنوان الذهبية، وصورة القسم الرئيسي لما لا صورة له بعد */
     fun line(rank: Int): Int? = when (rank) { 1 -> R.drawable.line_cars; 3 -> R.drawable.line_elec; 4 -> R.drawable.line_decor; 5 -> R.drawable.line_home; else -> null }
+    private val flags = mapOf(R.drawable.art_de to "🇩🇪", R.drawable.art_kr to "🇰🇷", R.drawable.art_us to "🇺🇸", R.drawable.art_jp to "🇯🇵", R.drawable.art_cn to "🇨🇳", R.drawable.art_fr to "🇫🇷", R.drawable.art_ir to "🇮🇷")
+    fun flag(pic: Int?): String? = flags[pic]
     fun styled(rank: Int) = rank == 0 || rank in arts
     fun artOf(rank: Int, name: String): Int? { val n = Smart.norm(name) + " "; return arts[rank]?.firstOrNull { (k, _) -> k.split(',').any { n.contains(it) } }?.second?.takeIf { it != 0 } }
 }
@@ -58,7 +60,9 @@ fun nameSize(name: String, wide: Float, high: Float, fs: Float): Float { val wor
         @Composable fun Go() = Box(Modifier.size(go).clip(CircleShape).background(Brush.verticalGradient(if (green) listOf(pal.brand, pal.brandDark) else listOf(Color(0xFFA30C24), Color(0xFF5E0613)))), Alignment.Center) { Icon(Fwd, null, Modifier.size(28.dp), tint = Color.White) }
         @Composable fun Art() { if (image != null) Box(Modifier.size(aw, h)) { Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillHeight, alignment = androidx.compose.ui.AbsoluteAlignment.CenterRight)
                 // الصورة المقصوصة تذوب في الصف بدل حافة حادة
-                if (full > aw) Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterLeft).width(26.dp).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFFFEF8F1), Color(0x00FEF8F1))))) }
+                if (full > aw) Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterLeft).width(26.dp).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFFFEF8F1), Color(0x00FEF8F1)))))
+                // العلم يغيب مع القص على الهاتف الضيق، فيُكتب صغيراً بجانب السيارة
+                if (full > aw + 24.dp) Subs.flag(pic)?.let { Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).padding(top = 7.dp)) { T(it, size = (17 / fs).toInt()) } } }
             else art(rankName(rank)).pic?.let { Image(painterResource(it), null, Modifier.width(aw).height(h).padding(horizontal = 14.dp, vertical = 6.dp), contentScale = ContentScale.Fit) } }
         Box(Modifier.fillMaxWidth().height(h).shadow(3.dp, CircleShape).clip(CircleShape).background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFFCF1E4)))).clickable { nav.open(c.url) }) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) { if (rtl) Art() else Spacer(Modifier.width(16.dp))

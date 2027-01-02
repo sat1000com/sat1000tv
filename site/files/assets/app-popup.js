@@ -35,7 +35,7 @@
       a.parentNode.insertBefore(en, a.nextSibling); });
     if (!want) return;
     if (root.lang !== 'tr') { if (sessionStorage.getItem('bl_sw')) return; sessionStorage.setItem('bl_sw', '1'); to('tr').then(function () { location.reload(); }); return; }
-    sessionStorage.removeItem('bl_sw'); window.blEnMine = o.w || {}; var j = document.createElement('script'); j.src = 'assets/app-en.js?v=2'; document.head.appendChild(j); };
+    sessionStorage.removeItem('bl_sw'); window.blEnMine = o.w || {}; var j = document.createElement('script'); j.src = 'assets/app-en.js?v=3'; document.head.appendChild(j); };
   var c = null; try { c = JSON.parse(sessionStorage.getItem('bl_en') || 'null'); } catch (e) {} if (c && Date.now() - c.at < 6e5) return start(c);
   fetch('app-lang.php', {credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (o) { if (!o.ok) return; try { sessionStorage.setItem('bl_en', JSON.stringify({at: Date.now(), on: o.on, w: o.w})); } catch (e) {} start(o); }).catch(function () {});
 } catch (e) {} })();
