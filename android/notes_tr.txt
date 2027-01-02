@@ -1,3 +1,1 @@
-Baladna Ruh Hali yeni tasarımda: altın çerçeveli inci kartlar, daha net düğmeler
-Üstte üye arama; bugünkü ruh haliniz belirgin görünür
-Gönderiyi tarayıcıda veya uygulamada açılan bağlantıyla paylaşın
+Yeni ilan gelen her kategori ve alt kategoride küçük NEW etiketi; açtığınızda kaybolur
