@@ -67,14 +67,9 @@ object Gate {
 
 @Composable fun GateScreen(id: Int, nav: Nav) { LaunchedEffect(id) { Gate.wait = id }; var fb by remember { mutableStateOf(Store.sp.getBoolean("fb", false)) }
     LaunchedEffect(Unit) { runCatching { fb = Net.raw("oauth-facebook.php?ping=1").trim() == "baladna-fb-1" } }
-    Column { TitleBar(L("تفاصيل الإعلان"), nav); Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), Arrangement.Center, Alignment.CenterHorizontally) { val sh = RoundedCornerShape(24.dp)
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().shadow(8.dp, sh).clip(sh).background(pal.card).border(2.dp, GoldLine, sh).padding(20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-            Box(Modifier.size(96.dp).clip(CircleShape).brandBg().border(2.5.dp, GoldLine, CircleShape), Alignment.Center) { Image(painterResource(R.drawable.st_mark), null, Modifier.size(62.dp)) }
-            T(L("سجّل الدخول لتتابع التصفح"), size = 21, w = FontWeight.ExtraBold, c = pal.accent, align = TextAlign.Center)
-            T(L("شاهدت عدة إعلانات كزائر. الدخول مجاني وبضغطة واحدة، ونعيدك إلى هذا الإعلان مباشرة."), size = 15, c = pal.muted, align = TextAlign.Center)
-            GoogleBtn("login", nav); if (fb) FacebookBtn("login", nav)
-            MainBtn(L("الدخول بالبريد الإلكتروني"), Modifier.fillMaxWidth(), Icons.Outlined.Email, ghost = true) { nav.open("index.php?p=login") }
-            MainBtn(L("حساب جديد"), Modifier.fillMaxWidth(), ghost = true) { nav.open("index.php?p=register") } } } } }
+    Welcome(L("أهلاً بك في بلدنا"), L("سجّل الدخول لتتابع التصفح"), listOf(L("نعيدك إلى الإعلان نفسه"), L("تراسل البائع وتحفظ المفضلة"), L("مجاني، وتبقى داخلاً دائماً")), nav) {
+        GoogleBtn("login", nav); if (fb) FacebookBtn("login", nav)
+        WideBtn(L("الدخول بالبريد"), Icons.Outlined.Email) { nav.open("index.php?p=login&mail=1") }; NewHere(nav) } }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun GateSetScreen(nav: Nav) { LaunchedEffect(Unit) { Gate.fetch() }; Column { TitleBar(L("دخول زوار التطبيق"), nav); Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), Arrangement.spacedBy(12.dp)) {

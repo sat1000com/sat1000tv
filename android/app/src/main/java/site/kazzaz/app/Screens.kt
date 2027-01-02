@@ -337,26 +337,24 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
     val hasGoogle = remember(p) { kind in setOf("login", "register") && Parse.main(p.doc).selectFirst("a[href*='p=google']") != null }
     var hasFb by remember { mutableStateOf(Store.sp.getBoolean("fb", false)) }
     if (kind == "login" || kind == "register") LaunchedEffect(Unit) { runCatching { hasFb = Net.raw("oauth-facebook.php?ping=1").trim() == "baladna-fb-1"; Store.sp.edit().putBoolean("fb", hasFb).apply() } }
+    if (kind == "login") return LoginPage(s, p, bl, hasGoogle, hasFb, nav)
     val prof = kind == "profile" && ProfileSave.go != null
     Box { Column(Modifier.imePadding()) { if (prof) TitleBar(L("تعديل بيانات العضو"), nav, L("تغيير الصورة الرمزية وتحديث الملف الشخصي")) { if (ProfileSave.mine.isNotBlank()) Box(Modifier.padding(horizontal = 8.dp).size(44.dp).clip(CircleShape).background(Color(0x33FFFFFF)).border(2.dp, GoldLine, CircleShape).clickable { nav.open(ProfileSave.mine) }, Alignment.Center) { Icon(Icons.Filled.Visibility, L("عرض صفحتي"), Modifier.size(25.dp), tint = Color(0xFFF6DC93)) } } else TitleBar(title.ifBlank { L("بلدنا") }, nav); Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        if (kind == "login") item { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Image(painterResource(R.drawable.st_icon), null, Modifier.size(104.dp)); T(L("أهلاً بك في بلدنا"), size = 20, w = FontWeight.ExtraBold); T(L("سجّل الدخول لتنشر وتراسل وتحفظ مفضلتك"), size = 14, c = pal.muted) } }
         if (hasGoogle) item { GoogleBtn(kind, nav) }
-        if (hasFb && kind in setOf("login", "register")) item { FacebookBtn(kind, nav) }
+        if (hasFb && kind == "register") item { FacebookBtn(kind, nav) }
         if (kind == "near") item { NearMe(p, nav) }
         if (kind == "post") item { SmartFill(s, nav) }
         items(bl) { BlockView(it, s, p, nav) }
-        if (kind == "login") item { RowItem(Block.Row("app:settings", listOf(L("المظهر واللغة وإعدادات التطبيق")), "", null, "⚙️"), nav) }
         if (home) { item { Head(L("التطبيق")) }; item { RowItem(Block.Row("app:alarms", listOf(L("تنبيهات البحث")), if (Store.alarms.isEmpty()) "" else "${Store.alarms.size}", null, "🔔"), nav) }; item { RowItem(Block.Row("app:recent", listOf(L("شاهدتها مؤخراً")), "", null, "🕘"), nav) }; item { RowItem(Block.Row("app:settings", listOf(L("إعدادات التطبيق")), "", null, "⚙️"), nav) } }
     } } }; if (prof) SaveFloat(Modifier.align(Alignment.BottomCenter).imePadding()) }
 }
 @Composable fun FacebookBtn(kind: String, nav: Nav) = Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1877F2)).clickable(enabled = !nav.fbBusy) { nav.facebook() }.padding(horizontal = 14.dp), Arrangement.Center, Alignment.CenterVertically) {
     if (nav.fbBusy) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp) else { Icon(Icons.Filled.Facebook, null, Modifier.size(26.dp), tint = Color.White); Spacer(Modifier.width(9.dp)); T(if (kind == "login") L("تسجيل الدخول باستخدام فيسبوك") else L("التسجيل باستخدام فيسبوك"), size = 16, w = FontWeight.Bold, c = Color.White, max = 1) } }
 /** الدخول عبر Google: زر بارز بإطار ذهبي */
-@Composable fun GoogleBtn(kind: String, nav: Nav) { val sh = RoundedCornerShape(18.dp)
-    Row(Modifier.fillMaxWidth().heightIn(min = 66.dp).shadow(7.dp, sh, ambientColor = Color(0xFFB98F37), spotColor = Color(0xFFB98F37)).clip(sh).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFFF9EA)))).border(2.2.dp, GoldLine, sh).clickable(enabled = !nav.googleBusy) { nav.google() }.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White).border(1.dp, Color(0xFFE6D3A1), CircleShape), Alignment.Center) { if (nav.googleBusy) CircularProgressIndicator(Modifier.size(24.dp), color = Color(0xFF7E1020), strokeWidth = 2.5.dp) else Image(painterResource(R.drawable.ic_google), null, Modifier.size(25.dp)) }; Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) { FitT(if (kind == "login") L("تسجيل الدخول باستخدام Google") else L("التسجيل باستخدام Google"), size = 17, w = FontWeight.ExtraBold, c = Color(0xFF1F2328)); FitT(L("ضغطة واحدة، وتبقى داخلاً حتى تخرج بنفسك"), size = 13, w = FontWeight.Medium, c = Color(0xFF8A6A1F)) }
-        Icon(Fwd, null, Modifier.size(24.dp), tint = Color(0xFFB98A2C)) } }
+@Composable fun GoogleBtn(kind: String, nav: Nav) { val sh = RoundedCornerShape(19.dp); val gold = Color(0xFFFBE9B6)
+    Row(Modifier.fillMaxWidth().heightIn(min = 70.dp).shadow(6.dp, sh, ambientColor = Color(0xFFB98F37), spotColor = Color(0xFFB98F37)).clip(sh).background(Brush.verticalGradient(listOf(pal.brand, pal.brandDark))).border(2.4.dp, GoldLine, sh).clickable(enabled = !nav.googleBusy) { nav.google() }.padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White), Alignment.Center) { if (nav.googleBusy) CircularProgressIndicator(Modifier.size(26.dp), color = Color(0xFF7E1020), strokeWidth = 2.5.dp) else Image(painterResource(R.drawable.ic_google), null, Modifier.size(29.dp)) }; Spacer(Modifier.width(11.dp))
+        FitT(if (kind == "login") L("الدخول بحساب Google") else L("التسجيل بحساب Google"), Modifier.weight(1f), 20, FontWeight.ExtraBold, gold, align = TextAlign.Center); Spacer(Modifier.width(7.dp)) } }
 /** سطر بنفس مبدأ الموقع: شريط جانبي بارز، أيقونة في مربع، عدد، وسهم داخل دائرة */
 @Composable fun RowItem(b: Block.Row, nav: Nav, tag: Boolean = false) { val p = pal; val sh = RoundedCornerShape(18.dp)
     Box(Modifier.fillMaxWidth().shadow(2.dp, sh).clip(sh).background(if (p === Green || p === Gold) Color(0xFFC9A24A) else Color(0xFFA5A0A0))) {
