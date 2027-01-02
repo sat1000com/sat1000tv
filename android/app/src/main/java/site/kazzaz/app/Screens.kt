@@ -256,21 +256,18 @@ private val Paper = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF
     val hot by produceState(emptyList<AdCard>(), p, Geo.pick) { if (root) { fun of(x: Page) = Store.here(Parse.sections(x.doc).flatMap { it.cards }).distinctBy { it.id }.sortedByDescending { it.id }.take(10)
         Net.saved("index.php")?.let { value = of(it.first) }; if (!p.offline) runCatching { value = of(Net.get("index.php")) } } }
     val hits = remember(q, ix) { val n = Smart.norm(q); if (n.isBlank()) emptyList() else ix?.cats.orEmpty().filter { Smart.norm(it.name).contains(n) }.sortedBy { it.path.size }.take(30) }
-    val crumbs = remember(p) { Parse.main(p.doc).select(".crumbs a[href]").mapNotNull { a -> a.text().trim().takeIf { Parse.param(a.attr("href"), "id") != null } } }; val style = !root && Store.subs
-    val rank = remember(p) { (crumbs + title).map { art(it).rank }.firstOrNull { it < 20 } ?: 20 }; val up = remember(p) { (crumbs + title).reversed().filter { art(it).rank == 20 || it != (crumbs + title).first() } }
+    val style = !root && remember(p) { art(title).rank == 0 && Parse.main(p.doc).select(".crumbs a[href]").none { Parse.param(it.attr("href"), "id") != null } }   // صفحة «موبايلات وتابلت» وحدها
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
     Column { TitleBar(title, nav, gold = style) { BarIcon(Icons.Filled.AutoAwesome, L("بحث ذكي")) { nav.open("app:smart") } }
         Refresh(s, nav) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            val low = style && l.size in 1..8   // القائمة القصيرة: «كل الإعلانات» تحتها كما في الرسم
-            if (all != null && !low) item { AllRow(L("كل إعلانات %s").format(title), total) { nav.open(all) } }
+            if (all != null && !style) item { AllRow(L("كل إعلانات %s").format(title), total) { nav.open(all) } }
             if (root) { item { Field2(q, { q = it }, "", hint = L("ابحث عن قسم…"), trailing = { Icon(Icons.Filled.Search, null, tint = pal.muted) }) }
                 if (q.isBlank()) item { QuickBar(nav) }
                 if (q.isBlank() && hot.isNotEmpty()) item { Column { Head(L("🆕 جديد الآن"), L("عرض الكل")) { nav.open("index.php?p=search") }; Hot.now?.list?.takeIf { it.isNotEmpty() }?.let { SubStrip(it, nav) }; NewStrip(hot, nav) } }
                 if (q.isBlank()) item { Mosaic(l, nav) }
                 else { items(hits) { n -> RowItem(Block.Row("index.php?p=search&cat=" + n.id, listOf(n.name, n.path.dropLast(1).joinToString(if (Lang.tr) " › " else " ‹ ")).filter { it.isNotBlank() }, "", null, "📁"), nav) }; if (hits.isEmpty()) item { EmptyBox(L("لا قسم بهذا الاسم"), Icons.Outlined.SearchOff) } } }
-            else if (style) items(Hot.sort(l).chunked(if (wide) 2 else 1)) { r -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { r.forEach { c -> SubRow(c, remember(c.name, rank) { Subs.of(rank, listOf(c.name) + up) }, nav, Modifier.weight(1f)) }; if (wide && r.size == 1) Spacer(Modifier.weight(1f)) } }
+            else if (style) items(l.chunked(if (wide) 2 else 1)) { r -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { r.forEach { c -> SubRow(c, nav, Modifier.weight(1f)) }; if (wide && r.size == 1) Spacer(Modifier.weight(1f)) } }
             else items(Hot.sort(l)) { c -> RowItem(Block.Row(c.url, listOf(c.name), Regex("\\d+").find(c.sub)?.value?.takeIf { it != "0" } ?: "", c.img, c.emoji), nav, true) }
-            if (all != null && low) item { AllRow(L("كل إعلانات %s").format(title), total) { nav.open(all) } }
             if (l.isEmpty()) item { EmptyBox(L("لا أقسام فرعية هنا"), btn = L("عرض الإعلانات")) { nav.open(all ?: "index.php?p=search") } }
         } } }
 }
