@@ -94,7 +94,7 @@ $PACK = [
  'أجهزة منزلية/مكانس' => 'مكانس كهربائية|Elektrikli Süpürge; مكانس لاسلكية|Şarjlı Süpürge; روبوت|Robot Süpürge; غسالات سجاد|Halı Yıkama Makinesi',
  'أجهزة منزلية/أجهزة مطبخ صغيرة' => 'خلاطات|Blender; عجانات|Hamur Makinesi; ماكينات قهوة|Kahve Makinesi; قلايات هوائية|Airfryer; محضرة طعام|Mutfak Robotu; غلايات|Kettle ve Çaycı; توستر|Tost Makinesi; فرامة لحم|Kıyma Makinesi' . $O,
  // ---------- أثاث ----------
- 'أثاث وديكور' => 'غرف أطفال|Çocuk Odası; غرف سفرة|Yemek Odası; مطابخ وخزائن|Mutfak ve Dolap; أثاث مكتبي|Ofis Mobilyası; فرشات ومفارش|Yatak ve Nevresim; ستائر|Perde; أدوات مطبخ|Mutfak Gereçleri; حدائق وبلكون|Bahçe ve Balkon; حمامات|Banyo; تحف وأنتيك|Antika',
+ 'أثاث وديكور' => 'غرف أطفال|Çocuk Odası; غرف سفرة|Yemek Odası; مطابخ وخزائن|Mutfak ve Dolap; أثاث مكتبي|Ofis Mobilyası; فرشات ومفارش|Yatak ve Nevresim; ستائر|Perde; أدوات مطبخ|Mutfak Gereçleri; حدائق وبلكون|Bahçe ve Balkon; حمامات|Banyo; تحف وأنتيك|Antika; مستلزمات منزلية|Ev Gereçleri; أدوات ديكور|Dekorasyon Ürünleri; ساعات|Saatler; لوحات فنية|Tablolar; مرايا|Aynalar; أخرى|Diğer',
  'أثاث وديكور/مجالس عربية' => 'مجالس أرضية|Yer Minderi Takımı; مجالس مرتفعة|Yüksek Şark Köşesi; تفصيل|Özel Dikim; مساند ووسائد|Minder ve Yastık',
  'أثاث وديكور/غرف نوم' => 'غرف نوم كاملة|Komple Yatak Odası; أسرّة|Karyola ve Baza; خزائن ملابس|Gardırop; تسريحات وكومودينو|Şifonyer ve Komodin; فرشات|Yatak',
  'أثاث وديكور/صالونات وكنب' => 'أطقم كنب|Koltuk Takımı; كنب زاوية|Köşe Koltuk; كنب سرير|Çekyat; كراسي مفردة|Berjer; تنجيد وتجديد|Döşeme ve Yenileme',
