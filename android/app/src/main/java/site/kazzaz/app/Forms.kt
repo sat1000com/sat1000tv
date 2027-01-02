@@ -136,7 +136,7 @@ fun byCity(f: Field, fields: List<Field>, city: String?): Field { val o = fields
         }
         "checks", "radio" -> Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             if (lb.isNotBlank()) T(lb, size = 14, w = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Choices(f.options.size <= 12 && f.options.all { it.img == null && it.label.length <= 15 }) {
                 f.options.forEach { o ->
                     val cur = st.sets[f.key].orEmpty(); val on = if (f.type == "radio") st.text[f.key] == o.value else o.value in cur
                     val tap: () -> Unit = { if (f.type == "radio") st.text[f.key] = o.value else st.sets[f.key] = if (on) cur - o.value else cur + o.value }

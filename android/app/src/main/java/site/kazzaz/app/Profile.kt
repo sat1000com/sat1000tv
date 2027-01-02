@@ -66,7 +66,7 @@ private fun iconOf(f: Field): ImageVector { val n = f.name.lowercase(); return w
 object ProfileSave { var go by mutableStateOf<(() -> Unit)?>(null); var busy by mutableStateOf(false); var mine by mutableStateOf("") }
 private val Edge = Color(0xFFCDA75A)
 @Composable fun SaveFloat(m: Modifier) { val go = ProfileSave.go ?: return; val sh = RoundedCornerShape(15.dp)
-    Row(m.padding(bottom = 12.dp).shadow(10.dp, sh).clip(sh).background(Brush.verticalGradient(listOf(Color(0xFF9C1A30), Color(0xFF5A0814)))).border(2.5.dp, GoldLine, sh).clickable(enabled = !ProfileSave.busy, onClick = go).heightIn(min = 54.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(m.padding(bottom = 12.dp).shadow(10.dp, sh).clip(sh).background(Brush.verticalGradient(if (pal === Green) listOf(Color(0xFF17693F), pal.brandDark) else listOf(Color(0xFF9C1A30), Color(0xFF5A0814)))).border(2.5.dp, GoldLine, sh).clickable(enabled = !ProfileSave.busy, onClick = go).heightIn(min = 54.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ProfileSave.busy) CircularProgressIndicator(Modifier.size(24.dp), color = Color(0xFFF6D98B), strokeWidth = 2.5.dp) else Icon(Icons.Outlined.Save, null, Modifier.size(26.dp), tint = Color(0xFFF6D98B)); Spacer(Modifier.width(10.dp)); FitT(L("حفظ ومتابعة التغييرات"), size = 18, w = FontWeight.ExtraBold, c = Color(0xFFF6D98B)) } }
 
 /** تعديل بيانات العضو: رفع صورة، ثم الوجوه والأعلام، ثم البيانات في مكانها، وزر حفظ واحد للكل */
@@ -91,6 +91,7 @@ private val Edge = Color(0xFFCDA75A)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.fillMaxWidth().shadow(7.dp, sh).clip(sh).background(paper).border(2.2.dp, GoldLine, sh)) {
             Box(Modifier.fillMaxWidth().height(38.dp).brandBg()); Box(Modifier.fillMaxWidth().height(2.5.dp).background(GoldLine))
+            val roomy = LocalConfiguration.current.screenWidthDp >= 430; val tell = L("اختر صورة مخصصة من جهازك أو حدّد رمزاً من المجموعة أدناه")
             Row(Modifier.fillMaxWidth().clickable { if (file != null) pick() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { val u = sel
                 Box(Modifier.size(126.dp).shadow(9.dp, CircleShape, ambientColor = Edge, spotColor = Edge).clip(CircleShape).background(paper).border(3.dp, GoldLine, CircleShape), Alignment.Center) {
                     val now: Any? = if (del) null else when (u) { is Uri -> u; is Opt -> Net.abs(u.img!!); is String -> u; else -> me.ifBlank { null }?.let { Net.abs(it) } }
@@ -98,7 +99,7 @@ private val Edge = Color(0xFFCDA75A)
                     Column(Modifier.then(if (now != null) Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xB32A0A0D)).padding(top = 3.dp, bottom = 9.dp) else Modifier), horizontalAlignment = Alignment.CenterHorizontally) { val c = if (now != null) Color(0xFFF6DC93) else Edge
                         Icon(Icons.Filled.PhotoCamera, null, Modifier.size(if (now != null) 22.dp else 42.dp), tint = c); if (now == null) T(if (u is Uri) "1/1" else "0/1", Modifier.clip(CircleShape).background(Edge).padding(horizontal = 11.dp), 13, FontWeight.Bold, Color.White, 1)
                         FitT("📂 " + L("رفع صورة"), size = 13, w = FontWeight.Medium, c = if (now != null) Color.White else pal.ink) } }
-                Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { T(L("رفع صورة رمزية"), size = 20, w = FontWeight.ExtraBold, c = pal.accent); T(L("اختر صورة مخصصة من جهازك أو حدّد رمزاً من المجموعة أدناه"), size = 15, c = pal.ink) } }
+                Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { T(L("رفع صورة رمزية"), size = 20, w = FontWeight.ExtraBold, c = pal.accent); if (roomy) T(tell, size = 15, c = pal.ink) } }; if (!roomy) T(tell, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp), 14, c = pal.ink)
             if (wipe != null) { val r = RoundedCornerShape(12.dp); Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp).fillMaxWidth().clip(r).background(pal.card).border(1.5.dp, Edge, r).clickable { del = !del; if (del) sel = null }.padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(del, { del = it; if (it) sel = null }, colors = CheckboxDefaults.colors(checkedColor = pal.accent, uncheckedColor = Edge)); Icon(Icons.Filled.Warning, null, Modifier.size(24.dp), tint = Edge); Spacer(Modifier.width(8.dp)); T(L("حذف الصورة الرمزية الحالية"), Modifier.weight(1f), 16) } } }
         Column { T(L("اختر صورة رمزية أو علم بلدك"), size = 20, w = FontWeight.ExtraBold, c = pal.accent); T(L("تخصيص الهوية والتمثيل البصري للحساب"), size = 14, c = pal.muted) }
         val conf = LocalConfiguration.current; val n = if (conf.screenWidthDp >= 820) 10 else if (conf.screenWidthDp >= 560) 7 else if (conf.screenWidthDp >= 350) 5 else 4; val flags = remember(pic) { pic?.let { Faces.flags(it) }.orEmpty() }; var all by rememberSaveable { mutableStateOf(false) }

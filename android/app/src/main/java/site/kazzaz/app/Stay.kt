@@ -74,4 +74,4 @@ object Gate {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun GateSetScreen(nav: Nav) { LaunchedEffect(Unit) { Gate.fetch() }; Column { TitleBar(L("دخول زوار التطبيق"), nav); Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), Arrangement.spacedBy(12.dp)) {
     Panel(Modifier.fillMaxWidth()) { T(L("بعد كم إعلان يُطلب تسجيل الدخول؟"), size = 18, w = FontWeight.ExtraBold, c = pal.accent); T(L("للتطبيق فقط. الموقع يبقى مفتوحاً للجميع ولمحركات البحث."), size = 14, c = pal.muted); Spacer(Modifier.height(11.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) { listOf(1, 2, 3, 5, 10, 0).forEach { n -> PickPill(if (n == 0) L("بلا طلب") else "$n", Gate.max == n) { nav.scope.launch { val e = Gate.save(n); nav.say(e ?: L("تم الحفظ ✅"), e != null) } } } } } } } }
+        Even { listOf(1, 2, 3, 5, 10, 0).forEach { n -> PickPill(if (n == 0) L("بلا طلب") else "$n", Gate.max == n) { nav.scope.launch { val e = Gate.save(n); nav.say(e ?: L("تم الحفظ ✅"), e != null) } } } } } } } }

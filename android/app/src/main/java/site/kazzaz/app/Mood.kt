@@ -88,7 +88,7 @@ object Mood {
 }
 
 private val Edge = Color(0xFFE2C98C); private val Red = Color(0xFFC2183C); private val Gilt = Color(0xFFB98A2C)
-private val Wine @Composable get() = if (pal === Gold) pal.ink else Color(0xFF4A0815)
+private val Wine @Composable get() = if (pal === Gold) pal.ink else if (pal === Green) Color(0xFF0C3B25) else Color(0xFF4A0815)
 private val Paper @Composable get() = if (pal === Gold) Brush.verticalGradient(listOf(pal.card, pal.card)) else Brush.verticalGradient(listOf(Color(0xFFFCFAF6), Color(0xFFF4EFE5)))
 private val Pearl @Composable get() = if (pal === Gold) Brush.verticalGradient(listOf(pal.soft, pal.soft)) else Brush.verticalGradient(listOf(Color.White, Color(0xFFF7F2E9)))
 /** زر لؤلؤي بظل خفيف */
@@ -156,7 +156,7 @@ private val WHY = listOf("🤬" to "إساءة أو شتم", "🔞" to "محتو
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (old == null) GBtn("🖼️ " + L("صور (حتى 4)"), Modifier.weight(1f), true) { pics() }; GBtn(if (aud) "👥 " + L("للأصدقاء") else "🌍 " + L("للجميع"), Modifier.weight(1f), true) { aud = !aud } }
         if (aud) T(L("يراه أصدقاؤك والإدارة فقط"), size = 13, c = pal.muted)
         MainBtn(if (old == null) L("نشر") else L("حفظ"), Modifier.fillMaxWidth(), busy = busy) { send() } } } }
-@Composable private fun Moods(on: Int, tap: (Int) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { Mood.MOODS.indices.forEach { i -> MoodChip(i + 1, on == i + 1) { tap(i + 1) } } }
+@Composable private fun Moods(on: Int, tap: (Int) -> Unit) = Even(gap = 5.dp) { Mood.MOODS.indices.forEach { i -> MoodChip(i + 1, on == i + 1) { tap(i + 1) } } }
 @Composable private fun MoodChip(n: Int, on: Boolean, tap: () -> Unit) = Box(Modifier.padding(2.dp).heightIn(min = 38.dp).then(if (on) Modifier.shadow(3.dp, CircleShape).clip(CircleShape).background(Brush.verticalGradient(listOf(Color(0xFFFDF3D9), Color(0xFFEFD08A)))).border(1.5.dp, Color(0xFFC9993F), CircleShape) else Modifier.pearl(CircleShape)).clickable(onClick = tap).padding(horizontal = 14.dp), Alignment.Center) { T(Mood.label(n), size = 14, w = FontWeight.Bold, c = if (on) Color(0xFF6B4A12) else Wine, max = 1) }
 
 @Composable private fun SugCard(w: Mood.Who, nav: Nav) { val r = RoundedCornerShape(16.dp); var sent by remember(w.id) { mutableStateOf(false) }; Column(Modifier.width(142.dp).clip(r).background(pal.card).border(1.dp, Edge, r).padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { Face(w, 60, nav); T(w.name, size = 15, w = FontWeight.Bold, max = 1); T(sub(w), size = 12, c = pal.muted, max = 1); GBtn(if (sent) L("أُرسل ✓") else "+ " + L("إضافة صديق"), Modifier.fillMaxWidth(), sent) { if (!sent) befriend(w, "add", nav) { sent = true } } } }

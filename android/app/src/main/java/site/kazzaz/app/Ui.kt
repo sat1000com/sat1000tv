@@ -126,9 +126,16 @@ val Back: ImageVector get() = if (Lang.tr) Icons.Filled.ChevronLeft else Icons.F
     FitT(s, Modifier.weight(1f), 18, FontWeight.ExtraBold, if (pal === Green) pal.ink else pal.accent)
     if (action != null) Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp), verticalAlignment = Alignment.CenterVertically) { FitT(action, size = 15, w = FontWeight.Bold, c = if (pal === Green) pal.ink else pal.gold); Icon(Fwd, null, tint = Color(0xFFC79A3C)) }
 }
+/** خيارات متساوية العرض في صفوف كاملة، والأعمدة بقدر ما تتسع له الشاشة. الصف الأخير الناقص يتمدد إن كانت الخيارات قليلة */
+@Composable fun Even(m: Modifier = Modifier, gap: Dp = 8.dp, body: @Composable () -> Unit) = androidx.compose.ui.layout.Layout(body, m.fillMaxWidth()) { ms, c -> if (ms.isEmpty()) return@Layout layout(c.minWidth, 0) { }
+    val g = gap.roundToPx(); val w = c.maxWidth; val need = ms.maxOf { it.maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity) }; val n = evenCols(w, need, g, ms.size); val rows = ms.chunked(n).map { r -> val k = if (ms.size <= 8) r.size else n; val cell = (w - g * (k - 1)) / k; r.map { it.measure(androidx.compose.ui.unit.Constraints.fixedWidth(cell)) } }
+    layout(w, rows.sumOf { r -> r.maxOf { it.height } } + g * (rows.size - 1)) { var y = 0; rows.forEach { r -> val h = r.maxOf { it.height }; var x = 0; r.forEach { it.placeRelative(x, y + (h - it.height) / 2); x += it.width + g }; y += h + g } } }
+fun evenCols(w: Int, need: Int, gap: Int, count: Int): Int { var n = ((w + gap) / (need + gap)).coerceIn(1, count); while (n > 2 && count % n == 1) n--; return n }
+/** أسماء قصيرة: خانات متساوية. أسماء طويلة: تتابع عادي */
+@OptIn(ExperimentalLayoutApi::class) @Composable fun Choices(short: Boolean, body: @Composable () -> Unit) { if (short) Even(body = body) else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { body() } }
 @Composable fun Chip(s: String, on: Boolean = false, icon: ImageVector? = null, onClick: () -> Unit) {
     val p = pal; val fg = if (on) (if (p === Gold) Color.Black else Color.White) else p.ink
-    Row(Modifier.clip(CircleShape).background(if (on) p.accent else p.card).border(1.dp, if (on) p.accent else p.line, CircleShape).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.clip(CircleShape).background(if (on) p.accent else p.card).border(1.dp, if (on) p.accent else p.line, CircleShape).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp), Arrangement.Center, Alignment.CenterVertically) {
         if (icon != null) { Icon(icon, null, Modifier.size(16.dp), tint = fg); Spacer(Modifier.width(6.dp)) }
         T(s, size = 14, w = FontWeight.Medium, c = fg, max = 1)
     }

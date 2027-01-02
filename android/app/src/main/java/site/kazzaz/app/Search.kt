@@ -122,9 +122,9 @@ fun past(l: List<AdCard>, hrs: Int): Boolean = l.filter { it.badge.isBlank() }.l
                 Spacer(Modifier.height(1.dp)); Lbl(L("السعر"))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Money(o.min, { o.min = it }, L("من"), Modifier.weight(1f)); Money(o.max, { o.max = it }, L("إلى"), Modifier.weight(1f)) }
                 Spacer(Modifier.height(1.dp)); Lbl(L("الترتيب"))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { listOf("" to L("الأجدد"), Smart.sortKey(ix, "low") to L("الأدنى سعراً"), Smart.sortKey(ix, "high") to L("الأعلى سعراً"), Smart.sortKey(ix, "pop") to L("الأكثر شيوعاً")).forEach { (k, n) -> if (k != null) Chip(n, o.sort == k) { o.sort = k } } }
+                Even { listOf("" to L("الأجدد"), Smart.sortKey(ix, "low") to L("الأدنى سعراً"), Smart.sortKey(ix, "high") to L("الأعلى سعراً"), Smart.sortKey(ix, "pop") to L("الأكثر شيوعاً")).forEach { (k, n) -> if (k != null) Chip(n, o.sort == k) { o.sort = k } } }
                 Spacer(Modifier.height(1.dp)); Lbl(L("وقت النشر"))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { listOf(0, 24, 48).forEach { h -> Chip(if (h == 0) L("أي وقت") else L("آخر %s ساعة").format(h), o.hrs == h) { o.hrs = h } } }
+                Even { listOf(0, 24, 48).forEach { h -> Chip(if (h == 0) L("أي وقت") else L("آخر %s ساعة").format(h), o.hrs == h) { o.hrs = h } } }
                 Spacer(Modifier.height(3.dp)); MainBtn(L("عرض النتائج"), Modifier.fillMaxWidth().height(52.dp), Icons.Filled.Search) { go() }
                 if (o.any || t.isNotBlank()) TextButton({ o.clear(); t = "" }, Modifier.fillMaxWidth()) { T(L("مسح الخيارات"), size = 15, w = FontWeight.Bold, c = pal.accent) } } } }
             if (failed) item { Note(L("تعذّر تحميل الأقسام والمدن، سيعمل البحث بالكلمات فقط."), "warn") }

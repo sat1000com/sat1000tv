@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 
 /** زر كبير بإطار رفيع */
 @Composable fun WideBtn(t: String, i: ImageVector, tap: () -> Unit) { val r = RoundedCornerShape(17.dp); Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(r).border(1.6.dp, pal.accent.copy(alpha = .45f), r).clickable(onClick = tap).padding(horizontal = 14.dp), Arrangement.Center, Alignment.CenterVertically) { Icon(i, null, Modifier.size(25.dp), tint = pal.accent); Spacer(Modifier.width(10.dp)); FitT(t, Modifier.weight(1f, false), 18, FontWeight.Bold, pal.accent) } }
-@Composable fun NewHere(nav: Nav) = FlowLine { T(L("ليس لديك حساب؟"), size = 17, c = pal.muted); Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { nav.open("index.php?p=register") }.padding(horizontal = 9.dp, vertical = 9.dp)) { T(L("حساب جديد"), size = 17, w = FontWeight.ExtraBold, c = pal.accent); Box(Modifier.matchParentSize(), Alignment.BottomCenter) { Box(Modifier.fillMaxWidth().height(1.5.dp).background(pal.accent)) } } }
+@Composable fun NewHere(nav: Nav) = FlowLine { T(L("ليس لديك حساب؟"), Modifier.padding(vertical = 9.dp), 17, c = pal.muted); Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { nav.open("index.php?p=register") }.padding(horizontal = 9.dp, vertical = 9.dp)) { T(L("حساب جديد"), size = 17, w = FontWeight.ExtraBold, c = pal.accent); Box(Modifier.matchParentSize(), Alignment.BottomCenter) { Box(Modifier.fillMaxWidth().height(1.5.dp).background(pal.accent)) } } }
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun FlowLine(body: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth(), Arrangement.Center, Arrangement.Center) { body() }
 

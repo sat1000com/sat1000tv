@@ -178,7 +178,7 @@ private val Ok = Color(0xFF1E9E4F)
                 if (on) Icon(Icons.Filled.Check, L("مختارة"), Modifier.align(Alignment.TopEnd).padding(5.dp).size(25.dp).clip(CircleShape).background(Ok).padding(4.dp), tint = Color.White) } }
             repeat(n - r.size) { Spacer(Modifier.weight(1f)) } } } }
         l.drop(1).forEachIndexed { i, f -> HorizontalDivider(color = pal.line); T(Wizard.cats(st).getOrNull(i).orEmpty().ifBlank { f.label.trim(' ', '*') }, size = 14, w = FontWeight.Bold, c = pal.muted)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Wizard.real(f).forEach { o -> Chip(o.label, st.text[f.key] == o.value) { pick(f, o) } } } }
+            Choices(Wizard.real(f).let { x -> x.size <= 12 && x.all { it.label.length <= 15 } }) { Wizard.real(f).forEach { o -> Chip(o.label, st.text[f.key] == o.value) { pick(f, o) } } } }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape), color = pal.accent, trackColor = pal.soft)
     } }
 
@@ -225,7 +225,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.details(st: FormState
 @Composable private fun Spec(f: Field, st: FormState, busy: Boolean) { val o = Wizard.real(f)
     if (f.type != "select" || o.isEmpty() || o.size > 12) FormField(f, st, busy, null)
     else Column(verticalArrangement = Arrangement.spacedBy(7.dp)) { T(f.label.trim(' ', '*') + if (f.required) " *" else "", size = 15, w = FontWeight.Bold)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { o.forEach { x -> val on = st.text[f.key] == x.value; Chip(x.label, on) { st.text[f.key] = if (on) f.options.firstOrNull { it !in o }?.value.orEmpty() else x.value } } } } }
+        Choices(o.all { it.label.length <= 15 }) { o.forEach { x -> val on = st.text[f.key] == x.value; Chip(x.label, on) { st.text[f.key] = if (on) f.options.firstOrNull { it !in o }?.value.orEmpty() else x.value } } } } }
 
 /** البطاقة كما ستظهر للمشتري، تتغير مع الكتابة */
 @Composable private fun Preview(st: FormState, s: Screen) { val sh = RoundedCornerShape(20.dp); val t = st.text["title"].orEmpty(); val m = Wizard.money(st, s.cur, s.old); val city = st.text["city"].orEmpty(); val land = st.spec.fields.firstOrNull { it.name == "city" }?.options?.firstOrNull { it.value == city && city.isNotBlank() }; val pic = st.spec.fields.firstOrNull { it.type == "file" }?.let { st.files[it.key]?.firstOrNull() }; val old = st.spec.fields.firstNotNullOfOrNull { f -> f.options.firstOrNull { it.img != null }?.img }

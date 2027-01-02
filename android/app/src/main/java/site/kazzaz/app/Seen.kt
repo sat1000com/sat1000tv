@@ -42,7 +42,7 @@ private fun num(n: Int) = "%,d".format(java.util.Locale.US, n)
 @Composable private fun SeenTop(nav: Nav) { var d by rememberSaveable { mutableIntStateOf(0) }; var l by remember { mutableStateOf<List<Seen.Ad>?>(null) }; var bad by remember { mutableStateOf(false) }
     LaunchedEffect(d) { l = null; bad = false; l = Seen.top(Seen.raw("top=$d")); bad = l == null }
     Column { TitleBar(L("الأكثر مشاهدة"), nav); LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { val x = l
-        item { FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { listOf(0 to L("كل الوقت"), 7 to L("آخر 7 أيام"), 1 to L("آخر 24 ساعة")).forEach { (n, t) -> Chip(t, d == n) { d = n } } } }
+        item { Even { listOf(0 to L("كل الوقت"), 7 to L("آخر 7 أيام"), 1 to L("آخر 24 ساعة")).forEach { (n, t) -> Chip(t, d == n) { d = n } } } }
         if (x == null) { item { if (bad) EmptyBox(if (Store.admin) L("ركّب تحديث الموقع أولاً") else L("للمدير العام فقط"), Icons.Filled.VisibilityOff) else Box(Modifier.fillMaxWidth().padding(60.dp), Alignment.Center) { Loader() } }; return@LazyColumn }
         if (x.isEmpty()) item { EmptyBox(L("لم يُسجَّل مشاهدون في هذه المدة بعد"), Icons.Filled.Visibility) }
         itemsIndexed(x, key = { _, a -> a.id }) { i, a -> Panel(Modifier.fillMaxWidth(), { nav.open("app:seen?ad=${a.id}") }, 11.dp) { Row(verticalAlignment = Alignment.CenterVertically) {
