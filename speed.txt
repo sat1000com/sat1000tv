@@ -1,0 +1,6 @@
+--------- beginning of main
+01-02 16:27:12.659 11511 11511 I SPEED   : saved 536ms index.php
+01-02 16:27:19.926 11511 11511 I SPEED   : saved 35ms index.php?p=cats
+01-02 16:27:23.296 11511 11511 I SPEED   : saved 51ms index.php?p=search
+01-02 16:27:30.752 11511 11511 I SPEED   : net 1321ms index.php?p=ad&id=3
+01-02 16:27:38.359 11511 11511 I SPEED   : saved 102ms index.php?p=ad&id=3
