@@ -13,7 +13,7 @@ ob_start(function (string $b): string {
         foreach (headers_list() as $x) if (stripos($x, 'Content-Security-Policy:') === 0) { $p = trim(substr($x, 24)); foreach (['img-src', 'media-src'] as $d) { if (preg_match("~\\b$d\\s+([^;]*)~", $p, $m)) $p = str_replace($m[0], str_contains($m[0], "'none'") ? "$d 'self' blob:" : rtrim($m[0]) . ' blob:', $p); elseif (preg_match('~\bdefault-src\s+([^;]*)~', $p, $m)) $p .= "; $d " . str_replace("'none'", "'self'", trim($m[1])) . ' data: blob:'; } header('Content-Security-Policy: ' . $p); } }
     $h = preg_replace('~<title>.*?</title>~s', '<title>مزاج بلدنا — شارك أفكارك ويومك</title>', $h, 1) ?? $h;
     $h = preg_replace('~<link[^>]+rel="(?:canonical|alternate)"[^>]*>~i', '', $h) ?? $h; $h = preg_replace('~<script[^>]+application/ld\+json[^>]*>.*?</script>~is', '', $h) ?? $h;
-    return preg_replace('~</head>~i', '<link rel="stylesheet" href="assets/app-mood.css?v=2"><script src="assets/app-mood.js?v=2" defer></script></head>', $h, 1) ?? $h;
+    return preg_replace('~</head>~i', '<link rel="stylesheet" href="assets/app-mood.css?v=3"><script src="assets/app-mood.js?v=3" defer></script></head>', $h, 1) ?? $h;
 });
 $_GET = ['p' => 'page', 'slug' => 'about']; $_REQUEST = $_GET; $_SERVER['QUERY_STRING'] = 'p=page&slug=about';
 foreach (['SCRIPT_NAME', 'PHP_SELF', 'SCRIPT_FILENAME'] as $k) if (isset($_SERVER[$k])) $_SERVER[$k] = preg_replace('~mood\.php$~', 'index.php', $_SERVER[$k]);
