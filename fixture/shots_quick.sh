@@ -32,7 +32,7 @@ down(){ adb shell input swipe 300 1100 300 400 300; }
 sz p 720x1600 320 1.0; LOGIN
 # for z in "p 720x1600 320 1.3" "e 1920x1200 240 1.0" "f 2400x1080 420 1.0"; do sz $z; N=${z%% *}; later; go "app:settings"; shot $N-set 5; go "index.php?p=account"; shot $N-acc 7; adb shell input swipe 300 900 300 200 300; shot $N-acc2 1; go "app:mood"; shot $N-mood 6; adb shell input swipe 300 900 300 100 300; adb shell input swipe 300 900 300 100 300; shot $N-mood2 1; done; alive end
 S(){ go "index.php?p=cats&id=71"; shot $1-tel 6; go "index.php?p=cats&id=1"; shot $1-car 6; go "index.php?p=cats&id=2"; shot $1-kor 5; }
-sz t 1200x1920 320 1.0; later; S t; go "app:settings"; shot t-set 5; go "index.php?p=account"; shot t-acc 6; go "app:settings"; sleep 4; tapt "الشكل السابق"; sleep 1; go "index.php?p=cats&id=71"; shot t-old 5; go "app:settings"; sleep 3; tapt "الشكل الجديد"; sleep 1
+sz t 1200x1920 320 1.0; later; sleep 6; tapt "لاحقاً"; sleep 1; S t; go "app:settings"; shot t-set 5; go "index.php?p=account"; shot t-acc 6; go "app:settings"; sleep 4; tapt "الشكل السابق"; sleep 1; go "index.php?p=cats&id=71"; shot t-old 5; go "app:settings"; sleep 3; tapt "الشكل الجديد"; sleep 1
 sz p 720x1600 320 1.3; later; S p; go "index.php?p=theme&to=green"; sleep 8; go "index.php?p=cats&id=71"; shot p-green 6; go "index.php?p=theme&to=gold"; sleep 8; go "index.php?p=cats&id=71"; shot p-gold 6; go "index.php?p=theme&to=crimson"; sleep 7
-sz a 640x1136 320 1.3; S a; sz e 1920x1200 240 1.0; S e; sz f 2400x1080 420 1.0; S f; alive end
+sz a 640x1136 320 1.3; S a; go "index.php?p=lang&to=tr"; sleep 9; go "index.php?p=cats&id=71"; shot a-tr 6; alive end
 adb logcat -d | grep -iE "FATAL" -A12 | tail -30 > shots/crash.txt
